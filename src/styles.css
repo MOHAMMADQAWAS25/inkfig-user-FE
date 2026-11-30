@@ -2551,3 +2551,86 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .artwork-modal-actions .artwork-modal-report,
 .exhibition-expanded-card-popup .artwork-modal-content .artwork-modal-actions > button.artwork-modal-report { min-height:44px; padding:10px 20px; }
 .feed-card-footer .feed-creator-initial,.profile-artwork-grid .artwork-pin-like,.profile-artwork-grid .artwork-artist-link,.artwork-likes { font-weight:400; }
+
+/* Phone artwork details grow in the same scroll container as the image. */
+@media (max-width:720px) {
+  :root .artwork-page .artwork-page-info,
+  :root .artwork-modal.artwork-fixed-viewer > .artwork-modal-content {
+    height:auto; max-height:none; overflow:visible; scrollbar-gutter:auto;
+    padding:18px 16px; font-size:.875rem;
+  }
+  :root .artwork-modal.artwork-fixed-viewer {
+    height:auto; max-height:none; overflow:visible; touch-action:pan-y;
+  }
+  :root .artwork-modal-backdrop,
+  :root .exhibition-expanded-card-popup .artwork-modal-backdrop {
+    align-items:start; overflow-y:auto; overscroll-behavior-y:contain;
+  }
+  .artwork-page-info :is(.artwork-page-description,.artwork-page-links),
+  .artwork-modal-content .artwork-modal-description { line-height:1.6; }
+  .artwork-page-info .artwork-page-category,
+  .artwork-modal-content .artwork-modal-type-tag { font-size:.75rem; }
+  .artwork-page-info h1,
+  :root .artwork-modal .artwork-modal-content > h2 { font-size:1.35rem; }
+  .artwork-page-info :is(.artwork-page-share,.artwork-page-manage) { gap:8px; }
+  .artwork-page-info :is(.artwork-page-share,.artwork-page-manage) :is(button,a),
+  .artwork-modal .artwork-modal-management > button {
+    min-height:44px; padding:8px 12px; font-size:.82rem;
+  }
+  .artwork-modal .artwork-modal-management > .artwork-modal-report { font-weight:400; }
+  :root .artwork-page .artwork-page-actions button:has(.lucide-heart),
+  :root .artwork-modal .artwork-modal-actions > .artwork-modal-like {
+    display:inline-flex; justify-content:center; align-items:center; gap:6px;
+    width:auto; min-width:44px; min-height:44px; padding:6px 10px;
+    border:0; border-radius:12px; background:var(--surface-raised);
+    color:var(--text); box-shadow:none; font-weight:600;
+  }
+  :root .artwork-page .artwork-page-actions button[aria-pressed="true"] .lucide-heart,
+  :root .artwork-modal .artwork-modal-actions > .artwork-modal-like[aria-pressed="true"] .lucide-heart { color:#e53935; }
+  .artwork-page-info .artwork-page-creator > button { min-height:44px; padding:6px 12px; }
+
+  .profile-page .profile-tabs { position:relative; }
+  .profile-page .profile-tabs button::after { display:none; }
+  .profile-page .profile-tabs button[aria-selected="true"] svg { fill:currentColor; }
+  .profile-page .profile-tabs button[aria-selected="true"] svg.lucide-grid-2x2 path { stroke:var(--bg); }
+  .profile-page .profile-tabs::after {
+    content:""; position:absolute; inset-block-end:0; left:0; width:33.333%;
+    height:3px; pointer-events:none;
+    background:linear-gradient(var(--brand-fig),var(--brand-fig)) center / min(56px,80%) 100% no-repeat;
+    transform:translateX(calc(var(--profile-tab-index,0) * 100% + var(--profile-tab-drag,0%)));
+    transition:transform 250ms ease-out;
+  }
+  [dir="rtl"] .profile-page .profile-tabs::after {
+    transform:translateX(calc((2 - var(--profile-tab-index,0)) * 100% - var(--profile-tab-drag,0%)));
+  }
+  .profile-page .profile-tabs[data-dragging]::after,
+  .profile-page .profile-swipe-area .profile-sections { transition:none; animation:none; }
+  .profile-page .profile-artwork-grid .artwork-card { content-visibility:visible; contain-intrinsic-size:none; }
+  .profile-page .profile-artwork-grid img:not([width]) { aspect-ratio:auto 1 / 1; }
+
+  .exhibition-overview-card:not(.exhibition-detail-card) {
+    grid-template-rows:auto auto; block-size:auto; max-block-size:none;
+  }
+  .exhibition-overview-card:not(.exhibition-detail-card) > .exhibition-card-media {
+    block-size:clamp(115px,36vw,230px);
+  }
+  .exhibition-overview-card:not(.exhibition-detail-card) > .exhibition-card-content {
+    overflow:visible; padding:14px;
+  }
+  .exhibition-overview-card:is(:hover,:focus-visible) { transform:none; }
+  .exhibition-overview-card:is(:hover,:focus-visible) .exhibition-banner-original { filter:none; }
+  .exhibition-toolbar {
+    position:fixed; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px; padding:8px;
+  }
+  .exhibition-toolbar > :is(a,button,.exhibition-toolbar-options),
+  .exhibition-toolbar > .exhibition-back-button {
+    inline-size:100%; min-inline-size:0; min-block-size:44px;
+    padding:6px 8px; font-size:.78rem; text-align:center;
+  }
+  .exhibition-toolbar > .exhibition-toolbar-options { padding:0; }
+  .exhibition-toolbar .exhibition-options-trigger { width:100%; min-height:44px; }
+}
+@media (max-width:720px) and (prefers-reduced-motion:reduce) {
+  .profile-page .profile-tabs::after { transition:none; }
+}

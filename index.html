@@ -4,6 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#11100f" />
+    <style>
+      @media (max-width: 720px) {
+        html { background-color: #f7f3d9; }
+        html[data-theme="dark"] { background-color: #10140c; }
+      }
+    </style>
+    <script>
+      if (matchMedia("(max-width: 720px)").matches) {
+        try {
+          const saved = localStorage.getItem("inkfig.theme");
+          const hour = Number(new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Hebron", hour: "2-digit", hourCycle: "h23"
+          }).format(new Date()));
+          document.documentElement.dataset.theme = saved === "light" || saved === "dark"
+            ? saved : hour >= 6 && hour < 18 ? "light" : "dark";
+        } catch {}
+      }
+    </script>
     <!-- seo:start -->
     <meta data-seo name="description" content="Discover original artwork, student portfolios and creative exhibitions on InkFig, the Hebron University art community." />
     <title>InkFig | Hebron University Art Community</title>

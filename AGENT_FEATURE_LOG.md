@@ -12624,3 +12624,18 @@ The browser audit covered sign-in and read flows. It did not exercise account cr
 - Deployment: Localhost only.
 - Git: Local worktree. No commit or push.
 - Notes: Production FFmpeg is not required by this preview change.
+
+## Phone artwork, profile and exhibitions
+
+- Request: Compact artwork details, single scrolling surface, less flash, responsive profile swipes and compact exhibitions.
+- Changes: Phone-only artwork sizing and swipe dismissal, early themed background, reserved profile media sizing, responsive drag indicator, and content-sized exhibition listings with fixed controls.
+- Repositories: Pulled all three. Frontend baseline 1badb42.
+- Files: index.html, artwork modal, profile page and swipe hook, styles, mobile navigation tests and task handoff.
+- API: Existing endpoints.
+- Database: No migration required.
+- Permissions and scope: Phone styles and gestures, with existing access checks.
+- Frontend: One scrolling surface for exhibition artwork, smaller details and controls, filled active profile tabs, steady banners.
+- Verification: Full frontend suite and production build, plus Edge artwork scroll and swipe fixtures at 280px, 390px, 568px and desktop.
+- Deployment: Existing frontend workflow triggered by main publication.
+- Git: fix/phone-artwork-profile-exhibitions. Publication status reported separately.
+- Notes: Physical-device and Safari flash timing have not been measured.

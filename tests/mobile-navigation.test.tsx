@@ -83,14 +83,16 @@ it("moves profile content with the finger, settles on the next page and keeps in
   const {container}=render(<Pager/>);
   const area=container.querySelector<HTMLElement>(".profile-swipe-area")!;
   fireEvent.touchStart(area,{touches:[{clientX:220,clientY:100}]});
-  fireEvent.touchMove(area,{touches:[{clientX:100,clientY:102}]});
-  expect(area.style.getPropertyValue("--profile-drag")).toBe("-120px");
+  const savedPanel=container.querySelectorAll(".profile-swipe-slide")[1];
+  fireEvent.touchMove(area,{touches:[{clientX:175,clientY:102}]});
+  expect(area.style.getPropertyValue("--profile-drag")).toBe("-45px");
   expect(area.getAttribute("data-dragging")).toBe("true");
   expect(container.querySelector('.profile-swipe-slide[data-active="true"]')?.textContent).toBe("posts");
-  fireEvent.touchEnd(area,{touches:[],changedTouches:[{clientX:100,clientY:102}]});
+  fireEvent.touchEnd(area,{touches:[],changedTouches:[{clientX:175,clientY:102}]});
   expect(area.style.getPropertyValue("--profile-index")).toBe("1");
   expect(area.getAttribute("data-dragging")).toBeNull();
   expect(container.querySelector('.profile-swipe-slide[data-active="true"]')?.textContent).toBe("saved");
+  expect(container.querySelector('.profile-swipe-slide[data-active="true"]')).toBe(savedPanel);
   expect(container.querySelectorAll('.profile-swipe-slide[inert]')).toHaveLength(2);
 });
 it("cancels short profile drags and leaves the next deliberate tap usable after scrolling",()=>{

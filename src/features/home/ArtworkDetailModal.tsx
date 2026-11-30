@@ -40,6 +40,7 @@ type ArtworkDetailModalProps = {
 
 export function ArtworkDetailModal({ language, work, canLike, canSave, canModerateDelete=false, canReport=false, onClose, onToggleLike, onToggleSave, onModerateDelete, onEditOwnWork, onDeleteOwnWork, extraDetails, mediaFooter, footerInDetails=false, readOnly=false, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dismissSwipe = useRef<{x: number; y: number} | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const [closing,setClosing]=useState(false);
@@ -122,7 +123,22 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
 
   return (
     <div className={`artwork-modal-backdrop${closing?" artwork-modal-closing":""}`} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && requestClose()}>
-      <section ref={dialogRef} className="artwork-modal artwork-fixed-viewer" role={containedInDialog ? undefined : "dialog"} aria-modal={containedInDialog ? undefined : true} aria-labelledby="artwork-modal-title">
+      <section ref={dialogRef} className="artwork-modal artwork-fixed-viewer" role={containedInDialog ? undefined : "dialog"} aria-modal={containedInDialog ? undefined : true} aria-labelledby="artwork-modal-title"
+        onTouchStart={event => {
+          dismissSwipe.current = null;
+          if (!containedInDialog || !window.matchMedia("(max-width: 720px)").matches || event.touches.length !== 1 ||
+              (event.target as Element).closest("button,a,input,textarea,video,[role=dialog] form")) return;
+          dismissSwipe.current = {x:event.touches[0].clientX,y:event.touches[0].clientY};
+        }}
+        onTouchCancel={() => { dismissSwipe.current = null; }}
+        onTouchEnd={event => {
+          const start = dismissSwipe.current;
+          dismissSwipe.current = null;
+          if (!start || event.changedTouches.length !== 1 || event.touches.length) return;
+          const {clientX,clientY} = event.changedTouches[0];
+          const distance = (clientX-start.x) * (language === "ar" ? -1 : 1);
+          if (distance > 52 && distance > Math.abs(clientY-start.y)*1.5) requestClose();
+        }}>
         <button ref={closeButtonRef} className="artwork-modal-close" type="button" aria-label={t("works.closeDetails")} onClick={()=>requestClose()}>
           <X size={22} />
         </button>

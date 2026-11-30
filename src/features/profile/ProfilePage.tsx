@@ -3,7 +3,8 @@ import { artworkImageProtection } from "../works/artworkImageProtection";
 import { WorkExhibitionBadge } from "../works/WorkExhibitionBadge";
 import { likeCountLabel } from "../../lib/likeCount";
 import { Bookmark, Camera, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trophy, Trash2, UserRound, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { ProfilePager } from "./ProfilePager";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -20,7 +21,7 @@ import { AppSidebar } from "../navigation/AppSidebar";
 import { ReportDialog } from "../reports/ReportDialog";
 import {
   deleteWork, getWork, getLikedWorks, getSavedWorks, getUserWorks, getWorkTypes, setWorkLike,
-  setWorkSave, updateWork, type Work, type WorkLink, type WorkPage, type WorkType,
+  setWorkSave, updateWork, type FeedWork, type Work, type WorkLink, type WorkPage, type WorkType,
 } from "../works/worksApi";
 import { workTypeTone } from "../works/workTypePresentation";
 import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
@@ -38,13 +39,14 @@ function ArtworkGrid({ canLike, canManage, canSave, empty, language, onDelete, o
   canLike:boolean; canManage:boolean; canSave:boolean; empty:string; language:string;
   onDelete:(work:Work)=>void; onEdit:(work:Work)=>void; onAssign?: (work:Work)=>void;
   onLike:(work:Work)=>void; onSave:(work:Work)=>void; onSelect:(work:Work)=>void;
-  t:(key:TranslationKey)=>string; works:Work[];
+  t:(key:TranslationKey)=>string; works:FeedWork[];
 }) {
+  const mobile = useMobileViewport();
   if (!works.length) return <div className="profile-empty"><Image size={30}/><p>{empty}</p></div>;
   return <div className="profile-artwork-grid">{works.map(work=>
     <article className={`artwork-card ${canManage?"artwork-card-manageable":""}`} key={work.work_id}><CardMedia>
       <WorkExhibitionBadge hasExhibition={work.has_exhibition} exhibitions={work.exhibitions} name={work.exhibition_rating?.name}/>
-      <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}><img {...artworkImageProtection} className="artwork-image" src={work.image_url} alt={work.title} loading="lazy"/></Link>
+      <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}><img {...artworkImageProtection} className="artwork-image" src={work.image_url} alt={work.title} loading={mobile ? "eager" : "lazy"} width={mobile ? work.media?.width : undefined} height={mobile ? work.media?.height : undefined}/></Link>
       <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
       {canSave&&<button className={`artwork-pin-save ${work.saved_by_me?"saved":""}`} aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} type="button" onClick={()=>onSave(work)}><Bookmark size={21} fill={work.saved_by_me?"currentColor":"none"}/></button>}
@@ -208,7 +210,7 @@ export function ProfilePage() {
         <button type="button" onClick={()=>openConnections("following")}><strong>{profile.following_count}</strong><span>{t("profile.following")}</span></button>
         <div><strong>{profile.like_count}</strong><span>{t("profile.totalLikes")}</span></div>
       </div></div>{ownProfile?<button className="profile-logout" type="button" aria-label={t("nav.logout")} onClick={signOut}><LogOut aria-hidden="true" size={18}/><span>{t("nav.logout")}</span></button>:<div className="profile-actions"><button className={`profile-follow-button ${profile.is_following?"following":""}`} disabled={followBusy===profile.user_id} type="button" onClick={toggleProfileFollow}>{t(profile.is_following?"profile.unfollow":"profile.follow")}</button>{hasPermission(session.permissions,"reports.create")&&<button className="profile-report-button" aria-label={t("reports.reportUser")} type="button" onClick={()=>setReportingUser(true)}><Flag aria-hidden="true" size={17}/><span>{t("reports.reportUser")}</span></button>}</div>}</section>
-      {ownProfile&&<nav className="profile-tabs" role="tablist" aria-label={t("profile.navigation")}>
+      {ownProfile&&<nav className="profile-tabs" role="tablist" aria-label={t("profile.navigation")} style={{"--profile-tab-index":["posts","saved","likes"].indexOf(section)} as CSSProperties}>
         <button role="tab" type="button" aria-selected={section==="posts"} className={section==="posts"?"active":""} aria-label={t("profile.posts")} title={t("profile.posts")} onClick={()=>selectSection("posts")}><Grid2X2 aria-hidden="true" size={28}/><span>{posts.length}</span></button>
         <button role="tab" type="button" aria-selected={section==="saved"} className={section==="saved"?"active":""} aria-label={t("profile.saved")} title={t("profile.saved")} onClick={()=>selectSection("saved")}><Bookmark aria-hidden="true" size={28}/><span>{saved.length}</span></button>
         <button role="tab" type="button" aria-selected={section==="likes"} className={section==="likes"?"active":""} aria-label={t("profile.likes")} title={t("profile.likes")} onClick={()=>selectSection("likes")}><Heart aria-hidden="true" size={28}/><span>{likes.length}</span></button>
