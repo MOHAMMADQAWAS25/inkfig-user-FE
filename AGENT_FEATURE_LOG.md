@@ -12955,3 +12955,41 @@ Target: main. Parent: e3b52c4.
 
 ### Notes
 Countdown follows the video playhead, including pauses while buffering.
+
+## 2026-11-30 - Video hover delay
+
+### Request
+Wait one second before starting a video preview.
+
+### Changes
+Schedule playback after 1,000 ms of continuous mouse hover and cancel the timer on pointer leave or cleanup.
+
+### Repositories
+inkfig-user-FE
+
+### Files
+src/features/feed/LazyImage.tsx
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Existing desktop hover eligibility remains in effect.
+
+### Frontend
+The thumbnail and full duration remain visible during the delay. The countdown starts with playback.
+
+### Verification
+Chrome confirmed no immediate player, cancellation on quick exit, and player insertion after the delay.
+
+### Deployment
+Automatic workflow follows publication.
+
+### Git
+Target: main. Parent: 5de00dc.
+
+### Notes
+Browser buffering can add to the one-second delay.

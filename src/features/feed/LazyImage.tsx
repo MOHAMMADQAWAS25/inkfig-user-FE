@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import type { FeedWork } from "../works/worksApi";
 import { VideoDurationBadge } from "../works/VideoDurationBadge";
 
+const VIDEO_HOVER_DELAY_MS = 1000;
+
 export function LazyImage({ work, width, priority = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; failureLabel: string }) {
   const [hover, setHover] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [remaining, setRemaining] = useState<number>();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const hoverTimer = useRef<number | undefined>(undefined);
   const ref = useRef<HTMLImageElement>(null);
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   const constrained = connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "");
@@ -20,7 +23,15 @@ export function LazyImage({ work, width, priority = false, failureLabel }: { wor
     setFailed(false);
     setLoaded(Boolean(ref.current?.complete && ref.current.naturalWidth));
   }, [work.image_url]);
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), [work.video_url]);
+  function startPreview(pointerType: string) {
+    if (!work.video_url || pointerType !== "mouse" || constrained ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setHover(true), VIDEO_HOVER_DELAY_MS);
+  }
   function resetPreview() {
+    window.clearTimeout(hoverTimer.current);
     setHover(false);
     setPlaying(false);
     setRemaining(undefined);
@@ -30,7 +41,7 @@ export function LazyImage({ work, width, priority = false, failureLabel }: { wor
       setRemaining(Math.max(0, Math.ceil(video.duration - video.currentTime)));
     }
   }
-  return <span onPointerEnter={event => { if (work.video_url && event.pointerType === "mouse" && !constrained && !matchMedia("(prefers-reduced-motion: reduce)").matches) setHover(true); }} onPointerLeave={resetPreview} className={`feed-media ${loaded ? "is-loaded" : ""}`} style={{ position:"relative", backgroundColor: work.media?.dominantColor ?? "#85866b" }}>
+  return <span onPointerEnter={event => startPreview(event.pointerType)} onPointerLeave={resetPreview} className={`feed-media ${loaded ? "is-loaded" : ""}`} style={{ position:"relative", backgroundColor: work.media?.dominantColor ?? "#85866b" }}>
     {!failed && <img {...artworkImageProtection} ref={ref} className="artwork-image feed-image" src={fallback?.url ?? work.image_url}
       srcSet={candidates.length ? candidates.map(size => `${size.url} ${size.w}w`).join(", ") : undefined}
       sizes={`${Math.ceil(width)}px`} width={work.media?.width} height={work.media?.height}
