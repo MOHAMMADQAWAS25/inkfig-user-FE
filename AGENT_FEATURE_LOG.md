@@ -12813,3 +12813,69 @@ Target: main. The commit and push are reported after publication.
 
 ### Notes
 Parent revision c9a04ad. No change to card dimensions.
+
+
+## 2026-11-30 - Publish and index videos in production
+
+### Request
+
+Push and deploy the video upload, playback, semantic search, and automatic tagging workflow.
+
+### Changes
+
+- Existing signed storage uploads accept MP4 and WebM plus a thumbnail.
+- The backend validates clip duration and media, prepares a bounded Voyage input, and publishes the video with its embedding and catalog tag assignments in one database transaction.
+- The feed and artwork details use a poster and a separate playable URL. Video tags remain internal.
+- Existing image uploads and the user backend were left unchanged.
+
+### Repositories
+
+- `inkfig-main-system`: storage authorization, validation, indexing, feed and detail responses, and media cleanup.
+- `inkfig-user-FE`: video selection, browser compression, thumbnails, publishing and playback.
+
+### Files
+
+- `src/features/works/UploadWorkPage.tsx`: live video upload and thumbnail controls.
+- `src/features/works/worksApi.ts`: signed objects and publish retry.
+- `src/i18n/resources.ts`: English and Arabic video upload copy.
+
+### API
+
+- `POST /api/v1/works/uploads`: video drafts can return a signed `poster_upload_url` in addition to the media upload URL.
+- `POST /api/v1/works/{id}/publish`: validates and indexes authorized video drafts before publishing. Returns 422 for invalid media or 503 if indexing cannot complete.
+- Feed, related, detail and search responses can include a `video_url` and use `image_url` for the poster.
+- `DELETE /api/v1/works/{id}` and moderator deletion remove associated video and poster objects along with artwork rows.
+
+### Database
+
+- Migration: `20261130_022_allow_work_videos.sql`.
+- Adds `video/mp4` and `video/webm` to the existing Supabase works bucket allowlist. No table or index changes. Roll back by disabling video uploads first and preserving existing objects.
+
+### Permissions and scope
+
+Upload and publish require backend-validated `works.upload` and ownership of the draft. Public reads continue to require published artwork from an active account. Owner and moderator deletion retain existing backend rules.
+
+### Frontend
+
+The existing upload page accepts up to 20 seconds, offers a frame or custom image thumbnail, and compresses larger sources in the browser. Artwork feed posters and click-to-play details use the existing responsive layouts and English and Arabic form copy.
+
+### Verification
+
+- [passed] `npm test` (125 Node checks and 441 Vitest checks).
+- [passed] Production `npm run build` and deployed bundle verification.
+- [passed] Live Edge upload and playback with a temporary clip. Supabase served the poster and video, Voyage assigned five tags with shares totaling 1, and a content-only query returned the work. Verified that cleanup removed the work and media.
+
+### Deployment
+
+Cloudflare Worker `inkfig-user-fe` version `7180f9a0-e713-402a-86a7-3a12ddfa39a2` is live. GitHub Actions run 46511554272 stopped before job steps, so Wrangler published the verified build directly.
+The storage migration ran before the backend rollout.
+
+### Git
+
+- Branch: `main`
+- Commit: `2a0fa22`
+- Push: successful
+
+### Notes
+
+The production path uses the existing Supabase works bucket. Large source files depend on the browser encoder. The localhost fixture can use its optional FFmpeg fallback.
