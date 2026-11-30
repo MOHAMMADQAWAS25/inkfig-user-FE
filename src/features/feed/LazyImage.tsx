@@ -6,6 +6,7 @@ import { VideoDurationBadge } from "../works/VideoDurationBadge";
 export function LazyImage({ work, width, priority = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; failureLabel: string }) {
   const [hover, setHover] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [remaining, setRemaining] = useState<number>();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
@@ -19,14 +20,28 @@ export function LazyImage({ work, width, priority = false, failureLabel }: { wor
     setFailed(false);
     setLoaded(Boolean(ref.current?.complete && ref.current.naturalWidth));
   }, [work.image_url]);
-  return <span onPointerEnter={event => { if (work.video_url && event.pointerType === "mouse" && !constrained && !matchMedia("(prefers-reduced-motion: reduce)").matches) setHover(true); }} onPointerLeave={() => { setHover(false); setPlaying(false); }} className={`feed-media ${loaded ? "is-loaded" : ""}`} style={{ position:"relative", backgroundColor: work.media?.dominantColor ?? "#85866b" }}>
+  function resetPreview() {
+    setHover(false);
+    setPlaying(false);
+    setRemaining(undefined);
+  }
+  function updateRemaining(video: HTMLVideoElement) {
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      setRemaining(Math.max(0, Math.ceil(video.duration - video.currentTime)));
+    }
+  }
+  return <span onPointerEnter={event => { if (work.video_url && event.pointerType === "mouse" && !constrained && !matchMedia("(prefers-reduced-motion: reduce)").matches) setHover(true); }} onPointerLeave={resetPreview} className={`feed-media ${loaded ? "is-loaded" : ""}`} style={{ position:"relative", backgroundColor: work.media?.dominantColor ?? "#85866b" }}>
     {!failed && <img {...artworkImageProtection} ref={ref} className="artwork-image feed-image" src={fallback?.url ?? work.image_url}
       srcSet={candidates.length ? candidates.map(size => `${size.url} ${size.w}w`).join(", ") : undefined}
       sizes={`${Math.ceil(width)}px`} width={work.media?.width} height={work.media?.height}
       alt={work.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
       onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />}
-    {hover && work.video_url && <video src={work.video_url} autoPlay muted playsInline aria-hidden="true" onPlaying={() => setPlaying(true)} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",pointerEvents:"none",visibility:playing?"visible":"hidden"}} />}
-    {work.video_url && <VideoDurationBadge url={work.video_url} />}
+    {hover && work.video_url && <video src={work.video_url} autoPlay muted playsInline aria-hidden="true"
+      onPlaying={event => { setPlaying(true); updateRemaining(event.currentTarget); }}
+      onTimeUpdate={event => updateRemaining(event.currentTarget)} onEnded={() => setRemaining(0)}
+      onError={resetPreview}
+      style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",pointerEvents:"none",visibility:playing?"visible":"hidden"}} />}
+    {work.video_url && <VideoDurationBadge url={work.video_url} remaining={playing ? remaining : undefined} />}
     {failed && <span className="feed-image-error" role="img" aria-label={`${work.title}: ${failureLabel}`}>{failureLabel}</span>}
   </span>;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export function VideoDurationBadge({ url }: { url: string }) {
+export function VideoDurationBadge({ url, remaining }: { url: string; remaining?: number }) {
   const badge = useRef<HTMLSpanElement>(null);
   const [duration, setDuration] = useState<{ url: string; seconds: number }>();
 
@@ -39,8 +39,8 @@ export function VideoDurationBadge({ url }: { url: string }) {
     return () => { observer?.disconnect(); release(); };
   }, [url]);
 
-  const seconds = duration?.url === url ? Math.floor(duration.seconds) : undefined;
+  const seconds = remaining ?? (duration?.url === url ? Math.ceil(duration.seconds) : undefined);
   const label = seconds === undefined ? "" :
     `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-  return <span className="work-video-duration" data-ready={Boolean(label)} ref={badge} dir="ltr">{label}</span>;
+  return <span className="work-video-duration" data-ready={Boolean(label)} data-counting={remaining !== undefined} ref={badge} dir="ltr">{label}</span>;
 }

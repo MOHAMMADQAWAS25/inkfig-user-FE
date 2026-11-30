@@ -12917,3 +12917,41 @@ Target: main. Parent: 3c96d12.
 
 ### Notes
 A badge is omitted if duration metadata is unavailable.
+
+## 2026-11-30 - Video card hover countdown
+
+### Request
+Count down while a video preview plays and reset when the pointer leaves. Add subtle emphasis.
+
+### Changes
+Use the preview's playback time for the countdown. Reset on pointer leave or playback error and scale the badge slightly while counting.
+
+### Repositories
+inkfig-user-FE
+
+### Files
+LazyImage.tsx, VideoDurationBadge.tsx, and styles.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Cards with existing hover playback. Reduced motion settings are respected.
+
+### Frontend
+The badge remains an overlay. Videos finish at 00:00 until the pointer leaves.
+
+### Verification
+Chrome verified 00:20 to 00:19 on hover, visible scaling, and restoration to 00:20 after leaving.
+
+### Deployment
+Automatic workflow follows the main push.
+
+### Git
+Target: main. Parent: e3b52c4.
+
+### Notes
+Countdown follows the video playhead, including pauses while buffering.
