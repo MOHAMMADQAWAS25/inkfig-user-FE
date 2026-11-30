@@ -90,9 +90,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     setWork(null);
     if (!selected) return;
     let active = true; setWorkLoading(true);
-    getWork(selected.work_id).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
+    getWork(selected.work_id, undefined, exhibitionId).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
     return () => { active = false; };
-  }, [selected?.submission_id]);
+  }, [exhibitionId, selected?.submission_id]);
   useEffect(() => {
     if (!action) return;
     const previous = document.activeElement as HTMLElement | null;

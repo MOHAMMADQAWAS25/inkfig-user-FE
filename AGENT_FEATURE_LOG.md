@@ -13023,3 +13023,18 @@ Browser buffering can add to the one-second delay.
 - Deployment: Deploy this frontend before activating the R2 backend.
 - Git: Target main, parent d70fcb4.
 - Notes: The backend task INKFIG-R2-VIDEO-013 records activation and live verification.
+
+## 2026-12-01 - Display rendered exhibition watermarks
+
+- Request: Show the backend-rendered exhibition version with the InkFig logo and exhibition banner.
+- Changes: Artwork requests from the gallery and submission views carry exhibition context. The existing overlay is skipped when the media already contains the watermark.
+- Repositories: inkfig-user-FE and inkfig-main-system.
+- Files: Exhibition artwork popup, submission page, shared artwork media and API helper, and coverage for exhibition navigation.
+- API: Optional exhibition_id on artwork detail requests.
+- Database: No migration required in this repository.
+- Permissions and scope: Media selection and access remain backend-owned.
+- Frontend: Legacy media keeps its existing fallback overlay during deployment.
+- Verification: Node source tests, Vitest and Vite production build.
+- Deployment: Compatible with the previous backend. Rendered media requires the new backend and worker.
+- Git: feature/exhibition-media-watermarks, targeting main by fast-forward. Implementation commit includes this entry.
+- Notes: Backend handoff INKFIG-EXHIBITION-MEDIA-014 tracks deployment and rollback.

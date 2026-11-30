@@ -50,7 +50,10 @@ export async function getWorks(typeCode?: string, cursor?: string, ownerUserId?:
   const suffix=query.size?`?${query.toString()}`:"";
   return (await requestJson<WorkPage>(mainApiBaseUrl, "GET", `/works${suffix}`)).data;
 }
-export async function getWork(id:string, signal?:AbortSignal):Promise<FeedWork>{return (await requestJson<FeedWork>(mainApiBaseUrl,"GET",`/works/${id}`,{signal})).data;}
+export async function getWork(id: string, signal?: AbortSignal, exhibitionId?: string): Promise<FeedWork> {
+  const context = exhibitionId ? `?exhibition_id=${encodeURIComponent(exhibitionId)}` : "";
+  return (await requestJson<FeedWork>(mainApiBaseUrl, "GET", `/works/${id}${context}`, { signal })).data;
+}
 export async function searchWorks(queryText: string, typeCode?: string, cursor?: number, ownerUserId?: string, signal?:AbortSignal): Promise<WorkPage> {
   const query = new URLSearchParams({ query: queryText });
   if (typeCode) query.set("type_code", typeCode);

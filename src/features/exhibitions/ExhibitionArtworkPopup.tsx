@@ -29,7 +29,7 @@ export function ExhibitionArtworkPopup({ workId, onClose, exhibitionId, rating, 
       else {await navigator.clipboard.writeText(url); if(active.current)setShareNotice(t("artwork.linkCopied"));}
     } catch(failure) {if(active.current && !(failure instanceof DOMException && failure.name==="AbortError"))setShareNotice(t("artwork.actionFailed"));}
   }
-  const query = useQuery({ queryKey: ["artwork-detail", session?.userId ?? "guest", workId], queryFn: ({ signal }) => getWork(workId, signal), staleTime: 0, retry: false });
+  const query = useQuery({ queryKey: ["artwork-detail", session?.userId ?? "guest", workId, exhibitionId], queryFn: ({ signal }) => getWork(workId, signal, exhibitionId), staleTime: 0, retry: false });
   const ratingQuery = useQuery({
     queryKey: ["exhibition-artwork-rating", session?.userId ?? "guest", exhibitionId, workId],
     queryFn: ({ signal }) => getExhibitionRating(exhibitionId!, workId, signal),

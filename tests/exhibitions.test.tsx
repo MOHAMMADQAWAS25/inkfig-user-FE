@@ -555,7 +555,7 @@ it.each([false, true])("keeps artist navigation separate and uses the gallery ca
   expect(artwork.contains(artist)).toBe(false);
   expect((manage?container.querySelector(".submission-profile-preview img"):row.querySelector(".exhibition-artwork-artist img"))?.getAttribute("src")).toBe("/avatar.png");
   fireEvent.click(artwork);
-  await waitFor(() => expect(getWork).toHaveBeenCalledWith("work"));
+  await waitFor(() => expect(getWork).toHaveBeenCalledWith("work", undefined, "event"));
 });
 it("gives supervisors controls for an exhibition created by someone else", async () => {
   state.role = "supervisor";

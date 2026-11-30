@@ -609,7 +609,7 @@ test("links like notifications to the exact work and keeps actor avatars linked 
   assert.match(notificationApi, /`\/\$\{language\}\/artwork\/\$\{item\.work_id\}`/);
   assert.match(appSidebar, /notification-work-title/);
   assert.match(homePage, /searchParams\.get\("work"\)/);
-  assert.match(worksApi, /GET",`\/works\/\$\{id\}`/);
+  assert.match(worksApi, /GET",\s*`\/works\/\$\{id\}\$\{context\}`/);
 });
 test("closes the homepage profile menu when clicking outside it", () => {
   assert.match(homePage, /useRef<HTMLDetailsElement>\(null\)/);
