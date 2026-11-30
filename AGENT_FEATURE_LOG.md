@@ -12775,3 +12775,41 @@ Published Cloudflare Worker `inkfig-user-fe`, version `93d76efa-6398-4bea-b7f7-c
 ### Notes
 
 Production still needs an authenticated video publishing flow connected to indexing.
+
+## 2026-11-30 - Artwork card username descenders
+
+### Request
+Keep the bottoms of letters visible in artwork card usernames.
+
+### Changes
+Give username labels a 1.5 line height and symmetric block padding while preserving single-line ellipsis and the existing footer height.
+
+### Repositories
+inkfig-user-FE
+
+### Files
+src/styles.css
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Presentation only.
+
+### Frontend
+Home card usernames and profile artwork identity overlays.
+
+### Verification
+566 frontend tests passed. Production build passed. Chrome confirmed the username box stays centered beside the avatar inside the footer and retains ellipsis.
+
+### Deployment
+Automatic workflow follows the main push. Live deployment must be verified separately.
+
+### Git
+Target: main. The commit and push are reported after publication.
+
+### Notes
+Parent revision c9a04ad. No change to card dimensions.

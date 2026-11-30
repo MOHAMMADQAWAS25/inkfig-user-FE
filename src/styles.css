@@ -2408,8 +2408,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 [dir="rtl"] .feed-post-card .feed-creator,[dir="rtl"] .profile-artwork-grid .artwork-pin-media .artwork-artist-link { inset-inline-start:12px; inset-inline-end:auto; padding-inline:5px 9px; }
 .feed-post-card .feed-creator img,.feed-post-card .feed-creator-initial,.profile-artwork-grid .artwork-artist-link :is(img,.profile-avatar-initial) { width:22px; height:22px; flex:0 0 22px; border-radius:50%; object-fit:cover; }
 .profile-artwork-grid .artwork-artist-link .profile-avatar-initial { display:grid; place-items:center; background:var(--primary); color:var(--primary-ink); font-weight:700; }
-.feed-post-card .feed-creator-name { padding:0; }
-.profile-artwork-grid .artwork-artist-link > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.feed-post-card .feed-creator-name,.profile-artwork-grid .artwork-artist-link > span:last-child { line-height:1.5; padding-block:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media(hover:hover) and (pointer:fine) {
   .feed-post-card .artwork-pin-media:hover .feed-creator,.profile-artwork-grid .artwork-pin-media:hover .artwork-artist-link { opacity:1; pointer-events:auto; transform:none; }
   .feed-post-card .feed-creator:hover,.profile-artwork-grid .artwork-pin-media .artwork-artist-link:hover { background:rgb(20 25 13 / .94); transform:scale(1.025); }
@@ -2445,7 +2444,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .feed-card-footer { display:flex; align-items:center; justify-content:space-between; gap:6px; height:44px; min-width:0; }
 .feed-post-card .feed-card-footer .feed-creator { position:static; display:flex; flex:1 1 0; min-width:0; max-width:100%; min-height:40px; height:auto; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text); font-size:.85rem; font-weight:400; opacity:1; pointer-events:auto; transform:none; }
 .feed-post-card .feed-card-footer .feed-creator :is(img,.feed-creator-initial) { width:28px; height:28px; flex:0 0 28px; }
-.feed-card-footer .feed-creator-name { min-width:0; max-width:100%; padding:0; }
+.feed-card-footer .feed-creator-name { min-width:0; max-width:100%; }
 .feed-card-like { flex:0 0 auto; display:inline-flex; justify-content:center; align-items:center; gap:5px; min-height:40px; max-width:45%; padding:6px; border:0; border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:.85rem; font-weight:400; white-space:nowrap; cursor:pointer; transition:color 160ms ease,background-color 160ms ease; }
 .feed-card-like svg { flex:0 0 20px; color:#fff; stroke-width:2.5; transition:transform 160ms ease; }
 .feed-card-like span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
