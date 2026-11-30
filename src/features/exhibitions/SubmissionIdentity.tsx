@@ -2,8 +2,9 @@ import { artworkImageProtection } from "../works/artworkImageProtection";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
 import { Link } from "react-router-dom";
+import { VideoCardPreview } from "../works/VideoCardPreview";
 
-export function SubmissionThumbnail({ url }: { url: string }) {
+export function SubmissionThumbnail({ url, videoUrl }: { url: string; videoUrl?: string | null }) {
   const [loaded, setLoaded] = useState<{ url: string; gaps: boolean } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   return <span className="exhibition-record-thumbnail" aria-hidden="true">
@@ -12,6 +13,7 @@ export function SubmissionThumbnail({ url }: { url: string }) {
       const image = event.currentTarget;
       setLoaded({ url, gaps: image.naturalWidth > 0 && image.naturalHeight > 0 && Math.abs(image.naturalWidth - image.naturalHeight) > 1 });
     }} onError={() => setFailed(url)}/>}
+    {videoUrl && <VideoCardPreview key={videoUrl} url={videoUrl} />}
   </span>;
 }
 

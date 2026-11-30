@@ -1,4 +1,4 @@
-import { VideoDurationBadge } from "../works/VideoDurationBadge";
+import { VideoCardPreview } from "../works/VideoCardPreview";
 import { useRouteActivity } from "../../app/RouteActivity";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { WorkExhibitionBadge } from "../works/WorkExhibitionBadge";
@@ -47,7 +47,7 @@ function ArtworkGrid({ canLike, canManage, canSave, empty, language, onDelete, o
   return <div className="profile-artwork-grid">{works.map(work=>
     <article className={`artwork-card ${canManage?"artwork-card-manageable":""}`} key={work.work_id}><CardMedia>
       <WorkExhibitionBadge hasExhibition={work.has_exhibition} exhibitions={work.exhibitions} name={work.exhibition_rating?.name}/>
-      <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}><img {...artworkImageProtection} className="artwork-image" src={work.image_url} alt={work.title} loading={mobile ? "eager" : "lazy"} width={mobile ? work.media?.width : undefined} height={mobile ? work.media?.height : undefined}/>{work.video_url && <VideoDurationBadge url={work.video_url} />}</Link>
+      <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}><img {...artworkImageProtection} className="artwork-image" src={work.image_url} alt={work.title} loading={mobile ? "eager" : "lazy"} width={mobile ? work.media?.width : undefined} height={mobile ? work.media?.height : undefined}/>{work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}</Link>
       <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
       {canSave&&<button className={`artwork-pin-save ${work.saved_by_me?"saved":""}`} aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} type="button" onClick={()=>onSave(work)}><Bookmark size={21} fill={work.saved_by_me?"currentColor":"none"}/></button>}

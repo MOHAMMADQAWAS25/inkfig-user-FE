@@ -1,3 +1,4 @@
+import { VideoCardPreview } from "../works/VideoCardPreview";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
@@ -16,7 +17,7 @@ import { usePageScrollLock } from "../layout/usePageScrollLock";
 import type { Exhibition } from "./exhibitionApi";
 import "./exhibitionLeaderboard.css";
 
-type Entry = { rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; type_name_en: string; type_name_ar: string; average: number; vote_count: number };
+type Entry = { rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; video_url?: string | null; type_name_en: string; type_name_ar: string; average: number; vote_count: number };
 type Leaderboard = { exhibition: Exhibition; fetched_at: string; started: boolean; voting_open: boolean; total: number; items: Entry[]; next_cursor: number | null };
 
 export function ExhibitionLeaderboardPage() {
@@ -67,7 +68,7 @@ export function ExhibitionLeaderboardPage() {
         {entries.map(entry => <li key={entry.work_id}>
           <button type="button" className="exhibition-leaderboard-entry" data-rank={entry.rank <= 3 ? entry.rank : undefined} onClick={() => artworkPopup.open(entry.work_id)} aria-label={`${ar ? "عرض العمل" : "View artwork"}: ${entry.title}`}>
             <span className="exhibition-leaderboard-rank"><span>{integer.format(entry.rank)}</span>{entry.rank <= 3 && <Trophy size={14} aria-hidden="true"/>}</span>
-            <span className="exhibition-leaderboard-artwork"><img className="exhibition-leaderboard-image" src={entry.image_url} alt="" loading="lazy" draggable={false} onContextMenu={event => event.preventDefault()} onDragStart={event => event.preventDefault()}/><strong>{entry.title}</strong></span>
+            <span className="exhibition-leaderboard-artwork"><span className="exhibition-leaderboard-image"><img src={entry.image_url} alt="" loading="lazy" draggable={false} onContextMenu={event => event.preventDefault()} onDragStart={event => event.preventDefault()}/>{entry.video_url && <VideoCardPreview key={entry.video_url} url={entry.video_url} />}</span><strong>{entry.title}</strong></span>
             <span className="exhibition-leaderboard-artist"><ProfileAvatar name={entry.artist_name} url={entry.artist_avatar_url} language={language}/><span>{entry.artist_name}</span></span>
             <span className="exhibition-leaderboard-category"><Image size={16} aria-hidden="true"/>{ar ? entry.type_name_ar : entry.type_name_en}</span>
             <span className="exhibition-leaderboard-score"><span className="exhibition-leaderboard-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <span className="exhibition-leaderboard-star" key={star}><Star size={17}/><span style={{width:`${Math.max(0,Math.min(1,entry.average-star+1))*100}%`}}><Star size={17} fill="currentColor"/></span></span>)}</span><span>{number.format(entry.average)} / 5</span></span>

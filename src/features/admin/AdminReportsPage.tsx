@@ -1,4 +1,5 @@
 import { artworkImageProtection } from "../works/artworkImageProtection";
+import { VideoCardPreview } from "../works/VideoCardPreview";
 import { CheckCircle2, Flag, ShieldBan, Trash2, UserRound, FileImage, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Link } from "react-router-dom";
@@ -24,18 +25,20 @@ function previewableWorkId(item: ReportItem | null): string | null {
 }
 
 function ReportThumbnail({item}:{item:ReportItem}){
- const [url,setUrl]=useState<string|null>(null);
+ const [media,setMedia]=useState<{imageUrl:string|null;videoUrl?:string}|null>(null);
  const workId=previewableWorkId(item);
  const userId=item.target_type==="user"?item.target_user_id:null;
  useEffect(()=>{
-  setUrl(null);
+  setMedia(null);
   if(!workId&&!userId)return;
   let active=true;
-  const request=workId?getWork(workId).then(work=>work.image_url):getPublicProfile(userId!).then(profile=>profile.avatar_url);
-  request.then(value=>{if(active)setUrl(value);}).catch(()=>undefined);
+  const request=workId
+    ? getWork(workId).then(work=>({imageUrl:work.image_url,videoUrl:work.video_url}))
+    : getPublicProfile(userId!).then(profile=>({imageUrl:profile.avatar_url}));
+  request.then(value=>{if(active)setMedia(value);}).catch(()=>undefined);
   return()=>{active=false;};
  },[workId,userId]);
- return url?<img {...(item.target_type === "work" ? artworkImageProtection : {})} src={url} alt="" loading="lazy" onError={()=>setUrl(null)}/>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
+ return media?.imageUrl?<><img {...(item.target_type === "work" ? artworkImageProtection : {})} src={media.imageUrl} alt="" loading="lazy" onError={()=>setMedia(null)}/>{media.videoUrl&&<VideoCardPreview key={media.videoUrl} url={media.videoUrl}/>}</>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
 }
 export function AdminReportsPage(){
  const {session}=useAuth();const {language,t}=useI18n();

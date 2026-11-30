@@ -1473,6 +1473,12 @@ img { max-width: 100%; image-rendering: auto; }
 .artwork-virtual-feed .artwork-image-button,
 .feed-media { display: block; width: 100%; height: 100%; }
 .feed-media { position: relative; overflow: hidden; border-radius: inherit; }
+.video-card-preview { position:absolute; inset:0; z-index:2; pointer-events:none; }
+.video-card-preview video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; visibility:hidden; }
+.video-card-preview video[data-playing="true"] { visibility:visible; }
+.artwork-image-button:has(>.video-card-preview) { position:relative; }
+.moderation-target-icon:has(>.video-card-preview) { position:relative; }
+.profile-artwork-grid .artwork-pin-media:has(.video-card-preview) .artwork-artist-link { bottom:36px; }
 .work-video-duration { position:absolute; left:8px; bottom:8px; z-index:2; pointer-events:none; }
 .work-video-duration[data-ready="true"] { border-radius:4px; padding:3px 5px; background:rgb(0 0 0 / .72); color:#fff; font-size:.72rem; font-variant-numeric:tabular-nums; line-height:1.2; }
 @media (prefers-reduced-motion:no-preference) {

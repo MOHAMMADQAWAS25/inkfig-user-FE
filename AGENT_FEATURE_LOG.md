@@ -13038,3 +13038,17 @@ Browser buffering can add to the one-second delay.
 - Deployment: Compatible with the previous backend. Rendered media requires the new backend and worker.
 - Git: feature/exhibition-media-watermarks, targeting main by fast-forward. Implementation commit includes this entry.
 - Notes: Backend handoff INKFIG-EXHIBITION-MEDIA-014 tracks deployment and rollback.
+## 2026-12-01 - Shared video card hover previews
+
+- Request: Match the homepage video hover behavior throughout InkFig.
+- Changes: Shared preview for feed, related, profile, liked, saved, exhibition, leaderboard, submission, and reported artwork thumbnails.
+- Repositories: inkfig-user-FE and inkfig-main-system.
+- Files: Shared preview, card consumers, and exhibition media contracts.
+- API: Optional video_url for submissions and leaderboard entries.
+- Database: No migration required.
+- Permissions and scope: Existing artwork visibility and playback links.
+- Frontend: 500 ms mouse hover, muted playback, animated countdown and reset on exit. Details still use manual playback.
+- Verification: 568 frontend checks and build passed. Chrome verified delayed muted playback and duration reset on a profile card.
+- Deployment: Normal release workflow; live behavior pending.
+- Git: Target main, rebased onto b685c5b.
+- Notes: The frontend can deploy before the backend. Exhibition cards show posters until video URLs are available.

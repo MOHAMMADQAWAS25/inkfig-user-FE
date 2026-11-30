@@ -28,6 +28,7 @@ export type Submission = {
   type_name_en?: string;
   type_name_ar?: string;
   image_url: string;
+  video_url?: string | null;
   status: string;
   rejection_reason: string | null;
   withdrawal_status?: "pending" | "rejected" | null;

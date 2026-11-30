@@ -162,7 +162,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         </div>
       </>}/> : <article className="exhibition-submission-record" data-review={manage} key={item.submission_id}>
         <div className="exhibition-record-summary">
-          <button className="exhibition-record-open" onClick={() => { artworkPopup.open(item.work_id); setError(""); }} aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url}/></button>
+          <button className="exhibition-record-open" onClick={() => { artworkPopup.open(item.work_id); setError(""); }} aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
           <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div>
         </div>
         <div className="exhibition-record-actions">
