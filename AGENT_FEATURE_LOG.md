@@ -12502,3 +12502,65 @@ Build and deploy both InkFig backends to AWS and publish the web frontend to Clo
 ### Notes
 
 The live checks read or rendered feeds. No test likes or saves were added.
+
+
+## 2026-11-30 - Fix production network errors
+
+### Request
+
+Audit live InkFig in the browser Network panel, resolve the reproduced issues and verify the production release.
+
+### Changes
+
+- The moderation Reports page uses the availability flags to skip preview requests for unavailable work and shows its historical report. Eligible moderators can still delete published work whose owner is inactive.
+- Authentication, role checks, and moderation scope were left unchanged.
+
+### Repositories
+
+- `inkfig-main-system`: release Lambda database connections promptly.
+- `inkfig-user-system`: release Lambda database connections and expose moderation target availability.
+- `inkfig-user-FE`: render historical reports without requesting unavailable artwork.
+
+### Files
+
+- `src/features/admin/AdminReportsPage.tsx`: avoid stale work preview requests and select actions from report availability.
+- `src/features/reports/reportsApi.ts`: read optional availability flags for mixed-version compatibility.
+- `tests/report-live.test.tsx`: cover deleted work in report review.
+
+### API
+
+No API changes in this repository. Consumes optional report availability flags from the user API.
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Existing backend permission checks for moderation and existing signed-in WebSocket ticket validation still apply.
+
+### Frontend
+
+The Reports list and detail dialog show an unavailable-work state and omit the preview link when the target has been removed. Existing report review remains available.
+
+### Verification
+
+- [passed] `npm test` (566 checks)
+- [passed] `npm run build` with production API URLs
+- [passed] Public Cloudflare HTML and release bundle verified (200).
+- [passed] Production browser Network and console diagnostic repeated twice across 28 visits each, with 19 successful WebSocket handshakes per run. The initial post-release run recorded intermittent CORS failures. They did not recur in the diagnostic pass.
+- [passed] Post-release CloudWatch check for the original connection-limit and event-loop errors.
+
+### Deployment
+
+Cloudflare Worker version `3943503c-e76b-41e0-95da-664e13f7f4c4` is live. Direct deployment followed GitHub Actions run 46486799483, which ended before executing job steps.
+
+### Git
+
+- Branch: `main`
+- Commit: `5eb2cc0`
+- Push: successful
+
+### Notes
+
+The browser audit covered sign-in and read flows. It did not exercise account creation, uploads, deletion or sustained concurrent traffic.

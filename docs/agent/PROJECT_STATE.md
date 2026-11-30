@@ -2,6 +2,11 @@
 Updated: 2026-11-27. Evidence: synchronized mainc910a7e and immediate navigation labels.
 Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration/tasks/INKFIG-NAV-TOOLTIPS-009.md).
 
+## Latest operational checkpoint
+
+2026-11-30: [Production network fixes](../collaboration/tasks/INKFIG-NETWORK-HOTFIX-001.md) deployed from `5eb2cc0`. The browser diagnostic completed without failed requests. See the handoff for deployment and audit scope.
+
+
 ## Current objective and approved scope
 Owner requests navigation labels immediately on hover. Preserve tooltip styling,
 translations, keyboard focus, mobile navigation and existing artwork controls,
