@@ -52,3 +52,22 @@ it("rejects undersized images before creating any backend draft", async () => {
   await expect(result).rejects.toMatchObject({ issue:"too-small" });
   expect(requestJson).not.toHaveBeenCalled();
 });
+
+it("PUTs video and poster bytes to R2 before publishing", async () => {
+  const video = new File(["clip"], "clip.mp4", { type: "video/mp4" });
+  const poster = new Blob(["poster"], { type: "image/jpeg" });
+  const send = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal("fetch", send);
+  vi.mocked(requestJson)
+    .mockResolvedValueOnce({ status: 201, data: {
+      work_id: "clip", upload_url: "https://r2.test/clip", poster_upload_url: "https://r2.test/poster",
+      upload_format: "raw",
+    } })
+    .mockResolvedValueOnce({ status: 204, data: null });
+
+  await expect(uploadWork({ typeId:"type", title:"Clip", description:"", links:[], file:video, poster }))
+    .resolves.toBe("clip");
+  expect(send).toHaveBeenCalledWith("https://r2.test/clip", { method:"PUT", headers:{"Content-Type":"video/mp4"}, body:video });
+  expect(send).toHaveBeenCalledWith("https://r2.test/poster", { method:"PUT", headers:{"Content-Type":"image/jpeg"}, body:poster });
+  expect(requestJson).toHaveBeenLastCalledWith("/api", "POST", "/works/clip/publish");
+});

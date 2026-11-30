@@ -84,18 +84,23 @@ export async function uploadWork(input: {typeId:string; title:string; descriptio
   }
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
-  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null}>(mainApiBaseUrl, "POST", "/works/uploads", {body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size}})).data;
+  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size}})).data;
   if (input.poster && !prepared.poster_upload_url) throw new Error("Video upload is temporarily unavailable.");
   await Promise.all([
-    uploadWorkObject(prepared.upload_url, input.file),
-    ...(input.poster && prepared.poster_upload_url ? [uploadWorkObject(prepared.poster_upload_url, input.poster)] : []),
+    uploadWorkObject(prepared.upload_url, input.file, prepared.upload_format),
+    ...(input.poster && prepared.poster_upload_url ? [uploadWorkObject(prepared.poster_upload_url, input.poster, prepared.upload_format)] : []),
   ]);
   input.onUploaded?.(prepared.work_id);
   await publishUploadedWork(prepared.work_id);
   return prepared.work_id;
 }
 
-async function uploadWorkObject(url:string, file:Blob):Promise<void> {
+async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipart"):Promise<void> {
+  if (format === "raw") {
+    const response = await fetch(url, { method:"PUT", headers:{"Content-Type":file.type}, body:file });
+    if (!response.ok) throw new Error("Upload failed");
+    return;
+  }
   const body = new FormData();
   body.append("cacheControl", "3600");
   body.append("", file);

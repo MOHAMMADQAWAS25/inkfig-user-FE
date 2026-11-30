@@ -13008,3 +13008,18 @@ Browser buffering can add to the one-second delay.
 - Deployment: Automatic workflow follows publication.
 - Git: Target main, parent 73323c1.
 - Notes: Buffering can add startup time.
+
+## 2026-12-01 - Support direct R2 video uploads
+
+- Request: Move new video storage to Cloudflare R2 while preserving existing behavior.
+- Changes: Pass poster size and use raw PUT with the content type when the API requests it. Keep existing multipart upload for Supabase.
+- Repositories: inkfig-user-FE, inkfig-main-system.
+- Files: worksApi.ts and work-image-dimensions.test.ts.
+- API: Supports optional upload_format response and poster_size request.
+- Database: No migration required.
+- Permissions and scope: Uses existing authenticated draft and publish flow.
+- Frontend: Existing image uploads, hover playback and artwork details remain compatible.
+- Verification: Automated raw transport and publish sequencing test.
+- Deployment: Deploy this frontend before activating the R2 backend.
+- Git: Target main, parent d70fcb4.
+- Notes: The backend task INKFIG-R2-VIDEO-013 records activation and live verification.
