@@ -12639,3 +12639,66 @@ The browser audit covered sign-in and read flows. It did not exercise account cr
 - Deployment: Existing frontend workflow triggered by main publication.
 - Git: fix/phone-artwork-profile-exhibitions. Publication status reported separately.
 - Notes: Physical-device and Safari flash timing have not been measured.
+
+## 2026-11-30 - Index localhost videos with Voyage
+
+### Request
+
+Use the same Voyage model and artwork tag catalog to index uploaded videos.
+
+### Changes
+
+- Local video review prepares a reduced MP4 for the existing Voyage multimodal adapter.
+- Reuse the existing tag prototypes. Assign up to five tags above the 0.30 similarity cutoff and compute normalized shares.
+- Save the embedding alongside local fixture media and use it for text-to-video search. The fixture retains the original playable video.
+- Production publishing, database schema, and home feed ranking were left unchanged.
+
+### Repositories
+
+- `inkfig-main-system`: local CLI and app-level tag scoring.
+- `inkfig-user-FE`: fixture upload and search adapter.
+
+### Files
+
+- `scripts/video-review-server.cjs`: indexes fixture uploads, persists vectors and tags and ranks video search results.
+- `docs/VIDEO_REVIEW.md`: local enablement and credential configuration.
+
+### API
+
+- Local `POST /api/videos`: indexes a video before storing it when configured. Index failure returns 502.
+- Local `GET /api/v1/local-preview/works/{id}/tags`: returns calculated video tags and shares.
+- Local `GET /api/v1/works/search`: adds matching video embeddings to text-search results.
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+The fixture binds to loopback. The catalog is read in a read-only transaction. Voyage credentials stay server-side.
+
+### Frontend
+
+The existing video review upload, playback and details are reused. The workspace-only tag inspector displays the scores.
+
+### Verification
+
+- [passed] `node --check scripts/video-review-server.cjs`
+- [passed] `npm run build`
+- [passed] npm test (125 Node checks and 441 Vitest checks in the preview checkout).
+- [passed] Real Voyage request for a public-domain test clip. Five catalog tags assigned with shares totaling 1.
+- [passed] Edge loaded the indexed artwork and displayed the video tag table. A search for fruit and bread returned the clip with a cosine score of 0.404.
+
+### Deployment
+
+Local video review servers only. See `docs/VIDEO_REVIEW.md` in the frontend repo for environment settings.
+
+### Git
+
+- Branch: `main`
+- Commit: `218d40c`
+- Push: successful
+
+### Notes
+
+Production video upload and queued indexing still require a publishing integration.
