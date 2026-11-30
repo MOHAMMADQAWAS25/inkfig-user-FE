@@ -2,7 +2,7 @@ import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 
 export type ReportReason="harassment"|"hate_speech"|"sexual_content"|"violence"|"spam"|"copyright"|"impersonation"|"other";
 export type ReportStatus="pending"|"reviewed"|"dismissed"|"actioned";
-export type ReportItem={report_id:string;reporter_user_id:string;reporter_name:string;reporter_reporting_blocked?:boolean;reporter_can_be_restricted?:boolean;target_type:"work"|"user";target_user_id:string;target_user_name:string;target_work_id:string|null;target_work_title:string|null;reason_code:ReportReason;details:string|null;status:ReportStatus;reviewer_notes:string|null;created_at:string;reviewed_at:string|null};
+export type ReportItem={report_id:string;reporter_user_id:string;reporter_name:string;reporter_reporting_blocked?:boolean;reporter_can_be_restricted?:boolean;target_type:"work"|"user";target_user_id:string;target_user_name:string;target_work_id:string|null;target_work_title:string|null;target_work_available?:boolean;target_work_published?:boolean;reason_code:ReportReason;details:string|null;status:ReportStatus;reviewer_notes:string|null;created_at:string;reviewed_at:string|null};
 export type ReportPage={items:ReportItem[];next_cursor:number|null;total?:number;type_counts?:{all:number;work:number;user:number}};
 export type ReportFilters={targetType?:"work"|"user";reasonCode?:string;sort?:"newest"|"oldest"};
 export type PendingReportCount={pending_count:number};

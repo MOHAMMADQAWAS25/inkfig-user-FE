@@ -298,3 +298,16 @@ it("places an account avatar in the media column and preserves Arabic detail dir
   fireEvent.click(within(dialog).getByRole("button",{name:translations.ar["reports.closeDetails"]}));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+
+
+it("keeps a deleted artwork report reviewable without requesting missing artwork",async()=>{
+  state.permissions=["reports.manage","works.delete_any"];
+  const {dialog}=await openReport({...report,target_type:"work",target_work_id:"deleted",
+    target_work_title:null,target_work_available:false,target_work_published:false});
+  expect(getWork).not.toHaveBeenCalled();
+  expect(getPublicProfile).not.toHaveBeenCalledWith("target");
+  expect(within(dialog).queryByRole("link",{name:translations.en["reports.viewPost"]})).toBeNull();
+  expect(within(dialog).queryByRole("button",{name:translations.en["reports.deleteWork"]})).toBeNull();
+  expect(within(dialog).getByRole("button",{name:translations.en["reports.markReviewed"]})).toBeTruthy();
+});

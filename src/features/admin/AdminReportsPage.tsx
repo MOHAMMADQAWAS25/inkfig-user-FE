@@ -17,9 +17,24 @@ import { getPublicProfile, type PublicProfile } from "../profile/profileApi";
 import { setManagedUserStatus } from "./administrationApi";
 
 type Filter="all"|ReportStatus;
+
+function previewableWorkId(item: ReportItem | null): string | null {
+ return item?.target_type === "work" && item.target_work_title && item.target_work_available !== false
+  ? item.target_work_id : null;
+}
+
 function ReportThumbnail({item}:{item:ReportItem}){
  const [url,setUrl]=useState<string|null>(null);
- useEffect(()=>{let active=true;const request=item.target_work_id?getWork(item.target_work_id).then(work=>work.image_url):getPublicProfile(item.target_user_id).then(profile=>profile.avatar_url);request.then(value=>{if(active)setUrl(value);}).catch(()=>undefined);return()=>{active=false;};},[item.target_work_id,item.target_user_id]);
+ const workId=previewableWorkId(item);
+ const userId=item.target_type==="user"?item.target_user_id:null;
+ useEffect(()=>{
+  setUrl(null);
+  if(!workId&&!userId)return;
+  let active=true;
+  const request=workId?getWork(workId).then(work=>work.image_url):getPublicProfile(userId!).then(profile=>profile.avatar_url);
+  request.then(value=>{if(active)setUrl(value);}).catch(()=>undefined);
+  return()=>{active=false;};
+ },[workId,userId]);
  return url?<img {...(item.target_type === "work" ? artworkImageProtection : {})} src={url} alt="" loading="lazy" onError={()=>setUrl(null)}/>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
 }
 export function AdminReportsPage(){
@@ -37,7 +52,17 @@ export function AdminReportsPage(){
  const visible=items.filter(item=>filter==="all"||item.status===filter);
  const [total,setTotal]=useState(0);const [typeCounts,setTypeCounts]=useState({all:0,work:0,user:0});
  const selected=visible.find(item=>item.report_id===selectedId)??null;
- useEffect(()=>{setPreview(null);if(!selected){setPreviewLoading(false);return;}let active=true;setPreviewLoading(true);const request=selected.target_work_id?getWork(selected.target_work_id):getPublicProfile(selected.target_user_id);request.then(value=>{if(active)setPreview(value);}).catch(()=>undefined).finally(()=>{if(active)setPreviewLoading(false);});return()=>{active=false;};},[selected?.report_id]);
+ const selectedWorkId=previewableWorkId(selected);
+ const selectedProfileId=selected?.target_type==="user"?selected.target_user_id:null;
+ useEffect(()=>{
+  setPreview(null);
+  if(!selectedWorkId&&!selectedProfileId){setPreviewLoading(false);return;}
+  let active=true;
+  setPreviewLoading(true);
+  const request=selectedWorkId?getWork(selectedWorkId):getPublicProfile(selectedProfileId!);
+  request.then(value=>{if(active)setPreview(value);}).catch(()=>undefined).finally(()=>{if(active)setPreviewLoading(false);});
+  return()=>{active=false;};
+ },[selectedWorkId,selectedProfileId]);
  const generation=useRef(0);
  async function load(append=false,live=false){
   const next=append?cursor:undefined;if(append&&next===null)return;
@@ -62,7 +87,7 @@ export function AdminReportsPage(){
  useReportsLive(()=>void load(false,true),canManage);
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canManage)return <Navigate replace to={`/${language}`}/>;
  async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");setNotice("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));setNotice(t("reports.updated"));}catch{setError(t("reports.actionFailed"));}finally{setBusy(null)}}
- async function removeWork(item:ReportItem){if(!item.target_work_id||!window.confirm(t("reports.confirmDeleteWork")))return;setBusy(item.report_id);setError("");try{await deleteWorkAsModerator(item.target_work_id,`${t(`reports.reason.${item.reason_code}` as TranslationKey)}${item.details?`: ${item.details}`:""}`);await reviewReport(item.report_id,"actioned");setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status:"actioned"}:entry));setNotice(t("reports.workDeleted"));}catch{setError(t("reports.actionFailed"));}finally{setBusy(null)}}
+ async function removeWork(item:ReportItem){if(!item.target_work_id||!window.confirm(t("reports.confirmDeleteWork")))return;setBusy(item.report_id);setError("");try{await deleteWorkAsModerator(item.target_work_id,`${t(`reports.reason.${item.reason_code}` as TranslationKey)}${item.details?`: ${item.details}`:""}`);await reviewReport(item.report_id,"actioned");setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status:"actioned",target_work_available:false,target_work_published:false}:entry));setNotice(t("reports.workDeleted"));}catch{setError(t("reports.actionFailed"));}finally{setBusy(null)}}
  async function suspendUser(item:ReportItem){if(!window.confirm(t("reports.confirmSuspendUser").replace("{name}",item.target_user_name)))return;setBusy(item.report_id);setError("");try{await setManagedUserStatus(item.target_user_id,false);await reviewReport(item.report_id,"actioned");setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status:"actioned"}:entry));setNotice(t("reports.userSuspended"));}catch{setError(t("reports.actionFailed"));}finally{setBusy(null)}}
  async function restrictReporter(item:ReportItem){
   const blocked=!item.reporter_reporting_blocked;
@@ -88,8 +113,8 @@ export function AdminReportsPage(){
  {notice&&<p className="admin-notice" role="status"><CheckCircle2 size={17}/>{notice}</p>}{error&&<p className="admin-error" role="alert">{error}</p>}
  <h2>{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}>{selected.target_user_name}<ExternalLink size={14}/></Link>{workPreview&&<span className="moderation-category">{language==="ar"?workPreview.type_name_ar:workPreview.type_name_en}</span>}
  <section className="moderation-detail-box"><h3>{t("reports.detailsTitle")}</h3><dl><div><dt>{t("reports.reason")}</dt><dd><span className={`moderation-reason ${selected.reason_code}`}>{t(`reports.reason.${selected.reason_code}` as TranslationKey)}</span></dd></div><div><dt>{t("reports.reporter")}</dt><dd>{selected.reporter_name}</dd></div><div><dt>{t("reports.date")}</dt><dd>{date(selected.created_at)}</dd></div><div><dt>{t("reports.statusLabel")}</dt><dd><span className={`report-status ${selected.status}`}>{t(`reports.status.${selected.status}` as TranslationKey)}</span></dd></div></dl><h4>{t("reports.message")}</h4><p className="moderation-message">{selected.details??t("reports.noMessage")}</p>{selected.reviewer_notes&&<p>{selected.reviewer_notes}</p>}</section>
- <div className="moderation-view-links">{selected.target_work_id&&<Link to={`/${language}?work=${selected.target_work_id}`}><ExternalLink size={15}/>{t("reports.viewPost")}</Link>}<Link to={`/${language}/profile/${selected.target_user_id}`}><UserRound size={15}/>{t("reports.viewProfile")}</Link></div>
+ <div className="moderation-view-links">{selectedWorkId&&<Link to={`/${language}?work=${selectedWorkId}`}><ExternalLink size={15}/>{t("reports.viewPost")}</Link>}<Link to={`/${language}/profile/${selected.target_user_id}`}><UserRound size={15}/>{t("reports.viewProfile")}</Link></div>
  {selected.reporter_can_be_restricted&&selected.reporter_user_id!==session.userId&&<section className="moderation-detail-box"><h3>{t("reports.reporter")}: {selected.reporter_name}</h3><div className="moderation-actions"><button type="button" className={selected.reporter_reporting_blocked?undefined:"danger"} disabled={!!busy} onClick={()=>void restrictReporter(selected)}><ShieldBan size={16}/>{t(selected.reporter_reporting_blocked?"reports.unblockReporter":"reports.blockReporter")}</button></div></section>}
- <section className="moderation-detail-box"><h3>{t("reports.actions")}</h3><div className="moderation-actions"><button type="button" disabled={!!busy} onClick={()=>void update(selected,"reviewed")}><CheckCircle2 size={16}/>{t("reports.markReviewed")}</button><button type="button" disabled={!!busy} onClick={()=>void update(selected,"dismissed")}><X size={16}/>{t("reports.dismiss")}</button>{selected.target_work_id&&hasPermission(session.permissions,"works.delete_any")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void removeWork(selected)}><Trash2 size={16}/>{t("reports.deleteWork")}</button>}{hasPermission(session.permissions,"users.status.manage")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void suspendUser(selected)}><ShieldBan size={16}/>{t("reports.suspendUser")}</button>}</div></section>
+ <section className="moderation-detail-box"><h3>{t("reports.actions")}</h3><div className="moderation-actions"><button type="button" disabled={!!busy} onClick={()=>void update(selected,"reviewed")}><CheckCircle2 size={16}/>{t("reports.markReviewed")}</button><button type="button" disabled={!!busy} onClick={()=>void update(selected,"dismissed")}><X size={16}/>{t("reports.dismiss")}</button>{selected.target_work_id&&selected.target_work_title&&selected.target_work_published!==false&&hasPermission(session.permissions,"works.delete_any")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void removeWork(selected)}><Trash2 size={16}/>{t("reports.deleteWork")}</button>}{hasPermission(session.permissions,"users.status.manage")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void suspendUser(selected)}><ShieldBan size={16}/>{t("reports.suspendUser")}</button>}</div></section>
  </div></div></ReportDetailsDialog>}</div><p className="moderation-scope-note">{t("reports.loadedScope")}</p></section></section></main>;
 }
