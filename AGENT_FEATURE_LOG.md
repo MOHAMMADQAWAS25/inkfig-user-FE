@@ -12879,3 +12879,41 @@ The storage migration ran before the backend rollout.
 ### Notes
 
 The production path uses the existing Supabase works bucket. Large source files depend on the browser encoder. The localhost fixture can use its optional FFmpeg fallback.
+
+## 2026-11-30 - Video duration on artwork thumbnails
+
+### Request
+Show the actual video duration in MM:SS at the bottom-left of video thumbnails.
+
+### Changes
+Add a shared duration badge that reads browser video metadata when a card enters the viewport and releases the media immediately after reading it.
+
+### Repositories
+inkfig-user-FE
+
+### Files
+VideoDurationBadge.tsx, LazyImage.tsx, ProfilePage.tsx, and styles.css.
+
+### API
+Uses existing video URLs on feed and profile work records.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Video cards in the feed and profile grids. Existing access rules apply.
+
+### Frontend
+Overlay uses white text on translucent black with rounded corners. It takes no space in the card layout.
+
+### Verification
+Chrome localhost showed 00:19 from real video metadata. All 566 frontend checks passed on rerun and the production build passed. The first run failed on the login prompt test.
+
+### Deployment
+Automatic pipeline follows publication.
+
+### Git
+Target: main. Parent: 3c96d12.
+
+### Notes
+A badge is omitted if duration metadata is unavailable.

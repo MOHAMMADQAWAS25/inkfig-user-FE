@@ -1,6 +1,7 @@
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { useEffect, useRef, useState } from "react";
 import type { FeedWork } from "../works/worksApi";
+import { VideoDurationBadge } from "../works/VideoDurationBadge";
 
 export function LazyImage({ work, width, priority = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; failureLabel: string }) {
   const [hover, setHover] = useState(false);
@@ -25,6 +26,7 @@ export function LazyImage({ work, width, priority = false, failureLabel }: { wor
       alt={work.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
       onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />}
     {hover && work.video_url && <video src={work.video_url} autoPlay muted playsInline aria-hidden="true" onPlaying={() => setPlaying(true)} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",pointerEvents:"none",visibility:playing?"visible":"hidden"}} />}
+    {work.video_url && <VideoDurationBadge url={work.video_url} />}
     {failed && <span className="feed-image-error" role="img" aria-label={`${work.title}: ${failureLabel}`}>{failureLabel}</span>}
   </span>;
 }
