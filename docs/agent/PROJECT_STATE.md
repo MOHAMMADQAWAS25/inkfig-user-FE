@@ -4,6 +4,9 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+Opened exhibition artwork has a translucent white InkFig logo overlay.
+See [the watermark task](../collaboration/tasks/INKFIG-EXHIBITION-WATERMARK-011.md).
+
 Phone artwork, profile and exhibition polish is tracked in
 [INKFIG-PHONE-POLISH-010](../collaboration/tasks/INKFIG-PHONE-POLISH-010.md).
 

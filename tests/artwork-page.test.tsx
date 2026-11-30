@@ -28,6 +28,10 @@ it("shows exhibition membership links below the category on the opened artwork",
   expect(badge.getAttribute("href")).toBe("/en/exhibition/event");
   expect(badge.closest(".artwork-page-info")).toBeTruthy();
   expect(badge.closest(".work-exhibition-overlay")).toBeNull();
+  const image = document.querySelector(".artwork-page-media-original")!;
+  expect(document.querySelector(".artwork-exhibition-watermark")).toBeNull();
+  fireEvent.load(image);
+  expect(image.parentElement?.querySelector(".artwork-exhibition-watermark")).toBeTruthy();
   expect(screen.getByRole("button",{name:"Back"}).closest(".artwork-page-hero")).toBeTruthy();
 });
 it("keeps the same featured card for wide media metadata, retaining the detail actions",async()=>{
@@ -67,6 +71,8 @@ it("renders a full page, real metadata and existing homepage cards below", async
   expect(await screen.findByRole("heading", { level: 1, name: sample.title })).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText(sample.description)).toBeTruthy();
+  fireEvent.load(document.querySelector(".artwork-page-media-original")!);
+  expect(document.querySelector(".artwork-exhibition-watermark")).toBeNull();
   expect(screen.getByRole("link", { name: "Portfolio" }).getAttribute("rel")).toBe("noopener noreferrer");
   expect(document.querySelector(".artwork-page-manage time")?.getAttribute("dateTime")).toBe(sample.created_at);
   expect(await screen.findByRole("link", { name: "View artwork details: Second artwork" })).toHaveProperty("href", expect.stringContaining("/en/artwork/two"));

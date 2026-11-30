@@ -12702,3 +12702,18 @@ Local video review servers only. See `docs/VIDEO_REVIEW.md` in the frontend repo
 ### Notes
 
 Production video upload and queued indexing still require a publishing integration.
+
+## Exhibition artwork watermark
+
+- Request: Show a subtle white InkFig logo at the bottom-left of opened exhibition artwork.
+- Changes: Add a decorative media-frame overlay gated by exhibition membership and media availability.
+- Repositories: All three pulled. Frontend baseline `2e805ff`.
+- Files: Shared artwork media, artwork page and popup, scoped CSS, artwork-page assertions and task handoff.
+- API: Existing exhibition membership fields.
+- Database: No migration required.
+- Permissions and scope: Existing visibility and authorization rules.
+- Frontend: A translucent white brand logo with a contrast shadow and clearance above video controls.
+- Verification: Frontend tests, production build, and phone and desktop browser fixtures.
+- Deployment: Existing frontend workflow on main.
+- Git: `feature/exhibition-watermark`. Publication status reported with the commit.
+- Notes: The mark is a visual overlay on the opened card.

@@ -3,6 +3,7 @@ import { artworkImageProtection } from "./artworkImageProtection";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import { ArtworkImageExpand, type ArtworkImageLabels } from "./ArtworkImageExpand";
 import "./artworkViewer.css";
+import inkfigLogo from "../../assets/inkfig-logo.svg";
 
 type ArtworkPageMediaProps = {
   poster?: string;
@@ -15,6 +16,7 @@ type ArtworkPageMediaProps = {
   variant?: "page" | "popup";
   readOnly?: boolean;
   imageLabels?: ArtworkImageLabels;
+  exhibitionWatermark?: boolean;
 };
 
 /** Centered media shared by adaptive detail frames and artwork popups. */
@@ -23,7 +25,7 @@ export function ArtworkPageMedia(props: ArtworkPageMediaProps) {
   return <ArtworkPageMediaSource key={props.url} {...props} />;
 }
 
-function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels, poster }: ArtworkPageMediaProps) {
+function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels, poster, exhibitionWatermark }: ArtworkPageMediaProps) {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [natural, setNatural] = useState(dimensions);
@@ -103,6 +105,10 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions
       : mimeType.startsWith("video/")
         ? <video className={imageClass} src={url} poster={poster} aria-label={title} controls={!readOnly} playsInline preload={poster ? "none" : "metadata"} onLoadedMetadata={event => { setReady(true); onDimensions?.(event.currentTarget.videoWidth,event.currentTarget.videoHeight); }} onError={() => setFailed(true)} />
         : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height, ...(fitting.fourSideFill ? {maxHeight:"none"} : {}), ...(natural && natural.height > natural.width ? {maxWidth:"none",flexShrink:0} : {}) } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
+    {exhibitionWatermark && !failed && (ready || (poster && mimeType.startsWith("video/"))) &&
+      <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={mimeType.startsWith("video/") && !readOnly}>
+        <span style={{ maskImage: `url(${JSON.stringify(inkfigLogo)})` }} />
+      </span>}
     {!failed && ready && !mimeType.startsWith("video/") && imageLabels && <ArtworkImageExpand url={url} title={title} labels={imageLabels}/>}
   </div>;
 }
