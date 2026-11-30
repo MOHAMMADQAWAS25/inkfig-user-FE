@@ -311,7 +311,7 @@ test("loads public works and provides authenticated direct image uploads", () =>
   assert.match(worksApi, /\/like/);
   assert.match(router, /\/:language\/upload/);
   assert.match(uploadWorkPage, /Navigate replace/);
-  assert.match(uploadWorkPage, /accept="image\/jpeg,image\/png,image\/webp,image\/gif,video\/mp4,video\/webm,video\/quicktime"/);
+  assert.match(uploadWorkPage, /accept="image\/jpeg,image\/png,image\/webp,image\/gif,video\/mp4,video\/webm"/);
   assert.match(uploadWorkPage, /handleFileChange/);
   assert.match(uploadWorkPage, /works\.emptyFile/);
   assert.match(uploadWorkPage, /event\.target\.value=""/);

@@ -439,11 +439,15 @@ describe("upload preview and card reset",()=>{
     expect(screen.queryByRole("link",{name:/Back to home/i})).toBeNull();
     view.unmount();expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
   });
-  it("previews video locally and explains the existing image-only publishing contract",async()=>{
+  it("previews video and requires its duration and thumbnail before publishing",async()=>{
     const {container}=render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);
     fireEvent.change(await screen.findByLabelText("Artwork image"),{target:{files:[new File(["video"],"art.mp4",{type:"video/mp4"})]}});
     await waitFor(()=>expect(container.querySelector("video")?.getAttribute("src")).toBe("blob:preview"));
-    expect(screen.getByText(translations.en["works.videoPreviewOnly"])).toBeTruthy();
+    expect(screen.getByText(translations.en["works.fileFormats"])).toBeTruthy();
+    const video = container.querySelector("video")!;
+    Object.defineProperty(video,"duration",{value:3});
+    fireEvent.loadedMetadata(video);
+    expect(screen.getByText("Video thumbnail")).toBeTruthy();
     expect((container.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
   });
   it("releases pointer focus and returns closed cards to normal hover behavior",()=>{

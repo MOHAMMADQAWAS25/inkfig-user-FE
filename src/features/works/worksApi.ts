@@ -1,4 +1,4 @@
-import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
+import { ApiError, mainApiBaseUrl, requestJson } from "../../api/httpClient";
 import { validateWorkImageDimensions } from "./workImageDimensions";
 import { cacheWorkTypes, readCachedWorkTypes } from "./workTypesCache";
 import type { RatingTotals, WorkRatingSummary } from "../exhibitions/exhibitionRatingTypes";
@@ -73,19 +73,45 @@ export function getWorkTypes(): Promise<WorkType[]> {
     .finally(() => { pendingWorkTypes = null; });
   return pendingWorkTypes;
 }
-export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File}): Promise<string> {
-  if (validateWorkFile(input.file) !== null) throw new Error("Invalid work file");
-  await validateWorkImageDimensions(input.file);
+export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; onUploaded?:(id:string)=>void}): Promise<string> {
+  if (input.poster) {
+    if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {
+      throw new Error("The compressed video must fit within 6 MiB.");
+    }
+  } else {
+    if (validateWorkFile(input.file) !== null) throw new Error("Invalid work file");
+    await validateWorkImageDimensions(input.file);
+  }
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
-  const prepared = (await requestJson<{work_id:string; upload_url:string; upload_token:string}>(mainApiBaseUrl, "POST", "/works/uploads", {body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size}})).data;
+  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null}>(mainApiBaseUrl, "POST", "/works/uploads", {body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size}})).data;
+  if (input.poster && !prepared.poster_upload_url) throw new Error("Video upload is temporarily unavailable.");
+  await Promise.all([
+    uploadWorkObject(prepared.upload_url, input.file),
+    ...(input.poster && prepared.poster_upload_url ? [uploadWorkObject(prepared.poster_upload_url, input.poster)] : []),
+  ]);
+  input.onUploaded?.(prepared.work_id);
+  await publishUploadedWork(prepared.work_id);
+  return prepared.work_id;
+}
+
+async function uploadWorkObject(url:string, file:Blob):Promise<void> {
   const body = new FormData();
   body.append("cacheControl", "3600");
-  body.append("", input.file);
-  const uploaded = await fetch(prepared.upload_url, {method:"PUT", headers:{"x-upsert":"false"}, body});
-  if (!uploaded.ok) throw new Error("Upload failed");
-  await requestJson<null>(mainApiBaseUrl, "POST", `/works/${prepared.work_id}/publish`);
-  return prepared.work_id;
+  body.append("", file);
+  const response = await fetch(url, { method:"PUT", headers:{"x-upsert":"false"}, body });
+  if (!response.ok) throw new Error("Upload failed");
+}
+
+export async function publishUploadedWork(id:string):Promise<string> {
+  try {
+    await requestJson<null>(mainApiBaseUrl, "POST", `/works/${encodeURIComponent(id)}/publish`);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    const published = await getWork(id).catch(() => null);
+    if (!published?.video_url) throw error;
+  }
+  return id;
 }
 export async function setWorkLike(id:string, liked:boolean):Promise<void> { await requestJson<null>(mainApiBaseUrl, liked ? "PUT" : "DELETE", `/works/${id}/like`); }
 export async function setWorkSave(id:string, saved:boolean):Promise<void> { await requestJson<null>(mainApiBaseUrl, saved ? "PUT" : "DELETE", `/works/${id}/save`); }
