@@ -21,11 +21,58 @@ export function UploadWorkPage() {
  useLayoutEffect(()=>{
    if(mobile)window.scrollTo({top:0,left:0,behavior:"instant"});
  },[mobile,exhibitionId]);
+ const localReview = import.meta.env.DEV && import.meta.env.MODE === "video-review";
+ const videoRef = useRef<HTMLVideoElement>(null);
+ const [videoDuration, setVideoDuration] = useState(0);
+ const [poster, setPoster] = useState("");
+
+ function capturePoster(image: CanvasImageSource, width: number, height: number) {
+   if (!width || !height) return;
+   const canvas = document.createElement("canvas");
+   const ratio = Math.min(1,720/Math.max(width,height));
+   canvas.width = Math.max(1,Math.round(width*ratio));
+   canvas.height = Math.max(1,Math.round(height*ratio));
+   canvas.getContext("2d")?.drawImage(image,0,0,canvas.width,canvas.height);
+   setPoster(canvas.toDataURL("image/webp",.82));
+ }
+ function captureFrame() {
+   const v = videoRef.current;
+   if (v && v.readyState >= 2) capturePoster(v,v.videoWidth,v.videoHeight);
+ }
+ async function uploadLocalVideo(video: File, links: {label:string;url:string}[]) {
+   if (!import.meta.env.DEV || import.meta.env.MODE !== "video-review") throw new Error(t("works.uploadFailed"));
+   let upload: Blob = video;
+   if (video.size > 6*1024*1024) {
+     try {
+       upload = await (await import("./compressReviewVideo")).compressReviewVideo(video);
+     } catch {
+       const compressed = await fetch("/api/videos/compress", { method: "POST", body: video });
+       if (!compressed.ok) {
+         const failure = await compressed.json();
+         throw new Error(failure.error || t("works.uploadFailed"));
+       }
+       upload = await compressed.blob();
+     }
+   }
+   const reader = new FileReader();
+   const encoded = await new Promise<string>((resolve,reject)=>{
+     reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+     reader.onerror=()=>reject(new Error(t("works.uploadFailed")));
+     reader.readAsDataURL(upload);
+   });
+   const response = await fetch("/api/videos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+     name:video.name, video:encoded, poster:poster.split(",")[1], duration:videoDuration, typeId, title, description, links,
+   })});
+   const published = await response.json();
+   if (!response.ok) throw new Error(published.error || t("works.uploadFailed"));
+   return String(published.id);
+ }
  const fileInputRef=useRef<HTMLInputElement>(null);
  const [previewFile,setPreviewFile]=useState<File|null>(null); const [previewUrl,setPreviewUrl]=useState("");
  const [dragging,setDragging]=useState(false);
  useEffect(()=>{if(!previewFile){setPreviewUrl("");return;}const url=URL.createObjectURL(previewFile);setPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[previewFile]);
  const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeId,setTypeId]=useState(""); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
+ const isVideo = Boolean(file?.type.startsWith("video/"));
  const [typesStatus,setTypesStatus]=useState<"loading"|"ready"|"error">(()=>readCachedWorkTypes() ? "ready" : "loading");
  const [typesRequest,setTypesRequest]=useState(0);
  useEffect(()=>{
@@ -45,14 +92,15 @@ export function UploadWorkPage() {
    if(selected&&!selectFile(selected))event.target.value="";
  }
  function selectFile(selected:File){
-   if(busy)return false;setError("");
+   if(busy)return false;setError("");setPoster("");setVideoDuration(0);
+   if(localReview && selected.type.startsWith("video/")) { setFile(null); setPreviewFile(null); if (!["video/mp4","video/webm"].includes(selected.type) || selected.size < 1 || selected.size > 100*1024*1024) { setError("Use an MP4 or WebM source up to 100 MiB."); return false; } setFile(selected); setPreviewFile(selected); return true; }
    if(selected.type.startsWith("video/")&&selected.size>0){setFile(null);setPreviewFile(selected);setError(t("works.videoPreviewOnly"));return true;}
    const message=fileErrorMessage(selected);
    if(message){setError(message);return false;}
    setFile(selected);setPreviewFile(selected);return true;
  }
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
- async function submit(event:FormEvent){event.preventDefault();const used=links.filter(link=>link.url.trim()||link.label.trim());if(used.some(link=>!link.url.trim()||!isValidWorkUrl(link.url))||new Set(used.map(link=>link.url.trim())).size!==used.length){setError(t("works.invalidLink"));return;}if(!file){setError(t("works.selectFile"));return;}const message=fileErrorMessage(file);if(message){setError(message);return;}setBusy(true);setError("");try{if(exhibitionId){const eligible=await getEligibleExhibitions(0,undefined,exhibitionId);if(!eligible.items.length)throw new Error(t("exhibitions.notAvailable"));}const id=publishedId??await uploadWork({typeId,title,description,links:used,file});setPublishedId(id);if(exhibitionId){await submitWork(exhibitionId,id);navigate(`/${language}/exhibition/${exhibitionId}`);}else navigate(`/${language}`);}catch(cause){setError(cause instanceof WorkImageDimensionsError?t(cause.issue==="too-small"?"works.imageTooSmall":"works.invalidImage"):cause instanceof Error?cause.message:t("works.uploadFailed"));}finally{setBusy(false)}}
+ async function submit(event:FormEvent){event.preventDefault();const used=links.filter(link=>link.url.trim()||link.label.trim());if(used.some(link=>!link.url.trim()||!isValidWorkUrl(link.url))||new Set(used.map(link=>link.url.trim())).size!==used.length){setError(t("works.invalidLink"));return;}if(!file){setError(t("works.selectFile"));return;}const message=isVideo ? (!poster || videoDuration<=0 || videoDuration>20 ? "Choose a thumbnail for a video up to 20 seconds." : null) : fileErrorMessage(file);if(message){setError(message);return;}setBusy(true);setError("");try{if(exhibitionId){const eligible=await getEligibleExhibitions(0,undefined,exhibitionId);if(!eligible.items.length)throw new Error(t("exhibitions.notAvailable"));}const id=publishedId??await (isVideo && localReview ? uploadLocalVideo(file,used) : uploadWork({typeId,title,description,links:used,file}));setPublishedId(id);if(exhibitionId){await submitWork(exhibitionId,id);navigate(`/${language}/exhibition/${exhibitionId}`);}else navigate(`/${language}`);}catch(cause){setError(cause instanceof WorkImageDimensionsError?t(cause.issue==="too-small"?"works.imageTooSmall":"works.invalidImage"):cause instanceof Error?cause.message:t("works.uploadFailed"));}finally{setBusy(false)}}
  const relatedLinks = (<fieldset className="work-links-field" disabled={busy}><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
          {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={120} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>setLinks(current=>current.filter((_,i)=>i!==index))}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
          {links.length<10&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
@@ -68,7 +116,7 @@ export function UploadWorkPage() {
        <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={2000} value={description} disabled={busy} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/2000</small></label>
        {mobile&&relatedLinks}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
-       <footer className="upload-actions"><button className="upload-cancel" type="button" disabled={busy} onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={busy||typesStatus!=="ready"||!file||!typeId||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{busy?t("works.uploading"):t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
+       <footer className="upload-actions"><button className="upload-cancel" type="button" disabled={busy} onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={busy||typesStatus!=="ready"||!file||(isVideo&&(!poster||!videoDuration||videoDuration>20))||!typeId||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{busy?t("works.uploading"):t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
      </section>
        {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.limitHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
      </div>
@@ -76,14 +124,20 @@ export function UploadWorkPage() {
        <div className="work-file-field" data-dragging={dragging} onDragOver={event=>{event.preventDefault();if(!busy)setDragging(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);const selected=event.dataTransfer.files[0];if(selected)selectFile(selected);}}>
          <label htmlFor="artwork-file"><ImagePlus size={18} aria-hidden="true"/>{t("works.image")}</label>
          <button className="work-file-preview" type="button" disabled={busy} aria-describedby="upload-file-hint" aria-label={previewFile?`${t("works.changeFile")}: ${previewFile.name}`:t("works.chooseFile")} onClick={()=>fileInputRef.current?.click()}>
-           {previewUrl?(previewFile?.type.startsWith("video/")?<video src={previewUrl} muted playsInline preload="metadata" aria-label={previewFile.name}/>:<img src={previewUrl} alt={previewFile?.name??""}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
+           {previewUrl?(previewFile?.type.startsWith("video/")?<video ref={videoRef} src={previewUrl} muted playsInline preload={localReview?"auto":"metadata"} aria-label={previewFile.name} onLoadedMetadata={event=>{if(!localReview)return;const duration=event.currentTarget.duration;setVideoDuration(Number.isFinite(duration)?duration:0);if(!Number.isFinite(duration)||duration>20)setError("Choose a video no longer than 20 seconds.");}} onLoadedData={captureFrame} onSeeked={captureFrame}/>:<img src={previewUrl} alt={previewFile?.name??""}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
            {previewFile&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
          <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" disabled={busy} accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" type="file" onChange={handleFileChange}/>
-         <small id="upload-file-hint">{t("works.fileFormats")}</small>
+         <small id="upload-file-hint">{localReview ? "Local video review: MP4 or WebM, up to 20 seconds. Files over 6 MiB are compressed before upload." : t("works.fileFormats")}</small>
          <small>{t("works.minimumDimensions")}</small>
          {previewFile&&<small className="work-file-name">{previewFile.name} · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
        </div>
+       {localReview&&isVideo&&videoDuration>0&&videoDuration<=20&&<fieldset className="work-links-field" disabled={busy}>
+         <legend>{language==="ar"?"صورة الفيديو المصغرة":"Video thumbnail"}</legend>
+         <label>{language==="ar"?"اختر إطارًا":"Choose a frame"} <input type="range" min="0" max={Math.max(0,videoDuration-.05)} defaultValue="0" step=".05" onChange={event=>{if(videoRef.current)videoRef.current.currentTime=Number(event.target.value);}}/></label>
+         <label>{language==="ar"?"أو اختر صورة":"Or choose an image"} <input type="file" accept="image/*" onChange={async event=>{const image=event.target.files?.[0];if(!image)return;try{const bitmap=await createImageBitmap(image);try{capturePoster(bitmap,bitmap.width,bitmap.height);}finally{bitmap.close();}}catch{setError(t("works.invalidImage"));}}}/></label>
+         {poster&&<img src={poster} alt={language==="ar"?"معاينة الصورة المصغرة":"Thumbnail preview"} style={{maxWidth:180,maxHeight:130,objectFit:"contain"}}/>}
+       </fieldset>}
        {!mobile&&relatedLinks}
      </aside>
    </form>

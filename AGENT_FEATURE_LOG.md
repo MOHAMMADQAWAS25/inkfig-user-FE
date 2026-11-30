@@ -12564,3 +12564,63 @@ Cloudflare Worker version `3943503c-e76b-41e0-95da-664e13f7f4c4` is live. Direct
 ### Notes
 
 The browser audit covered sign-in and read flows. It did not exercise account creation, uploads, deletion or sustained concurrent traffic.
+
+## INKFIG-VIDEO-REVIEW-001 - Local integrated video preview
+
+- Request: Review video uploads in the current InkFig views and workflow.
+- Changes: Reused Share your work, home feed, and artwork details with local video fixtures, poster selection, and hover playback.
+- Repositories: inkfig-user-FE. Fixture server lives outside the repository.
+- Files: UploadWorkPage, works API types, feed media, artwork page and modal, local dev authentication and proxy.
+- API: Local fixture adapter for upload, category, feed, and details. Production API unchanged at this checkpoint.
+- Database: No migration required.
+- Permissions and scope: Synthetic review session requires Vite development mode and the video-review mode.
+- Frontend: Keeps existing routes, artwork details, and card layouts.
+- Verification: Chrome published an MP4 from the existing form, found it in the home feed, observed muted hover playback, and verified paused details with a poster.
+- Deployment: Localhost only.
+- Git: Local worktree based on 814eee9. Unpushed pending owner review.
+- Notes: Owner a7mad.ishaq, agent /root. Production video transcoding, R2, Voyage tagging, and semantic search remain separate integration work.
+
+## INKFIG-VIDEO-REVIEW-002 - Test uploads with larger source files
+
+- Request: Enable functional video file uploads for localhost review.
+- Changes: Accept MP4 and WebM sources up to 100 MiB and 20 seconds. Compress files above 6 MiB with Mediabunny before local upload.
+- Repositories: inkfig-user-FE.
+- Files: UploadWorkPage, compressReviewVideo, npm manifests and Vite configuration.
+- API: Existing local fixture upload endpoint.
+- Database: No migration required.
+- Permissions and scope: Local video-review mode only.
+- Frontend: Existing upload form, thumbnail selection, feed and details.
+- Verification: Chrome compressed and published a synthetic MP4 over 6 MiB, retained it after reload, and played it on demand. TypeScript passed.
+- Deployment: Localhost only.
+- Git: Local worktree, no commit or push.
+- Notes: Production publishing, validation and indexing are outside this local checkpoint.
+
+## INKFIG-VIDEO-REVIEW-003 - Local codec fallback
+
+- Request: Fix browser conversion failures during localhost upload.
+- Changes: Fall back to VP8/Opus WebM if H.264/AAC MP4 cannot be produced. Preserve the primary audio track when present.
+- Repositories: inkfig-user-FE.
+- Files: src/features/works/compressReviewVideo.ts.
+- API: Local upload accepts both containers; no API change.
+- Database: No migration required.
+- Permissions and scope: Local video-review mode.
+- Frontend: Existing upload flow retries with a different encoding format.
+- Verification: TypeScript passed. Chrome with H.264 encoding disabled published an oversized synthetic MP4 as WebM.
+- Deployment: Localhost only.
+- Git: Local worktree. No commit or push.
+- Notes: Browser decode support is still required. The user's original clip was not available for verification.
+
+## INKFIG-VIDEO-REVIEW-004 - Local server compression fallback
+
+- Request: Recover uploads when both browser encoders fail.
+- Changes: Retry oversized clips on the localhost fixture server with FFmpeg and retain primary audio.
+- Repositories: inkfig-user-FE. Local fixture server remains outside the repository.
+- Files: UploadWorkPage.tsx and vite.config.ts.
+- API: Local POST /api/videos/compress. No production endpoint.
+- Database: No migration required.
+- Permissions and scope: Local video-review mode and loopback server.
+- Frontend: Keeps existing thumbnail and upload flow.
+- Verification: Local endpoint returned HTTP 200 for an oversized audio clip. FFmpeg decoded the output audio track successfully.
+- Deployment: Localhost only.
+- Git: Local worktree. No commit or push.
+- Notes: Production FFmpeg is not required by this preview change.

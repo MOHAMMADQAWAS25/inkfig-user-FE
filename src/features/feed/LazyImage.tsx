@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FeedWork } from "../works/worksApi";
 
 export function LazyImage({ work, width, priority = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; failureLabel: string }) {
+  const [hover, setHover] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
@@ -16,12 +18,13 @@ export function LazyImage({ work, width, priority = false, failureLabel }: { wor
     setFailed(false);
     setLoaded(Boolean(ref.current?.complete && ref.current.naturalWidth));
   }, [work.image_url]);
-  return <span className={`feed-media ${loaded ? "is-loaded" : ""}`} style={{ backgroundColor: work.media?.dominantColor ?? "#85866b" }}>
+  return <span onPointerEnter={event => { if (work.video_url && event.pointerType === "mouse" && !constrained && !matchMedia("(prefers-reduced-motion: reduce)").matches) setHover(true); }} onPointerLeave={() => { setHover(false); setPlaying(false); }} className={`feed-media ${loaded ? "is-loaded" : ""}`} style={{ position:"relative", backgroundColor: work.media?.dominantColor ?? "#85866b" }}>
     {!failed && <img {...artworkImageProtection} ref={ref} className="artwork-image feed-image" src={fallback?.url ?? work.image_url}
       srcSet={candidates.length ? candidates.map(size => `${size.url} ${size.w}w`).join(", ") : undefined}
       sizes={`${Math.ceil(width)}px`} width={work.media?.width} height={work.media?.height}
       alt={work.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
       onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />}
+    {hover && work.video_url && <video src={work.video_url} autoPlay muted playsInline aria-hidden="true" onPlaying={() => setPlaying(true)} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",pointerEvents:"none",visibility:playing?"visible":"hidden"}} />}
     {failed && <span className="feed-image-error" role="img" aria-label={`${work.title}: ${failureLabel}`}>{failureLabel}</span>}
   </span>;
 }

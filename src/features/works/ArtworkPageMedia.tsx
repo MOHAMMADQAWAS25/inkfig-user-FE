@@ -5,6 +5,7 @@ import { ArtworkImageExpand, type ArtworkImageLabels } from "./ArtworkImageExpan
 import "./artworkViewer.css";
 
 type ArtworkPageMediaProps = {
+  poster?: string;
   url: string;
   title: string;
   mimeType: string;
@@ -22,7 +23,7 @@ export function ArtworkPageMedia(props: ArtworkPageMediaProps) {
   return <ArtworkPageMediaSource key={props.url} {...props} />;
 }
 
-function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels }: ArtworkPageMediaProps) {
+function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels, poster }: ArtworkPageMediaProps) {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [natural, setNatural] = useState(dimensions);
@@ -100,7 +101,7 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions
     {!failed && ready && fitting?.gaps && <div className="artwork-frame-color" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(url)})` }}/ >}
     {failed ? <p className="artwork-page-media-error" role="status">{failureLabel}</p>
       : mimeType.startsWith("video/")
-        ? <video className={imageClass} src={url} aria-label={title} controls={!readOnly} playsInline preload="metadata" onLoadedMetadata={event => { setReady(true); onDimensions?.(event.currentTarget.videoWidth,event.currentTarget.videoHeight); }} onError={() => setFailed(true)} />
+        ? <video className={imageClass} src={url} poster={poster} aria-label={title} controls={!readOnly} playsInline preload={poster ? "none" : "metadata"} onLoadedMetadata={event => { setReady(true); onDimensions?.(event.currentTarget.videoWidth,event.currentTarget.videoHeight); }} onError={() => setFailed(true)} />
         : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height, ...(fitting.fourSideFill ? {maxHeight:"none"} : {}), ...(natural && natural.height > natural.width ? {maxWidth:"none",flexShrink:0} : {}) } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
     {!failed && ready && !mimeType.startsWith("video/") && imageLabels && <ArtworkImageExpand url={url} title={title} labels={imageLabels}/>}
   </div>;

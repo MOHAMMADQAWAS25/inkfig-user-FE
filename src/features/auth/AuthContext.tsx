@@ -57,6 +57,7 @@ export function useAuth(): AuthContextValue {
 }
 
 function loadSession(): AuthSession | null {
+  if (import.meta.env.DEV && import.meta.env.MODE === "video-review") return {userId:"local-reviewer",email:"reviewer@example.test",fullName:"Local Reviewer",role:"user",permissions:["works.upload"]};
   const value = localStorage.getItem(SESSION_KEY);
   if (!value) return null;
   try {
