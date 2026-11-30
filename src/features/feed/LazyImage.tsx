@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FeedWork } from "../works/worksApi";
 import { VideoDurationBadge } from "../works/VideoDurationBadge";
 
-const VIDEO_HOVER_DELAY_MS = 1000;
+const VIDEO_HOVER_DELAY_MS = 500;
 
 export function LazyImage({ work, width, priority = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; failureLabel: string }) {
   const [hover, setHover] = useState(false);

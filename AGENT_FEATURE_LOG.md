@@ -12993,3 +12993,18 @@ Target: main. Parent: 5de00dc.
 
 ### Notes
 Browser buffering can add to the one-second delay.
+
+## 2026-11-30 - Half-second video hover delay
+
+- Request: Start video previews after half a second of continuous hover.
+- Changes: Set the existing delay to 500 ms. Pointer exit still cancels the preview.
+- Repositories: inkfig-user-FE.
+- Files: src/features/feed/LazyImage.tsx.
+- API: No change.
+- Database: No migration required.
+- Permissions and scope: Existing desktop video hover behavior.
+- Frontend: Countdown still starts with playback.
+- Verification: Production build passed.
+- Deployment: Automatic workflow follows publication.
+- Git: Target main, parent 73323c1.
+- Notes: Buffering can add startup time.
