@@ -12717,3 +12717,61 @@ Production video upload and queued indexing still require a publishing integrati
 - Deployment: Existing frontend workflow on main.
 - Git: `feature/exhibition-watermark`. Publication status reported with the commit.
 - Notes: The mark is a visual overlay on the opened card.
+
+
+## 2026-11-30 - Publish the current InkFig builds
+
+### Request
+
+Push the Voyage video-preview work and deploy the current backend and frontend builds.
+
+### Changes
+
+- Published the current main backend and the latest frontend on GitHub main.
+- The frontend release also includes the existing exhibition watermark commit.
+- Kept the video review server and video indexing entry point scoped to the local preview.
+
+### Repositories
+
+- `inkfig-main-system`: AWS deployment.
+- `inkfig-user-FE`: Cloudflare deployment.
+
+### Files
+
+- `AGENT_FEATURE_LOG.md`: record production verification.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+The production release kept existing authentication and moderation rules.
+
+### Frontend
+
+The deployed frontend includes the exhibition artwork watermark and current GitHub main.
+
+### Verification
+
+- [passed] `npm run build` with production API URLs.
+- [passed] Artwork page and mobile navigation tests (43 tests).
+- [passed] Live HTML references `index-Dhv6dueZ.js`. Edge opened Home, artwork details, and exhibitions with no uncaught page errors.
+
+### Deployment
+
+Published Cloudflare Worker `inkfig-user-fe`, version `93d76efa-6398-4bea-b7f7-c9929b498a0a`. GitHub Actions stopped before any job step.
+
+### Git
+
+- Branch: `main`
+- Commit: `31080b7`
+- Push: successful
+
+### Notes
+
+Production still needs an authenticated video publishing flow connected to indexing.
