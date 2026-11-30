@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArtworkPageMedia } from "../works/ArtworkPageMedia";
 import type { ArtworkImageLabels } from "../works/ArtworkImageExpand";
 
-type ArtworkMediaProps = { url: string; title: string; mimeType: string; poster?: string; readOnly: boolean; failureLabel: string; fixedFrame?: boolean; imageLabels?: ArtworkImageLabels; exhibitionWatermark?: boolean };
+type ArtworkMediaProps = { url: string; title: string; mimeType: string; poster?: string; readOnly: boolean; failureLabel: string; pendingLabel?: string; fixedFrame?: boolean; imageLabels?: ArtworkImageLabels; exhibitionWatermark?: boolean };
 
 export function ArtworkMedia(props: ArtworkMediaProps) {
   return props.fixedFrame ? <ArtworkPageMedia {...props} variant="popup"/> : <LegacyArtworkMedia {...props}/>;

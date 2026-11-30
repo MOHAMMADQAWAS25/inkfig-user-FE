@@ -11,6 +11,7 @@ type ArtworkPageMediaProps = {
   title: string;
   mimeType: string;
   failureLabel: string;
+  pendingLabel?: string;
   dimensions?: { width: number; height: number };
   onDimensions?: (width: number, height: number) => void;
   variant?: "page" | "popup";
@@ -25,7 +26,7 @@ export function ArtworkPageMedia(props: ArtworkPageMediaProps) {
   return <ArtworkPageMediaSource key={props.url} {...props} />;
 }
 
-function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels, poster, exhibitionWatermark }: ArtworkPageMediaProps) {
+function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, pendingLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels, poster, exhibitionWatermark }: ArtworkPageMediaProps) {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [natural, setNatural] = useState(dimensions);
@@ -99,6 +100,11 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, dimensions
     return () => { observer?.disconnect(); window.removeEventListener("resize", measure); element.style.removeProperty("--artwork-mobile-media-limit"); element.closest<HTMLElement>(".artwork-page-hero,.artwork-fixed-viewer")?.style.removeProperty("--artwork-mobile-details-limit"); };
   }, [mobile]);
   const imageClass = `artwork-page-media-original${variant === "popup" ? " artwork-media-original artwork-fixed-media-original" : ""}`;
+  if (url === "data:,") {
+    return <div className={variant === "popup" ? "artwork-page-media artwork-modal-media artwork-fixed-media" : "artwork-page-media"}>
+      <p className="artwork-page-media-error" role="status">{pendingLabel ?? failureLabel}</p>
+    </div>;
+  }
   return <div className={`artwork-page-media${variant === "popup" ? " artwork-modal-media artwork-fixed-media" : ""}`} data-ready={ready || failed} ref={frame}>
     {!failed && ready && fitting?.gaps && <div className="artwork-frame-color" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(url)})` }}/ >}
     {failed ? <p className="artwork-page-media-error" role="status">{failureLabel}</p>

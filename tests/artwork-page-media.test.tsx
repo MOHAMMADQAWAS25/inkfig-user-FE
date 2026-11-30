@@ -42,6 +42,13 @@ it("retains video controls, inline playback and metadata-only preloading", () =>
   fireEvent.error(video);
   expect(screen.getByRole("status").textContent).toBe("Unavailable");
 });
+
+it("shows the watermark preparation state without opening a broken video", () => {
+  const { container } = render(<ArtworkPageMedia url="data:," title="Clip" mimeType="video/mp4"
+    failureLabel="Unavailable" pendingLabel="Preparing exhibition media" />);
+  expect(screen.getByRole("status").textContent).toBe("Preparing exhibition media");
+  expect(container.querySelector("video")).toBeNull();
+});
 it("locks the phone maximum height, not the natural image frame, across toolbar changes",()=>{
   vi.stubGlobal("matchMedia",()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
   let width=350,height=300;
