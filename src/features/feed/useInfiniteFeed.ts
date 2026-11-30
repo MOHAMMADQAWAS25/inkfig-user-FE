@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
+import { ApiError } from "../../api/httpClient";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { getFeed, searchWorks, type FeedWork, type InfiniteFeedPage } from "../works/worksApi";
 
@@ -42,8 +43,15 @@ export function useInfiniteFeed(scope: FeedScope) {
     if (requestLock.current || query.isFetching || !query.hasNextPage) return;
     const request = query.fetchNextPage({ cancelRefetch: false });
     requestLock.current = request;
-    void request.finally(() => { if (requestLock.current === request) requestLock.current = null; });
-  }, [query.isFetching, query.hasNextPage, query.fetchNextPage]);
+    void request.then(result => {
+      if (result.error instanceof ApiError && result.error.status === 409 &&
+          result.error.message === "Feed session expired.") {
+        return client.resetQueries({ queryKey, exact: true });
+      }
+    }).finally(() => {
+      if (requestLock.current === request) requestLock.current = null;
+    });
+  }, [client, queryKey, query.isFetching, query.hasNextPage, query.fetchNextPage]);
   const retry = useCallback(() => {
     if (items.length && query.hasNextPage) loadMore();
     else void query.refetch();

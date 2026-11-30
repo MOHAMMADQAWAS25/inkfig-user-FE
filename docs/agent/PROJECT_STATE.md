@@ -93,7 +93,7 @@ Do not run manual migrations/deployments or production fixtures without explicit
 - Physical iOS/Safari verification is not established by prior synthetic fixture screenshots.
 - Deployment versions, pending production migrations and live health are unverified.
 - No authenticated Search Console access/browser bridge established in this session.
-- Artwork tagging runs internally in the backend. Personalized ranking remains a proposal.
+- Artwork tagging runs internally. The [personalized feed](../collaboration/tasks/INKFIG-PERSONALIZED-HOME-FEED-001.md) is implemented on the feature branches. Production rollout is pending.
 - Expired/used email-code cleanup was deferred by owner until later; user service owns it.
 - Physical-device and real PostgreSQL concurrency/plan certification are not implied by tests.
 
