@@ -12373,3 +12373,64 @@ Deployed directly to Cloudflare. Worker version `585e4209-cefb-42d8-ad52-bbeed13
 ### Notes
 
 Personalized feed ranking remains a future feature.
+
+## 2026-11-30 - Implement personalized Home feed order
+
+### Request
+
+Apply the agreed order for Home cards using tag interests, followed artists, and recent discovery.
+
+### Changes
+
+- Restart an expired personalized feed through the current scoped infinite query.
+- Reuse the existing card layout, feed response, search, optimistic reactions, and retry flow.
+
+### Repositories
+
+- `inkfig-main-system`: migration, private home ranking, ordering, snapshots, and API behavior.
+- `inkfig-user-FE`: feed restart when a personalized cursor expires.
+
+### Files
+
+- `src/features/feed/useInfiniteFeed.ts`: reset only the current query on confirmed feed expiration.
+- `tests/personalized-feed-expiry.test.tsx`: verifies fresh first-page loading after expiration.
+- `docs/agent/PROJECT_STATE.md`, `docs/collaboration/tasks/INKFIG-PERSONALIZED-HOME-FEED-001.md` and `AGENT_FEATURE_LOG.md`: feature checkpoint.
+
+### API
+
+- `GET /api/v1/feed`: uses existing category, owner, cursor, and limit inputs. Authenticated Home viewers can receive personalized cards. Response fields stay the same. A scoped snapshot that has expired or cannot be found returns HTTP 409. Invalid cursors retain HTTP 400.
+
+### Database
+
+No migration required in this repository. The main backend requires migration 021 before release.
+
+### Permissions and scope
+
+- The backend authenticates the viewer and binds personalized snapshots to the account and category. Only eligible published artworks are returned. Guests retain the public chronological feed.
+- Existing like, save, follow, and account permissions apply.
+
+### Frontend
+
+- The existing Home masonry and filters show the server order. An expired personalized cursor restarts the current query without changing the feed API schema.
+
+### Verification
+
+- [passed] `npm test -- --pool=threads --maxWorkers=2` — 125 source and 439 React tests before adding the expiry test.
+- [passed] Focused expiry regression — one test.
+- [passed] `npm run build` — strict TypeScript and Vite/SEO build. Vite emitted its chunk-size warning.
+- [not run] Live verification — release pending.
+- [passed] `git diff --cached --check`
+
+### Deployment
+
+Apply main backend migration 021, deploy the main backend, then publish the frontend. No new environment variables. Feature branch publication does not release to production.
+
+### Git
+
+- Branch: `feature/personalized-home-feed`
+- Commit: `cbf83e6`
+- Push: successful
+
+### Notes
+
+The initial ranked window contains up to 200 artworks. Likes, saves, follows, and Home ranking use no new Voyage calls.
