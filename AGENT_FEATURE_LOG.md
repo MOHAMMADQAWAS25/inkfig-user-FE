@@ -13130,3 +13130,18 @@ Live private derivative delivery could not be verified while production R2 write
 - Deployment: Normal frontend pipeline follows push.
 - Git: Target main. Parent 3be7917.
 - Notes: Existing thumbnails remain accessible.
+
+## 2026-12-01 - Search and profile bar in exhibition artwork dialogs
+
+- Request: Show the artwork search and profile bar throughout Exhibitions.
+- Changes: Gallery, leaderboard, My Submissions, and review use a shared native dialog with a dedicated header row. Personal submission styling follows the dialog portal.
+- Repositories: inkfig-user-FE.
+- Files: Exhibition artwork dialog and consumers, artwork viewer and submission styles, exhibition regression checks.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Review artwork controls remain read-only.
+- Frontend: Search and profile controls are inside the active dialog and above the scrollable viewer.
+- Verification: 569 frontend checks and production build passed.
+- Deployment: Normal frontend release flow.
+- Git: Target main, parent 7dd28d6.
+- Notes: Existing exhibition-specific media lookup and rating controls are preserved.

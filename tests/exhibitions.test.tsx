@@ -149,7 +149,7 @@ it("shows nothing below the exhibition card before its scheduled start", async (
   expect(api.getSubmissions).not.toHaveBeenCalled();
 });
 function personalView() {
-  return render(<MemoryRouter initialEntries={["/en/exhibition/event/submissions"]}><Routes><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter>);
+  return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={["/en/exhibition/event/submissions"]}><Routes><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter></QueryClientProvider>);
 }
 const record = { submission_id: "entry", work_id: "work", user_id: "me", artist_name: "Me", title: "Painting", image_url: "/art.jpg", status: "pending", rejection_reason: null, created_at: "2026-10-18T12:00:00Z" };
 it("deletes a pending membership only after confirmation", async () => {
@@ -173,6 +173,8 @@ it("opens the full artwork card and displays the rejection reason", async () => 
   personalView();
   fireEvent.click(await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` }));
   const modal = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(modal).getByRole("searchbox")).toBeTruthy();
+  expect(within(modal).getByLabelText(translations.en["home.profileMenu"])).toBeTruthy();
   expect(within(modal).getByText("Does not match the theme")).toBeTruthy();
   expect(within(modal).getByText("Artwork detail")).toBeTruthy();
 });
@@ -185,14 +187,16 @@ it("lets managers approve a pending deletion request from the record list", asyn
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(api.reviewWithdrawal).toHaveBeenCalledWith("event", "entry", "approved", undefined));
 });
-it("opens the manager preview on the same page with only a close button and no social or navigation options", async () => {
+it("opens a read-only manager preview with the shared header and no artwork social actions", async () => {
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "rejected", rejection_reason: "Please follow the theme" }], next_cursor: null });
-  const { container } = render(<MemoryRouter initialEntries={["/en/exhibition/event/review"]}><Routes><Route path="/:language/exhibition/:exhibitionId/review" element={<ReviewExhibitionSubmissionsPage/>}/></Routes></MemoryRouter>);
+  const { container } = view("/en/exhibition/event/review");
   fireEvent.click(await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` }));
   const modal = await screen.findByRole("dialog", { name: "Painting" });
   expect(within(modal).getByText("Please follow the theme")).toBeTruthy();
   expect(modal.querySelector(".artwork-modal-actions")).toBeNull();
+  expect(within(modal).getByRole("searchbox")).toBeTruthy();
+  expect(within(modal).getByLabelText(translations.en["home.profileMenu"])).toBeTruthy();
   expect(within(modal).queryAllByRole("link")).toHaveLength(0);
   expect(within(modal).getAllByRole("button")).toHaveLength(1);
   expect(within(modal).getByRole("button", { name: translations.en["works.closeDetails"] })).toBeTruthy();
@@ -538,7 +542,7 @@ it("keeps a failed exhibition deletion open with retry and cancel", async () => 
 it.each([false, true])("keeps artist navigation separate and uses the gallery card only for personal submissions (manage=%s)", async manage => {
   state.role = manage ? "admin" : "user";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ submission_id: "submission", work_id: "work", user_id: "student", artist_name: "Student", artist_avatar_url: "/avatar.png", title: "Painting", image_url: "/art.jpg", status: "pending", rejection_reason: null, created_at: "2026-10-18T12:00:00Z" }], next_cursor: null });
-  const { container } = render(<MemoryRouter initialEntries={[`/en/exhibition/event/${manage ? "review" : "submissions"}`]}><Routes><Route path="/:language/exhibition/:exhibitionId/review" element={<ReviewExhibitionSubmissionsPage/>}/><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter>);
+  const { container } = manage ? view("/en/exhibition/event/review") : personalView();
   const artwork = await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` });
   const row = container.querySelector(manage ? ".exhibition-submission-record" : ".exhibition-personal-submission")!;
   if(manage){
@@ -556,6 +560,7 @@ it.each([false, true])("keeps artist navigation separate and uses the gallery ca
   expect((manage?container.querySelector(".submission-profile-preview img"):row.querySelector(".exhibition-artwork-artist img"))?.getAttribute("src")).toBe("/avatar.png");
   fireEvent.click(artwork);
   await waitFor(() => expect(getWork).toHaveBeenCalledWith("work", undefined, "event"));
+  expect(within(await screen.findByRole("dialog", { name: "Painting" })).getByRole("searchbox")).toBeTruthy();
 });
 it("gives supervisors controls for an exhibition created by someone else", async () => {
   state.role = "supervisor";

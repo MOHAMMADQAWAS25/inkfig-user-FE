@@ -39,11 +39,12 @@
 .artwork-modal .artwork-modal-management > button:is(:hover,:focus-visible) { transform:none; }
 .artwork-empty-description-divider { flex:none; width:100%; height:0; margin:16px 0; padding:0; border:0; border-block-start:1px solid var(--border); box-sizing:border-box; }
 .artwork-modal-content:not(:has(> .artwork-modal-description)) > .artwork-modal-meta { margin-block-end:0; }
-:is(.exhibition-expanded-card-popup,.exhibition-my-submissions-page) .artwork-empty-description-divider { margin:0; }
+:is(.exhibition-expanded-card-popup,.exhibition-personal-artwork-popup) .artwork-empty-description-divider { margin:0; }
 :root .artwork-modal .artwork-empty-description-divider + :is(.artwork-modal-actions,.artwork-modal-links) { margin-block-start:0; padding-block-start:0; border-block-start:0; }
 body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter:blur(3px); pointer-events:none; z-index:20; }
-.exhibition-artwork-popup > .artwork-header { position:absolute; inset:0 0 auto; z-index:1001; min-height:84px; box-sizing:border-box; }
-.exhibition-artwork-popup > .artwork-modal-backdrop { top:84px; padding-block:12px; box-sizing:border-box; }
+.exhibition-artwork-popup[open] { display:grid; grid-template-rows:auto minmax(0,1fr); isolation:isolate; }
+.exhibition-artwork-popup > .artwork-header { position:relative; z-index:1001; min-height:84px; box-sizing:border-box; }
+.exhibition-artwork-popup > .artwork-modal-backdrop { position:relative; inset:auto; min-height:0; padding-block:12px; box-sizing:border-box; }
 .exhibition-artwork-popup .artwork-modal.artwork-fixed-viewer { max-height:calc(100svh - 108px); }
 .artwork-page-media-original { z-index:1; }
 .artwork-exhibition-watermark {
@@ -80,7 +81,6 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
 @media(max-width:720px) {
   .artwork-page .artwork-header,.exhibition-artwork-popup > .artwork-header { gap:8px; padding:10px 12px; }
   .exhibition-artwork-popup > .artwork-header { min-height:64px; }
-  .exhibition-artwork-popup > .artwork-modal-backdrop { top:64px; }
   .exhibition-artwork-popup .artwork-modal.artwork-fixed-viewer { max-height:calc(100svh - 88px); }
   .artwork-header-profile { flex-basis:32px; width:32px; height:32px; }
   .artwork-header .gallery-search input { min-height:40px; font-size:16px; }

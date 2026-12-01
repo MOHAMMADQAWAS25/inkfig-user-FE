@@ -9,8 +9,10 @@ test("exhibition cards open a scoped native popup while home/profile keep artwor
   assert.match(card,/<Link className="exhibition-artwork-artist"/);
   assert.match(card,/aria-haspopup="dialog"/);
   const popup=read("exhibitions/ExhibitionArtworkPopup.tsx");
-  assert.match(popup,/showModal\(\)/);assert.match(popup,/usePageScrollLock\(true\)/);
-  assert.match(popup,/createPortal\(/);assert.match(popup,/ArtworkDetailModal containedInDialog/);
+  const dialog=read("exhibitions/ExhibitionArtworkDialog.tsx");
+  assert.match(dialog,/showModal\(\)/);assert.match(dialog,/usePageScrollLock\(true\)/);
+  assert.match(dialog,/createPortal\(/);assert.match(dialog,/<ArtworkHeader\s*\/>/);
+  assert.match(popup,/<ExhibitionArtworkDialog/);assert.match(popup,/ArtworkDetailModal containedInDialog/);
   assert.match(popup,/mediaFooter=\{exhibitionId \? <>\{currentRating \? <ExhibitionRatingControls/);
   assert.match(popup,/className="exhibition-expanded-share"/);
   assert.match(read("exhibitions/ExhibitionsPage.tsx"),/useExhibitionArtworkNavigation\(popupScope\)/);
