@@ -27,5 +27,4 @@ test("footer is centered and theme-relative, report/actions keep stable dimensio
   assert.match(polish,/:root\[data-theme="dark"\] \.site-footer \{ background:var\(--bg\)/);
   assert.match(polish,/profile-report-button span \{ max-width:none; opacity:1; transition:none/);
   assert.match(polish,/artwork-modal-save\):?[^\n]*min-height:46px/);
-  assert.match(polish,/\.work-exhibition-overlay \{[^}]*max-width:calc\(100% - 76px\)[^}]*border-radius:10px/);
 });

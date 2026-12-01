@@ -134,7 +134,7 @@ it("supports Arabic stars and localized read-only counts",async()=>{
 
 it("read-only summaries and artwork detail badges never render voting controls",()=>{
   render(<MemoryRouter><I18nProvider><RatingSummary rating={{average:null,vote_count:0}}/>
-    <WorkExhibitionBadge detail exhibitions={[{exhibition_id:"event",name:"Student show",year:2026,rating:initial}]}/></I18nProvider></MemoryRouter>);
+    <WorkExhibitionBadge exhibitions={[{exhibition_id:"event",name:"Student show",year:2026,rating:initial}]}/></I18nProvider></MemoryRouter>);
   expect(screen.getByText("No ratings yet")).toBeTruthy();
   expect(screen.getByText("4.3 / 5 · 28 votes")).toBeTruthy();
   expect(screen.queryByRole("radio")).toBeNull();expect(screen.queryByRole("button")).toBeNull();

@@ -12,7 +12,7 @@ test("rating controls are gallery-only and card hover ratings are absent while d
   }
   for(const path of ["feed/PostCard.tsx","profile/ProfilePage.tsx"]){
     assert.doesNotMatch(read(path),/RatingSummary/);
-    assert.match(read(path),/<WorkExhibitionBadge /);
+    assert.doesNotMatch(read(path),/<WorkExhibitionBadge /);
   }
   assert.match(read("works/WorkExhibitionBadge.tsx"),/<RatingSummary rating=\{item.rating\}/);
   const css=readFileSync(new URL("../src/styles.css",import.meta.url),"utf8");

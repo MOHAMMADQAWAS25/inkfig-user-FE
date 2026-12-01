@@ -19,5 +19,5 @@ test("shared gallery/submission popups use a fixed box and no scale/padding crop
   assert.match(css,/\.artwork-fixed-viewer > \.artwork-fixed-media \{[^}]*height:100%; padding:0/);
   const modal=read("features/home/ArtworkDetailModal.tsx");
   assert.match(modal,/artwork-modal artwork-fixed-viewer/);assert.match(modal,/<ArtworkMedia fixedFrame/);
-  assert.match(modal,/<WorkExhibitionBadge[^>]*detail compact/);
+  assert.match(modal,/<WorkExhibitionBadge[^>]*compact/);
 });

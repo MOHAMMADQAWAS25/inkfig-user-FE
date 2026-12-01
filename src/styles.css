@@ -2034,18 +2034,13 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .work-exhibition-badge { display:inline-flex; align-items:center; gap:6px; max-width:100%; min-width:0; padding:7px 10px; border:1px solid var(--primary); border-radius:999px; background:var(--surface); color:var(--text); font-size:.75rem; line-height:1.3; text-decoration:none; }
 .work-exhibition-badge svg { flex-shrink:0; color:var(--primary); }
 .work-exhibition-badge bdi { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.work-exhibition-overlay { position:absolute; top:12px; left:12px; z-index:5; display:grid; place-items:center; width:42px; height:42px; padding:0; border:1px solid rgb(255 255 255 / .3); border-radius:50%; background:rgb(20 25 13 / .82); color:#fffdf0; opacity:0; pointer-events:none; transition:opacity 160ms ease; box-shadow:0 8px 22px rgb(0 0 0 / .26); }
-.feed-post-card:hover .work-exhibition-overlay,.artwork-card:hover .work-exhibition-overlay,.artwork-pin-media[data-focus-mode="keyboard"]:focus-within .work-exhibition-overlay { opacity:1; }
 .work-exhibition-details { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-block:4px 8px; }
 .work-exhibition-entry { display:grid; justify-items:start; gap:8px; min-width:0; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
 .work-exhibition-year { border-inline-start:1px solid var(--border); padding-inline-start:10px; margin-inline-start:4px; font-variant-numeric:tabular-nums; }
 .work-exhibition-details a:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .work-exhibition-details a:hover { background:var(--surface-raised); }
 .work-exhibition-name { overflow-wrap:anywhere; color:var(--muted); font-size:.85rem; line-height:1.5; text-align:start; }
-@media(max-width:600px){.work-exhibition-overlay { width:38px; height:38px; }}
 .exhibition-artwork-media { position:relative; }
-@media(hover:none){.work-exhibition-overlay { opacity:1; }}
-@media(prefers-reduced-motion:reduce){.work-exhibition-overlay { transition:none; }}
 .exhibition-card,.exhibition-summary,.exhibition-participation,.exhibition-editor,.exhibition-blocks { border:1px solid rgb(97 125 43 / .2); border-radius:18px; background:#fffdf2; overflow:hidden; }
 .exhibition-card { color:inherit; text-decoration:none; }
 .exhibition-card>img,.exhibition-card>a>img { display:block; width:100%; height:auto; }
@@ -2426,9 +2421,6 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .feed-post-card .feed-creator:hover,.profile-artwork-grid .artwork-pin-media .artwork-artist-link:hover { background:rgb(20 25 13 / .94); transform:scale(1.025); }
 }
 .artwork-pin-media[data-focus-mode="keyboard"]:focus-within .feed-creator,.profile-artwork-grid .artwork-pin-media[data-focus-mode="keyboard"]:focus-within .artwork-artist-link { opacity:1; pointer-events:auto; transform:none; }
-.work-exhibition-overlay { display:flex; align-items:center; justify-content:flex-start; gap:7px; width:max-content; max-width:calc(100% - 76px); height:auto; min-height:34px; padding:7px 10px; border-radius:10px; background:rgb(20 25 13 / .76); box-shadow:0 3px 12px rgb(0 0 0 / .12); }
-.work-exhibition-overlay svg { flex:0 0 18px; }
-.work-exhibition-overlay > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.72rem; font-weight:650; }
 
 /* Stable action shapes: labels never slide or squeeze their icons. */
 .profile-actions .profile-report-button,.profile-actions .profile-report-button:hover,.profile-actions .profile-report-button:focus-visible { width:auto; min-width:44px; gap:7px; padding-inline:14px; transform:none; transition:color 160ms ease,background-color 160ms ease,border-color 160ms ease; }
@@ -2499,8 +2491,8 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .site-content { animation:none; }
   .site-content.mobile-route-background { position:fixed; inset:0; width:100%; overflow:hidden; visibility:hidden; pointer-events:none; }
   .gallery-header, [dir="rtl"] .gallery-header { transform:none; opacity:1; transition:none; }
-  .gallery-home .feed-post-card .artwork-pin-media :is(.work-exhibition-overlay,.artwork-card-type-tag,.artwork-pin-save,.artwork-artist-link),
-  .profile-artwork-grid .artwork-pin-media :is(.work-exhibition-overlay,.artwork-card-type-tag,.artwork-pin-like,.artwork-pin-save,.artwork-artist-link) { display:none; pointer-events:none; }
+  .gallery-home .feed-post-card .artwork-pin-media :is(.artwork-card-type-tag,.artwork-pin-save,.artwork-artist-link),
+  .profile-artwork-grid .artwork-pin-media :is(.artwork-card-type-tag,.artwork-pin-like,.artwork-pin-save,.artwork-artist-link) { display:none; pointer-events:none; }
   .feed-post-card .feed-card-footer .feed-creator { font-size:.76rem; font-weight:400; }
   .feed-post-card .feed-card-footer .feed-creator :is(img,.feed-creator-initial) { width:24px; height:24px; flex-basis:24px; }
   .feed-post-card .feed-card-footer .feed-creator-initial { font-weight:400; }
@@ -2537,7 +2529,6 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .mobile-drawer-preferences { flex-shrink:0; margin-top:26px; justify-content:flex-end; }
   .mobile-bottom-nav { border:0; box-shadow:0 6px 24px rgb(40 49 20 / .12); }
   [data-theme="dark"] .mobile-bottom-nav { box-shadow:0 6px 24px rgb(0 0 0 / .24); }
-  .artwork-page-related .feed-post-card .work-exhibition-overlay { display:none; pointer-events:none; }
 }
 @media(max-width:720px) {
   /* Clip only the decorative texture, not sticky headers or fixed navigation. */

@@ -5,7 +5,6 @@ const css=readFileSync(new URL("../src/styles.css",import.meta.url),"utf8");
 const phone=css.split("/* Phone-only polish:")[1];
 test("phone polish is breakpoint-scoped, hides card overlays and lightens visible identities",()=>{
   assert.match(phone,/@media \(max-width:720px\)/);
-  assert.match(phone,/\.work-exhibition-overlay/);
   assert.match(phone,/font-size:\.76rem; font-weight:400/);
   assert.match(phone,/\.auth-signin \.auth-logo \{ width:min\(148px,50%\)/);
   assert.match(phone,/\.site-footer \{ z-index:0; margin-block-end:0; min-height:104px; flex-wrap:nowrap; padding:12px 16px calc\(56px/);
