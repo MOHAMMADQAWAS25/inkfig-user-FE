@@ -11,7 +11,7 @@ test("exhibition cards open a scoped native popup while home/profile keep artwor
   const popup=read("exhibitions/ExhibitionArtworkPopup.tsx");
   const dialog=read("exhibitions/ExhibitionArtworkDialog.tsx");
   assert.match(dialog,/showModal\(\)/);assert.match(dialog,/usePageScrollLock\(true\)/);
-  assert.match(dialog,/createPortal\(/);assert.match(dialog,/<ArtworkHeader\s*\/>/);
+  assert.match(dialog,/createPortal\(/);assert.doesNotMatch(dialog,/<ArtworkHeader\s*\/>/);
   assert.match(popup,/<ExhibitionArtworkDialog/);assert.match(popup,/ArtworkDetailModal containedInDialog/);
   assert.match(popup,/mediaFooter=\{exhibitionId \? <>\{currentRating \? <ExhibitionRatingControls/);
   assert.match(popup,/className="exhibition-expanded-share"/);

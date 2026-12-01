@@ -173,8 +173,8 @@ it("opens the full artwork card and displays the rejection reason", async () => 
   personalView();
   fireEvent.click(await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` }));
   const modal = await screen.findByRole("dialog", { name: "Painting" });
-  expect(within(modal).getByRole("searchbox")).toBeTruthy();
-  expect(within(modal).getByLabelText(translations.en["home.profileMenu"])).toBeTruthy();
+  expect(within(modal).queryByRole("searchbox")).toBeNull();
+  expect(within(modal).queryByLabelText(translations.en["home.profileMenu"])).toBeNull();
   expect(within(modal).getByText("Does not match the theme")).toBeTruthy();
   expect(within(modal).getByText("Artwork detail")).toBeTruthy();
 });
@@ -187,7 +187,7 @@ it("lets managers approve a pending deletion request from the record list", asyn
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(api.reviewWithdrawal).toHaveBeenCalledWith("event", "entry", "approved", undefined));
 });
-it("opens a read-only manager preview with the shared header and no artwork social actions", async () => {
+it("opens a read-only manager preview without a search bar or artwork social actions", async () => {
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "rejected", rejection_reason: "Please follow the theme" }], next_cursor: null });
   const { container } = view("/en/exhibition/event/review");
@@ -195,8 +195,8 @@ it("opens a read-only manager preview with the shared header and no artwork soci
   const modal = await screen.findByRole("dialog", { name: "Painting" });
   expect(within(modal).getByText("Please follow the theme")).toBeTruthy();
   expect(modal.querySelector(".artwork-modal-actions")).toBeNull();
-  expect(within(modal).getByRole("searchbox")).toBeTruthy();
-  expect(within(modal).getByLabelText(translations.en["home.profileMenu"])).toBeTruthy();
+  expect(within(modal).queryByRole("searchbox")).toBeNull();
+  expect(within(modal).queryByLabelText(translations.en["home.profileMenu"])).toBeNull();
   expect(within(modal).queryAllByRole("link")).toHaveLength(0);
   expect(within(modal).getAllByRole("button")).toHaveLength(1);
   expect(within(modal).getByRole("button", { name: translations.en["works.closeDetails"] })).toBeTruthy();
@@ -560,7 +560,7 @@ it.each([false, true])("keeps artist navigation separate and uses the gallery ca
   expect((manage?container.querySelector(".submission-profile-preview img"):row.querySelector(".exhibition-artwork-artist img"))?.getAttribute("src")).toBe("/avatar.png");
   fireEvent.click(artwork);
   await waitFor(() => expect(getWork).toHaveBeenCalledWith("work", undefined, "event"));
-  expect(within(await screen.findByRole("dialog", { name: "Painting" })).getByRole("searchbox")).toBeTruthy();
+  expect(within(await screen.findByRole("dialog", { name: "Painting" })).queryByRole("searchbox")).toBeNull();
 });
 it("gives supervisors controls for an exhibition created by someone else", async () => {
   state.role = "supervisor";

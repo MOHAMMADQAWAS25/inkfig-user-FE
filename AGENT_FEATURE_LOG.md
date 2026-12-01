@@ -13145,3 +13145,18 @@ Live private derivative delivery could not be verified while production R2 write
 - Deployment: Normal frontend release flow.
 - Git: Target main, parent 7dd28d6.
 - Notes: Existing exhibition-specific media lookup and rating controls are preserved.
+
+## 2026-12-01 - Hide the search and profile bar in exhibition artwork popups
+
+- Request: Remove search and profile controls when opening any exhibition item.
+- Changes: Removed the shared popup header and header spacing.
+- Repositories: inkfig-user-FE.
+- Files: ExhibitionArtworkDialog.tsx, artworkViewer.css, and exhibition tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Exhibition artwork popups only.
+- Frontend: Gallery, leaderboard, My Submissions and review use the full viewer area.
+- Verification: 43 targeted exhibition checks and production build passed.
+- Deployment: Standard frontend release flow.
+- Git: Target main, parent 171adad.
+- Notes: Standalone artwork pages retain their header.

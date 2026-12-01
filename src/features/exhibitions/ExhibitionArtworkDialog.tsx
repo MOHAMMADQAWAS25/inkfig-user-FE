@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArtworkHeader } from "../works/ArtworkHeader";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
 
 export function ExhibitionArtworkDialog({ title, expanded = false, personalSubmission = false, onClose, children }: {
@@ -33,7 +32,6 @@ export function ExhibitionArtworkDialog({ title, expanded = false, personalSubmi
         if (close) close.click();
         else onClose();
       }}>
-      <ArtworkHeader />
       {children}
     </dialog>,
     document.body,
