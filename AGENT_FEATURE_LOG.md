@@ -13115,3 +13115,18 @@ Local builds only. R2 activation requires a token verified for object writes and
 ### Notes
 
 Live private derivative delivery could not be verified while production R2 writes remain blocked.
+
+## 2026-12-01 - Video thumbnails from frames only
+
+- Request: Remove custom image selection for video thumbnails.
+- Changes: Removed the custom image input and handler from the shared upload form. The frame slider still generates the poster.
+- Repositories: inkfig-user-FE.
+- Files: UploadWorkPage.tsx.
+- API: No change.
+- Database: No migration required.
+- Permissions and scope: Video upload form.
+- Frontend: The removal applies in English and Arabic.
+- Verification: 17 targeted upload checks and production build passed.
+- Deployment: Normal frontend pipeline follows push.
+- Git: Target main. Parent 3be7917.
+- Notes: Existing thumbnails remain accessible.

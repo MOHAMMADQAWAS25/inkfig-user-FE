@@ -150,7 +150,6 @@ export function UploadWorkPage() {
        {isVideo&&videoDuration>0&&videoDuration<=20&&<fieldset className="work-links-field" disabled={busy || Boolean(pendingVideoId)}>
          <legend>{language==="ar"?"صورة الفيديو المصغرة":"Video thumbnail"}</legend>
          <label>{language==="ar"?"اختر إطارًا":"Choose a frame"} <input type="range" min="0" max={Math.max(0,videoDuration-.05)} defaultValue="0" step=".05" onChange={event=>{if(videoRef.current)videoRef.current.currentTime=Number(event.target.value);}}/></label>
-         <label>{language==="ar"?"أو اختر صورة":"Or choose an image"} <input type="file" accept="image/*" onChange={async event=>{const image=event.target.files?.[0];if(!image)return;try{const bitmap=await createImageBitmap(image);try{capturePoster(bitmap,bitmap.width,bitmap.height);}finally{bitmap.close();}}catch{setError(t("works.invalidImage"));}}}/></label>
          {poster&&<img src={poster} alt={language==="ar"?"معاينة الصورة المصغرة":"Thumbnail preview"} style={{maxWidth:180,maxHeight:130,objectFit:"contain"}}/>}
        </fieldset>}
        {!mobile&&relatedLinks}
