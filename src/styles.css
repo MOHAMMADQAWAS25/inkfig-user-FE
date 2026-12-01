@@ -2457,6 +2457,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .feed-post-card .feed-card-footer .feed-creator { position:static; display:flex; flex:1 1 0; min-width:0; max-width:100%; min-height:40px; height:auto; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text); font-size:.85rem; font-weight:400; opacity:1; pointer-events:auto; transform:none; }
 .feed-post-card .feed-card-footer .feed-creator :is(img,.feed-creator-initial) { width:28px; height:28px; flex:0 0 28px; }
 .feed-card-footer .feed-creator-name { min-width:0; max-width:100%; }
+.gallery-home .feed-card-footer .feed-creator-name { align-self:stretch; align-content:center; }
 .feed-card-like { flex:0 0 auto; display:inline-flex; justify-content:center; align-items:center; gap:5px; min-height:40px; max-width:45%; padding:6px; border:0; border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:.85rem; font-weight:400; white-space:nowrap; cursor:pointer; transition:color 160ms ease,background-color 160ms ease; }
 .feed-card-like svg { flex:0 0 20px; color:#fff; stroke-width:2.5; transition:transform 160ms ease; }
 .feed-card-like span { min-width:0; overflow:hidden; text-overflow:ellipsis; }

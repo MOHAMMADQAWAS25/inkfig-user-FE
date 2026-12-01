@@ -13160,3 +13160,18 @@ Live private derivative delivery could not be verified while production R2 write
 - Deployment: Standard frontend release flow.
 - Git: Target main, parent 171adad.
 - Notes: Standalone artwork pages retain their header.
+
+## 2026-12-01 - Give homepage usernames the full footer text height
+
+- Request: Fix clipped descenders in homepage artwork card usernames.
+- Changes: Stretch the username box to its existing creator row and center the line inside it. Keep single-line ellipsis.
+- Repositories: inkfig-user-FE.
+- Files: src/styles.css.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Homepage card typography only.
+- Frontend: Existing avatar alignment and footer height are retained.
+- Verification: Production build passed.
+- Deployment: Standard frontend release flow.
+- Git: Target main, parent 36b9ab4.
+- Notes: The live stylesheet previously used a tight text overflow box even with the earlier line-height fix.
