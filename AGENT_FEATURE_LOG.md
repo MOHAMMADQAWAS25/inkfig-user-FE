@@ -13294,3 +13294,18 @@ Deploy the main AWS API and the Cloudflare frontend. Existing derivatives and da
 ### Notes
 
 The feed had treated media with absent dimensions as square, changing how the same image was displayed.
+
+## 2026-12-02 - Autoplay opened video artwork
+
+- Request: Start video playback when an artwork card opens.
+- Changes: Enable muted inline autoplay on interactive artwork players. Keep audio and pause controls available.
+- Repositories: inkfig-user-FE.
+- Files: ArtworkPageMedia.tsx, ArtworkMedia.tsx, artwork-page-media.test.tsx.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Artwork details and interactive exhibition popups.
+- Frontend: Read-only review previews retain their existing behavior.
+- Verification: 68 targeted checks and production build passed.
+- Deployment: Standard frontend release flow.
+- Git: Target main, parent 24aaab7.
+- Notes: The hover preview is unchanged.

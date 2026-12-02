@@ -47,7 +47,7 @@ function LegacyArtworkMedia({ url, title, mimeType, readOnly, failureLabel }: Ar
   return <div ref={mediaRef} className="artwork-modal-media" data-framed={scale < 1}>
     {scale < 1 && <img {...artworkImageProtection} className="artwork-media-backdrop" src={url} alt="" aria-hidden="true" draggable={false} decoding="async" />}
     {failed ? <p className="artwork-media-unavailable" role="status">{failureLabel}</p> : video
-      ? <video className="artwork-media-original" src={url} controls={!readOnly} playsInline preload="metadata" onError={() => setFailed(true)}/>
+      ? <video className="artwork-media-original" src={url} controls={!readOnly} autoPlay={!readOnly} muted playsInline preload={readOnly ? "metadata" : "auto"} onError={() => setFailed(true)}/>
       : <img {...artworkImageProtection} key={url} ref={imageRef} className="artwork-media-original" style={scale < 1 ? { transform: `scale(${scale})` } : undefined} src={url} alt={title} draggable={false} decoding="async" onError={() => setFailed(true)}/>}
   </div>;
 }
