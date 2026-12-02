@@ -13354,3 +13354,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard frontend release flow.
 - Git: Target main, parent 47b0f60.
 - Notes: Browser encoding support is required. If frame or audio padding would exceed 20 seconds, the converter retries with a small adjustment at the end.
+
+## 2026-12-02 - Allow larger local sources in the video trimmer
+
+- Request: Let videos above 100 MiB enter the trim editor.
+- Changes: Removed the browser source size check and updated both format messages. Final clip limits still apply.
+- Repositories: inkfig-user-FE.
+- Files: UploadWorkPage.tsx and i18n/resources.ts.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: The existing MP4 or WebM source selection and upload permissions.
+- Frontend: Trimming and compression are local, and the selected output is uploaded.
+- Verification: Chrome opened a 107,356,650-byte source and published a 1,005,319-byte cut locally. 16 targeted tests and the production build passed.
+- Deployment: Standard frontend release flow.
+- Git: Target main, parent 8ec5641.
+- Notes: Export cap is 20 seconds and 6 MiB.

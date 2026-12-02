@@ -140,7 +140,7 @@ export function UploadWorkPage() {
  }
  function selectFile(selected:File){
    if(busy)return false;setError("");setPoster("");setVideoDuration(0);setPendingVideoId(null);setTrimRange(null);setCoverTime(null);
-   if(selected.type.startsWith("video/")) { setFile(null); setPreviewFile(null); if (!["video/mp4","video/webm"].includes(selected.type) || selected.size < 1 || selected.size > 100*1024*1024) { setError(t("works.videoSourceLimit")); return false; } setFile(selected); setPreviewFile(selected); return true; }
+   if(selected.type.startsWith("video/")) { setFile(null); setPreviewFile(null); if (!["video/mp4","video/webm"].includes(selected.type) || selected.size < 1) { setError(t("works.videoSourceFormat")); return false; } setFile(selected); setPreviewFile(selected); return true; }
    const message=fileErrorMessage(selected);
    if(message){setError(message);return false;}
    setFile(selected);setPreviewFile(selected);return true;
