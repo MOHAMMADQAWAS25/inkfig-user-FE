@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Bookmark, Copy, Flag, Heart, Pencil, Share2, Trash2 } from "lucide-react";
@@ -29,7 +29,7 @@ export function ArtworkPage() {
   const { session } = useAuth(); const { language, t } = useI18n();
   const location = useLocation(); const navigate = useNavigate(); const client = useQueryClient();
   const viewer = session?.userId ?? "guest";
-  const query = useQuery({ queryKey: ["artwork-detail", viewer, workId], queryFn: ({ signal }) => getWork(workId, signal), retry: false, staleTime: 0 });
+  const query = useQuery({ queryKey: ["artwork-detail", viewer, workId], queryFn: ({ signal }) => getWork(workId, signal), retry: false, staleTime: 60_000 });
   const work = query.data;
   const related = useRelatedArtworks(workId, viewer, Boolean(work));
   const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session && work),
@@ -60,7 +60,7 @@ export function ArtworkPage() {
   const can = (permission: string) => Boolean(session && hasPermission(session.permissions, permission));
   const own = Boolean(work && session?.userId === work.owner_user_id);
   const returnTo = safeArtworkReturn(location.state?.returnTo, `/${language}`);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [workId]);
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [workId]);
   useEffect(() => { if (work) document.title = `${work.title} | InkFig`; }, [work?.title]);
   const openWork = useCallback((item: FeedWork) => navigate(artworkPath(language, item.work_id), { state: artworkNavigationState(location) }), [language, navigate, location]);
   const interact = useCallback(async (item: FeedWork, kind: "like" | "save") => {
@@ -70,9 +70,9 @@ export function ArtworkPage() {
     requests.current.add(key); setError("");
     const next = kind === "like" ? !item.liked_by_me : !item.saved_by_me;
     const updated = kind === "like" ? { ...item, liked_by_me: next, like_count: Math.max(0, item.like_count + (next ? 1 : -1)) } : { ...item, saved_by_me: next };
-    updateArtworkCache(client, updated);
+    updateArtworkCache(client, updated, kind);
     try { if (kind === "like") await setWorkLike(item.work_id, next); else await setWorkSave(item.work_id, next); }
-    catch { updateArtworkCache(client, item); setError(t("artwork.actionFailed")); }
+    catch { updateArtworkCache(client, item, kind); setError(t("artwork.actionFailed")); }
     finally { requests.current.delete(key); }
   }, [client, session, t]);
   const like = useCallback((item: FeedWork) => { void interact(item, "like"); }, [interact]);
@@ -99,7 +99,7 @@ export function ArtworkPage() {
     setDeleting(true); setError("");
     try {
       if (moderator) await deleteWorkAsModerator(work.work_id, reason.trim()); else await deleteWork(work.work_id);
-      updateArtworkCache(client, work, true); navigate(returnTo, { replace: true });
+      updateArtworkCache(client, work, "remove"); navigate(returnTo, { replace: true });
     } catch { setError(t("artwork.actionFailed")); setDeleting(false); }
   }
   const back = () => location.state?.returnTo && returnTo === location.state.returnTo ? navigate(-1) : navigate(returnTo);

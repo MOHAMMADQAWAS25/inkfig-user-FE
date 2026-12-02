@@ -13324,3 +13324,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard frontend release flow.
 - Git: Target main, parent 3f91269.
 - Notes: Browser autoplay policies still apply.
+
+## 2026-12-02 - Artwork reactions and media navigation polish
+
+- Request: Quicker unlike and unsave feedback, black unliked hearts in light theme, stable artwork navigation, video gap blur and neutral tag hover.
+- Changes: Apply reaction changes optimistically in the exhibition popup and profile saves, preserve contextual media in reaction caches, reset scroll before paint, and reuse recent detail responses.
+- Repositories: inkfig-user-FE and inkfig-main-system.
+- Files: Artwork detail media, reaction cache and styles, exhibition popup, profile saves and layout tests.
+- API: No contract changes.
+- Database: No migration required.
+- Permissions and scope: Existing reaction permissions and API calls retained.
+- Frontend: Video gaps blur the poster and non-interactive tags use the default cursor.
+- Verification: Frontend test suite and production build.
+- Deployment: Standard frontend workflow. Watermark appearance updates on the backend worker.
+- Git: fix/artwork-media-polish targeting main. Implementation commit includes this entry.
+- Notes: A failed reaction restores its earlier value.

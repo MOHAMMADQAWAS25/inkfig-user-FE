@@ -80,3 +80,12 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
   .artwork-header .gallery-search input { min-height:40px; font-size:16px; }
   .artwork-page-hero[data-wide-artwork="true"] > .artwork-page-media,:root .artwork-modal.artwork-fixed-viewer[data-wide-artwork="true"] > .artwork-fixed-media { height:min(var(--artwork-mobile-media-limit,50svh),var(--artwork-wide-media-height,50svh)); }
 }
+
+:root:not([data-theme="dark"]) .feed-card-like:not(.liked) svg,
+:root:not([data-theme="dark"]) .artwork-modal-actions .artwork-modal-like:not(.liked):not(:hover) svg,
+:root:not([data-theme="dark"]) .artwork-page-actions button[aria-pressed="false"]:not(:hover) .lucide-heart {
+  color: #111;
+}
+.artwork-page-tags > span, .artwork-modal-type-tag {
+  cursor: default;
+}

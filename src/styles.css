@@ -2465,7 +2465,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .profile-artwork-grid .artwork-pin-like.liked { color:#e53935; }
 @media(min-width:721px) {
   :root:not([data-theme="dark"]) .feed-card-like:not(.liked) svg,
-  :root:not([data-theme="dark"]) .artwork-modal-actions .artwork-modal-like:not(.liked) svg { color:#8c8c8c; }
+  :root:not([data-theme="dark"]) .artwork-modal-actions .artwork-modal-like:not(.liked) svg { color:#111; }
   .artwork-modal-actions .artwork-modal-like:focus-visible,.feed-card-like:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 }
 @media(min-width:721px) and (hover:hover) and (pointer:fine) {
@@ -2538,7 +2538,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .mobile-gallery-background { display:block; position:absolute; inset:0; z-index:-2; pointer-events:none; clip-path:inset(0); }
   .mobile-gallery-background::before { content:""; position:fixed; inset:0; background:url("./assets/gallery-ivory-background.png") center top / cover; transform:translateZ(0); }
   :root:not([data-theme="dark"]) .feed-card-like:not(.liked) svg,
-  :root:not([data-theme="dark"]) .artwork-modal-actions .artwork-modal-like:not(.liked) svg { color:#8c8c8c; }
+  :root:not([data-theme="dark"]) .artwork-modal-actions .artwork-modal-like:not(.liked) svg { color:#111; }
 }
 @media(prefers-reduced-motion:reduce) { .feed-card-like,.feed-card-like svg,.profile-page .profile-actions .profile-report-button,.profile-page .profile-intro .profile-logout { transition:none; }.feed-card-like:hover:not(:disabled) svg,.exhibition-artwork-card:hover .exhibition-artwork-media .exhibition-artwork-original { transform:none; } }
 

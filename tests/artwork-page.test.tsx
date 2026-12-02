@@ -143,7 +143,8 @@ it("offers owner edit navigation and localizes Arabic", async () => {
 it("synchronizes cached profile collections without losing unrelated cards", () => {
   const client = new QueryClient();
   client.setQueryData(["profile-gallery", "viewer", "artist"], { posts: [sample], likes: [{ ...sample, liked_by_me: true }], saved: [sample] });
-  updateArtworkCache(client, { ...sample, liked_by_me: false, saved_by_me: false });
+  updateArtworkCache(client, { ...sample, liked_by_me: false, saved_by_me: false }, "like");
+  updateArtworkCache(client, { ...sample, liked_by_me: false, saved_by_me: false }, "save");
   const data = client.getQueryData<any>(["profile-gallery", "viewer", "artist"]);
   expect(data.posts).toHaveLength(1); expect(data.likes).toHaveLength(0); expect(data.saved).toHaveLength(0);
   expect(safeArtworkReturn("https://evil.example", "/en")).toBe("/en");
@@ -155,11 +156,12 @@ it("adds newly liked or saved artwork only to the viewer's own cached collection
   const own = ["profile-gallery", "viewer", "viewer"];
   const other = ["profile-gallery", "viewer", "artist"];
   for (const key of [own, other]) client.setQueryData(key, { posts: [], likes: [], saved: [] });
-  updateArtworkCache(client, { ...sample, liked_by_me: true, saved_by_me: true });
+  updateArtworkCache(client, { ...sample, liked_by_me: true, saved_by_me: true }, "like");
+  updateArtworkCache(client, { ...sample, liked_by_me: true, saved_by_me: true }, "save");
   expect(client.getQueryData<any>(own).likes).toHaveLength(1);
   expect(client.getQueryData<any>(own).saved).toHaveLength(1);
   expect(client.getQueryData<any>(other).likes).toHaveLength(0);
-  updateArtworkCache(client, sample, true);
+  updateArtworkCache(client, sample, "remove");
   expect(client.getQueryData<any>(own).saved).toHaveLength(0);
 });
 

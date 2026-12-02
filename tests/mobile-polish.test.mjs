@@ -20,5 +20,5 @@ test("phone opened media uses stable small-viewport height and compact identity 
 });
 test("light-theme unliked hearts change only inside the phone breakpoint",()=>{
   assert.match(phone,/@media\(max-width:720px\)[\s\S]*:root:not\(\[data-theme="dark"\]\) \.feed-card-like:not\(\.liked\) svg/);
-  assert.match(phone,/color:#8c8c8c/);
+  assert.match(phone,/color:#111/);
 });

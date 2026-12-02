@@ -59,15 +59,17 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, pendingLab
   }, [natural, mimeType]);
   useLayoutEffect(() => {
     const element = frame.current;
-    if (!element || !natural?.width || !natural.height || mimeType.startsWith("video/")) return;
+    if (!element || !natural?.width || !natural.height) return;
     const measure = () => {
       // Layout dimensions exclude the parent card's temporary opening scale.
       const width = element.clientWidth, height = element.clientHeight;
       if (!width || !height) return;
-      const baselineScale = natural.height > natural.width ? height / natural.height
+      const isVideo = mimeType.startsWith("video/");
+      const baselineScale = isVideo ? Math.min(width / natural.width, height / natural.height)
+        : natural.height > natural.width ? height / natural.height
         : Math.min(width / natural.width, height / natural.height, 1);
       // Qualify using the unchanged baseline, never the already-enlarged result.
-      const fourSideFill = width - natural.width * baselineScale > 2 && height - natural.height * baselineScale > 2;
+      const fourSideFill = !isVideo && width - natural.width * baselineScale > 2 && height - natural.height * baselineScale > 2;
       const scale = fourSideFill ? width / natural.width : baselineScale;
       const next = { width: natural.width * scale, height: natural.height * scale,
         gaps: width - natural.width * scale > 2 || height - natural.height * scale > 2, fourSideFill };
@@ -106,10 +108,10 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, pendingLab
     </div>;
   }
   return <div className={`artwork-page-media${variant === "popup" ? " artwork-modal-media artwork-fixed-media" : ""}`} data-ready={ready || failed} ref={frame}>
-    {!failed && ready && fitting?.gaps && <div className="artwork-frame-color" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(url)})` }}/ >}
+    {!failed && ready && fitting?.gaps && (!mimeType.startsWith("video/") || poster) && <div className="artwork-frame-color" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(mimeType.startsWith("video/") ? poster : url)})` }}/ >}
     {failed ? <p className="artwork-page-media-error" role="status">{failureLabel}</p>
       : mimeType.startsWith("video/")
-        ? <video className={imageClass} src={url} poster={poster} aria-label={title} controls={!readOnly} autoPlay={!readOnly} muted={readOnly} playsInline preload={readOnly ? "metadata" : "auto"} onLoadedMetadata={event => { setReady(true); onDimensions?.(event.currentTarget.videoWidth,event.currentTarget.videoHeight); }} onError={() => setFailed(true)} />
+        ? <video className={imageClass} src={url} poster={poster} aria-label={title} controls={!readOnly} autoPlay={!readOnly} muted={readOnly} playsInline preload={readOnly ? "metadata" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => setFailed(true)} />
         : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height, ...(fitting.fourSideFill ? {maxHeight:"none"} : {}), ...(natural && natural.height > natural.width ? {maxWidth:"none",flexShrink:0} : {}) } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
     {exhibitionWatermark && !url.includes("/exhibition-media/") && !failed && (ready || (poster && mimeType.startsWith("video/"))) &&
       <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={mimeType.startsWith("video/") && !readOnly}>

@@ -26,7 +26,7 @@ export function ExhibitionArtworkPopup({ workId, onClose, exhibitionId, rating, 
       else {await navigator.clipboard.writeText(url); if(active.current)setShareNotice(t("artwork.linkCopied"));}
     } catch(failure) {if(active.current && !(failure instanceof DOMException && failure.name==="AbortError"))setShareNotice(t("artwork.actionFailed"));}
   }
-  const query = useQuery({ queryKey: ["artwork-detail", session?.userId ?? "guest", workId, exhibitionId], queryFn: ({ signal }) => getWork(workId, signal, exhibitionId), staleTime: 0, retry: false });
+  const query = useQuery({ queryKey: ["artwork-detail", session?.userId ?? "guest", workId, exhibitionId], queryFn: ({ signal }) => getWork(workId, signal, exhibitionId), staleTime: 60_000, retry: false });
   const ratingQuery = useQuery({
     queryKey: ["exhibition-artwork-rating", session?.userId ?? "guest", exhibitionId, workId],
     queryFn: ({ signal }) => getExhibitionRating(exhibitionId!, workId, signal),
@@ -41,14 +41,16 @@ export function ExhibitionArtworkPopup({ workId, onClose, exhibitionId, rating, 
   async function interact(work: Work, kind: "like" | "save") {
     if (pending.current || !can(kind === "like" ? "works.like" : "works.save")) return;
     pending.current = true; setBusy(true); setError("");
+    const previous = query.data ?? work;
+    const next = kind === "like"
+      ? { ...previous, liked_by_me: !previous.liked_by_me, like_count: Math.max(0, previous.like_count + (previous.liked_by_me ? -1 : 1)) }
+      : { ...previous, saved_by_me: !previous.saved_by_me };
+    updateArtworkCache(client, next, kind);
     try {
-      if (kind === "like") await setWorkLike(work.work_id, !work.liked_by_me);
-      else await setWorkSave(work.work_id, !work.saved_by_me);
-      if (!active.current) return;
-      const fresh = await query.refetch();
-      if (active.current && fresh.data && !fresh.isError) updateArtworkCache(client, fresh.data);
-      else if (active.current) setError(t("artwork.actionFailed"));
-    } catch { if (active.current) setError(t("artwork.actionFailed")); }
+      if (kind === "like") await setWorkLike(work.work_id, next.liked_by_me);
+      else await setWorkSave(work.work_id, next.saved_by_me);
+
+    } catch { updateArtworkCache(client, previous, kind); if (active.current) setError(t("artwork.actionFailed")); }
     finally { pending.current = false; if (active.current) setBusy(false); }
   }
   return <ExhibitionArtworkDialog title={query.data?.title ?? t("works.viewDetails")} expanded={Boolean(exhibitionId)} onClose={onClose}>

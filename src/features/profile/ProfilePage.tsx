@@ -188,9 +188,23 @@ export function ProfilePage() {
     setPosts(current=>current.map(update));setLikes(current=>next?current.map(update):current.filter(item=>item.work_id!==work.work_id));setSaved(current=>current.map(update));
     try{await setWorkLike(work.work_id,next);}catch{setPosts(current=>current.map(item=>item.work_id===work.work_id?work:item));setSaved(current=>current.map(item=>item.work_id===work.work_id?work:item));if(!next)setLikes(current=>[work,...current.filter(item=>item.work_id!==work.work_id)]);}
   }
+  const saveRequests = useRef(new Set<string>());
   async function toggleSave(work:Work){
+    if (saveRequests.current.has(work.work_id)) return;
+    saveRequests.current.add(work.work_id);
     const next=!work.saved_by_me;
-    try{await setWorkSave(work.work_id,next);const updated={...work,saved_by_me:next};setPosts(current=>current.map(item=>item.work_id===work.work_id?updated:item));setLikes(current=>current.map(item=>item.work_id===work.work_id?updated:item));setSaved(current=>next?(current.some(item=>item.work_id===work.work_id)?current.map(item=>item.work_id===work.work_id?updated:item):[updated,...current]):current.filter(item=>item.work_id!==work.work_id));}catch{return;}
+    const apply = (saved: boolean) => {
+      const update = (item: Work) => item.work_id === work.work_id ? { ...item, saved_by_me: saved } : item;
+      setPosts(current => current.map(update));
+      setLikes(current => current.map(update));
+      setSaved(current => saved
+        ? (current.some(item => item.work_id === work.work_id) ? current.map(update) : [update(work), ...current])
+        : current.filter(item => item.work_id !== work.work_id));
+    };
+    apply(next);
+    try { await setWorkSave(work.work_id, next); }
+    catch { apply(!next); }
+    finally { saveRequests.current.delete(work.work_id); }
   }
   async function loadMore(){const cursor=cursors[section];if(!cursor||loadingMore)return;setLoadingMore(true);setPaginationFailed(false);try{const page=section==="posts"?await getUserWorks(profileUserId,cursor):section==="likes"?await getLikedWorks(cursor):await getSavedWorks(cursor);const append=(current:Work[])=>{const known=new Set(current.map(work=>work.work_id));return [...current,...page.items.filter(work=>!known.has(work.work_id))];};if(section==="posts")setPosts(append);else if(section==="likes")setLikes(append);else setSaved(append);setCursors(current=>({...current,[section]:String(page.next_cursor??"")||null}));}catch{setPaginationFailed(true);}finally{setLoadingMore(false)}}
   function selectSection(next:Section){setSection(next);setSearchParams(next==="posts"?{}:{section:next},{replace:true});}

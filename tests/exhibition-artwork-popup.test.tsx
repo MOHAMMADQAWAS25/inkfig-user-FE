@@ -149,8 +149,8 @@ it("keeps failures in the popup and supports retry and outside dismissal",async(
   await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-it("preserves permission-gated like/save actions and refetches confirmed work data",async()=>{
-  vi.mocked(getWork).mockResolvedValueOnce(work).mockResolvedValueOnce({...work,liked_by_me:true,like_count:1}).mockResolvedValue({...work,liked_by_me:true,like_count:1,saved_by_me:true});
+it("updates permission-gated like/save actions without reloading the artwork",async()=>{
+  vi.mocked(getWork).mockResolvedValue(work);
   mount();fireEvent.click(await screen.findByRole("button",{name:"View artwork details: Painting"}));
   const dialog=await screen.findByRole("dialog",{name:"Full painting"});
   fireEvent.click(within(dialog).getByRole("button",{name:"0 likes"}));
@@ -158,7 +158,8 @@ it("preserves permission-gated like/save actions and refetches confirmed work da
   expect(setWorkLike).toHaveBeenCalledWith("art",true);
   fireEvent.click(within(dialog).getByRole("button",{name:"Save"}));
   await waitFor(()=>expect(setWorkSave).toHaveBeenCalledWith("art",true));
-  await waitFor(()=>expect(getWork).toHaveBeenCalledTimes(3));
+  expect(within(dialog).getByRole("button",{name:"Unsave"}).getAttribute("aria-pressed")).toBe("true");
+  expect(getWork).toHaveBeenCalledTimes(1);
 });
 
 it("opens the popup from non-interactive card content but not from rating stars",async()=>{
