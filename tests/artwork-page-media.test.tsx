@@ -122,3 +122,26 @@ it("rechecks the baseline on resize without oscillating between enlarged and ori
   act(()=>{resize();resize();});expect(parseFloat(image.style.width)).toBe(400);
   width=250;act(()=>resize());expect(parseFloat(image.style.width)).toBe(250);expect(image.style.maxHeight).toBe("");
 });
+
+it.each([[1600, 900, "400px", "225px", true], [400, 600, "400px", "600px", false], [900, 1600, "337.5px", "600px", true]])(
+  "clips poster blur out of the fitted %s x %s video rectangle",
+  (width, height, fittedWidth, fittedHeight, gaps) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    const { container } = render(<ArtworkPageMedia url="/clip.mp4" poster="/poster.webp"
+      title="Clip" mimeType="video/mp4" failureLabel="Unavailable" />);
+    const video = container.querySelector("video")!;
+    Object.defineProperties(video, { videoWidth: { value: width }, videoHeight: { value: height } });
+    fireEvent.loadedMetadata(video);
+    expect(video.style.width).toBe(fittedWidth);
+    expect(video.style.height).toBe(fittedHeight);
+    const gutters = container.querySelector<HTMLElement>(".artwork-video-gutters");
+    if (!gaps) {
+      expect(gutters).toBeNull();
+    } else {
+      expect(gutters?.style.clipPath).toContain("polygon(evenodd,");
+      expect(gutters?.querySelector<HTMLElement>(".artwork-frame-color")?.style.backgroundImage).toContain("/poster.webp");
+      expect(video.style.filter).toBe("");
+    }
+  },
+);

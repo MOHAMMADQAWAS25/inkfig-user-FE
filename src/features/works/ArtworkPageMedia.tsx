@@ -20,6 +20,15 @@ type ArtworkPageMediaProps = {
   exhibitionWatermark?: boolean;
 };
 
+function videoGutterClip(width: number, height: number) {
+  const left = `calc(50% - ${width / 2}px)`;
+  const right = `calc(50% + ${width / 2}px)`;
+  const top = `calc(50% - ${height / 2}px)`;
+  const bottom = `calc(50% + ${height / 2}px)`;
+  // Trace the frame, then cut out the centered video rectangle.
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${left} ${top}, ${left} ${bottom}, ${right} ${bottom}, ${right} ${top}, ${left} ${top}, 0 0)`;
+}
+
 /** Centered media shared by adaptive detail frames and artwork popups. */
 export function ArtworkPageMedia(props: ArtworkPageMediaProps) {
   // Remount on source changes so a failed image cannot hide the next artwork.
@@ -101,6 +110,9 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, pendingLab
     window.addEventListener("resize", measure);
     return () => { observer?.disconnect(); window.removeEventListener("resize", measure); element.style.removeProperty("--artwork-mobile-media-limit"); element.closest<HTMLElement>(".artwork-page-hero,.artwork-fixed-viewer")?.style.removeProperty("--artwork-mobile-details-limit"); };
   }, [mobile]);
+  const isVideo = mimeType.startsWith("video/");
+  const videoSize = isVideo && fitting ? { width: fitting.width, height: fitting.height } : undefined;
+  const blurSource = isVideo ? poster : url;
   const imageClass = `artwork-page-media-original${variant === "popup" ? " artwork-media-original artwork-fixed-media-original" : ""}`;
   if (url === "data:,") {
     return <div className={variant === "popup" ? "artwork-page-media artwork-modal-media artwork-fixed-media" : "artwork-page-media"}>
@@ -108,10 +120,15 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, pendingLab
     </div>;
   }
   return <div className={`artwork-page-media${variant === "popup" ? " artwork-modal-media artwork-fixed-media" : ""}`} data-ready={ready || failed} ref={frame}>
-    {!failed && ready && fitting?.gaps && (!mimeType.startsWith("video/") || poster) && <div className="artwork-frame-color" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(mimeType.startsWith("video/") ? poster : url)})` }}/ >}
+    {!failed && ready && fitting?.gaps && blurSource && (
+      <div className={isVideo ? "artwork-video-gutters" : "artwork-image-backdrop"} aria-hidden="true"
+        style={videoSize ? { clipPath: videoGutterClip(videoSize.width, videoSize.height) } : undefined}>
+        <div className="artwork-frame-color" style={{ backgroundImage: `url(${JSON.stringify(blurSource)})` }} />
+      </div>
+    )}
     {failed ? <p className="artwork-page-media-error" role="status">{failureLabel}</p>
       : mimeType.startsWith("video/")
-        ? <video className={imageClass} src={url} poster={poster} aria-label={title} controls={!readOnly} autoPlay={!readOnly} muted={readOnly} playsInline preload={readOnly ? "metadata" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => setFailed(true)} />
+        ? <video className={imageClass} style={videoSize} src={url} poster={poster} aria-label={title} controls={!readOnly} autoPlay={!readOnly} muted={readOnly} playsInline preload={readOnly ? "metadata" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => setFailed(true)} />
         : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height, ...(fitting.fourSideFill ? {maxHeight:"none"} : {}), ...(natural && natural.height > natural.width ? {maxWidth:"none",flexShrink:0} : {}) } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
     {exhibitionWatermark && !url.includes("/exhibition-media/") && !failed && (ready || (poster && mimeType.startsWith("video/"))) &&
       <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={mimeType.startsWith("video/") && !readOnly}>

@@ -32,6 +32,7 @@
   :root .artwork-modal.artwork-fixed-viewer > .artwork-fixed-media { height:var(--artwork-mobile-media-limit,50svh); }
   :root .artwork-modal.artwork-fixed-viewer > .artwork-modal-content { grid-column:1; grid-row:2; height:var(--artwork-mobile-details-limit,65svh); overflow-y:auto; }
 }
+.artwork-video-gutters,.artwork-image-backdrop { position:absolute; inset:0; pointer-events:none; }
 .artwork-frame-color { position:absolute; inset:-25px; background-position:center; background-size:cover; filter:blur(24px) saturate(1.15); opacity:.48; pointer-events:none; }
 .artwork-relative-date { color:color-mix(in srgb,var(--text) 65%,var(--muted)); font-size:.78rem; font-weight:400; line-height:1.5; }
 .artwork-modal-management { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin-top:12px; }
@@ -89,3 +90,5 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
 .artwork-page-tags > span, .artwork-modal-type-tag {
   cursor: default;
 }
+
+.artwork-modal-actions .artwork-modal-like { font-weight:600; }

@@ -13369,3 +13369,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard frontend release flow.
 - Git: Target main, parent 8ec5641.
 - Notes: Export cap is 20 seconds and 6 MiB.
+
+## 2026-12-02 - Clip artwork video blur to the gutters
+
+- Request: Keep the video sharp, blur only the empty space around it, and slightly lighten the opened heart counter weight.
+- Changes: Measure the contained video rectangle and cut it out of the poster blur layer. Use a semibold weight for the opened like control.
+- Repositories: inkfig-user-FE. The existing smaller, lower-opacity watermark is already in inkfig-main-system at c1e535d.
+- Files: Shared artwork media, viewer styles, and artwork media tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Existing video playback and artwork reactions.
+- Frontend: Wide and tall videos show blur only outside their fitted bounds. Full-fit videos omit the blur.
+- Verification: Frontend suite and production build.
+- Deployment: Standard frontend release. Production watermark refresh still requires the version 3 worker release.
+- Git: fix/video-gap-blur targeting main. Implementation commit includes this entry.
+- Notes: Image fitting, image blur, and playback controls retain their existing behavior.

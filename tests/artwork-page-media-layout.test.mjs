@@ -47,7 +47,7 @@ test("opened artwork uses available desktop width without a fixed outer cap",()=
 });
 
 test("desktop numeric likes have theme contrast and stable transparent hit areas",()=>{
-  assert.match(css,/@media\(min-width:721px\) \{[\s\S]*min-width:88px; gap:9px; font:inherit; font-weight:750/);
+  assert.match(css,/@media\(min-width:721px\) \{[\s\S]*min-width:88px; gap:9px; font:inherit; font-weight:600/);
   assert.match(css,/:root:not\(\[data-theme="dark"\]\) \.artwork-page-actions button:not\(\[aria-pressed="true"\]\) \.lucide-heart \{ color:#111/);
   assert.match(css,/button\[aria-pressed="true"\]:has\(\.lucide-heart\) \{ color:#e53935/);
   assert.match(css,/button:has\(\.lucide-heart\):focus-visible \{ outline:2px solid var\(--primary\)/);
