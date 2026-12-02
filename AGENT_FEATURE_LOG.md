@@ -13309,3 +13309,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard frontend release flow.
 - Git: Target main, parent 24aaab7.
 - Notes: The hover preview is unchanged.
+
+## 2026-12-02 - Open videos with sound
+
+- Request: Unmute video playback when the artwork opens.
+- Changes: Opened interactive players request autoplay with audio enabled.
+- Repositories: inkfig-user-FE.
+- Files: ArtworkPageMedia.tsx, ArtworkMedia.tsx, and artwork-page-media.test.tsx.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Interactive artwork players.
+- Frontend: Hover previews remain muted. Native Play is available if autoplay is blocked.
+- Verification: 27 targeted tests and production build passed.
+- Deployment: Standard frontend release flow.
+- Git: Target main, parent 3f91269.
+- Notes: Browser autoplay policies still apply.

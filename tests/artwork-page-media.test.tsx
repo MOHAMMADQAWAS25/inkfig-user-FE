@@ -32,13 +32,13 @@ it("preserves localized failure text and recovers immediately when navigating to
   expect(screen.getByRole("img", { name: "Next" }).getAttribute("src")).toBe("/next.png");
 });
 
-it("autoplays opened video artwork muted and retains inline playback controls", () => {
+it("autoplays opened video artwork with sound and retains inline playback controls", () => {
   const { container } = render(<ArtworkPageMedia url="/clip.mp4" title="Clip" mimeType="video/mp4" failureLabel="Unavailable" />);
   const video = container.querySelector("video")!;
   expect(video.controls).toBe(true);
   expect(video.playsInline).toBe(true);
   expect(video.autoplay).toBe(true);
-  expect(video.muted).toBe(true);
+  expect(video.muted).toBe(false);
   expect(video.preload).toBe("auto");
   expect(video.getAttribute("aria-label")).toBe("Clip");
   fireEvent.error(video);
