@@ -13339,3 +13339,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard frontend workflow. Watermark appearance updates on the backend worker.
 - Git: fix/artwork-media-polish targeting main. Implementation commit includes this entry.
 - Notes: A failed reaction restores its earlier value.
+
+## 2026-12-02 - Film strip video trimming
+
+- Request: Let users cut any segment up to 20 seconds from a longer selected video.
+- Changes: Added a draggable film strip window, edge handles, editable times, bounded preview and an in-range cover pin. Export only the selected audio and video range before uploading.
+- Repositories: inkfig-user-FE.
+- Files: UploadWorkPage, VideoTrimEditor, videoTrim helpers and styles, Mediabunny converter, translations, and trim tests.
+- API: Uses the existing upload and publish contract.
+- Database: No migration required.
+- Permissions and scope: Existing artwork upload permission and source size limits.
+- Frontend: Longer clips open the editor. Short videos retain frame selection and existing upload behavior.
+- Verification: Full suite passed on rerun; final production build passed. Chrome exported 17 seconds with AAC from a 38-second source. A 390 px viewport verified dragging a full selection without overflow and published a 19.93-second export with audio.
+- Deployment: Standard frontend release flow.
+- Git: Target main, parent 47b0f60.
+- Notes: Browser encoding support is required. If frame or audio padding would exceed 20 seconds, the converter retries with a small adjustment at the end.
