@@ -1,4 +1,5 @@
 import { VideoCardPreview } from "../works/VideoCardPreview";
+import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/VideoUploadProvider";
 import { useRouteActivity } from "../../app/RouteActivity";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { likeCountLabel } from "../../lib/likeCount";
@@ -130,6 +131,20 @@ export function ProfilePage() {
     }).catch(()=>{if(active)setFailed(true);}).finally(()=>{if(active)setLoading(false);});
     return () => { active=false; };
   },[ownProfile,profileUserId,session?.userId,routeActive]);
+  useEffect(()=>{
+    if (!routeActive || !session || !profileUserId) return;
+    let active = true;
+    const refresh = (event: Event) => {
+      if ((event as CustomEvent<VideoArtworkPublished>).detail.ownerId !== profileUserId) return;
+      void getUserWorks(profileUserId).then(page => {
+        if (!active) return;
+        setPosts(page.items);
+        setCursors(previous => ({ ...previous, posts: String(page.next_cursor ?? "") || null }));
+      }).catch(() => undefined);
+    };
+    window.addEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
+    return () => { active = false; window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh); };
+  },[profileUserId,session?.userId,routeActive]);
   useEffect(()=>{const value=searchParams.get("section");if(ownProfile&&(value==="posts"||value==="likes"||value==="saved"))setSection(value);if(!ownProfile)setSection("posts");},[ownProfile,searchParams]);
   useEffect(()=>{setAvatarError(false);setAvatarUploadError(false);setAvatarRemoveError(false);},[profileUserId]);
   useEffect(()=>{if(ownProfile)void getWorkTypes().then(setWorkTypes).catch(()=>setWorkTypes([]));},[ownProfile]);

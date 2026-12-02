@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { I18nProvider } from "../i18n/I18nProvider";
 import { ThemeProvider } from "../theme/ThemeProvider";
+import { VideoUploadProvider } from "../features/works/VideoUploadProvider";
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -15,7 +16,7 @@ export function AppProviders({ children }: AppProvidersProps) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider><VideoUploadProvider>{children}</VideoUploadProvider></AuthProvider>
         </I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>

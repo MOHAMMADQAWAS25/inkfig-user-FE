@@ -5,7 +5,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { CloudUpload, FileText, ImagePlus, Link2, Plus, Trash2, Type, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
-import { getWorkTypes, isValidWorkUrl, publishUploadedWork, uploadWork, validateWorkFile } from "./worksApi";
+import { getWorkTypes, isValidWorkUrl, uploadWork, validateWorkFile } from "./worksApi";
 import type { WorkType } from "./worksApi";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -14,6 +14,7 @@ import { WorkTypePicker, WorkTypePickerSkeleton } from "./WorkTypePicker";
 import { readCachedWorkTypes } from "./workTypesCache";
 import { WorkImageDimensionsError } from "./workImageDimensions";
 import { VideoTrimEditor } from "./VideoTrimEditor";
+import { useVideoUpload } from "./VideoUploadProvider";
 import { MAX_VIDEO_SECONDS, validTrim, type TrimRange } from "./videoTrim";
 
 export function UploadWorkPage() {
@@ -23,12 +24,11 @@ export function UploadWorkPage() {
  useLayoutEffect(()=>{
    if(mobile)window.scrollTo({top:0,left:0,behavior:"instant"});
  },[mobile,exhibitionId]);
- const localReview = import.meta.env.DEV && import.meta.env.MODE === "video-review";
+ const videoUpload = useVideoUpload();
  const videoRef = useRef<HTMLVideoElement>(null);
  const [videoDuration, setVideoDuration] = useState(0);
  const [trimRange, setTrimRange] = useState<TrimRange | null>(null);
  const [coverTime, setCoverTime] = useState<number | null>(null);
- const [pendingVideoId, setPendingVideoId] = useState<string|null>(null);
  const [poster, setPoster] = useState("");
 
  function capturePoster(image: CanvasImageSource, width: number, height: number) {
@@ -66,50 +66,6 @@ export function UploadWorkPage() {
      setCoverTime(next.start);
    }
  }
- async function uploadVideo(video: File, links: {label:string;url:string}[]) {
-   if (localReview) return uploadLocalVideo(video,links);
-   if (pendingVideoId) return publishUploadedWork(pendingVideoId);
-   const width = videoRef.current?.videoWidth ?? 0;
-   const height = videoRef.current?.videoHeight ?? 0;
-   const compress = trimRange || video.size > 6*1024*1024 || Math.max(width,height)>1920 || Math.min(width,height)>1080;
-   let upload = video;
-   if (compress) {
-     const compressed = await (await import("./compressReviewVideo")).compressReviewVideo(video, trimRange ?? undefined);
-     upload = new File([compressed], compressed.type === "video/mp4" ? "video.mp4" : "video.webm", {type:compressed.type});
-   }
-   const posterBytes = Uint8Array.from(atob(poster.split(",")[1]), character=>character.charCodeAt(0));
-   const thumbnail = new File([posterBytes],"thumbnail.jpg",{type:"image/jpeg"});
-   return uploadWork({typeId,title,description,links,file:upload,poster:thumbnail,onUploaded:setPendingVideoId});
- }
- async function uploadLocalVideo(video: File, links: {label:string;url:string}[]) {
-   if (!import.meta.env.DEV || import.meta.env.MODE !== "video-review") throw new Error(t("works.uploadFailed"));
-   let upload: Blob = video;
-   if (trimRange || video.size > 6*1024*1024) {
-     try {
-       upload = await (await import("./compressReviewVideo")).compressReviewVideo(video, trimRange ?? undefined);
-     } catch (error) {
-       if (trimRange) throw error;
-       const compressed = await fetch("/api/videos/compress", { method: "POST", body: video });
-       if (!compressed.ok) {
-         const failure = await compressed.json();
-         throw new Error(failure.error || t("works.uploadFailed"));
-       }
-       upload = await compressed.blob();
-     }
-   }
-   const reader = new FileReader();
-   const encoded = await new Promise<string>((resolve,reject)=>{
-     reader.onload=()=>resolve(String(reader.result).split(",")[1]);
-     reader.onerror=()=>reject(new Error(t("works.uploadFailed")));
-     reader.readAsDataURL(upload);
-   });
-   const response = await fetch("/api/videos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-     name:video.name, video:encoded, poster:poster.split(",")[1], duration:trimRange ? Math.min(MAX_VIDEO_SECONDS, trimRange.end-trimRange.start) : videoDuration, typeId, title, description, links,
-   })});
-   const published = await response.json();
-   if (!response.ok) throw new Error(published.error || t("works.uploadFailed"));
-   return String(published.id);
- }
  const fileInputRef=useRef<HTMLInputElement>(null);
  const [previewFile,setPreviewFile]=useState<File|null>(null); const [previewUrl,setPreviewUrl]=useState("");
  const [dragging,setDragging]=useState(false);
@@ -139,14 +95,62 @@ export function UploadWorkPage() {
    if(selected&&!selectFile(selected))event.target.value="";
  }
  function selectFile(selected:File){
-   if(busy)return false;setError("");setPoster("");setVideoDuration(0);setPendingVideoId(null);setTrimRange(null);setCoverTime(null);
+   if(busy)return false;setError("");setPoster("");setVideoDuration(0);setTrimRange(null);setCoverTime(null);
    if(selected.type.startsWith("video/")) { setFile(null); setPreviewFile(null); if (!["video/mp4","video/webm"].includes(selected.type) || selected.size < 1) { setError(t("works.videoSourceFormat")); return false; } setFile(selected); setPreviewFile(selected); return true; }
    const message=fileErrorMessage(selected);
    if(message){setError(message);return false;}
    setFile(selected);setPreviewFile(selected);return true;
  }
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
- async function submit(event:FormEvent){event.preventDefault();const used=links.filter(link=>link.url.trim()||link.label.trim());if(used.some(link=>!link.url.trim()||!isValidWorkUrl(link.url))||new Set(used.map(link=>link.url.trim())).size!==used.length){setError(t("works.invalidLink"));return;}if(!file){setError(t("works.selectFile"));return;}const message=isVideo ? (!validVideoSelection ? t("works.videoDurationAndPoster") : null) : fileErrorMessage(file);if(message){setError(message);return;}setBusy(true);setError("");try{if(exhibitionId){const eligible=await getEligibleExhibitions(0,undefined,exhibitionId);if(!eligible.items.length)throw new Error(t("exhibitions.notAvailable"));}const id=publishedId??await (isVideo ? uploadVideo(file,used) : uploadWork({typeId,title,description,links:used,file}));setPublishedId(id);if(exhibitionId){await submitWork(exhibitionId,id);navigate(`/${language}/exhibition/${exhibitionId}`);}else navigate(`/${language}`);}catch(cause){setError(cause instanceof WorkImageDimensionsError?t(cause.issue==="too-small"?"works.imageTooSmall":"works.invalidImage"):cause instanceof Error?cause.message:t("works.uploadFailed"));}finally{setBusy(false)}}
+ async function submit(event: FormEvent) {
+   event.preventDefault();
+   if (busy || !typeId || !title.trim() || (exhibitionId && !exhibitionReady)) return;
+   const used = links.filter(link => link.url.trim() || link.label.trim());
+   if (used.some(link => !link.url.trim() || !isValidWorkUrl(link.url)) ||
+       new Set(used.map(link => link.url.trim())).size !== used.length) {
+     setError(t("works.invalidLink"));
+     return;
+   }
+   if (!file) { setError(t("works.selectFile")); return; }
+   if (isVideo) {
+     if (!validVideoSelection) { setError(t("works.videoDurationAndPoster")); return; }
+     const bytes = Uint8Array.from(atob(poster.split(",")[1]), character => character.charCodeAt(0));
+     const video = videoRef.current;
+     if (!videoUpload?.start({
+       file, title, description, typeId, links: used,
+       poster: new Blob([bytes], { type: "image/jpeg" }),
+       width: video?.videoWidth ?? 0, height: video?.videoHeight ?? 0,
+       duration: trimRange ? Math.min(MAX_VIDEO_SECONDS, trimRange.end - trimRange.start) : videoDuration,
+       trim: trimRange ?? undefined, exhibitionId: exhibitionId ?? undefined,
+     })) {
+       setError(t("works.backgroundBusy"));
+       return;
+     }
+     video?.pause();
+     navigate(`/${language}`);
+     return;
+   }
+   const message = fileErrorMessage(file);
+   if (message) { setError(message); return; }
+   setBusy(true);
+   setError("");
+   try {
+     if (exhibitionId) {
+       const eligible = await getEligibleExhibitions(0, undefined, exhibitionId);
+       if (!eligible.items.length) throw new Error(t("exhibitions.notAvailable"));
+     }
+     const id = publishedId ?? await uploadWork({ typeId, title, description, links: used, file });
+     setPublishedId(id);
+     if (exhibitionId) {
+       await submitWork(exhibitionId, id);
+       navigate(`/${language}/exhibition/${exhibitionId}`);
+     } else navigate(`/${language}`);
+   } catch (cause) {
+     setError(cause instanceof WorkImageDimensionsError
+       ? t(cause.issue === "too-small" ? "works.imageTooSmall" : "works.invalidImage")
+       : cause instanceof Error ? cause.message : t("works.uploadFailed"));
+   } finally { setBusy(false); }
+ }
  const relatedLinks = (<fieldset className="work-links-field" disabled={busy}><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
          {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={120} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>setLinks(current=>current.filter((_,i)=>i!==index))}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
          {links.length<10&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
@@ -161,8 +165,9 @@ export function UploadWorkPage() {
        {typesStatus==="error"&&<div className="form-message error-message" role="alert"><p>{t("works.loadFailed")}</p><button type="button" className="text-button" disabled={busy} onClick={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}>{t("feed.retry")}</button></div>}
        <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={2000} value={description} disabled={busy} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/2000</small></label>
        {mobile&&relatedLinks}
+       {isVideo&&videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
-       <footer className="upload-actions"><button className="upload-cancel" type="button" disabled={busy} onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={busy||typesStatus!=="ready"||!file||(isVideo&&!validVideoSelection)||!typeId||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{busy?t("works.uploading"):t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
+       <footer className="upload-actions"><button className="upload-cancel" type="button" disabled={busy} onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={busy||typesStatus!=="ready"||!file||(isVideo&&(!validVideoSelection||videoUpload?.locked))||!typeId||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{busy?t("works.uploading"):t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
      </section>
        {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.limitHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
      </div>
@@ -178,8 +183,8 @@ export function UploadWorkPage() {
          {!isVideo && <small>{t("works.minimumDimensions")}</small>}
          {previewFile&&<small className="work-file-name">{previewFile.name} · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
        </div>
-       {isVideo&&trimRange&&previewUrl&&<VideoTrimEditor key={previewUrl} url={previewUrl} video={videoRef} duration={videoDuration} range={trimRange} coverTime={coverTime} poster={poster} language={language} disabled={busy || Boolean(pendingVideoId)} onChange={changeTrim} onCover={()=>captureFrame(true)}/>}
-       {isVideo&&!trimRange&&videoDuration>0&&videoDuration<=MAX_VIDEO_SECONDS&&<fieldset className="work-links-field" disabled={busy || Boolean(pendingVideoId)}>
+       {isVideo&&trimRange&&previewUrl&&<VideoTrimEditor key={previewUrl} url={previewUrl} video={videoRef} duration={videoDuration} range={trimRange} coverTime={coverTime} poster={poster} language={language} disabled={busy} onChange={changeTrim} onCover={()=>captureFrame(true)}/>}
+       {isVideo&&!trimRange&&videoDuration>0&&videoDuration<=MAX_VIDEO_SECONDS&&<fieldset className="work-links-field" disabled={busy}>
          <legend>{language==="ar"?"صورة الفيديو المصغرة":"Video thumbnail"}</legend>
          <label>{language==="ar"?"اختر إطارًا":"Choose a frame"} <input type="range" min="0" max={Math.max(0,videoDuration-.05)} defaultValue="0" step=".05" onChange={event=>{if(videoRef.current)videoRef.current.currentTime=Number(event.target.value);}}/></label>
          {poster&&<img src={poster} alt={language==="ar"?"معاينة الصورة المصغرة":"Thumbnail preview"} style={{maxWidth:180,maxHeight:130,objectFit:"contain"}}/>}

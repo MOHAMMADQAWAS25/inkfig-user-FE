@@ -9,6 +9,7 @@ import { hasPermission } from "../../lib/permissions";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
 import { ArtworkDetailModal } from "../home/ArtworkDetailModal";
 import { ExhibitionArtworkDialog } from "./ExhibitionArtworkDialog";
+import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/VideoUploadProvider";
 import { getWork, setWorkLike, setWorkSave, type Work } from "../works/worksApi";
 import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionNavbar } from "./ExhibitionNavbar";
@@ -51,6 +52,16 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const requiredReason = action && ["withdraw", "reject", "block", "rejectWithdrawal"].includes(action.kind);
   const [liveRevision,setLiveRevision]=useState(0);
   useExhibitionLive(exhibitionId,()=>setLiveRevision(value=>value+1),authorized);
+  useEffect(() => {
+    if (!authorized) return;
+    const refresh = (event: Event) => {
+      if ((event as CustomEvent<VideoArtworkPublished>).detail.exhibitionId === exhibitionId) {
+        setLiveRevision(value => value + 1);
+      }
+    };
+    window.addEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
+    return () => window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
+  }, [exhibitionId, authorized]);
   const label = (status: string) => t(status === "approved" ? "exhibitions.status.approved" : status === "rejected" ? "exhibitions.status.rejected" : "exhibitions.status.pending");
   const message = (cause: unknown) => cause instanceof Error ? cause.message : t("exhibitions.failed");
   usePageScrollLock(action !== null);

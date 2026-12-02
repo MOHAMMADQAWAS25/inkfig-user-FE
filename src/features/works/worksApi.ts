@@ -2,6 +2,7 @@ import { ApiError, mainApiBaseUrl, requestJson } from "../../api/httpClient";
 import { validateWorkImageDimensions } from "./workImageDimensions";
 import { cacheWorkTypes, readCachedWorkTypes } from "./workTypesCache";
 import type { RatingTotals, WorkRatingSummary } from "../exhibitions/exhibitionRatingTypes";
+import { sendWithUploadProgress } from "./uploadTransport";
 export type WorkExhibition = { exhibition_id: string; name: string; year: number; rating?: RatingTotals };
 
 export type WorkType = { type_id: string; code: string; name_en: string; name_ar: string };
@@ -76,7 +77,7 @@ export function getWorkTypes(): Promise<WorkType[]> {
     .finally(() => { pendingWorkTypes = null; });
   return pendingWorkTypes;
 }
-export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; onUploaded?:(id:string)=>void}): Promise<string> {
+export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; onUploaded?:(id:string)=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
   if (input.poster) {
     if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {
       throw new Error("The compressed video must fit within 6 MiB.");
@@ -87,19 +88,32 @@ export async function uploadWork(input: {typeId:string; title:string; descriptio
   }
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
-  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size}})).data;
+  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size}})).data;
   if (input.poster && !prepared.poster_upload_url) throw new Error("Video upload is temporarily unavailable.");
-  await Promise.all([
-    uploadWorkObject(prepared.upload_url, input.file, prepared.upload_format),
-    ...(input.poster && prepared.poster_upload_url ? [uploadWorkObject(prepared.poster_upload_url, input.poster, prepared.upload_format)] : []),
-  ]);
+  const objects = [{ url: prepared.upload_url, file: input.file as Blob }];
+  if (input.poster && prepared.poster_upload_url) objects.push({ url: prepared.poster_upload_url, file: input.poster });
+  const transfers = objects.map(({file}) => ({ loaded: 0, total: prepared.upload_format === "raw" ? file.size : null }));
+  await Promise.all(objects.map(({ url, file }, index) => uploadWorkObject(url, file, prepared.upload_format,
+    input.onProgress ? (loaded, total) => {
+      transfers[index] = { loaded, total: total ?? transfers[index].total };
+      const expected = transfers.reduce((sum, transfer) => sum + (transfer.total ?? 0), 0);
+      const received = transfers.reduce((sum, transfer) => sum + transfer.loaded, 0);
+      input.onProgress?.(expected && transfers.every(transfer => transfer.total !== null)
+        ? Math.max(0, Math.min(100, Math.floor(100 * received / expected))) : null);
+    } : undefined, input.signal)));
   input.onUploaded?.(prepared.work_id);
-  await publishUploadedWork(prepared.work_id);
+  await publishUploadedWork(prepared.work_id, input.signal);
   return prepared.work_id;
 }
 
-async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipart"):Promise<void> {
+async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipart",
+  onProgress?: (loaded:number, total:number|null)=>void, signal?: AbortSignal):Promise<void> {
   if (format === "raw") {
+    if (onProgress) {
+      await sendWithUploadProgress(url, { method:"PUT", headers:{"Content-Type":file.type}, body:file, signal, onProgress });
+      onProgress(file.size, file.size);
+      return;
+    }
     const response = await fetch(url, { method:"PUT", headers:{"Content-Type":file.type}, body:file });
     if (!response.ok) throw new Error("Upload failed");
     return;
@@ -107,16 +121,22 @@ async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipa
   const body = new FormData();
   body.append("cacheControl", "3600");
   body.append("", file);
+  if (onProgress) {
+    await sendWithUploadProgress(url, { method:"PUT", headers:{"x-upsert":"false"}, body, signal, onProgress });
+    return;
+  }
   const response = await fetch(url, { method:"PUT", headers:{"x-upsert":"false"}, body });
   if (!response.ok) throw new Error("Upload failed");
 }
 
-export async function publishUploadedWork(id:string):Promise<string> {
+export async function publishUploadedWork(id:string, signal?:AbortSignal):Promise<string> {
+  const path = `/works/${encodeURIComponent(id)}/publish`;
   try {
-    await requestJson<null>(mainApiBaseUrl, "POST", `/works/${encodeURIComponent(id)}/publish`);
+    if (signal) await requestJson<null>(mainApiBaseUrl, "POST", path, {signal});
+    else await requestJson<null>(mainApiBaseUrl, "POST", path);
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 404) throw error;
-    const published = await getWork(id).catch(() => null);
+    const published = await getWork(id, signal).catch(() => null);
     if (!published?.video_url) throw error;
   }
   return id;

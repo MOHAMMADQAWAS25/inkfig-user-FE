@@ -70,11 +70,13 @@ export async function saveExhibition(data: ExhibitionInput, id?: string) {
     )
   ).data;
 }
-export async function getEligibleExhibitions(cursor = 0, workId?: string, exhibitionId?: string) {
+export async function getEligibleExhibitions(cursor = 0, workId?: string, exhibitionId?: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ cursor: String(cursor) });
   if (workId) query.set("work_id", workId);
   if (exhibitionId) query.set("exhibition_id", exhibitionId);
-  return (await requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", `/exhibitions/eligible?${query}`)).data;
+  const path = `/exhibitions/eligible?${query}`;
+  return (await (signal ? requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path, { signal })
+    : requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path))).data;
 }
 export async function getSubmissions(id: string, scope: string, cursor = 0, status?: "approved" | "pending" | "rejected") {
   return (
@@ -85,9 +87,10 @@ export async function getSubmissions(id: string, scope: string, cursor = 0, stat
     )
   ).data;
 }
-export async function submitWork(id: string, workId: string) {
+export async function submitWork(id: string, workId: string, signal?: AbortSignal) {
   await requestJson(mainApiBaseUrl, "POST", `/exhibitions/${id}/submissions`, {
     body: { work_id: workId },
+    ...(signal ? { signal } : {}),
   });
 }
 export async function withdrawSubmission(id: string, submissionId: string, reason?: string) {

@@ -13384,3 +13384,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard frontend release. Production watermark refresh still requires the version 3 worker release.
 - Git: fix/video-gap-blur targeting main. Implementation commit includes this entry.
 - Notes: Image fitting, image blur, and playback controls retain their existing behavior.
+
+## 2026-12-02 - Background video upload preview
+
+- Request: Return home immediately while video preparation, transfer, and publishing run in the same tab. Show one temporary toast with real progress and retry.
+- Changes: Added an app-level job, on-demand browser worker, and XHR byte progress. Retries retain the encoded clip and reuse the staged artwork ID after transfer. Author gallery and exhibition lists refresh on publication.
+- Repositories: inkfig-user-FE.
+- Files: AppProviders, video upload form/worker/manager/transport, gallery consumers, toast styles and translations, localhost fixture and focused retry test.
+- API: Existing artwork draft, storage PUT, publish and submission APIs. The localhost fixture recognizes a retry key.
+- Database: No migration required.
+- Permissions and scope: Existing upload rights. Jobs cancel on logout/account change and are in memory.
+- Frontend: One toast with preparation, processing, transfer and publishing states, then three seconds of success or a retry action.
+- Verification: 573 frontend checks and production build passed. Chrome on localhost verified route changes, real progress events, a lost-response retry with one result, automatic feed refresh, and a 2,998 ms success toast.
+- Deployment: Localhost only. Awaiting owner approval before pushing.
+- Git: Local changes based on 1874a97. No push.
+- Notes: Production signed storage and physical-device performance have not been verified. Refreshing or closing the tab ends the frontend job.

@@ -115,6 +115,8 @@ async function compress(req, res) {
   }
 }
 
+const activeVideoUploads = new Set();
+
 async function publish(req, res) {
   if (req.headers.origin !== origin || req.headers['content-type'] !== 'application/json') {
     return json(res, 403, { error: 'Open the localhost preview to upload.' });
@@ -139,8 +141,29 @@ async function publish(req, res) {
       !Number.isFinite(body.duration) || body.duration <= 0 || body.duration > 20) {
     return json(res, 400, { error: 'Use an MP4 or WebM clip of up to 20 seconds and 6 MiB, with a thumbnail.' });
   }
-  const id = randomUUID();
+  const suppliedId = body.client_upload_id;
+  if (suppliedId !== undefined &&
+      (typeof suppliedId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(suppliedId))) {
+    return json(res, 400, { error: 'Invalid local upload ID.' });
+  }
+  const id = suppliedId || randomUUID();
   const dir = path.join(base, id);
+  if (activeVideoUploads.has(id)) return json(res, 409, { error: 'This clip is still publishing. Retry shortly.' });
+  activeVideoUploads.add(id);
+  try {
+    try {
+      const existing = JSON.parse(await fs.readFile(path.join(dir, 'entry.json'), 'utf8'));
+      return json(res, 200, existing);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    return await saveLocalVideo(res, { body, id, dir, video, poster, mime, posterMime });
+  } finally {
+    activeVideoUploads.delete(id);
+  }
+}
+
+async function saveLocalVideo(res, { body, id, dir, video, poster, mime, posterMime }) {
   const entry = { id, name: body.name.trim().slice(0, 160) || 'Untitled video', mime, posterMime, title: String(body.title || body.name).trim().slice(0,160), description: String(body.description || '').slice(0,2000), links: Array.isArray(body.links) ? body.links.slice(0,10) : [], typeId: String(body.typeId || 'video'), createdAt: new Date().toISOString() };
   let index;
   if (indexEnabled) {
@@ -152,11 +175,12 @@ async function publish(req, res) {
     entry.indexModel = index.model;
     entry.tags = index.tags;
   }
-  await fs.mkdir(dir);
+  await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, 'video'), video);
   await fs.writeFile(path.join(dir, 'poster'), poster);
   if (index) await fs.writeFile(path.join(dir, 'embedding.json'), JSON.stringify(index.embedding));
-  await fs.writeFile(path.join(dir, 'entry.json'), JSON.stringify(entry));
+  await fs.writeFile(path.join(dir, 'entry.tmp'), JSON.stringify(entry));
+  await fs.rename(path.join(dir, 'entry.tmp'), path.join(dir, 'entry.json'));
   json(res, 201, entry);
 }
 
