@@ -99,6 +99,7 @@ Do not run manual migrations/deployments or production fixtures without explicit
 ## Partial / pending / known limits
 - Arabic copy and count corrections are tracked in the [Arabic audit handoff](../collaboration/tasks/INKFIG-ARABIC-AUDIT-001.md). Account Management explains sign-in reactivation in both languages.
 - Rendered audit findings 35–37 are tracked in the [follow-up handoff](../collaboration/tasks/INKFIG-ARABIC-RENDERED-002.md).
+- MOV files are accepted as local video sources and always converted before upload. See the [MOV handoff](../collaboration/tasks/INKFIG-MOV-UPLOAD-001.md) for verified codecs and limits.
 - Search Console ranking diagnosis for brand Inkfig remains unresolved; metadata is not a ranking guarantee.
 - /:language/notifications still renders FeaturePlaceholderPage; actual notification panel is implemented.
 - Home scroll performance was investigated/rolled back in earlier work, not certified fixed by detail-layout changes.

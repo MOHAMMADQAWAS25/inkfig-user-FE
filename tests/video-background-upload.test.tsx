@@ -11,23 +11,25 @@ vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: 
 vi.mock("../src/features/works/worksApi", () => ({
   getWork: vi.fn(), publishUploadedWork: vi.fn(), uploadWork: vi.fn(),
 }));
-vi.mock("../src/features/works/backgroundVideoUpload", () => ({
-  needsVideoEncoding: () => true, encodeVideo: vi.fn(), sendLocalVideo: vi.fn(),
+vi.mock("../src/features/works/backgroundVideoUpload", async importOriginal => ({
+  ...await importOriginal<typeof import("../src/features/works/backgroundVideoUpload")>(),
+  encodeVideo: vi.fn(), sendLocalVideo: vi.fn(),
 }));
 
 afterEach(() => vi.clearAllMocks());
 const clip = new File(["clip"], "source.mp4", { type: "video/mp4" });
+const mov = new File(["mov"], "iphone.MOV");
 
 function Form() {
   const manager = useVideoUpload()!;
   const navigate = useNavigate();
   return <button onClick={() => {
-    if (manager.start({ file: clip, poster: new Blob(["poster"]), duration: 10, width: 320,
+    if (manager.start({ file: mov, poster: new Blob(["poster"]), duration: 10, width: 320,
       height: 180, title: "Clip", description: "", links: [], typeId: "video" })) navigate("/");
   }}>Publish clip</button>;
 }
 
-it("survives leaving the form and retries an uncertain publish without creating a second draft", async () => {
+it("converts even a small untrimmed MOV and retries an uncertain publish without creating a second draft", async () => {
   let finishEncoding!: (value: File) => void;
   vi.mocked(encodeVideo).mockReturnValue(new Promise(resolve => { finishEncoding = resolve; }));
   vi.mocked(uploadWork).mockImplementationOnce(async input => {
@@ -47,6 +49,8 @@ it("survives leaving the form and retries an uncertain publish without creating 
   fireEvent.click(screen.getByRole("button", { name: "Publish clip" }));
   expect(screen.getByRole("heading", { name: "Home gallery" })).toBeTruthy();
   expect(await screen.findByText("Trimming or compressing video…")).toBeTruthy();
+  expect(encodeVideo).toHaveBeenCalledWith(expect.objectContaining({ file: mov }), expect.any(AbortSignal));
+  expect(uploadWork).not.toHaveBeenCalled();
   await act(async () => finishEncoding(clip));
   expect((await screen.findByRole("alert")).textContent).toContain("Video publication failed");
   fireEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
@@ -54,8 +58,21 @@ it("survives leaving the form and retries an uncertain publish without creating 
   expect(screen.getByText("Your video is now live.")).toBeTruthy();
   await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["artwork-feed"] }));
   expect(uploadWork).toHaveBeenCalledTimes(1);
+  expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ file: clip }));
   expect(encodeVideo).toHaveBeenCalledTimes(1);
   expect(getWork).toHaveBeenCalledWith("already-staged", expect.any(AbortSignal));
   expect(publishUploadedWork).not.toHaveBeenCalled();
+  unmount();
+});
+
+it("reports a device-incompatible MOV without uploading it", async () => {
+  vi.mocked(encodeVideo).mockRejectedValueOnce(new Error("Codec unsupported"));
+  const client = new QueryClient();
+  const { unmount } = render(<MemoryRouter><QueryClientProvider client={client}>
+    <I18nProvider><VideoUploadProvider><Form /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Publish clip" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("H.264 MP4");
+  expect(uploadWork).not.toHaveBeenCalled();
   unmount();
 });

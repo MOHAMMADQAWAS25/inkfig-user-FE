@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { getEligibleExhibitions, submitWork } from "../exhibitions/exhibitionApi";
 import { encodeVideo, needsVideoEncoding, sendLocalVideo, type VideoUploadInput } from "./backgroundVideoUpload";
 import { getWork, publishUploadedWork, uploadWork } from "./worksApi";
+import { isMovSource } from "./videoSource";
 import "./videoUploadToast.css";
 
 export const VIDEO_ARTWORK_PUBLISHED = "inkfig:video-artwork-published";
@@ -79,7 +80,12 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       if (!job.prepared) {
         if (needsVideoEncoding(job.input)) {
           show({ phase: "compressing" });
-          job.prepared = await encodeVideo(job.input, signal);
+          try {
+            job.prepared = await encodeVideo(job.input, signal);
+          } catch (error) {
+            if (isMovSource(job.input.file) && !signal.aborted) throw new Error(t("works.movProcessingFailed"));
+            throw error;
+          }
         } else {
           job.prepared = job.input.file;
         }

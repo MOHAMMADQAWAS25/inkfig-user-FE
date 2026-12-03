@@ -450,6 +450,16 @@ describe("upload preview and card reset",()=>{
     expect(screen.getByText("Video thumbnail")).toBeTruthy();
     expect((container.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
   });
+  it("recognizes an iPhone MOV with no MIME type and explains a failed preview", async () => {
+    const { container } = render(<MemoryRouter><UploadWorkPage /></MemoryRouter>);
+    fireEvent.change(await screen.findByLabelText("Artwork file"), {
+      target: { files: [new File(["video"], "IMG_1234.MOV")] },
+    });
+    await waitFor(() => expect(container.querySelector("video")?.getAttribute("src")).toBe("blob:preview"));
+    fireEvent.error(container.querySelector("video")!);
+    expect(await screen.findByText(translations.en["works.movProcessingFailed"])).toBeTruthy();
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+  });
   it("releases pointer focus and returns closed cards to normal hover behavior",()=>{
     const work={work_id:"work",title:"Art",artist_name:"Artist",owner_user_id:"artist",type_name_en:"Digital art",type_name_ar:"فن",mime_type:"image/png",image_url:"/art.png",like_count:0,liked_by_me:false,saved_by_me:false} as FeedWork;
     const onOpen=vi.fn();const {container}=render(<MemoryRouter><PostCard work={work} width={200} priority={false} onOpen={onOpen} onLike={vi.fn()} onSave={vi.fn()}/></MemoryRouter>);

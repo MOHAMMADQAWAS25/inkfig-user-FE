@@ -13429,3 +13429,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Existing GitHub Actions Cloudflare workflow on main.
 - Git: fix/arabic-rendered-audit from 6655448. This implementation commit targets origin/main.
 - Notes: Handoff INKFIG-ARABIC-RENDERED-002. Production status is tracked separately.
+
+## 2026-12-03 - Accept MOV video sources
+
+- Request: Support iPhone MOV selection, trimming and publishing with browser conversion before upload.
+- Changes: Recognize QuickTime MIME or the MOV extension. Always transcode recognized MOV sources, check primary codec decodability, enforce output limits, and show localized compatibility guidance when preview or conversion fails.
+- Repositories: inkfig-user-FE.
+- Files: Upload form, browser worker/conversion and upload manager, Arabic/English messages, regression checks and task handoff.
+- API: Existing MP4/WebM artwork video upload.
+- Database: No migration required.
+- Permissions and scope: Existing video publishing permissions and storage paths.
+- Frontend: MOV preview uses the existing trim and frame selector. Output is H.264/AAC MP4 or the existing VP8/Opus WebM fallback.
+- Verification: Frontend suite and production build. Chrome converted a synthetic 20-second H.264 MOV and a trimmed segment to MP4 with audio.
+- Deployment: Existing Cloudflare workflow on main.
+- Git: feature/mov-video-upload, based on ea1b0a4. Implementation commit targets origin/main.
+- Notes: HEVC success on a physical iPhone remains to be verified. INKFIG-MOV-UPLOAD-001.

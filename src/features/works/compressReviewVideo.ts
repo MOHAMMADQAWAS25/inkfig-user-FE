@@ -1,5 +1,6 @@
 import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output, WebMOutputFormat } from "mediabunny";
 import { MAX_VIDEO_SECONDS, validTrim, type TrimRange } from "./videoTrim";
+import { isMovSource } from "./videoSource";
 
 export async function compressReviewVideo(file: File, trim?: TrimRange): Promise<Blob> {
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
@@ -9,15 +10,24 @@ export async function compressReviewVideo(file: File, trim?: TrimRange): Promise
         (trim ? !validTrim(trim, duration) : duration > MAX_VIDEO_SECONDS)) {
       throw new Error("Choose a video no longer than 20 seconds.");
     }
-    const hasAudio = Boolean(await input.getPrimaryAudioTrack());
+    const audio = await input.getPrimaryAudioTrack();
+    const hasAudio = Boolean(audio);
+    const mov = isMovSource(file);
+    if (mov) {
+      const video = await input.getPrimaryVideoTrack();
+      if (!video || !await video.canDecode() || (audio && !await audio.canDecode())) {
+        throw new Error("The MOV video or audio codec cannot be decoded on this device.");
+      }
+    }
     for (const useWebM of [false, true]) {
-      const result = await convert(input, useWebM, hasAudio, trim).catch(() => null);
+      const result = await convert(input, useWebM, hasAudio, mov, trim).catch(() => null);
       if (!result) continue;
-      if (!trim || await outputFitsDuration(result)) return result;
+      if ((!trim && !mov) || await outputFitsDuration(result)) return result;
       // An encoder can pad the last frame or audio packet. Leave room for that
       // padding at the end rather than publishing a clip over the limit.
-      if (trim.end - trim.start > MAX_VIDEO_SECONDS - 0.08) {
-        const retry = await convert(input, useWebM, hasAudio, { ...trim, end: trim.end - 0.08 }).catch(() => null);
+      const range = trim ?? { start: 0, end: duration };
+      if (range.end - range.start > MAX_VIDEO_SECONDS - 0.08) {
+        const retry = await convert(input, useWebM, hasAudio, mov, { ...range, end: range.end - 0.08 }).catch(() => null);
         if (retry && await outputFitsDuration(retry)) return retry;
       }
     }
@@ -37,14 +47,15 @@ async function outputFitsDuration(blob: Blob): Promise<boolean> {
   }
 }
 
-async function convert(input: Input, useWebM: boolean, hasAudio: boolean, trim?: TrimRange): Promise<Blob | null> {
+async function convert(input: Input, useWebM: boolean, hasAudio: boolean, mov: boolean, trim?: TrimRange): Promise<Blob | null> {
     const target = new BufferTarget();
     const format = useWebM ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" });
     const output = new Output({ format, target });
     const conversion = await Conversion.init({
       input,
       output,
-      ...(trim ? { trim, copy: false as const } : {}),
+      trim,
+      copy: trim || mov ? false : undefined,
       video: async track => {
         const width = await track.getDisplayWidth();
         const height = await track.getDisplayHeight();
@@ -61,7 +72,7 @@ async function convert(input: Input, useWebM: boolean, hasAudio: boolean, trim?:
       audio: { codec: useWebM ? "opus" : "aac", bitrate: 96_000 },
       tracks: "primary",
     });
-    if (!conversion.isValid ||
+    if (!conversion.isValid || (mov && !conversion.utilizedTracks.some(track => track.isVideoTrack())) ||
         (hasAudio && conversion.discardedTracks.some(({ track }) => track.isAudioTrack()))) return null;
     await conversion.execute();
     if (!target.buffer || target.buffer.byteLength > 6 * 1024 * 1024) {

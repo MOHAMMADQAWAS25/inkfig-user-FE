@@ -16,6 +16,7 @@ import { WorkImageDimensionsError } from "./workImageDimensions";
 import { VideoTrimEditor } from "./VideoTrimEditor";
 import { useVideoUpload } from "./VideoUploadProvider";
 import { MAX_VIDEO_SECONDS, validTrim, type TrimRange } from "./videoTrim";
+import { isMovSource } from "./videoSource";
 
 export function UploadWorkPage() {
  const mobile = useMobileViewport();
@@ -71,7 +72,7 @@ export function UploadWorkPage() {
  const [dragging,setDragging]=useState(false);
  useEffect(()=>{if(!previewFile){setPreviewUrl("");return;}const url=URL.createObjectURL(previewFile);setPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[previewFile]);
  const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeId,setTypeId]=useState(""); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
- const isVideo = Boolean(file?.type.startsWith("video/"));
+ const isVideo = Boolean(file && (file.type.startsWith("video/") || isMovSource(file)));
  const validVideoSelection = Boolean(poster && videoDuration > 0 &&
    (trimRange ? validTrim(trimRange, videoDuration) && coverTime !== null &&
      coverTime >= trimRange.start && coverTime <= Math.max(trimRange.start, trimRange.end - 0.1)
@@ -94,9 +95,17 @@ export function UploadWorkPage() {
    const selected=event.target.files?.[0]??null;
    if(selected&&!selectFile(selected))event.target.value="";
  }
+ function handleVideoPreviewError() {
+   setVideoDuration(0);
+   setTrimRange(null);
+   setPoster("");
+   setCoverTime(null);
+   setError(t(file && isMovSource(file) ? "works.movProcessingFailed" : "works.unsupportedFile"));
+ }
  function selectFile(selected:File){
    if(busy)return false;setError("");setPoster("");setVideoDuration(0);setTrimRange(null);setCoverTime(null);
-   if(selected.type.startsWith("video/")) { setFile(null); setPreviewFile(null); if (!["video/mp4","video/webm"].includes(selected.type) || selected.size < 1) { setError(t("works.videoSourceFormat")); return false; } setFile(selected); setPreviewFile(selected); return true; }
+   const mov = isMovSource(selected);
+   if(mov || selected.type.startsWith("video/")) { setFile(null); setPreviewFile(null); if ((!mov && !["video/mp4","video/webm"].includes(selected.type)) || selected.size < 1) { setError(t("works.videoSourceFormat")); return false; } setFile(selected); setPreviewFile(selected); return true; }
    const message=fileErrorMessage(selected);
    if(message){setError(message);return false;}
    setFile(selected);setPreviewFile(selected);return true;
@@ -175,10 +184,10 @@ export function UploadWorkPage() {
        <div className="work-file-field" data-dragging={dragging} onDragOver={event=>{event.preventDefault();if(!busy)setDragging(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);const selected=event.dataTransfer.files[0];if(selected)selectFile(selected);}}>
          <label htmlFor="artwork-file"><ImagePlus size={18} aria-hidden="true"/>{t("works.file")}</label>
          <button className="work-file-preview" type="button" disabled={busy} aria-describedby="upload-file-hint" aria-label={previewFile?`${t("works.changeFile")}: ${previewFile.name}`:t("works.chooseFile")} onClick={()=>fileInputRef.current?.click()}>
-           {previewUrl?(previewFile?.type.startsWith("video/")?<video key={previewUrl} ref={videoRef} src={previewUrl} muted playsInline preload="auto" aria-label={previewFile.name} onLoadedMetadata={event=>{const duration=event.currentTarget.duration;setVideoDuration(Number.isFinite(duration)?duration:0);setTrimRange(Number.isFinite(duration)&&duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);if(!Number.isFinite(duration)||duration<=0)setError(t("works.videoDurationAndPoster"));}} onLoadedData={()=>captureFrame()} onSeeked={()=>captureFrame()} onError={()=>setError(t("works.unsupportedFile"))}/>:<img src={previewUrl} alt={previewFile?.name??""}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
+           {previewUrl?(isVideo?<video key={previewUrl} ref={videoRef} src={previewUrl} muted playsInline preload="auto" aria-label={previewFile?.name} onLoadedMetadata={event=>{const duration=event.currentTarget.duration;if(!Number.isFinite(duration)||duration<=0){handleVideoPreviewError();return;}setVideoDuration(duration);setTrimRange(duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);}} onLoadedData={()=>captureFrame()} onSeeked={()=>captureFrame()} onError={handleVideoPreviewError}/>:<img src={previewUrl} alt={previewFile?.name??""}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
            {previewFile&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
-         <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" disabled={busy} accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" type="file" onChange={handleFileChange}/>
+         <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" disabled={busy} accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mov" type="file" onChange={handleFileChange}/>
          <small id="upload-file-hint">{t("works.fileFormats")}</small>
          {!isVideo && <small>{t("works.minimumDimensions")}</small>}
          {previewFile&&<small className="work-file-name">{previewFile.name} · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}

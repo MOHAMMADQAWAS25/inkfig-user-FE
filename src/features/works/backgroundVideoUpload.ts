@@ -1,5 +1,6 @@
 import type { TrimRange } from "./videoTrim";
 import { sendWithUploadProgress } from "./uploadTransport";
+import { isMovSource } from "./videoSource";
 
 export type VideoUploadInput = {
   file: File;
@@ -16,7 +17,7 @@ export type VideoUploadInput = {
 };
 
 export function needsVideoEncoding(input: VideoUploadInput) {
-  return Boolean(input.trim) || input.file.size > 6 * 1024 * 1024 ||
+  return isMovSource(input.file) || Boolean(input.trim) || input.file.size > 6 * 1024 * 1024 ||
     Math.max(input.width, input.height) > 1920 || Math.min(input.width, input.height) > 1080;
 }
 
@@ -33,7 +34,10 @@ export function encodeVideo(input: VideoUploadInput, signal: AbortSignal): Promi
     worker.onmessage = (event: MessageEvent<{ video?: Blob; error?: string }>) => {
       dispose();
       const { video, error } = event.data;
-      if (!video) { reject(new Error(error || "Video processing failed.")); return; }
+      if (!video || (video.type !== "video/mp4" && video.type !== "video/webm")) {
+        reject(new Error(error || "Video processing failed."));
+        return;
+      }
       resolve(new File([video], video.type === "video/mp4" ? "video.mp4" : "video.webm", { type: video.type }));
     };
     worker.onerror = () => { dispose(); reject(new Error("Video processing failed.")); };
