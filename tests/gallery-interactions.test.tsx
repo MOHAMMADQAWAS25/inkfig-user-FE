@@ -460,6 +460,35 @@ describe("upload preview and card reset",()=>{
     expect(await screen.findByText(translations.en["works.movProcessingFailed"])).toBeTruthy();
     expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
   });
+  it("prepares a MOV for publication without any native video readiness events", async () => {
+    const worker = {
+      onmessage: null as ((event: MessageEvent) => void) | null,
+      postMessage: vi.fn(),
+      terminate: vi.fn(),
+    };
+    vi.stubGlobal("Worker", function () { return worker; });
+    vi.stubGlobal("VideoDecoder", function () {});
+    vi.stubGlobal("OffscreenCanvas", function () {});
+    const { container, unmount } = render(<MemoryRouter><UploadWorkPage /></MemoryRouter>);
+    const source = new File(["video"], "IMG_6966.mov", { type: "video/quicktime" });
+    fireEvent.change(await screen.findByLabelText("Artwork file"), { target: { files: [source] } });
+    await waitFor(() => expect(worker.postMessage).toHaveBeenCalledWith({ kind: "init", file: source }));
+    act(() => worker.onmessage?.(new MessageEvent("message", { data: {
+      kind: "ready", duration: 172.425, width: 720, height: 1280, time: 0,
+      image: "data:image/jpeg;base64,AA==",
+    } })));
+    act(() => worker.onmessage?.(new MessageEvent("message", { data: {
+      kind: "strip", index: 0, image: "data:image/jpeg;base64,AQ==",
+    } })));
+    expect(screen.getByAltText("Video preview frame")).toBeTruthy();
+    expect(screen.getByAltText("Cover preview")).toBeTruthy();
+    expect(container.querySelectorAll(".video-trim-frames img")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText(/Work title/), { target: { value: "Clip" } });
+    fireEvent.click(await screen.findByRole("radio", { name: "Digital art" }));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Upload and publish" }).disabled).toBe(false);
+    unmount();
+    expect(worker.terminate).toHaveBeenCalled();
+  });
   it("releases pointer focus and returns closed cards to normal hover behavior",()=>{
     const work={work_id:"work",title:"Art",artist_name:"Artist",owner_user_id:"artist",type_name_en:"Digital art",type_name_ar:"فن",mime_type:"image/png",image_url:"/art.png",like_count:0,liked_by_me:false,saved_by_me:false} as FeedWork;
     const onOpen=vi.fn();const {container}=render(<MemoryRouter><PostCard work={work} width={200} priority={false} onOpen={onOpen} onLike={vi.fn()} onSave={vi.fn()}/></MemoryRouter>);

@@ -5,9 +5,10 @@ import "./videoTrimEditor.css";
 
 const FRAME_COUNT = 8;
 
-function useFilmStrip(url: string) {
+function useFilmStrip(url: string | undefined) {
   const [frames, setFrames] = useState<string[]>([]);
   useEffect(() => {
+    if(!url)return;
     const media = document.createElement("video");
     media.muted = true;
     media.preload = "auto";
@@ -43,8 +44,9 @@ function useFilmStrip(url: string) {
   return frames;
 }
 
-export function VideoTrimEditor({ url, video, duration, range, coverTime, poster, language, disabled, onChange, onCover }: {
-  url: string;
+export function VideoTrimEditor({ frames, nativeFilmstripUrl, video, duration, range, coverTime, poster, language, disabled, onChange, onScrub, onCover }: {
+  frames: string[];
+  nativeFilmstripUrl?: string;
   video: RefObject<HTMLVideoElement | null>;
   duration: number;
   range: TrimRange;
@@ -53,10 +55,12 @@ export function VideoTrimEditor({ url, video, duration, range, coverTime, poster
   language: string;
   disabled: boolean;
   onChange: (range: TrimRange) => void;
-  onCover: () => void;
+  onScrub: (time: number) => void;
+  onCover: (time: number) => void;
 }) {
   const ar = language === "ar";
-  const frames = useFilmStrip(url);
+  const nativeFrames = useFilmStrip(nativeFilmstripUrl);
+  const strip = nativeFilmstripUrl ? nativeFrames : frames;
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{ handle: TrimHandle; x: number; width: number; range: TrimRange } | null>(null);
   const [position, setPosition] = useState(range.start);
@@ -109,6 +113,7 @@ export function VideoTrimEditor({ url, video, duration, range, coverTime, poster
   function change(next: TrimRange) {
     video.current?.pause();
     setPlaying(false);
+    setPosition(Math.max(next.start, Math.min(position, Math.max(next.start,next.end-.1))));
     onChange(next);
   }
 
@@ -154,8 +159,11 @@ export function VideoTrimEditor({ url, video, duration, range, coverTime, poster
     if (!media.paused) { media.pause(); return; }
     setPreviewError(false);
     media.muted = false;
-    media.currentTime = range.start;
-    try { await media.play(); }
+    try {
+      if(media.readyState>0)media.currentTime=range.start;
+      else media.addEventListener("loadedmetadata",()=>{media.currentTime=range.start;},{once:true});
+      await media.play();
+    }
     catch { setPreviewError(true); }
   }
 
@@ -167,7 +175,7 @@ export function VideoTrimEditor({ url, video, duration, range, coverTime, poster
     </div>
     <div className="video-trim-track" ref={track} dir="ltr">
       <div className="video-trim-frames" aria-hidden="true">
-        {Array.from({ length: FRAME_COUNT }, (_, index) => <span key={index}>{frames[index] && <img alt="" src={frames[index]} draggable={false}/>}</span>)}
+        {Array.from({ length: FRAME_COUNT }, (_, index) => <span key={index}>{strip[index] && <img alt="" src={strip[index]} draggable={false}/>}</span>)}
         <i style={{ left: 0, width: `${percent(range.start)}%` }}/>
         <i style={{ right: 0, width: `${100 - percent(range.end)}%` }}/>
       </div>
@@ -199,13 +207,14 @@ export function VideoTrimEditor({ url, video, duration, range, coverTime, poster
         onChange={event => {
           const time = range.start + Number(event.target.value) / 1000;
           setPosition(time);
-          if (video.current) { video.current.pause(); video.current.currentTime = time; }
+          video.current?.pause();
+          onScrub(time);
         }}/>
     </label>
     <div className="video-trim-actions">
       <button type="button" className="text-button" onClick={() => void preview()}>{playing ? <Pause size={16}/> : <Play size={16}/>}
         {playing ? (ar ? "إيقاف المعاينة" : "Pause preview") : (ar ? "معاينة المقطع" : "Preview clip")}</button>
-      <button type="button" className="text-button" disabled={playing || position < range.start || position > lastCoverTime} onClick={onCover}><ScanLine size={16}/>{ar ? "استخدام كغلاف" : "Use as cover"}</button>
+      <button type="button" className="text-button" disabled={playing || position < range.start || position > lastCoverTime} onClick={()=>onCover(range.start + coverPositionMs / 1000)}><ScanLine size={16}/>{ar ? "استخدام كغلاف" : "Use as cover"}</button>
     </div>
     {previewError && <p role="status">{ar ? "تعذرت معاينة المقطع." : "The clip could not be previewed."}</p>}
     {poster && <figure className="video-trim-cover"><img src={poster} alt={ar ? "معاينة الغلاف" : "Cover preview"}/>

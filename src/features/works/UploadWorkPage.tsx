@@ -17,6 +17,7 @@ import { VideoTrimEditor } from "./VideoTrimEditor";
 import { useVideoUpload } from "./VideoUploadProvider";
 import { MAX_VIDEO_SECONDS, validTrim, type TrimRange } from "./videoTrim";
 import { isMovSource } from "./videoSource";
+import type { VideoEditFrameMessage } from "./videoEditFrames.worker";
 
 export function UploadWorkPage() {
  const mobile = useMobileViewport();
@@ -32,6 +33,7 @@ export function UploadWorkPage() {
  const [coverTime, setCoverTime] = useState<number | null>(null);
  const [poster, setPoster] = useState("");
 
+ const [nativeFallback, setNativeFallback] = useState(false);
  function capturePoster(image: CanvasImageSource, width: number, height: number) {
    if (!width || !height) return;
    const canvas = document.createElement("canvas");
@@ -49,9 +51,8 @@ export function UploadWorkPage() {
    capturePoster(v,v.videoWidth,v.videoHeight);
    setCoverTime(v.currentTime);
  }
- function changeTrim(next: TrimRange) {
+ function changeNativeTrim(next: TrimRange) {
    if (!validTrim(next, videoDuration)) return;
-   setTrimRange(next);
    const lastCoverTime = Math.max(next.start, next.end - 0.1);
    const v = videoRef.current;
    if (coverTime !== null && coverTime >= next.start && coverTime <= lastCoverTime) {
@@ -67,16 +68,107 @@ export function UploadWorkPage() {
      setCoverTime(next.start);
    }
  }
+ const [frame, setFrame] = useState("");
+ const [frames, setFrames] = useState<string[]>([]);
+ const [playing, setPlaying] = useState(false);
+ const [dimensions, setDimensions] = useState({width:0,height:0});
+ const [preparing, setPreparing] = useState(false);
+ const [coverPending, setCoverPending] = useState(false);
+ const frameWorker = useRef<Worker | null>(null);
+ const requestId = useRef(0);
+ const frameTimer = useRef<number | undefined>(undefined);
+ const coverTarget = useRef<number | null>(null);
+
+ function requestFrame(time: number, cover: boolean) {
+   const worker=frameWorker.current;
+   if(!worker)return;
+   window.clearTimeout(frameTimer.current);
+   const id=++requestId.current;
+   // A scrub update may supersede the image request, but must not abandon a required cover.
+   if(cover)coverTarget.current=time;
+   const requiredCover=coverTarget.current;
+   if(requiredCover!==null)setCoverPending(true);
+   frameTimer.current=window.setTimeout(()=>{
+     worker.postMessage({kind:"frame",time:requiredCover??time,id,cover:requiredCover!==null});
+   },cover?0:65);
+ }
+
+ function changeTrim(next: TrimRange) {
+   if(!validTrim(next,videoDuration))return;
+   setTrimRange(next);
+   if (nativeFallback) { changeNativeTrim(next); return; }
+   const lastCoverTime=Math.max(next.start,next.end-.1);
+   if(coverTime===null||coverTime<next.start||coverTime>lastCoverTime){
+     setPoster("");
+     setCoverTime(null);
+     requestFrame(next.start,true);
+   }else{
+     requestFrame(next.start,false);
+   }
+ }
  const fileInputRef=useRef<HTMLInputElement>(null);
  const [previewFile,setPreviewFile]=useState<File|null>(null); const [previewUrl,setPreviewUrl]=useState("");
  const [dragging,setDragging]=useState(false);
  useEffect(()=>{if(!previewFile){setPreviewUrl("");return;}const url=URL.createObjectURL(previewFile);setPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[previewFile]);
  const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeId,setTypeId]=useState(""); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
  const isVideo = Boolean(file && (file.type.startsWith("video/") || isMovSource(file)));
- const validVideoSelection = Boolean(poster && videoDuration > 0 &&
+ const validVideoSelection = Boolean(!coverPending && poster && videoDuration > 0 &&
    (trimRange ? validTrim(trimRange, videoDuration) && coverTime !== null &&
      coverTime >= trimRange.start && coverTime <= Math.max(trimRange.start, trimRange.end - 0.1)
    : videoDuration <= MAX_VIDEO_SECONDS));
+ useEffect(()=>{
+   if(!file||!isVideo)return;
+   if (typeof Worker === "undefined" || typeof VideoDecoder === "undefined" || typeof OffscreenCanvas === "undefined") {
+     setNativeFallback(true);
+     return;
+   }
+   let worker: Worker;
+   try {
+     worker = new Worker(new URL("./videoEditFrames.worker.ts", import.meta.url), { type: "module" });
+   } catch {
+     setNativeFallback(true);
+     return;
+   }
+   frameWorker.current=worker;
+   setPreparing(true);
+   const useNativePreview = () => {
+     frameWorker.current = null;
+     window.clearTimeout(frameTimer.current);
+     coverTarget.current = null;
+     worker.terminate();
+     setPreparing(false);
+     setCoverPending(false);
+     setNativeFallback(true);
+   };
+   worker.onerror = useNativePreview;
+   worker.onmessage=({data}: MessageEvent<VideoEditFrameMessage>)=>{
+     if(frameWorker.current!==worker)return;
+     if(data.kind==="ready"){
+       setVideoDuration(data.duration);
+       setDimensions({width:data.width,height:data.height});
+       setTrimRange(data.duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);
+       setPoster(data.image);setFrame(data.image);setCoverTime(data.time);
+       setPreparing(false);
+     }else if(data.kind==="strip"){
+       setFrames(previous=>{const next=previous.slice();next[data.index]=data.image;return next;});
+     }else if(data.kind==="frame"&&data.id===requestId.current){
+       setFrame(data.image);
+       if(data.cover){
+         setPoster(data.image);setCoverTime(data.time);
+         coverTarget.current=null;setCoverPending(false);setError("");
+       }
+     }else if(data.kind==="frame-error"&&data.id===requestId.current){
+       coverTarget.current = null;
+       setCoverPending(false);
+       setError(t("works.videoFrameFailed"));
+     } else if(data.kind==="error") useNativePreview();
+   };
+   worker.postMessage({kind:"init",file});
+   return ()=>{
+     window.clearTimeout(frameTimer.current);
+     frameWorker.current=null;coverTarget.current=null;worker.terminate();
+   };
+ },[file,isVideo]);
  const [typesStatus,setTypesStatus]=useState<"loading"|"ready"|"error">(()=>readCachedWorkTypes() ? "ready" : "loading");
  const [typesRequest,setTypesRequest]=useState(0);
  useEffect(()=>{
@@ -95,20 +187,28 @@ export function UploadWorkPage() {
    const selected=event.target.files?.[0]??null;
    if(selected&&!selectFile(selected))event.target.value="";
  }
- function handleVideoPreviewError() {
+ function selectFile(selected:File){
+   if (busy) return false;
+   const mov = isMovSource(selected);
+   const videoSource = mov || selected.type.startsWith("video/");
+   const validVideo = selected.size > 0 && (mov || ["video/mp4","video/webm"].includes(selected.type));
+   const message = videoSource ? (validVideo ? null : t("works.videoSourceFormat")) : fileErrorMessage(selected);
+   if (message) { setError(message); return false; }
+   if (selected === file) return true;
+   setError("");
+   setNativeFallback(false);
+   setPoster("");
+   setFrame("");
+   setFrames([]);
+   setPlaying(false);
+   setPreparing(false);
+   setCoverPending(false);
    setVideoDuration(0);
    setTrimRange(null);
-   setPoster("");
    setCoverTime(null);
-   setError(t(file && isMovSource(file) ? "works.movProcessingFailed" : "works.unsupportedFile"));
- }
- function selectFile(selected:File){
-   if(busy)return false;setError("");setPoster("");setVideoDuration(0);setTrimRange(null);setCoverTime(null);
-   const mov = isMovSource(selected);
-   if(mov || selected.type.startsWith("video/")) { setFile(null); setPreviewFile(null); if ((!mov && !["video/mp4","video/webm"].includes(selected.type)) || selected.size < 1) { setError(t("works.videoSourceFormat")); return false; } setFile(selected); setPreviewFile(selected); return true; }
-   const message=fileErrorMessage(selected);
-   if(message){setError(message);return false;}
-   setFile(selected);setPreviewFile(selected);return true;
+   setFile(selected);
+   setPreviewFile(selected);
+   return true;
  }
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
  async function submit(event: FormEvent) {
@@ -128,7 +228,8 @@ export function UploadWorkPage() {
      if (!videoUpload?.start({
        file, title, description, typeId, links: used,
        poster: new Blob([bytes], { type: "image/jpeg" }),
-       width: video?.videoWidth ?? 0, height: video?.videoHeight ?? 0,
+       width: nativeFallback ? video?.videoWidth ?? 0 : dimensions.width,
+       height: nativeFallback ? video?.videoHeight ?? 0 : dimensions.height,
        duration: trimRange ? Math.min(MAX_VIDEO_SECONDS, trimRange.end - trimRange.start) : videoDuration,
        trim: trimRange ?? undefined, exhibitionId: exhibitionId ?? undefined,
      })) {
@@ -184,18 +285,36 @@ export function UploadWorkPage() {
        <div className="work-file-field" data-dragging={dragging} onDragOver={event=>{event.preventDefault();if(!busy)setDragging(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);const selected=event.dataTransfer.files[0];if(selected)selectFile(selected);}}>
          <label htmlFor="artwork-file"><ImagePlus size={18} aria-hidden="true"/>{t("works.file")}</label>
          <button className="work-file-preview" type="button" disabled={busy} aria-describedby="upload-file-hint" aria-label={previewFile?`${t("works.changeFile")}: ${previewFile.name}`:t("works.chooseFile")} onClick={()=>fileInputRef.current?.click()}>
-           {previewUrl?(isVideo?<video key={previewUrl} ref={videoRef} src={previewUrl} muted playsInline preload="auto" aria-label={previewFile?.name} onLoadedMetadata={event=>{const duration=event.currentTarget.duration;if(!Number.isFinite(duration)||duration<=0){handleVideoPreviewError();return;}setVideoDuration(duration);setTrimRange(duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);}} onLoadedData={()=>captureFrame()} onSeeked={()=>captureFrame()} onError={handleVideoPreviewError}/>:<img src={previewUrl} alt={previewFile?.name??""}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
+           {previewUrl?(isVideo?<span className="upload-video-stack" data-playing={playing || nativeFallback}>
+           <video key={nativeFallback ? "native-" + previewUrl : previewUrl} ref={videoRef} src={previewUrl} muted playsInline
+             preload={nativeFallback ? "auto" : "metadata"} aria-label={previewFile?.name}
+             onLoadedMetadata={nativeFallback ? event=>{
+               const duration=event.currentTarget.duration;
+               if(!Number.isFinite(duration)||duration<=0){setError(t("works.videoDurationAndPoster"));return;}
+               setVideoDuration(duration);
+               setTrimRange(duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);
+             } : undefined}
+             onLoadedData={nativeFallback ? ()=>captureFrame() : undefined}
+             onSeeked={nativeFallback ? ()=>captureFrame() : undefined}
+             onError={nativeFallback ? ()=>setError(t(file&&isMovSource(file)?"works.movProcessingFailed":"works.unsupportedFile")) : undefined}
+             onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} />
+           {frame&&<img className="upload-video-still" src={frame} alt={language==="ar"?"معاينة الفيديو":"Video preview frame"}/>}
+           </span>:<img src={previewUrl} alt={previewFile?.name??""}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
            {previewFile&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
          <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" disabled={busy} accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mov" type="file" onChange={handleFileChange}/>
          <small id="upload-file-hint">{t("works.fileFormats")}</small>
          {!isVideo && <small>{t("works.minimumDimensions")}</small>}
+         {isVideo&&preparing&&<small role="status">{t("works.backgroundPreparing")}</small>}
          {previewFile&&<small className="work-file-name">{previewFile.name} · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
        </div>
-       {isVideo&&trimRange&&previewUrl&&<VideoTrimEditor key={previewUrl} url={previewUrl} video={videoRef} duration={videoDuration} range={trimRange} coverTime={coverTime} poster={poster} language={language} disabled={busy} onChange={changeTrim} onCover={()=>captureFrame(true)}/>}
+       {isVideo&&trimRange&&previewUrl&&<VideoTrimEditor key={previewUrl} frames={frames} nativeFilmstripUrl={nativeFallback ? previewUrl : undefined} video={videoRef} duration={videoDuration} range={trimRange} coverTime={coverTime} poster={poster} language={language} disabled={busy} onChange={changeTrim} onScrub={time=>{
+         if(nativeFallback){if(videoRef.current)videoRef.current.currentTime=time;}
+         else requestFrame(time,false);
+       }} onCover={time=>nativeFallback ? captureFrame(true) : requestFrame(time,true)}/>}
        {isVideo&&!trimRange&&videoDuration>0&&videoDuration<=MAX_VIDEO_SECONDS&&<fieldset className="work-links-field" disabled={busy}>
          <legend>{language==="ar"?"صورة الفيديو المصغرة":"Video thumbnail"}</legend>
-         <label>{language==="ar"?"اختر إطارًا":"Choose a frame"} <input type="range" min="0" max={Math.max(0,videoDuration-.05)} defaultValue="0" step=".05" onChange={event=>{if(videoRef.current)videoRef.current.currentTime=Number(event.target.value);}}/></label>
+         <label>{language==="ar"?"اختر إطارًا":"Choose a frame"} <input type="range" min="0" max={Math.max(0,videoDuration-.05)} defaultValue="0" step=".05" onChange={event=>{const time=Number(event.target.value);if(nativeFallback){if(videoRef.current)videoRef.current.currentTime=time;}else requestFrame(time,true);}}/></label>
          {poster&&<img src={poster} alt={language==="ar"?"معاينة الصورة المصغرة":"Thumbnail preview"} style={{maxWidth:180,maxHeight:130,objectFit:"contain"}}/>}
        </fieldset>}
        {!mobile&&relatedLinks}

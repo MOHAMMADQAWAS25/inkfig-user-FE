@@ -13458,3 +13458,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Verification: Frontend suite and production build.
 - Deployment: Standard frontend release workflow.
 - Git: fix/regular-like-count targets main.
+
+## 2026-12-03 - Prepare video editor frames in a browser worker
+
+- Request: Fix iPhone uploads that wait indefinitely for the native first frame.
+- Changes: Mediabunny reads video metadata and generates the initial still, filmstrip, and selected cover. The native player remains available for explicit clip playback and as a fallback for unsupported worker environments.
+- Repositories: inkfig-user-FE.
+- Files: Upload form, trim editor, frame worker, translations, and regression test.
+- API: Existing artwork upload API and conversion worker.
+- Database: No migration required.
+- Permissions and scope: Existing video publishing permissions and storage contract.
+- Frontend: Preserve the 20-second and 6 MiB publish limits and creator-selected cover.
+- Verification: 579 frontend checks and production build passed. Local Chrome used the original 218 MiB MOV with passive frame events suppressed. Initial frame, eight filmstrip frames, cover selection, native playback from 2 to 4 seconds, and Publish readiness passed.
+- Deployment: Local HTTPS review only. No production upload was performed.
+- Git: fix/iphone-video-preparation from 51784cc. Uncommitted and unpushed pending owner approval.
+- Notes: Earlier prototype passed on the original iPhone. Handoff INKFIG-IPHONE-VIDEO-PREP-001.

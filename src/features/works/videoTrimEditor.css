@@ -64,3 +64,8 @@
   .video-trim-track { margin-inline: 28px; }
   .video-trim-window .video-trim-handle { width: 26px; }
 }
+
+.work-file-preview > .upload-video-stack { display: grid; place-items:center; width:100%; min-width:0; }
+.upload-video-stack > video,.upload-video-stack > img { grid-area:1/1; }
+.upload-video-stack[data-playing="false"] > video { opacity:0; }
+.upload-video-stack[data-playing="true"] > .upload-video-still { opacity:0; }
