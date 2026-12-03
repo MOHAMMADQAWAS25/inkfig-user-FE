@@ -93,8 +93,9 @@ it("requires a fresh explicit destination choice each time Settings recovery ope
   vi.mocked(loadProfileSettings).mockResolvedValue({ ...profile, backup_email: "student@gmail.com" });
   vi.mocked(requestPasswordReset).mockResolvedValueOnce({ ...sent, destination_required: true }).mockResolvedValueOnce(sent).mockResolvedValueOnce({ ...sent, destination_required: true });
   wrap(<SettingsPage />);
-  fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
+  fireEvent.click(screen.getByRole("button", { name: "Change password", exact: true }));
   fireEvent.click(screen.getByRole("button", { name: "Forgot your password?" }));
+  expect(await screen.findByRole("dialog", { name: "Reset password" })).toBeTruthy();
   fireEvent.click(await screen.findByRole("radio", { name: /Primary email/ }));
   fireEvent.click(screen.getByRole("button", { name: "Send reset code" }));
   await waitFor(() => expect(requestPasswordReset).toHaveBeenLastCalledWith(profile.email, "primary"));

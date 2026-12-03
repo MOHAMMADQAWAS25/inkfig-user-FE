@@ -45,7 +45,7 @@ export function ExhibitionLeaderboardPage() {
     if (seen.has(item.work_id)) return false;
     seen.add(item.work_id); return true;
   }) ?? [];
-  const number = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(ar ? "ar-u-nu-arab" : language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const integer = new Intl.NumberFormat(language);
   const label = ar ? "لوحة الترتيب" : "Leaderboard";
   return <main className="exhibitions-page app-page-with-sidebar exhibition-leaderboard-page">
@@ -71,7 +71,7 @@ export function ExhibitionLeaderboardPage() {
             <span className="exhibition-leaderboard-artwork"><span className="exhibition-leaderboard-image"><img src={entry.image_url} alt="" loading="lazy" draggable={false} onContextMenu={event => event.preventDefault()} onDragStart={event => event.preventDefault()}/>{entry.video_url && <VideoCardPreview key={entry.video_url} url={entry.video_url} />}</span><strong>{entry.title}</strong></span>
             <span className="exhibition-leaderboard-artist"><ProfileAvatar name={entry.artist_name} url={entry.artist_avatar_url} language={language}/><span>{entry.artist_name}</span></span>
             <span className="exhibition-leaderboard-category"><Image size={16} aria-hidden="true"/>{ar ? entry.type_name_ar : entry.type_name_en}</span>
-            <span className="exhibition-leaderboard-score"><span className="exhibition-leaderboard-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <span className="exhibition-leaderboard-star" key={star}><Star size={17}/><span style={{width:`${Math.max(0,Math.min(1,entry.average-star+1))*100}%`}}><Star size={17} fill="currentColor"/></span></span>)}</span><span>{number.format(entry.average)} / 5</span></span>
+            <span className="exhibition-leaderboard-score"><span className="exhibition-leaderboard-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <span className="exhibition-leaderboard-star" key={star}><Star size={17}/><span style={{width:`${Math.max(0,Math.min(1,entry.average-star+1))*100}%`}}><Star size={17} fill="currentColor"/></span></span>)}</span><span>{ar ? `${number.format(entry.average)} من ٥` : `${number.format(entry.average)} / 5`}</span></span>
             <span className="exhibition-leaderboard-votes"><Users size={18} aria-hidden="true"/><span>{integer.format(entry.vote_count)}<span className="exhibition-leaderboard-vote-label"> {ar ? "صوت" : entry.vote_count === 1 ? "vote" : "votes"}</span></span></span>
           </button>
         </li>)}

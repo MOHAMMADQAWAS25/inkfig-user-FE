@@ -404,7 +404,7 @@ describe("upload preview and card reset",()=>{
     expect(context.parentElement?.classList.contains("upload-details-column")).toBe(true);
     expect(context.previousElementSibling?.classList.contains("upload-details")).toBe(true);
     expect(container.querySelector(".upload-media-panel")?.contains(context)).toBe(false);
-    fireEvent.change(await screen.findByLabelText("Artwork image"),{target:{files:[new File(["image"],"art.png",{type:"image/png"})]}});
+    fireEvent.change(await screen.findByLabelText("Artwork file"),{target:{files:[new File(["image"],"art.png",{type:"image/png"})]}});
     fireEvent.change(screen.getByRole("textbox",{name:translations.en["works.title"]}),{target:{value:"My painting"}});
     fireEvent.click(screen.getByRole("radio",{name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
@@ -423,7 +423,7 @@ describe("upload preview and card reset",()=>{
     await screen.findByRole("radio", { name:"Digital art" });
     if (route.includes("exhibition")) await screen.findByText("Spring exhibition");
     expect(screen.getByText(translations.en["works.minimumDimensions"])).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Artwork image"), { target:{ files:[new File(["small"], "small.png", { type:"image/png" })] } });
+    fireEvent.change(screen.getByLabelText("Artwork file"), { target:{ files:[new File(["small"], "small.png", { type:"image/png" })] } });
     fireEvent.change(screen.getByRole("textbox", { name:translations.en["works.title"] }), { target:{ value:"Small artwork" } });
     fireEvent.click(screen.getByRole("radio", { name:"Digital art" }));
     fireEvent.submit(container.querySelector("form")!);
@@ -433,7 +433,7 @@ describe("upload preview and card reset",()=>{
   });
   it("previews an image and revokes its object URL on unmount",async()=>{
     const view=render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);
-    const input=await screen.findByLabelText("Artwork image");
+    const input=await screen.findByLabelText("Artwork file");
     fireEvent.change(input,{target:{files:[new File(["image"],"art.png",{type:"image/png"})]}});
     expect(await screen.findByRole("img",{name:"art.png"})).toBeTruthy();
     expect(screen.queryByRole("link",{name:/Back to home/i})).toBeNull();
@@ -441,7 +441,7 @@ describe("upload preview and card reset",()=>{
   });
   it("previews video and requires its duration and thumbnail before publishing",async()=>{
     const {container}=render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);
-    fireEvent.change(await screen.findByLabelText("Artwork image"),{target:{files:[new File(["video"],"art.mp4",{type:"video/mp4"})]}});
+    fireEvent.change(await screen.findByLabelText("Artwork file"),{target:{files:[new File(["video"],"art.mp4",{type:"video/mp4"})]}});
     await waitFor(()=>expect(container.querySelector("video")?.getAttribute("src")).toBe("blob:preview"));
     expect(screen.getByText(translations.en["works.fileFormats"])).toBeTruthy();
     const video = container.querySelector("video")!;
@@ -469,7 +469,7 @@ describe("upload preview and card reset",()=>{
   });
   it("opens the picker from the preview and replaces the selected file",async()=>{
     render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);
-    const input=await screen.findByLabelText<HTMLInputElement>("Artwork image");
+    const input=await screen.findByLabelText<HTMLInputElement>("Artwork file");
     const picker=vi.spyOn(input,"click");
     fireEvent.click(screen.getByRole("button",{name:translations.en["works.chooseFile"]}));expect(picker).toHaveBeenCalledTimes(1);
     fireEvent.change(input,{target:{files:[new File(["first"],"first.png",{type:"image/png"})]}});

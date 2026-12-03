@@ -13414,3 +13414,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard GitHub Actions Cloudflare workflow on main. Live status tracked separately.
 - Git: fix/arabic-audit-copy from afcbb54. This commit includes the entry and targets origin/main by fast-forward push.
 - Notes: Handoff INKFIG-ARABIC-AUDIT-001. No manual deployment.
+
+## 2026-12-03 - Fix rendered Arabic audit findings 35–37
+
+- Request: Correct leaderboard score order, the artwork upload label, and Settings password headings.
+- Changes: Arabic scores use localized digits and the word for “out of.” Upload uses Artwork file / ملف العمل. Settings distinguishes Change password from Reset password in both languages.
+- Repositories: inkfig-user-FE.
+- Files: Leaderboard, upload, Settings, translation resources, related tests and handoff.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Frontend copy and score display.
+- Frontend: Rating stars, file handling and password flows retain their existing behavior.
+- Verification: Frontend suites, production build and whitespace checks gate publication.
+- Deployment: Existing GitHub Actions Cloudflare workflow on main.
+- Git: fix/arabic-rendered-audit from 6655448. This implementation commit targets origin/main.
+- Notes: Handoff INKFIG-ARABIC-RENDERED-002. Production status is tracked separately.

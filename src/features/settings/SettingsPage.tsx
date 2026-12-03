@@ -172,7 +172,7 @@ export function SettingsPage() {
 
   const tabs = [
     { key: "profile" as const, icon: UserRoundPen, label: t("settings.editProfile") },
-    { key: "password" as const, icon: KeyRound, label: t("settings.password") },
+    { key: "password" as const, icon: KeyRound, label: t("settings.changePassword") },
     { key: "security" as const, icon: Mail, label: t("backup.security") },
     { key: "account" as const, icon: Shield, label: t("settings.account") },
   ];
@@ -190,7 +190,7 @@ export function SettingsPage() {
         <DateOfBirthField label={t("auth.dateOfBirth")} value={profile.date_of_birth} onChange={date_of_birth=>setProfile({...profile,date_of_birth})}/>
         <button className="settings-primary" disabled={busy} type="submit">{busy?t("settings.saving"):t("settings.save")}</button>
       </form>}
-      {section==="password"&&<form onSubmit={submitCurrentPasswordChange}><h2>{t("settings.password")}</h2><p>{t("settings.passwordDescription")}</p>
+      {section==="password"&&<form onSubmit={submitCurrentPasswordChange}><h2>{t("settings.changePassword")}</h2><p>{t("settings.passwordDescription")}</p>
         <PasswordField autoComplete="current-password" label={t("settings.currentPassword")} name="current_password" value={currentPassword} onChange={setCurrentPassword}/>
         <PasswordField autoComplete="new-password" label={t("settings.newPassword")} name="password" value={password} onChange={setPassword}/>
         <PasswordField autoComplete="new-password" label={t("auth.confirmPassword")} name="password_confirmation" value={confirmation} onChange={setConfirmation}/>
@@ -199,7 +199,7 @@ export function SettingsPage() {
       {section==="account"&&<div className="settings-account"><h2>{t("settings.account")}</h2><p>{t("settings.accountDescription")}</p><div className="settings-status"><span>{t("settings.status")}</span><strong>{profile.is_active?t("settings.active"):t("settings.inactive")}</strong></div><div className="settings-danger"><h3>{t("settings.deactivate")}</h3><p>{t("settings.deactivateDescription")}</p>{confirmingDeactivation?<form onSubmit={deactivate}><PasswordField autoComplete="current-password" label={t("settings.currentPassword")} name="deactivate_password" value={deactivatePassword} onChange={setDeactivatePassword}/><button disabled={busy} type="submit">{t("settings.confirmDeactivate")}</button></form>:<button disabled={busy} type="button" onClick={requestDeactivation}>{t("settings.deactivate")}</button>}</div></div>}
     </section>
   </section>
-  {resetOpen&&<div className="settings-reset-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!busy&&setResetOpen(false)}><section className="settings-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-reset-title"><header><div><MailCheck size={22}/><h2 id="settings-reset-title">{t("settings.password")}</h2></div><button disabled={busy} type="button" aria-label={t("settings.closeReset")} onClick={()=>setResetOpen(false)}><X size={20}/></button></header>
+  {resetOpen&&<div className="settings-reset-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!busy&&setResetOpen(false)}><section className="settings-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-reset-title"><header><div><MailCheck size={22}/><h2 id="settings-reset-title">{t("auth.resetPassword")}</h2></div><button disabled={busy} type="button" aria-label={t("settings.closeReset")} onClick={()=>setResetOpen(false)}><X size={20}/></button></header>
     {resetStage==="request"?<div><p role="status">{busy?t("auth.sendingResetCode"):t("auth.resetRequestFailed")}</p>{!busy&&<button className="settings-primary" type="button" onClick={()=>void sendResetCode()}>{t("auth.sendResetCode")}</button>}</div>
     :resetStage==="destination"?<form onSubmit={event=>{event.preventDefault();if(resetDestination)void sendResetCode();}}><ResetDestinationFields value={resetDestination} onChange={setResetDestination} disabled={busy}/>{error&&<p className="settings-alert error" role="alert">{error}</p>}<button className="settings-primary" disabled={busy||!resetDestination} type="submit">{busy?t("auth.sendingResetCode"):t("auth.sendResetCode")}</button></form>
     :resetStage==="code"?<form onSubmit={submitCode}><p>{t("auth.resetCodeSent")}</p><label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,""))}/></label>{error&&<p className="settings-alert error" role="alert">{error}</p>}{hourlyLimitReached&&!error&&<p className="settings-alert error" role="status">{t("auth.hourlyEmailLimit")}</p>}<button className="settings-primary" disabled={busy||code.length!==6} type="submit">{busy?t("auth.verifying"):t("auth.verify")}</button><button className="settings-reset-resend" disabled={busy||cooldown>0} type="button" onClick={()=>void sendResetCode()}>{cooldown>0?`${t("auth.resendIn")} ${formatWait(cooldown)}`:t("auth.requestNewCode")}</button></form>
