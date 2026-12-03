@@ -38,7 +38,7 @@
 .artwork-page-actions button[aria-pressed=true] { color:var(--primary); }
 .artwork-page-actions .lucide-heart { color:#fff; }
 .artwork-page-actions button[aria-pressed=true] .lucide-heart { color:#e53935; }
-.artwork-page .artwork-page-actions button:has(.lucide-heart) { font-weight:600; background:transparent; border-color:transparent; box-shadow:none; color:var(--text); }
+.artwork-page .artwork-page-actions button:has(.lucide-heart) { font-weight:400; background:transparent; border-color:transparent; box-shadow:none; color:var(--text); }
 .artwork-page-actions .lucide-bookmark { color:#a98100; }
 :root[data-theme="dark"] .artwork-page-actions .lucide-bookmark { color:#f4c430; }
 .artwork-page-share button { display:inline-flex; justify-content:center; align-items:center; gap:10px; flex:1 1 130px; min-height:48px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); cursor:pointer; }
@@ -72,7 +72,7 @@
 .artwork-page .artwork-page-actions button:has(.lucide-bookmark):is(:hover,:focus-visible):not(:disabled) { background:color-mix(in srgb,#d9ad22 17%,var(--surface)); border-color:color-mix(in srgb,#d9ad22 55%,var(--border)); }
 @media(min-width:721px) {
   .artwork-page .feed-card-like:is(:hover,:focus-visible):not(:disabled) { background:transparent; box-shadow:none; transform:none; border-radius:10px; }
-  .artwork-page .artwork-page-actions button:has(.lucide-heart) { min-width:88px; gap:9px; font:inherit; font-weight:600; }
+  .artwork-page .artwork-page-actions button:has(.lucide-heart) { min-width:88px; gap:9px; font:inherit; font-weight:400; }
   :root:not([data-theme="dark"]) .artwork-page-actions button:not([aria-pressed="true"]) .lucide-heart { color:#111; }
   .artwork-page .artwork-page-actions button[aria-pressed="true"]:has(.lucide-heart) { color:#e53935; }
   .artwork-page .artwork-page-actions button:has(.lucide-heart):focus-visible { outline:2px solid var(--primary); outline-offset:3px; }

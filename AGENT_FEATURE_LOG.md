@@ -13444,3 +13444,17 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Existing Cloudflare workflow on main.
 - Git: feature/mov-video-upload, based on ea1b0a4. Implementation commit targets origin/main.
 - Notes: HEVC success on a physical iPhone remains to be verified. INKFIG-MOV-UPLOAD-001.
+
+## 2026-12-03 - Regular-weight artwork like count
+
+- Request: Unbold the like button.
+- Changes: Use regular-weight text in opened artwork pages and dialogs.
+- Repositories: inkfig-user-FE.
+- Files: Artwork page and viewer styles and layout assertion.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Styling of opened artwork like controls.
+- Frontend: Like count uses font weight 400.
+- Verification: Frontend suite and production build.
+- Deployment: Standard frontend release workflow.
+- Git: fix/regular-like-count targets main.

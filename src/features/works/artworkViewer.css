@@ -91,4 +91,4 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
   cursor: default;
 }
 
-.artwork-modal-actions .artwork-modal-like { font-weight:600; }
+.artwork-modal-actions .artwork-modal-like { font-weight:400; }
