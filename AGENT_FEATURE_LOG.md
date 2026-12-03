@@ -13399,3 +13399,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Localhost only. Awaiting owner approval before pushing.
 - Git: Local changes based on 1874a97. No push.
 - Notes: Production signed storage and physical-device performance have not been verified. Refreshing or closing the tab ends the frontend job.
+
+## 2026-12-03 - Apply selected Arabic language audit corrections
+
+- Request: Implement the selected Arabic audit findings and correct self-deactivation wording in both languages.
+- Changes: Updated reports, artwork and exhibition language, authentication and backup email, gallery counts, upload guidance, video duration and the footer brand.
+- Repositories: inkfig-user-FE.
+- Files: Translation resources, Arabic count formatter, affected frontend components, tests and task handoff.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Copy and display formatting. Account transitions and authorization use existing behavior.
+- Frontend: Arabic counts distinguish singular, dual and plural. Self-deactivation copy describes reactivation through sign-in.
+- Verification: Production build, frontend suites and whitespace checked before publishing.
+- Deployment: Standard GitHub Actions Cloudflare workflow on main. Live status tracked separately.
+- Git: fix/arabic-audit-copy from afcbb54. This commit includes the entry and targets origin/main by fast-forward push.
+- Notes: Handoff INKFIG-ARABIC-AUDIT-001. No manual deployment.

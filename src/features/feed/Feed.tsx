@@ -1,6 +1,7 @@
 import { useRouteActivity } from "../../app/RouteActivity";
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FeedWork } from "../works/worksApi";
+import { formatArabicCount } from "../../i18n/formatArabicCount";
 import { useI18n } from "../../i18n/I18nProvider";
 import { CREATOR_ROW_HEIGHT, FeedLayout, visiblePositions, type LayoutResult, type Position } from "./feedLayout";
 import { useFeedSentinel } from "./useFeedSentinel";
@@ -160,7 +161,7 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
           </article>)}
     </div>
     {!loading && !error && items.length === 0 && <p className="gallery-state">{emptyMessage}</p>}
-    <p className="sr-only" aria-live="polite" aria-atomic="true">{loading ? t("works.loading") : `${items.length} ${t("feed.loaded")}`}</p>
+    <p className="sr-only" aria-live="polite" aria-atomic="true">{loading ? t("works.loading") : language === "ar" ? formatArabicCount("artworks", items.length) : `${items.length} ${t("feed.loaded")}`}</p>
     <div className="gallery-scroll-sentinel" ref={sentinelRef}>
       {loadingMore && <span role="status">{t("works.loadingMore")}</span>}
       {!loading && !error && !hasNextPage && items.length > 0 && <p>{t("feed.end")}</p>}

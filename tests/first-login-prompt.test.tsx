@@ -73,7 +73,7 @@ it("suppresses the popup if a backup email is already saved", async () => {
 
 it("shows localized Arabic content", async () => {
   render(<App language="ar" />);
-  expect(await screen.findByRole("dialog", { name: "احتفظ بالوصول بعد التخرج" })).toBeTruthy();
+  expect(await screen.findByRole("dialog", { name: "حافظ على إمكانية الدخول إلى حسابك بعد التخرج" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "لاحقًا" })).toBeTruthy();
 });
 

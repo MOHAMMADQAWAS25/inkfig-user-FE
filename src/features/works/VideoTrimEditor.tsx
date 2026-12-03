@@ -63,6 +63,7 @@ export function VideoTrimEditor({ url, video, duration, range, coverTime, poster
   const [playing, setPlaying] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const seconds = range.end - range.start;
+  const arabicDuration = new Intl.NumberFormat("ar-u-nu-arab", { maximumFractionDigits: 1 });
   const lastCoverTime = Math.max(range.start, range.end - 0.1);
   const coverMaxMs = Math.floor((lastCoverTime - range.start) * 1000);
   const coverPositionMs = Math.max(0, Math.min(coverMaxMs, Math.round((position - range.start) * 1000)));
@@ -162,7 +163,7 @@ export function VideoTrimEditor({ url, video, duration, range, coverTime, poster
     <legend><Scissors size={16} aria-hidden="true"/>{ar ? "قص الفيديو" : "Trim video"}</legend>
     <div className="video-trim-heading">
       <p>{ar ? "اسحب التحديد على شريط الفيديو لاختيار المقطع." : "Slide the selection along the film strip to find your clip."}</p>
-      <output data-at-limit={seconds >= MAX_VIDEO_SECONDS - 0.01} dir="ltr">{seconds.toFixed(1)} {ar ? "ث" : "s"} / 20 {ar ? "ث" : "s"}</output>
+      <output data-at-limit={seconds >= MAX_VIDEO_SECONDS - 0.01} dir={ar ? "rtl" : "ltr"}>{ar ? `المدة المحددة: ${arabicDuration.format(seconds)} من ${arabicDuration.format(MAX_VIDEO_SECONDS)} ثانية` : `${seconds.toFixed(1)} s / ${MAX_VIDEO_SECONDS} s`}</output>
     </div>
     <div className="video-trim-track" ref={track} dir="ltr">
       <div className="video-trim-frames" aria-hidden="true">

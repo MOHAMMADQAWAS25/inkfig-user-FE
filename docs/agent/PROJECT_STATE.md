@@ -97,6 +97,7 @@ npm test; npm run build. Local worker fallback: npm test -- --pool=threads --max
 Do not run manual migrations/deployments or production fixtures without explicit approval.
 
 ## Partial / pending / known limits
+- Arabic copy and count corrections are tracked in the [Arabic audit handoff](../collaboration/tasks/INKFIG-ARABIC-AUDIT-001.md). Account Management explains sign-in reactivation in both languages.
 - Search Console ranking diagnosis for brand Inkfig remains unresolved; metadata is not a ranking guarantee.
 - /:language/notifications still renders FeaturePlaceholderPage; actual notification panel is implemented.
 - Home scroll performance was investigated/rolled back in earlier work, not certified fixed by detail-layout changes.

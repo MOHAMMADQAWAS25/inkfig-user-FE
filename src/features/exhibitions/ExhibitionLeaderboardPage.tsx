@@ -54,8 +54,8 @@ export function ExhibitionLeaderboardPage() {
       <ExhibitionToolbar id={exhibitionId} manage={false} signedIn={Boolean(session)} available={Boolean(first?.exhibition.participation_open)} backToGallery/>
       <header className="exhibition-leaderboard-heading">
         <span className="exhibition-leaderboard-emblem"><Trophy aria-hidden="true"/></span>
-        <h1>{ar ? "الأعمال الفنية الأعلى تقييماً" : "Top Rated Artworks"}</h1>
-        <p>{ar ? "مرتبة حسب تقييم المجتمع" : "Ranked by community rating"}</p>
+        <h1>{ar ? "الأعمال الفنية الأعلى تقييمًا" : "Top Rated Artworks"}</h1>
+        <p>{ar ? "مرتّبة بحسب تقييمات المجتمع" : "Ranked by community rating"}</p>
       </header>
       <div className="exhibition-leaderboard-filter"><ThemedSelect label={ar ? "الفئة" : "Category"} value={category} onChange={setCategory} disabled={types.isPending || types.isError} options={[{value:"",label:ar ? "كل الفئات" : "All categories"},...(types.data ?? []).map(type => ({value:type.type_id,label:ar ? type.name_ar : type.name_en}))]}/>
       {types.isError && <button type="button" onClick={() => void types.refetch()}>{t("feed.retry")}</button>}</div>
