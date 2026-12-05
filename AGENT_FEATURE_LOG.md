@@ -13967,3 +13967,62 @@ The verified local build is prepared for direct Cloudflare deployment.
 ### Notes
 
 The original push events, commits, and feature-log entries remain historical evidence.
+
+## 2026-12-05 - Preserve artwork proportions in profile cards
+
+### Request
+
+Fix the display of artwork cards in profiles while keeping the existing gallery design.
+
+### Changes
+
+- Reserve each profile card’s proportions from the existing media dimensions during image loading.
+- Use the image’s natural aspect ratio after it loads and keep column sizing stable.
+- Apply the same behavior across Posts, Saved, and Likes.
+
+### Repositories
+
+- `inkfig-user-FE`: profile card geometry.
+
+### Files
+
+- `src/features/profile/ProfilePage.tsx`: image dimensions and aspect-ratio fallback.
+- `src/styles.css`: use actual dimensions when laying out profile columns.
+- `docs/collaboration/tasks/INKFIG-PROFILE-CARD-PROPORTIONS-20261205.md`: verification and release record.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Existing backend permissions govern profile access and artwork availability.
+
+### Frontend
+
+The profile gallery retains the existing masonry layout, controls and image sources. This change is scoped to profile cards.
+
+### Verification
+
+- [passed] `npm test` (590 checks)
+- [passed] `npm run build`
+- [passed] Live Playwright checks for three image proportions and three tabs at desktop and mobile widths
+- [passed] Production bundle and Cloudflare deployment checks
+
+### Deployment
+
+Published directly to Cloudflare Worker version `684cf865-d42e-48f0-99cf-c54d15145317`.
+
+### Git
+
+- Branch: `main` (release target)
+- Commit: `b8faba8`
+- Push: Pending at the deployment checkpoint.
+
+### Notes
+
+The signed-in browser checks used fixtures. The owner’s account session was outside this verification.
