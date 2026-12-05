@@ -1256,6 +1256,7 @@ img { max-width: 100%; image-rendering: auto; }
 .profile-intro, .profile-tabs, .profile-sections, .profile-state { width: calc(100% - (2 * var(--feed-gutter))); max-width: none; }
 .artwork-grid, .profile-artwork-grid { column-width: var(--artwork-column-size); column-gap: var(--artwork-column-gap); }
 .artwork-card { margin-bottom: var(--artwork-column-gap); content-visibility: auto; contain-intrinsic-size: 300px 420px; }
+.profile-page .profile-artwork-grid .artwork-card { content-visibility: visible; contain-intrinsic-size: none; }
 .artwork-image-button { line-height: 0; }
 .artwork-image, .profile-artwork-grid .artwork-image {
   display: block;
@@ -2612,7 +2613,6 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   }
   .profile-page .profile-tabs[data-dragging]::after,
   .profile-page .profile-swipe-area .profile-sections { transition:none; animation:none; }
-  .profile-page .profile-artwork-grid .artwork-card { content-visibility:visible; contain-intrinsic-size:none; }
   .profile-page .profile-artwork-grid img:not([width]) { aspect-ratio:auto 1 / 1; }
 
   .exhibition-overview-card:not(.exhibition-detail-card) {

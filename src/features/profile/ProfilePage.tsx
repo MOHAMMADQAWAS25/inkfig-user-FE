@@ -44,13 +44,21 @@ function ArtworkGrid({ canLike, canManage, canSave, empty, language, onDelete, o
 }) {
   const mobile = useMobileViewport();
   if (!works.length) return <div className="profile-empty"><Image size={30}/><p>{empty}</p></div>;
-  return <div className="profile-artwork-grid">{works.map(work=>
-    <article className={`artwork-card ${canManage?"artwork-card-manageable":""}`} key={work.work_id}><CardMedia>
-      <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}><img {...artworkImageProtection} className="artwork-image" src={work.image_url} alt={work.title} loading={mobile ? "eager" : "lazy"} width={mobile ? work.media?.width : undefined} height={mobile ? work.media?.height : undefined}/>{work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}</Link>
+  return <div className="profile-artwork-grid">{works.map(work=>{
+    const { width, height } = work.media ?? {};
+    const aspectRatio = width && height ? `auto ${width} / ${height}` : undefined;
+
+    return <article className={`artwork-card ${canManage?"artwork-card-manageable":""}`} key={work.work_id}><CardMedia>
+      <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
+        <img {...artworkImageProtection} className="artwork-image" src={work.image_url} alt={work.title}
+          loading={mobile ? "eager" : "lazy"} width={width} height={height} style={aspectRatio ? { aspectRatio } : undefined} />
+        {work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}
+      </Link>
       <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
       {canSave&&<button className={`artwork-pin-save ${work.saved_by_me?"saved":""}`} aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} type="button" onClick={()=>onSave(work)}><Bookmark size={21} fill={work.saved_by_me?"currentColor":"none"}/></button>}
-    </CardMedia>{canManage&&<SmoothDetails className="artwork-owner-menu"><summary aria-label={t("works.managePost")} title={t("works.managePost")}><MoreHorizontal size={19}/></summary><div>{onAssign&&<button type="button" onClick={()=>onAssign(work)}><Trophy size={16}/>{t("exhibitions.assign")}</button>}<button type="button" onClick={()=>onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button><button className="danger" type="button" onClick={()=>onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button></div></SmoothDetails>}</article>)}</div>;
+    </CardMedia>{canManage&&<SmoothDetails className="artwork-owner-menu"><summary aria-label={t("works.managePost")} title={t("works.managePost")}><MoreHorizontal size={19}/></summary><div>{onAssign&&<button type="button" onClick={()=>onAssign(work)}><Trophy size={16}/>{t("exhibitions.assign")}</button>}<button type="button" onClick={()=>onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button><button className="danger" type="button" onClick={()=>onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button></div></SmoothDetails>}</article>;
+  })}</div>;
 }
 
 type ProfileSnapshot = { profile: PublicProfile; posts: Work[]; likes: Work[]; saved: Work[]; cursors: PageCursors; y: number; section: Section };
