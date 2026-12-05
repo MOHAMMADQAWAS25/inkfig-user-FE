@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { createPortal } from "react-dom";
+import { useMobileViewport } from "../../lib/useMobileViewport";
+
 export function ExhibitionNavbar({ children, label }: { children: ReactNode; label?: string }) {
+  const mobile = useMobileViewport();
   const slot = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
   const [geometry, setGeometry] = useState({ left: 0, width: 0, height: 76 });
@@ -17,8 +21,10 @@ export function ExhibitionNavbar({ children, label }: { children: ReactNode; lab
     if (bar.current) observer?.observe(bar.current);
     window.addEventListener("resize", measure);
     return () => { observer?.disconnect(); window.removeEventListener("resize", measure); };
-  }, []);
+  }, [mobile]);
+  const toolbar = <nav ref={bar} className="exhibition-toolbar" aria-label={label}
+    style={geometry.width ? { left: geometry.left, width: geometry.width } : undefined}>{children}</nav>;
   return <div ref={slot} className="exhibition-toolbar-slot" style={{ height: geometry.height }}>
-    <nav ref={bar} className="exhibition-toolbar" aria-label={label} style={geometry.width ? { left: geometry.left, width: geometry.width } : undefined}>{children}</nav>
+    {mobile ? createPortal(toolbar, document.body) : toolbar}
   </div>;
 }

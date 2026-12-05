@@ -219,3 +219,34 @@ it("zooms from the clicked card and reverses the animation on close",async()=>{
     await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
   } finally { delete (HTMLElement.prototype as {animate?:unknown}).animate; }
 });
+
+it("pans a pinched mobile exhibition image without dismissing the artwork", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width") || query.includes("prefers-reduced-motion"),
+    addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }));
+  mount();
+  expect((await screen.findByRole("navigation", { name: "Exhibition actions" })).parentElement).toBe(document.body);
+  fireEvent.click(await screen.findByRole("button", { name: "View artwork details: Painting" }));
+  const outer = await screen.findByRole<HTMLDialogElement>("dialog", { name: "Full painting" });
+  const original = within(outer).getByRole("img", { name: "Full painting" });
+  fireEvent.load(original);
+  fireEvent.click(within(outer).getByRole("button", { name: "View full-size image" }));
+  const expanded = document.querySelector<HTMLDialogElement>(".artwork-original-dialog")!;
+  const image = within(expanded).getByRole("img", { name: "Full painting" });
+  const viewport = image.parentElement!;
+  Object.defineProperties(image, { offsetWidth: { value: 300 }, offsetHeight: { value: 300 } });
+  vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: 300, height: 300 } as DOMRect);
+  fireEvent.pointerDown(image, { pointerType: "touch", pointerId: 1, clientX: 100, clientY: 150 });
+  fireEvent.pointerDown(image, { pointerType: "touch", pointerId: 2, clientX: 200, clientY: 150 });
+  fireEvent.pointerMove(image, { pointerType: "touch", pointerId: 2, clientX: 300, clientY: 150 });
+  expect(image.style.transform).toContain("scale(2)");
+  fireEvent.pointerUp(image, { pointerType: "touch", pointerId: 2 });
+  fireEvent.touchStart(image, { touches: [{ clientX: 100, clientY: 150 }] });
+  fireEvent.pointerMove(image, { pointerType: "touch", pointerId: 1, clientX: 210, clientY: 150 });
+  fireEvent.touchEnd(image, { touches: [], changedTouches: [{ clientX: 210, clientY: 150 }] });
+  expect(image.style.transform).toContain("translate(150px,0px)");
+  fireEvent.click(within(expanded).getByRole("button", { name: "Close full-size image" }));
+  await waitFor(() => expect(document.querySelector(".artwork-original-dialog")).toBeNull());
+  expect(outer.open).toBe(true);
+});

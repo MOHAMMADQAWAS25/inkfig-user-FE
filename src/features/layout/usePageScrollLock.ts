@@ -22,7 +22,7 @@ export function usePageScrollLock(active: boolean) {
     let touchY = 0;
     const touchStart = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0; };
     const touchMove = (event: TouchEvent) => {
-      if (event.touches.length !== 1) return;
+      if (event.touches.length !== 1 || (event.target instanceof Element && event.target.closest("[data-artwork-pan]"))) return;
       const nextY = event.touches[0].clientY, delta = nextY - touchY;
       touchY = nextY;
       let element = event.target instanceof Element ? event.target : null;

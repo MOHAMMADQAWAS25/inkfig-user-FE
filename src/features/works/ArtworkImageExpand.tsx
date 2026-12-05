@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
+import { useMobileViewport } from "../../lib/useMobileViewport";
+import { useArtworkImagePan } from "./useArtworkImagePan";
 import { artworkImageProtection } from "./artworkImageProtection";
 
 export type ArtworkImageLabels = { expand: string; close: string; fit: string; actual: string; failed: string };
@@ -27,16 +29,23 @@ function OriginalImage({ active, url, title, labels, onClose }: { active: boolea
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState(false);
+  const mobile = useMobileViewport();
+  const pan = useArtworkImagePan();
   usePageScrollLock(true);
   useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const node = dialog.current; node?.showModal(); close.current?.focus({ preventScroll: true });
     return () => { node?.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
-  return createPortal(<dialog ref={dialog} className="artwork-original-dialog" data-closing={!active} aria-label={title} aria-modal="true" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return createPortal(<dialog ref={dialog} className="artwork-original-dialog" data-closing={!active} aria-label={title} aria-modal="true" onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()} onTouchCancel={event => event.stopPropagation()} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <button className="artwork-original-close" ref={close} type="button" aria-label={labels.close} title={labels.close} onClick={onClose}><X size={23}/></button>
-    <div className="artwork-original-viewport" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-      {failed ? <p role="status">{labels.failed}</p> : <img {...artworkImageProtection} className="artwork-original-image" src={url} alt={title} decoding="async" onError={() => setFailed(true)}/>}
+    <div className="artwork-original-viewport" data-artwork-pan={mobile || undefined}
+      onPointerDown={mobile ? pan.start : undefined} onPointerMove={mobile ? pan.move : undefined}
+      onPointerUp={mobile ? pan.end : undefined} onPointerCancel={mobile ? pan.end : undefined}
+      onLostPointerCapture={mobile ? pan.end : undefined}
+      onClick={event => { if (event.target === event.currentTarget && (!mobile || !pan.dragged.current)) onClose(); }}>
+      {failed ? <p role="status">{labels.failed}</p> : <img {...artworkImageProtection} className="artwork-original-image" ref={pan.image}
+        style={mobile && pan.view.scale > 1 ? { transform: `translate(${pan.view.x}px,${pan.view.y}px) scale(${pan.view.scale})` } : undefined} src={url} alt={title} decoding="async" onError={() => setFailed(true)}/>}
     </div>
   </dialog>, document.body);
 }

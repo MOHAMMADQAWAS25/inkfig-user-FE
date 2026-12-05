@@ -13473,3 +13473,18 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Local HTTPS review only. No production upload was performed.
 - Git: fix/iphone-video-preparation from 51784cc. Uncommitted and unpushed pending owner approval.
 - Notes: Earlier prototype passed on the original iPhone. Handoff INKFIG-IPHONE-VIDEO-PREP-001.
+
+## 2026-12-05 - Phone artwork and scrolling controls
+
+- Request: Refine phone artwork buttons, exhibition navigation, expanded-image gestures, profile controls, and scroll interactions.
+- Changes: Make opened like controls transparent, attach phone exhibition toolbars to the viewport, show the Exhibition back label, and isolate pinch and pan from card dismissal.
+- Repositories: inkfig-user-FE.
+- Files: Exhibition toolbar and label, artwork viewer and scroll lock, profile controls, styles, and exhibition regression coverage.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Existing controls and phone behavior.
+- Frontend: Selected posts show a filled grid. Post menus fit their cards. Touch scrolling avoids hover highlights in the requested lists, and recent searches suppress page panning.
+- Verification: Mobile nested viewer regression, frontend test suite, and production build.
+- Deployment: Standard frontend release workflow.
+- Git: fix/mobile-artwork-controls targets main.
+- Notes: Physical iPhone production verification follows deployment.
