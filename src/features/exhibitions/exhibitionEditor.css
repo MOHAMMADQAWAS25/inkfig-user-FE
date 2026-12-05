@@ -52,3 +52,7 @@
   .exhibition-editor-dates { grid-template-columns:minmax(0,1fr); }
   .exhibition-editor-actions button { flex:1; }
 }
+
+.exhibition-editor-logo { display: grid; gap: 6px; min-width: 0; }
+.exhibition-editor-logo img { width: 56px; height: 56px; object-fit: contain; }
+.exhibition-editor-logo input { max-inline-size: 100%; }

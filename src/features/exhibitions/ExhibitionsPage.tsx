@@ -74,6 +74,7 @@ export function ExhibitionsPage() {
     participation_opens_at: "",
     participation_closes_at: "",
   });
+  const [logo, setLogo] = useState<File | null>(null);
   const [banner, setBanner] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   useEffect(() => {
@@ -174,8 +175,9 @@ export function ExhibitionsPage() {
       );
       setCreatedId(saved.exhibition_id);
       if (banner) await uploadBanner(saved.exhibition_id, banner);
+      if (logo) await uploadBanner(saved.exhibition_id, logo, "logo");
       setEditing(false);
-      setBanner(null);
+      setBanner(null); setLogo(null);
       setCreatedId(undefined);
       setNotice(t("exhibitions.saved"));
       if (exhibitionId) await refresh();
@@ -190,7 +192,7 @@ export function ExhibitionsPage() {
   }
   function edit() {
     setCreatedId(undefined);
-    setBanner(null);
+    setBanner(null); setLogo(null);
     setForm(
       selected
         ? {
@@ -365,6 +367,13 @@ export function ExhibitionsPage() {
                 </div>
                 <div className="exhibition-editor-banner-hint"><small>{t("exhibitions.banner")}</small>
                 {banner && <small className="exhibition-editor-file-name">{banner.name}</small>}</div>
+                <label className="exhibition-editor-logo">
+                  <span>{language === "ar" ? "شعار العلامة المائية" : "Exhibition watermark logo"}</span>
+                  {selected?.logo_url && !logo && <img src={selected.logo_url} alt="" />}
+                  <input type="file" accept="image/png,image/webp" disabled={busy}
+                    onChange={event => setLogo(event.target.files?.[0] ?? null)} />
+                  <small>{language === "ar" ? "PNG أو WebP، حتى ٢ ميغابايت" : "PNG or WebP, up to 2 MB"}</small>
+                </label>
               </div>
               <div className="exhibition-editor-fields">
               <label>
@@ -430,7 +439,7 @@ export function ExhibitionsPage() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => { setEditing(false); setBanner(null); }}
+                  onClick={() => { setEditing(false); setBanner(null); setLogo(null); }}
                 >
                   {t("exhibitions.cancel")}
                 </button>

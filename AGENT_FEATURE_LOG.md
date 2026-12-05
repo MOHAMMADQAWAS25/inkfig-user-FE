@@ -13844,3 +13844,17 @@ Published directly to the Cloudflare Worker, version `cfe6cf48-95f3-4830-b1ec-ec
 ### Notes
 
 The viewport audit used Chromium emulation. Some authenticated routes and controlled request failures used browser fixtures.
+
+## 2026-12-05 — Exhibition editor watermark logo
+
+- Request — Add a separate exhibition watermark logo to Create and Edit.
+- Changes — Added a localized optional logo file control and existing-logo preview. The editor uses the signed logo upload flow.
+- Repositories and files — inkfig-user-FE exhibitions editor, API and CSS. Companion backend in inkfig-main-system.
+- API — Uses logo-uploads and completion endpoints and reads logo_url.
+- Database — No frontend migration required. Backend migration 20261205_026 is required.
+- Permissions and scope — The exhibition editor keeps its existing management controls. Backend enforces permission and file limits.
+- Frontend — Accepts PNG and WebP up to 2 MiB.
+- Verification — Production build passed. 125 Node tests and 460 Vitest tests passed.
+- Deployment — Backend migration and API must be live for logo uploads. Frontend verification pending.
+- Git — main, commit containing this entry. Push to origin/main through the project workflow.
+- Notes — Existing exhibitions can keep their logo or upload a replacement.

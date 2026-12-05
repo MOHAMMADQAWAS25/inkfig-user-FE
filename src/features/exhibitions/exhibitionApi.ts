@@ -13,6 +13,7 @@ export type Exhibition = ExhibitionInput & {
   exhibition_id: string;
   creator_user_id: string;
   banner_url: string | null;
+  logo_url?: string | null;
   participation_open: boolean;
   created_at: string;
 };
@@ -140,18 +141,19 @@ export async function getBlocks(id: string, cursor = 0) {
     )
   ).data;
 }
-export async function uploadBanner(id: string, file: File) {
+export async function uploadBanner(id: string, file: File, kind: "banner" | "logo" = "banner") {
+  const isLogo = kind === "logo";
   if (
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    !["image/png", "image/webp", ...(isLogo ? [] : ["image/jpeg"])].includes(file.type) ||
     file.size <= 0 ||
-    file.size > 10 * 1024 * 1024
+    file.size > (isLogo ? 2 : 10) * 1024 * 1024
   )
-    throw new Error("Select a JPEG, PNG or WebP image up to 10 MB.");
+    throw new Error(isLogo ? "Select a PNG or WebP logo up to 2 MB." : "Select a JPEG, PNG or WebP image up to 10 MB.");
   const signed = (
     await requestJson<{ object_path: string; upload_url: string }>(
       mainApiBaseUrl,
       "POST",
-      `/exhibitions/${id}/banner-uploads`,
+      `/exhibitions/${id}/${kind}-uploads`,
       { body: { mime_type: file.type, file_size: file.size } },
     )
   ).data;
@@ -166,7 +168,7 @@ export async function uploadBanner(id: string, file: File) {
   await requestJson(
     mainApiBaseUrl,
     "POST",
-    `/exhibitions/${id}/banner-uploads/complete`,
+    `/exhibitions/${id}/${kind}-uploads/complete`,
     { body: { object_path: signed.object_path } },
   );
 }
