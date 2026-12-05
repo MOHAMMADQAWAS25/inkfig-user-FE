@@ -13488,3 +13488,17 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Deployment: Standard frontend release workflow.
 - Git: fix/mobile-artwork-controls targets main.
 - Notes: Physical iPhone production verification follows deployment.
+
+## 2026-12-05 - Phone profile menu and exhibition toolbar placement
+
+- Request: Use four filled Posts squares, prevent top-row post menu clipping, and keep phone exhibition toolbars at the top of the page.
+- Changes: Render the selected two-by-two grid, reserve space below an opened post menu, and let phone toolbars scroll in document flow.
+- Repositories: inkfig-user-FE.
+- Files: Profile, exhibition navbar, shared styles, and the toolbar regression check.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Phone profile and exhibition layouts.
+- Frontend: Desktop toolbar behavior is preserved.
+- Verification: Frontend suite and production build.
+- Deployment: Standard frontend release workflow.
+- Git: fix/phone-profile-toolbar targets main.

@@ -226,7 +226,7 @@ it("pans a pinched mobile exhibition image without dismissing the artwork", asyn
     addEventListener: vi.fn(), removeEventListener: vi.fn(),
   }));
   mount();
-  expect((await screen.findByRole("navigation", { name: "Exhibition actions" })).parentElement).toBe(document.body);
+  expect((await screen.findByRole("navigation", { name: "Exhibition actions" })).parentElement?.className).toBe("exhibition-toolbar-slot");
   fireEvent.click(await screen.findByRole("button", { name: "View artwork details: Painting" }));
   const outer = await screen.findByRole<HTMLDialogElement>("dialog", { name: "Full painting" });
   const original = within(outer).getByRole("img", { name: "Full painting" });

@@ -2624,8 +2624,9 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   }
   .exhibition-overview-card:is(:hover,:focus-visible) { transform:none; }
   .exhibition-overview-card:is(:hover,:focus-visible) .exhibition-banner-original { filter:none; }
+  .exhibition-toolbar-slot { min-block-size:0; }
   .exhibition-toolbar {
-    position:fixed; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
     gap:6px; padding:8px;
   }
   .exhibition-toolbar > :is(a,button,.exhibition-toolbar-options),
@@ -2650,7 +2651,13 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .profile-page .artwork-card:has(.artwork-owner-menu[open]) { z-index:9; }
   .profile-page .artwork-owner-menu { right:auto; left:auto; inset-inline:4px; pointer-events:none; }
   .profile-page .artwork-owner-menu > summary { margin-inline-start:auto; pointer-events:auto; }
-  .profile-page .artwork-owner-menu > div { right:auto; inset-inline-end:0; width:min(240px,100%); box-sizing:border-box; pointer-events:auto; }
+  .profile-page .artwork-owner-menu[open] { position:relative; inset:auto; margin-block-start:6px; }
+  .profile-page .artwork-owner-menu[open] > summary {
+    position:absolute; inset-block-end:calc(100% + 9px); inset-inline-end:4px;
+  }
+  .profile-page .artwork-owner-menu > div {
+    position:static; width:100%; box-sizing:border-box; pointer-events:auto;
+  }
   .profile-page .artwork-owner-menu button { min-height:44px; text-align:start; overflow-wrap:anywhere; }
   .profile-page .artwork-owner-menu button svg { flex-shrink:0; }
 
