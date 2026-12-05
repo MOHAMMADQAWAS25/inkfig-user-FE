@@ -13732,3 +13732,53 @@ Cloudflare Worker version `0a1d4ffe-d705-4a8e-a279-acb39906b1de` is live.
 ### Notes
 
 Slow feed responses and image downloads can still produce temporary placeholders. The browser test did not use the project owner's signed-in session.
+
+## 2026-12-05 - Rename the admin users heading
+
+### Request
+
+Use User Management in English and Arabic on the admin users page.
+
+### Changes
+
+Updated both values for the existing admin directory heading translation.
+
+### Repositories
+
+inkfig-user-FE
+
+### Files
+
+src/i18n/resources.ts
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Heading text only.
+
+### Frontend
+
+The existing admin users heading uses the updated English and Arabic translations.
+
+### Verification
+
+Frontend tests and production build run locally before publication.
+
+### Deployment
+
+Standard Cloudflare workflow on main push.
+
+### Git
+
+Branch fix/admin-user-management-heading, targeting main. Commit and push recorded in Git history.
+
+### Notes
+
+Owner a7mad.ishaq. Session admin-user-management-heading.
