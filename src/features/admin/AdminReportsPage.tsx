@@ -111,7 +111,12 @@ export function AdminReportsPage(){
  <footer className="moderation-table-footer"><small>{t("reports.loadedCount").replace("{count}",String(visible.length)).replace("{total}",String(total))}</small>{cursor!==null&&<button className="pagination-load-more" type="button" disabled={loadingMore||loading} onClick={()=>void load(true)}>{t(loadingMore?"reports.loading":"reports.loadMore")}</button>}</footer></div>
  {selected&&<ReportDetailsDialog title={t("reports.detailsTitle")} closeLabel={t("reports.closeDetails")} busy={!!busy} onClose={()=>setSelectedId(null)}>
  <div className="moderation-detail-columns"><div className="moderation-detail-media" dir={language==="ar"?"rtl":"ltr"}>
- {previewLoading?<p role="status">{t("reports.previewLoading")}</p>:workPreview?<img {...artworkImageProtection} className="moderation-preview" src={workPreview.image_url} alt={workPreview.title}/>:profilePreview?.avatar_url?<img className="moderation-profile-preview" src={profilePreview.avatar_url} alt={selected.target_user_name}/>:<div className="moderation-preview-placeholder">{selected.target_type==="work"?<FileImage size={44}/>:<UserRound size={44}/>}</div>}
+ {previewLoading ? <p role="status">{t("reports.previewLoading")}</p>
+   : workPreview?.video_url ? <video className="moderation-preview" src={workPreview.video_url}
+       poster={workPreview.image_url} aria-label={workPreview.title} controls playsInline preload="metadata"/>
+   : workPreview ? <img {...artworkImageProtection} className="moderation-preview" src={workPreview.image_url} alt={workPreview.title}/>
+   : profilePreview?.avatar_url ? <img className="moderation-profile-preview" src={profilePreview.avatar_url} alt={selected.target_user_name}/>
+   : <div className="moderation-preview-placeholder">{selected.target_type==="work"?<FileImage size={44}/>:<UserRound size={44}/>}</div>}
  </div><div className="moderation-detail-content" dir={language==="ar"?"rtl":"ltr"}>
  {notice&&<p className="admin-notice" role="status"><CheckCircle2 size={17}/>{notice}</p>}{error&&<p className="admin-error" role="alert">{error}</p>}
  <h2>{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}>{selected.target_user_name}<ExternalLink size={14}/></Link>{workPreview&&<span className="moderation-category">{language==="ar"?workPreview.type_name_ar:workPreview.type_name_en}</span>}

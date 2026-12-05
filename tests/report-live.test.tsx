@@ -184,6 +184,19 @@ it("closes on native Escape cancellation without applying a moderation action",a
   expect(reviewReport).not.toHaveBeenCalled();
 });
 
+it("plays reported videos on demand inside the report dialog", async () => {
+  vi.mocked(getWork).mockResolvedValue({
+    work_id: "work", image_url: "/poster.jpg", video_url: "/artwork.mp4", title: "Reported video",
+  } as Awaited<ReturnType<typeof getWork>>);
+  const { dialog } = await openReport({...report, target_type: "work", target_work_id: "work", target_work_title: "Reported video"});
+  const video = await within(dialog).findByLabelText<HTMLVideoElement>("Reported video");
+  expect(video.tagName).toBe("VIDEO");
+  expect(video.getAttribute("src")).toBe("/artwork.mp4");
+  expect(video.getAttribute("poster")).toBe("/poster.jpg");
+  expect(video.controls).toBe(true);
+  expect(video.autoplay).toBe(false);
+});
+
 it("closes only for backdrop clicks, not dialog content or its inside padding",async()=>{
   const {dialog}=await openReport();
   vi.spyOn(dialog,"getBoundingClientRect").mockReturnValue({left:100,right:600,top:100,bottom:700} as DOMRect);

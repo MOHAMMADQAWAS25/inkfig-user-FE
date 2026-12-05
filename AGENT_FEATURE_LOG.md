@@ -13602,3 +13602,17 @@ The browser audit used a public guest session. Deployment and production thumbna
 - Verification: Frontend suite, production build, and whitespace check.
 - Deployment: Standard frontend release workflow.
 - Git: fix/report-artwork-thumbnail targets main.
+
+## 2026-12-05 - Play reported videos in the details popup
+
+- Request: Let administrators play video posts from the Reports details popup.
+- Changes: Show a native player with the existing cover and explicit playback controls when the work has a video URL.
+- Repositories: inkfig-user-FE.
+- Files: AdminReportsPage.tsx and report-live.test.tsx.
+- API: Existing artwork detail video URL.
+- Database: No migration required.
+- Permissions and scope: Existing Reports access and artwork visibility checks.
+- Frontend: Playback starts on demand inside the existing preview frame.
+- Verification: Frontend suite and production build.
+- Deployment: Standard frontend release workflow.
+- Git: fix/report-video-playback targets main.
