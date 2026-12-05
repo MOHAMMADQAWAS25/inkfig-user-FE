@@ -14086,3 +14086,18 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry. Push to origin/main.
 - Notes: Existing file constraints and upload endpoint apply.
+
+## 2026-12-05 - Replace the cover during video card hover playback
+
+- Request: Hide all cover artwork behind active video previews throughout InkFig.
+- Changes: Use the shared playback state to hide the thumbnail layers and fill unused preview space with black.
+- Repositories: inkfig-user-FE.
+- Files: styles.css and video-card-preview.test.tsx.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Shared muted video card hover only.
+- Frontend: Cover remains during loading and returns on exit or error. Keep original video proportions, timing and duration badge.
+- Verification: Frontend suite, production build and diff check.
+- Deployment: Standard frontend workflow on main push.
+- Git: fix/video-hover-cover-layer targets main.
+- Notes: Owner a7mad.ishaq. Session video-hover-cover-layer.

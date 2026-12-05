@@ -30,9 +30,11 @@ it("waits for sustained mouse hover and resets a running preview on exit", () =>
   tick(500);
   const video = thumbnail.querySelector("video")!;
   expect(video.muted).toBe(true);
+  expect(video.dataset.playing).toBe("false");
   Object.defineProperty(video, "duration", { value: 20 });
   video.currentTime = 3;
   fireEvent.playing(video);
+  expect(video.dataset.playing).toBe("true");
   expect(thumbnail.querySelector(".work-video-duration")?.textContent).toBe("00:17");
   pointer("pointerleave", "mouse");
   expect(thumbnail.querySelector("video")).toBeNull();

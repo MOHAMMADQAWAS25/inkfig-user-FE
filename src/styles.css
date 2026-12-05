@@ -1478,7 +1478,8 @@ img { max-width: 100%; image-rendering: auto; }
 .feed-media { position: relative; overflow: hidden; border-radius: inherit; }
 .video-card-preview { position:absolute; inset:0; z-index:2; pointer-events:none; }
 .video-card-preview video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; visibility:hidden; }
-.video-card-preview video[data-playing="true"] { visibility:visible; }
+.video-card-preview video[data-playing="true"] { visibility:visible; background:#000; }
+:has(> .video-card-preview > video[data-playing="true"]) > img { visibility:hidden; }
 .artwork-image-button:has(>.video-card-preview) { position:relative; }
 .moderation-target-icon:has(>.video-card-preview) { position:relative; }
 .profile-artwork-grid .artwork-pin-media:has(.video-card-preview) .artwork-artist-link { bottom:36px; }
