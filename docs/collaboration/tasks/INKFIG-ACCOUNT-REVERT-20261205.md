@@ -20,3 +20,7 @@ append-only workflow.
 - [passed] `git diff --check`
 
 Implementation `bbf196c`. The verified local build is prepared for direct Cloudflare deployment.
+
+## Publication result
+
+The rollback checkpoint ff92381 was pushed to main with GitHub CI skipped. The locally built frontend was deployed directly to Cloudflare Worker version 190a4b6a-8547-4477-b39d-9a27064f00ab. Live Playwright verified the original homepage and auth wallpaper, six-column wide feed, and the exhibition route. The production bundle retained the teammate’s exhibition-logo UI.
