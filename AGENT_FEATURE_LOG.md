@@ -13588,3 +13588,17 @@ Publish the frontend via the existing Cloudflare workflow. The smaller signed me
 ### Notes
 
 The browser audit used a public guest session. Deployment and production thumbnail generation require separate verification.
+
+## 2026-12-05 - Fit reported artwork thumbnails within their frames
+
+- Request: Show entire artwork thumbnails in the Reports table.
+- Changes: Scale down and center artwork images inside the existing fixed frame.
+- Repositories: inkfig-user-FE.
+- Files: Reports thumbnail rules in styles.css.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Reports table artwork thumbnail presentation.
+- Frontend: Preserve avatar styling and table dimensions.
+- Verification: Frontend suite, production build, and whitespace check.
+- Deployment: Standard frontend release workflow.
+- Git: fix/report-artwork-thumbnail targets main.

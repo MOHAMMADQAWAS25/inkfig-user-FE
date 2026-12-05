@@ -1156,6 +1156,8 @@ img { max-width: 100%; image-rendering: auto; }
 .moderation-target-icon { width:60px; height:66px; flex:0 0 60px; display:grid; place-items:center; border-radius:12px; background:rgb(97 125 43 / .13); }
 .moderation-target-icon { overflow:hidden; }.moderation-target-icon img { width:100%; height:100%; object-fit:cover; }
 .moderation-target-icon.user { border-radius:50%; height:60px; color:#477cae; }.moderation-target-icon.work { color:#a54336; }
+.moderation-target-icon.work { position:relative; }
+.moderation-target-icon.work > img { position:absolute; inset:0; object-fit:scale-down; }
 .moderation-type { display:grid; justify-items:center; gap:5px; color:#a54336; }.moderation-type.user { color:#477cae; }
 .moderation-reason { display:inline-block; padding:5px 9px; border:1px solid #b46d63; border-radius:999px; background:rgb(152 40 36 / .12); color:#982824; font-size:.75rem; white-space:nowrap; }
 .moderation-reason.copyright { border-color:#b69a3f; color:#826914; background:rgb(196 158 34 / .12); }.moderation-reason.harassment { border-color:#6993b6; color:#3f7098; background:rgb(59 114 157 / .12); }
