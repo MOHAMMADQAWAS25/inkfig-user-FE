@@ -43,7 +43,7 @@ export function ArtworkHeader() {
     {session ? <SmoothDetails className="gallery-profile-menu artwork-header-menu" ref={menu} onToggle={event => setMenuOpen(event.currentTarget.open)}>
       <summary aria-label={t("home.profileMenu")} title={t("home.profileMenu")}><ProfileAvatar name={session.fullName || "InkFig"} url={profile.data?.avatar_url} language={language}/></summary>
       {menuOpen && <div className="gallery-profile-popover">
-        <Link className="gallery-profile-identity" to={`/${language}/profile`}><ProfileAvatar name={session.fullName || "InkFig"} url={profile.data?.avatar_url} language={language}/><div><strong>{session.fullName}</strong><small>{session.email}</small></div></Link>
+        <Link className="gallery-profile-identity" to={`/${language}/profile`}><ProfileAvatar name={session.fullName || "InkFig"} url={profile.data?.avatar_url} language={language}/><div><strong>{session.fullName}</strong><small><bdi dir="ltr">{session.email}</bdi></small></div></Link>
         <div className="gallery-profile-preferences"><span>{t("home.preferences")}</span><div><LanguageToggle/><ThemeToggle/></div></div>
         <button type="button" onClick={signOut}><LogOut aria-hidden="true" size={18}/>{t("nav.logout")}</button>
       </div>}

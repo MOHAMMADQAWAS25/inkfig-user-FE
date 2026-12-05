@@ -13516,3 +13516,17 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Verification: Router regression tests, frontend suite, and production build.
 - Deployment: Standard frontend release workflow.
 - Git: fix/auth-language-drafts targets main.
+
+## 2026-12-05 - Keep profile menu emails left-to-right
+
+- Request: Display the student email address in its normal order in Arabic mode.
+- Changes: Isolate the email text as left-to-right in the home and artwork profile menus.
+- Repositories: inkfig-user-FE.
+- Files: HomePage.tsx and ArtworkHeader.tsx.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Signed-in profile menu display.
+- Frontend: The surrounding Arabic menu retains its existing alignment.
+- Verification: Frontend suite, production build and whitespace check.
+- Deployment: Standard frontend release workflow.
+- Git: fix/profile-email-direction targets main.
