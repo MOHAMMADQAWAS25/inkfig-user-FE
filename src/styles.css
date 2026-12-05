@@ -2159,7 +2159,6 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .exhibition-record-chevron:dir(rtl) { transform:scaleX(-1); }
 .exhibition-submission-context { margin-block:16px; padding:16px; border:1px solid rgb(97 125 43 / .3); border-radius:12px; }
 .exhibition-submission-context p { white-space:pre-wrap; overflow-wrap:anywhere; }
-.artwork-modal-readonly-link { display:block; padding-block:8px; overflow-wrap:anywhere; }
 @media(max-width:720px) { .exhibition-record-actions { inline-size:100%; }.exhibition-record-actions>button { flex:1; }.exhibition-record-open>img { inline-size:60px; block-size:60px; } }
 @media(max-width:720px) {
   .exhibition-records-page.app-page-with-sidebar { padding-inline: 12px; }

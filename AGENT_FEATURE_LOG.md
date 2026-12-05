@@ -14056,3 +14056,18 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend workflow on main push.
 - Git: fix/review-popup-details targets main.
 - Notes: Owner a7mad.ishaq. Session review-popup-details.
+
+## 2026-12-05 - Show clickable link labels in exhibition review
+
+- Request: Display related link labels in the Review submissions popup and open clicked links in a new tab.
+- Changes: Reuse the artwork link pill and external-link icon. Use a localized numbered label when the creator leaves it empty.
+- Repositories: inkfig-user-FE.
+- Files: ArtworkDetailModal.tsx, mySubmissionPopup.css and styles.css.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Navigation only. Review interaction restrictions remain in place.
+- Frontend: Hide raw URL text and provide visible keyboard focus.
+- Verification: Frontend tests, production build and diff check.
+- Deployment: Standard frontend workflow on main push.
+- Git: fix/review-popup-link-labels targets main.
+- Notes: Owner a7mad.ishaq. Session review-popup-link-labels.
