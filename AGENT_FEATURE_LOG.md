@@ -13858,3 +13858,53 @@ The viewport audit used Chromium emulation. Some authenticated routes and contro
 - Deployment — Backend migration and API must be live for logo uploads. Frontend verification pending.
 - Git — main, commit containing this entry. Push to origin/main through the project workflow.
 - Notes — Existing exhibitions can keep their logo or upload a replacement.
+
+## 2026-12-05 - Scope artwork suggestions to profile collections
+
+### Request
+
+Use the originating profile collection when opening artwork from a profile.
+
+### Changes
+
+Own-profile artwork uses the Posts, Likes or Saved collection that opened it. Other profiles use the profile owner's posts. Opening a suggestion preserves the collection.
+
+### Repositories
+
+inkfig-user-FE
+
+### Files
+
+ProfilePage.tsx, ArtworkPage.tsx, artworkNavigation.ts, useRelatedArtworks.ts, resources.ts and profile-artwork-suggestions.test.tsx.
+
+### API
+
+Reuse existing paginated user works, likes, saves and similarity endpoints.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Likes and saves are requested for the signed-in viewer via existing authenticated endpoints. Public profile posts use existing visibility controls.
+
+### Frontend
+
+Keep the existing artwork layout. Exclude the opened work and retain homepage similarity suggestions.
+
+### Verification
+
+Frontend tests and production build before push.
+
+### Deployment
+
+Existing frontend workflow on main push.
+
+### Git
+
+fix/profile-artwork-suggestions targets main. Commit and push tracked in Git history.
+
+### Notes
+
+Owner a7mad.ishaq. Session profile-artwork-suggestions.

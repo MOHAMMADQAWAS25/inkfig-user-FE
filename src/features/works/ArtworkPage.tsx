@@ -18,7 +18,7 @@ import { ReportDialog } from "../reports/ReportDialog";
 import { getPublicProfile, setProfileFollow } from "../profile/profileApi";
 import { deleteWork, deleteWorkAsModerator, getWork, setWorkLike, setWorkSave, type FeedWork } from "./worksApi";
 import { useRelatedArtworks } from "./useRelatedArtworks";
-import { artworkNavigationState, artworkPath, safeArtworkReturn } from "./artworkNavigation";
+import { artworkNavigationState, artworkPath, profileArtworkSource, safeArtworkReturn } from "./artworkNavigation";
 import { updateArtworkCache } from "./updateArtworkCache";
 import "./artworkPage.css";
 import { likeCountLabel } from "../../lib/likeCount";
@@ -31,7 +31,9 @@ export function ArtworkPage() {
   const viewer = session?.userId ?? "guest";
   const query = useQuery({ queryKey: ["artwork-detail", viewer, workId], queryFn: ({ signal }) => getWork(workId, signal), retry: false, staleTime: 60_000 });
   const work = query.data;
-  const related = useRelatedArtworks(workId, viewer, Boolean(work));
+  const source = profileArtworkSource(location.state, viewer);
+  const related = useRelatedArtworks(workId, viewer, Boolean(work), source);
+  const relatedLabel = t(source?.section === "posts" ? "artwork.profilePosts" : source?.section === "likes" ? "profile.likes" : source?.section === "saved" ? "profile.saved" : "artwork.related");
   const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session && work),
     queryFn: () => getPublicProfile(work!.owner_user_id), retry: false });
   const [error, setError] = useState(""); const [notice, setNotice] = useState("");
@@ -62,7 +64,7 @@ export function ArtworkPage() {
   const returnTo = safeArtworkReturn(location.state?.returnTo, `/${language}`);
   useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [workId]);
   useEffect(() => { if (work) document.title = `${work.title} | InkFig`; }, [work?.title]);
-  const openWork = useCallback((item: FeedWork) => navigate(artworkPath(language, item.work_id), { state: artworkNavigationState(location) }), [language, navigate, location]);
+  const openWork = useCallback((item: FeedWork) => navigate(artworkPath(language, item.work_id), { state: artworkNavigationState(location, source) }), [language, navigate, location, source]);
   const interact = useCallback(async (item: FeedWork, kind: "like" | "save") => {
     const permission = kind === "like" ? "works.like" : "works.save";
     const key = `${kind}:${item.work_id}`;
@@ -125,12 +127,12 @@ export function ArtworkPage() {
             <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{relativeTime(work.created_at,language)}</time>
           </div>
         </section>
-      </article>{error && <p role="alert" className="error-message">{error}</p>}{notice && <p role="status">{notice}</p>}<h2 id="related-artworks-title" className="sr-only artwork-page-related-title">{t("artwork.related")}</h2></> : null;
+      </article>{error && <p role="alert" className="error-message">{error}</p>}{notice && <p role="status">{notice}</p>}<h2 id="related-artworks-title" className="sr-only artwork-page-related-title">{relatedLabel}</h2></> : null;
   return <main className="artwork-page app-page-with-sidebar"><AppSidebar /><ArtworkHeader /><div className="artwork-page-shell">
     {!work && <button className="artwork-page-back" type="button" onClick={back}><ArrowLeft size={18} />{t("artwork.back")}</button>}
     {query.isPending ? <div className="artwork-page-skeleton" role="status">{t("works.loading")}</div> : !work || query.error ? <section className="artwork-page-unavailable" role="status"><h1>{t(query.error instanceof ApiError && query.error.status === 404 ? "artwork.unavailable" : "works.loadFailed")}</h1><button type="button" onClick={() => void query.refetch()}>{t("feed.retry")}</button><Link to={`/${language}`}>{t("artwork.home")}</Link></section> : <>
       <section className="artwork-page-related" aria-labelledby="related-artworks-title">
-        <Feed key={workId} label={t("artwork.related")} featured={{ key: workId, content: featuredContent }} cacheKey={`related:${viewer}:${workId}`} restoreScroll={false} items={related.items} loading={related.isPending} loadingMore={related.isFetchingNextPage} error={related.error} hasNextPage={Boolean(related.hasNextPage)} loadMore={loadMore} retry={() => { if (related.items.length) loadMore(); else void related.refetch(); }} emptyMessage={t("artwork.noRelated")} renderItem={renderCard} />
+        <Feed key={workId} label={relatedLabel} featured={{ key: workId, content: featuredContent }} cacheKey={`related:${viewer}:${workId}:${source?.section ?? "similar"}:${source?.userId ?? ""}`} restoreScroll={false} items={related.items} loading={related.isPending} loadingMore={related.isFetchingNextPage} error={related.error} hasNextPage={Boolean(related.hasNextPage)} loadMore={loadMore} retry={() => { if (related.items.length) loadMore(); else void related.refetch(); }} emptyMessage={t(source ? "artwork.noProfileSuggestions" : "artwork.noRelated")} renderItem={renderCard} />
       </section>
       {reporting && <ReportDialog targetType="work" targetUserId={work.owner_user_id} targetWorkId={work.work_id} onClose={() => setReporting(false)} t={t} />}
       {moderating && <div className="moderation-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !deleting) setModerating(false); }}><form ref={moderationForm} className="moderation-dialog" role="dialog" aria-modal="true" aria-label={t("works.moderateDelete")} onSubmit={event => { event.preventDefault(); void remove(true); }}><h2>{t("works.moderateDelete")}</h2><label>{t("works.deletionReason")}<textarea autoFocus required minLength={10} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} /></label><button type="button" disabled={deleting} onClick={() => setModerating(false)}>{t("works.cancelModeration")}</button><button type="submit" disabled={deleting || reason.trim().length < 10}>{t("works.confirmModerateDelete")}</button>{error && <p role="alert">{error}</p>}</form></div>}
