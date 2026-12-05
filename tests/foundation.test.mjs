@@ -862,8 +862,10 @@ test("viewport clips horizontal overflow without disabling vertical scrolling", 
   assert.match(css, /\.gallery-filters\s*\{[^}]*overflow-x:\s*auto/);
 });
 
-test("feed images preserve smooth hover zoom and reduced-motion support", () => {
-  assert.match(styles, /\.artwork-virtual-feed \.feed-image \{[^}]*transition: opacity 160ms ease, transform 320ms ease;/);
+test("feed images paint without opacity gating and preserve smooth hover zoom and reduced-motion support", () => {
+  const image = styles.match(/\.artwork-virtual-feed \.feed-image \{[^}]+\}/)?.[0] ?? "";
+  assert.match(image, /transition: transform 320ms ease;/);
+  assert.doesNotMatch(image, /opacity:/);
   assert.match(styles, /\.artwork-image-button:hover \.artwork-image,[^{]+\{ transform: scale\(1\.035\);/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{\s*\.artwork-virtual-feed \.feed-image \{ transition: none; \}/);
 });

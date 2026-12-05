@@ -49,7 +49,7 @@ it("protects exhibition artwork thumbnails and their blur layers, not creator av
 it("covers profile, exhibition and moderation artwork while excluding local upload previews", () => {
   const source = (path: string) => readFileSync(`src/features/${path}`, "utf8");
   const profile = source("profile/ProfilePage.tsx");
-  expect(profile).toContain('<img {...artworkImageProtection} className="artwork-image"');
+  expect(profile).toContain('<ArtworkThumbnail work={work} className="artwork-image"');
   expect(profile).toContain('<img {...artworkImageProtection} src={editing.image_url}');
   expect(source("exhibitions/ExhibitionArtworkCard.tsx")).toContain('<img {...artworkImageProtection}');
   const admin = source("admin/AdminReportsPage.tsx");
