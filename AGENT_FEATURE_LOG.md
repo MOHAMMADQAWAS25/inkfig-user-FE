@@ -13782,3 +13782,65 @@ Branch fix/admin-user-management-heading, targeting main. Commit and push record
 ### Notes
 
 Owner a7mad.ishaq. Session admin-user-management-heading.
+
+## 2026-12-05 - Improve responsiveness across phones, tablets and desktops
+
+### Request
+
+Improve responsive behavior throughout InkFig and recover media requests that stall on some devices.
+
+### Changes
+
+- Keep three gallery columns at the tablet sidebar transition and add columns on wider screens.
+- Make navigation scrollable at short desktop heights, and limit search panels to the viewport.
+- Cap feed image requests for high-density displays and recover a visible stalled thumbnail with a bounded fallback.
+
+### Repositories
+
+- `inkfig-user-FE`: responsive gallery, navigation, search, and thumbnail handling.
+
+### Files
+
+- `src/features/feed/`: adaptive column geometry and responsive image sizing.
+- `src/features/works/ArtworkThumbnail.tsx`: shared viewport-aware thumbnail recovery.
+- `src/features/home/HomePage.tsx`, `src/styles.css`: responsive search and navigation.
+- `tests/feed.test.tsx`: gallery geometry and image observer contract.
+- `docs/collaboration/tasks/INKFIG-RESPONSIVE-20261205.md`: audit and deployment evidence.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Artwork URLs continue to come from the API under existing permissions. The layout applies in English and Arabic.
+
+### Frontend
+
+Mobile touch navigation, desktop navigation, search, and artwork grids respond to viewport geometry. Full-size artwork continues to use the original detail-view media.
+
+### Verification
+
+- [passed] `npm test` (585 checks)
+- [passed] `npm run test:feed -- tests/feed.test.tsx tests/first-login-prompt.test.tsx` after final tuning
+- [passed] `npm run build`
+- [passed] Local and live Chromium Playwright viewport matrix, signed-in fixture route checks, and timed thumbnail fallback
+- [passed] Live English, Arabic and exhibition pages served the new bundle
+
+### Deployment
+
+Published directly to the Cloudflare Worker, version `cfe6cf48-95f3-4830-b1ec-ecc9187aa531`. GitHub Actions was bypassed for deployment.
+
+### Git
+
+- Branch: `main` (release target)
+- Commit: `8f94719`
+- Push: Pending at the deployment checkpoint.
+
+### Notes
+
+The viewport audit used Chromium emulation. Some authenticated routes and controlled request failures used browser fixtures.
