@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-05: [Feed media readiness](../collaboration/tasks/INKFIG-FEED-MEDIA-20261205.md). Frontend feed scheduling and wallpaper on the public homepage. Implementation 2fb44f0, verified locally. Verify production delivery through the normal workflows.
+
 Opened exhibition artwork has a translucent white InkFig logo overlay.
 See [the watermark task](../collaboration/tasks/INKFIG-EXHIBITION-WATERMARK-011.md).
 

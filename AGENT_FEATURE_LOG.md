@@ -13530,3 +13530,61 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Verification: Frontend suite, production build and whitespace check.
 - Deployment: Standard frontend release workflow.
 - Git: fix/profile-email-direction targets main.
+
+## 2026-12-05 - Improve homepage media readiness
+
+### Request
+
+Fix delayed card previews when scrolling and uneven wallpaper painting on the live homepage.
+
+### Changes
+
+- Home requests the next page up to 2,200 px ahead. Preview images in and near the viewport can start immediately, native lazy loading remains for farther cards, and only two receive high request priority. Video metadata waits for its poster. A 213,720-byte WebP wallpaper and its tint share a fixed viewport and the texture is shown once it decodes.
+
+### Repositories
+
+- `inkfig-user-FE`: home wallpaper and preview loading.
+- `inkfig-main-system`: responsive watermarked still-image previews.
+
+### Files
+
+- `src/features/feed/` and `src/features/home/`: schedule and render home gallery media.
+- `src/styles.css`, `src/assets/gallery-home-texture.webp`: stationary wallpaper and card presentation.
+- `tests/`: cover scoped pagination, loading and wallpaper behavior.
+- `docs/collaboration/tasks/INKFIG-FEED-MEDIA-20261205.md`: handoff and verification.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required. The backend uses the existing media render-version field.
+
+### Permissions and scope
+
+The public feed keeps its existing eligibility checks. The backend signs previews only for eligible watermarked copies using the existing access rules.
+
+### Frontend
+
+The public homepage displays previews earlier and reveals the wallpaper after decoding. The fix retains virtual masonry, the existing artwork opening behavior, reduced-motion support, and the mobile clipping boundary.
+
+### Verification
+
+- [passed] `npm test` (584 checks)
+- [passed] `npm run build` with production API URLs
+- [passed] Playwright public-feed replay at 390 × 844. The next request started at scroll position 0 instead of 720 px on the same recorded first page. The wallpaper stayed hidden until ready and retained its position during scrolling.
+
+### Deployment
+
+Publish the frontend via the existing Cloudflare workflow. The smaller signed media previews arrive independently through the main backend. No environment changes.
+
+### Git
+
+- Branch: `main` (release target)
+- Commit: `2fb44f0`
+- Push: Pending at this checkpoint while preparing the release workflow.
+
+### Notes
+
+The browser audit used a public guest session. Deployment and production thumbnail generation require separate verification.
