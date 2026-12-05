@@ -494,7 +494,7 @@ test("builds a searchable icon-first homepage header", () => {
   assert.match(feedQuery, /query.fetchNextPage/);
   assert.match(feed, /useFeedSentinel/);
   assert.match(feedSentinel, /new IntersectionObserver/);
-  assert.match(feedSentinel, /rootMargin: `0px 0px \$\{lookAhead\}px`/);
+  assert.match(feedSentinel, /rootMargin: "1200px 0px"/);
   assert.match(feed, /gallery-scroll-sentinel/);
   assert.match(feed, /onClick=\{retry\}/);
   assert.match(feed, /error \? <div className="pagination-error"/);
@@ -862,10 +862,8 @@ test("viewport clips horizontal overflow without disabling vertical scrolling", 
   assert.match(css, /\.gallery-filters\s*\{[^}]*overflow-x:\s*auto/);
 });
 
-test("feed images paint without opacity gating and preserve smooth hover zoom and reduced-motion support", () => {
-  const image = styles.match(/\.artwork-virtual-feed \.feed-image \{[^}]+\}/)?.[0] ?? "";
-  assert.match(image, /transition: transform 320ms ease;/);
-  assert.doesNotMatch(image, /opacity:/);
+test("feed images preserve smooth hover zoom and reduced-motion support", () => {
+  assert.match(styles, /\.artwork-virtual-feed \.feed-image \{[^}]*transition: opacity 160ms ease, transform 320ms ease;/);
   assert.match(styles, /\.artwork-image-button:hover \.artwork-image,[^{]+\{ transform: scale\(1\.035\);/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{\s*\.artwork-virtual-feed \.feed-image \{ transition: none; \}/);
 });

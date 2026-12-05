@@ -7,10 +7,9 @@ export type LayoutResult = { positions: Position[]; columns: Position[][]; heigh
 export const CREATOR_ROW_HEIGHT = 44;
 
 export function columnCount(width: number, expanded = false): number {
-  if (width < 552) return width < 240 ? 1 : 2;
-  const target = expanded ? 238 : 238 + Math.min(32, Math.max(0, (width - 1800) * 0.02));
-  const count = Math.max(3, Math.floor((width + 18) / target));
-  return expanded ? count : Math.min(16, count);
+  if (width < 600) return width < 240 ? 1 : 2;
+  const count = Math.max(3, Math.floor((width + 18) / 238));
+  return expanded ? count : Math.min(6, count);
 }
 
 export function imageRatio(item: LayoutItem): number {

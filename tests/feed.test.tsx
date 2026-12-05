@@ -18,7 +18,7 @@ const observers: Observer[] = [];
 class Observer {
   callback: IntersectionObserverCallback;
   options?: IntersectionObserverInit;
-  observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn();
+  observe = vi.fn(); disconnect = vi.fn();
   constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
     this.callback = callback; this.options = options; observers.push(this);
   }
@@ -139,8 +139,8 @@ describe("precomputed masonry", () => {
       }
       for(const col of result.columns)for(let i=1;i<col.length;i++)expect(col[i].y).toBeGreaterThanOrEqual(col[i-1].y+col[i-1].height+18-.01);
     }
-    // The ordinary feed can grow on wide screens while retaining a bounded column count.
-    expect(engine.compute(items,5760,"masonry").columns).toHaveLength(16);
+    // Normal home/list feeds keep the old geometry, including their six-column cap.
+    expect(engine.compute(items,5760,"masonry").columns).toHaveLength(6);
     expect(engine.compute(items,5760,"list",rtl,470,44,{height:800}).columns).toHaveLength(1);
   });
   it("retains wide-grid placement on append and supports a zoom-in round trip",()=>{
@@ -218,7 +218,7 @@ describe("precomputed masonry", () => {
     const result = new FeedLayout().compute(Array.from({ length: 10_000 }, (_, i) => work(i)), 1000, "masonry");
     expect(visiblePositions(result, 100_000, 104_000).length).toBeLessThan(70);
     expect(visiblePositions(result, 100_000, 104_000).every(p => p.y + p.height >= 100_000 && p.y <= 104_000)).toBe(true);
-    expect(columnCount(360)).toBe(2); expect(columnCount(580)).toBe(3); expect(columnCount(700)).toBe(3); expect(columnCount(2000)).toBe(8);
+    expect(columnCount(360)).toBe(2); expect(columnCount(700)).toBe(3); expect(columnCount(2000)).toBe(6);
   });
 });
 
@@ -363,15 +363,9 @@ describe("sentinel and media", () => {
     const load = vi.fn();
     function Sentinel({ enabled }: { enabled: boolean }) { const ref = useFeedSentinel(enabled, load); return <div ref={ref} />; }
     const { rerender, unmount } = render(<Sentinel enabled />);
-    expect(observers[0].options?.rootMargin).toBe("0px 0px 1200px");
+    expect(observers[0].options?.rootMargin).toBe("1200px 0px");
     act(() => observers[0].intersect()); expect(load).toHaveBeenCalledOnce();
     rerender(<Sentinel enabled={false} />); expect(observers[0].disconnect).toHaveBeenCalledOnce(); unmount();
-  });
-  it("loads nearby thumbnails early without giving them high request priority", () => {
-    render(<LazyImage work={work(1)} width={240} loadAhead failureLabel="Unavailable" />);
-    const image = screen.getByAltText("Art 1");
-    expect(image.getAttribute("loading")).toBe("eager");
-    expect(image.getAttribute("fetchpriority")).toBe("auto");
   });
   it("reserves dimensions, uses responsive variants, and shows a fixed-size failure placeholder", () => {
     render(<LazyImage work={work(1)} width={240} priority failureLabel="Unavailable" />);
@@ -379,16 +373,11 @@ describe("sentinel and media", () => {
     expect(image.getAttribute("width")).toBe("400"); expect(image.getAttribute("height")).toBe("600");
     expect(image.getAttribute("fetchpriority")).toBe("high"); expect(image.getAttribute("loading")).toBe("eager");
     expect(image.getAttribute("srcset")).toContain("236w");
-    fireEvent.error(image);
-    const original = screen.getByAltText("Art 1");
-    expect(original.getAttribute("src")).toBe(work(1).image_url);
-    expect(original.hasAttribute("srcset")).toBe(false);
-    fireEvent.error(original);
-    expect(screen.getByLabelText("Art 1: Unavailable")).toBeTruthy();
+    fireEvent.error(image); expect(screen.getByLabelText("Art 1: Unavailable")).toBeTruthy();
   });
   it("uses lazy decoding and lower quality on Save-Data", () => {
     Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true } });
-    render(<LazyImage work={work(1)} width={400} loadAhead failureLabel="Unavailable" />);
+    render(<LazyImage work={work(1)} width={400} failureLabel="Unavailable" />);
     const image = screen.getByAltText("Art 1");
     expect(image.getAttribute("loading")).toBe("lazy"); expect(image.getAttribute("decoding")).toBe("async");
     expect(image.getAttribute("srcset")).not.toContain("736w");
