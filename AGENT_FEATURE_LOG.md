@@ -13676,3 +13676,59 @@ Publish the frontend using the existing Cloudflare release workflow. No backend 
 ### Notes
 
 The measured live public load included feed and network delay. Browser recovery checks used controlled media failures and a simulated profile session.
+
+## 2026-12-05 - Publish artwork thumbnail recovery directly to Cloudflare
+
+### Request
+
+Build and publish the frontend directly while bypassing GitHub Actions deployment.
+
+### Changes
+
+- Built production frontend assets locally and deployed them to the existing Cloudflare Worker.
+- Verified normal public artwork rendering and recovery on the deployed frontend.
+
+### Repositories
+
+- `inkfig-user-FE`: frontend release and verification record.
+
+### Files
+
+- `docs/collaboration/tasks/INKFIG-ARTWORK-RENDER-20261205.md`: direct release notes.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Deployed to the existing Cloudflare account and Worker. Backend access controls continue to govern every artwork URL.
+
+### Frontend
+
+The home feed, related artwork, profile galleries and exhibition artwork cards use the deployed renderer.
+
+### Verification
+
+- [passed] `npm run build` with production API URLs
+- [passed] `wrangler deploy` to `inkfig-user-fe`
+- [passed] Live English, Arabic and exhibition routes delivered the new frontend bundle
+- [passed] Playwright normal scroll and controlled failed-thumbnail recovery
+
+### Deployment
+
+Cloudflare Worker version `0a1d4ffe-d705-4a8e-a279-acb39906b1de` is live.
+
+### Git
+
+- Branch: `main` (implementation)
+- Commit: `9eced4b`
+- Push: successful
+
+### Notes
+
+Slow feed responses and image downloads can still produce temporary placeholders. The browser test did not use the project owner's signed-in session.
