@@ -18,7 +18,7 @@ const observers: Observer[] = [];
 class Observer {
   callback: IntersectionObserverCallback;
   options?: IntersectionObserverInit;
-  observe = vi.fn(); disconnect = vi.fn();
+  observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn();
   constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
     this.callback = callback; this.options = options; observers.push(this);
   }
@@ -139,8 +139,8 @@ describe("precomputed masonry", () => {
       }
       for(const col of result.columns)for(let i=1;i<col.length;i++)expect(col[i].y).toBeGreaterThanOrEqual(col[i-1].y+col[i-1].height+18-.01);
     }
-    // Normal home/list feeds keep the old geometry, including their six-column cap.
-    expect(engine.compute(items,5760,"masonry").columns).toHaveLength(6);
+    // The ordinary feed can grow on wide screens while retaining a bounded column count.
+    expect(engine.compute(items,5760,"masonry").columns).toHaveLength(16);
     expect(engine.compute(items,5760,"list",rtl,470,44,{height:800}).columns).toHaveLength(1);
   });
   it("retains wide-grid placement on append and supports a zoom-in round trip",()=>{
@@ -218,7 +218,7 @@ describe("precomputed masonry", () => {
     const result = new FeedLayout().compute(Array.from({ length: 10_000 }, (_, i) => work(i)), 1000, "masonry");
     expect(visiblePositions(result, 100_000, 104_000).length).toBeLessThan(70);
     expect(visiblePositions(result, 100_000, 104_000).every(p => p.y + p.height >= 100_000 && p.y <= 104_000)).toBe(true);
-    expect(columnCount(360)).toBe(2); expect(columnCount(700)).toBe(3); expect(columnCount(2000)).toBe(6);
+    expect(columnCount(360)).toBe(2); expect(columnCount(580)).toBe(3); expect(columnCount(700)).toBe(3); expect(columnCount(2000)).toBe(8);
   });
 });
 

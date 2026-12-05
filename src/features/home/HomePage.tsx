@@ -57,6 +57,10 @@ export function HomePage() {
   const [historyIndex,setHistoryIndex]=useState(-1);
   const historyItems=visibleSearchHistory(history.items,searchQuery);
   const showHistory=historyOpen&&mentionQuery===null&&!history.loading&&historyItems.length>0;
+  useEffect(() => {
+    if (!showHistory && mentionQuery === null) return;
+    searchRef.current?.querySelector('[role="option"][aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [showHistory, mentionQuery, historyIndex, activeSuggestion]);
   function openHistory(){setHistoryOpen(true);setHistoryIndex(-1);void history.refresh();}
   function blurMobileSearch(){if(window.matchMedia?.("(max-width: 720px)").matches)searchRef.current?.querySelector<HTMLInputElement>("input")?.blur();}
   useEffect(()=>{setHistoryIndex(-1);},[searchQuery]);
