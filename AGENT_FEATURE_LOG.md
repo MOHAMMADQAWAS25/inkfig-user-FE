@@ -14101,3 +14101,18 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend workflow on main push.
 - Git: fix/video-hover-cover-layer targets main.
 - Notes: Owner a7mad.ishaq. Session video-hover-cover-layer.
+
+## 2026-12-05 - Cancel video hover loading on mouse exit
+
+- Request: Stop ongoing preview loading immediately when leaving any video thumbnail.
+- Changes: Pause the shared preview player, release its source, and reset its media load before removing it. Also release it when the card unmounts.
+- Repositories: inkfig-user-FE.
+- Files: VideoCardPreview.tsx and video-card-preview.test.tsx.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Shared hover preview only.
+- Frontend: Keep cover restoration, duration reset, muted playback and normal detail playback.
+- Verification: Chromium with the updated component and a real R2 clip reported cancellation 3–6 ms after exit while loading and 1–2 ms after exit during playback. Disk cache was still usable.
+- Deployment: Standard frontend workflow on main push.
+- Git: fix/cancel-video-hover-download targets main.
+- Notes: Owner a7mad.ishaq. Session cancel-video-hover-download. Browser timing is a measurement, not a guarantee for every network.
