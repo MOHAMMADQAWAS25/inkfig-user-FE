@@ -494,7 +494,7 @@ test("builds a searchable icon-first homepage header", () => {
   assert.match(feedQuery, /query.fetchNextPage/);
   assert.match(feed, /useFeedSentinel/);
   assert.match(feedSentinel, /new IntersectionObserver/);
-  assert.match(feedSentinel, /rootMargin: "1200px 0px"/);
+  assert.match(feedSentinel, /rootMargin: `0px 0px \$\{lookAhead\}px`/);
   assert.match(feed, /gallery-scroll-sentinel/);
   assert.match(feed, /onClick=\{retry\}/);
   assert.match(feed, /error \? <div className="pagination-error"/);

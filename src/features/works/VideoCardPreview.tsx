@@ -3,7 +3,7 @@ import { VideoDurationBadge } from "./VideoDurationBadge";
 
 const VIDEO_HOVER_DELAY_MS = 500;
 
-export function VideoCardPreview({ url }: { url: string }) {
+export function VideoCardPreview({ url, metadataReady = true }: { url: string; metadataReady?: boolean }) {
   const overlay = useRef<HTMLSpanElement>(null);
   const [hover, setHover] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -57,6 +57,6 @@ export function VideoCardPreview({ url }: { url: string }) {
       onTimeUpdate={event => updateRemaining(event.currentTarget)}
       onEnded={() => setRemaining(0)}
       onError={resetPreview} />}
-    <VideoDurationBadge url={url} remaining={playing ? remaining : undefined} />
+    {metadataReady && <VideoDurationBadge url={url} remaining={playing ? remaining : undefined} />}
   </span>;
 }

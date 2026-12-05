@@ -6,6 +6,7 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 
 import { useScrollHeader } from "./useScrollHeader";
 import { SearchHints } from "./SearchHints";
+import { GalleryBackground } from "./GalleryBackground";
 import { FirstLoginBackupPrompt } from "./FirstLoginBackupPrompt";
 import { workCategories } from "../works/workCategories";
 import { SEARCH_DEBOUNCE_MS } from "../../lib/useDebouncedSearch";
@@ -161,11 +162,11 @@ export function HomePage() {
       setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,saved_by_me:work.saved_by_me}:item));
     }finally{interactionRequests.current.delete(key);}
   }, [session, setWorks]);
-  const renderCard = useCallback((work:FeedWork,width:number,priority:boolean)=><PostCard work={work} width={width} priority={priority} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave]);
+  const renderCard = useCallback((work:FeedWork,width:number,priority:boolean,loadAhead:boolean)=><PostCard work={work} width={width} priority={priority} loadAhead={loadAhead} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave]);
 
   return (
     <main className="gallery-home">
-      <div className="mobile-gallery-background" aria-hidden="true" />
+      <GalleryBackground />
       <FirstLoginBackupPrompt ready={!feed.loading} />
       <AppSidebar />
       <header className="gallery-header">
@@ -196,7 +197,7 @@ export function HomePage() {
         <Feed key={feed.cacheKey} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
           error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
           emptyMessage={normalizedArtworkSearch.length>=2||submittedAccount?t("home.noSearchResults"):t("works.empty")}
-          renderItem={renderCard} />
+          renderItem={renderCard} loadMediaAhead />
 
       </section>
 

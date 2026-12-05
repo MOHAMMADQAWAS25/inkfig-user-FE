@@ -11,8 +11,8 @@ import { memo, useState } from "react";
 import { artworkPath } from "../works/artworkNavigation";
 import { likeCountLabel } from "../../lib/likeCount";
 
-export const PostCard = memo(function PostCard({ work, width, priority, onOpen, onLike, onSave }: {
-  work: FeedWork; width: number; priority: boolean;
+export const PostCard = memo(function PostCard({ work, width, priority, loadAhead, onOpen, onLike, onSave }: {
+  work: FeedWork; width: number; priority: boolean; loadAhead?: boolean;
   onOpen: (work: FeedWork) => void; onLike: (work: FeedWork) => void; onSave: (work: FeedWork) => void;
 }) {
   const { session } = useAuth();
@@ -22,7 +22,7 @@ export const PostCard = memo(function PostCard({ work, width, priority, onOpen, 
   return <div className="feed-post-card"><CardMedia>
     <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} data-work-id={work.work_id}
       aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onOpen(work); } }}>
-      <LazyImage work={work} width={width} priority={priority} failureLabel={t("feed.imageFailed")} />
+      <LazyImage work={work} width={width} priority={priority} loadAhead={loadAhead} failureLabel={t("feed.imageFailed")} />
     </Link>
     <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
     {session && hasPermission(session.permissions, "works.save") && <button className={`artwork-pin-save ${work.saved_by_me ? "saved" : ""}`}

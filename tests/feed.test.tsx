@@ -363,9 +363,15 @@ describe("sentinel and media", () => {
     const load = vi.fn();
     function Sentinel({ enabled }: { enabled: boolean }) { const ref = useFeedSentinel(enabled, load); return <div ref={ref} />; }
     const { rerender, unmount } = render(<Sentinel enabled />);
-    expect(observers[0].options?.rootMargin).toBe("1200px 0px");
+    expect(observers[0].options?.rootMargin).toBe("0px 0px 1200px");
     act(() => observers[0].intersect()); expect(load).toHaveBeenCalledOnce();
     rerender(<Sentinel enabled={false} />); expect(observers[0].disconnect).toHaveBeenCalledOnce(); unmount();
+  });
+  it("loads nearby thumbnails early without giving them high request priority", () => {
+    render(<LazyImage work={work(1)} width={240} loadAhead failureLabel="Unavailable" />);
+    const image = screen.getByAltText("Art 1");
+    expect(image.getAttribute("loading")).toBe("eager");
+    expect(image.getAttribute("fetchpriority")).toBe("auto");
   });
   it("reserves dimensions, uses responsive variants, and shows a fixed-size failure placeholder", () => {
     render(<LazyImage work={work(1)} width={240} priority failureLabel="Unavailable" />);
@@ -377,7 +383,7 @@ describe("sentinel and media", () => {
   });
   it("uses lazy decoding and lower quality on Save-Data", () => {
     Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true } });
-    render(<LazyImage work={work(1)} width={400} failureLabel="Unavailable" />);
+    render(<LazyImage work={work(1)} width={400} loadAhead failureLabel="Unavailable" />);
     const image = screen.getByAltText("Art 1");
     expect(image.getAttribute("loading")).toBe("lazy"); expect(image.getAttribute("decoding")).toBe("async");
     expect(image.getAttribute("srcset")).not.toContain("736w");

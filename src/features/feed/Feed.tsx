@@ -11,7 +11,8 @@ type FeedProps = {
   items: FeedWork[]; cacheKey: string; layout?: "list" | "masonry"; listMaxWidth?: number;
   loading: boolean; loadingMore: boolean; error: unknown; hasNextPage: boolean;
   loadMore: () => void; retry: () => void; emptyMessage: string;
-  renderItem: (work: FeedWork, width: number, priority: boolean) => ReactNode;
+  renderItem: (work: FeedWork, width: number, priority: boolean, loadAhead: boolean) => ReactNode;
+  loadMediaAhead?: boolean;
   restoreScroll?: boolean;
   /** Optional, always-mounted detail block; ordinary feeds keep their existing geometry. */
   featured?: { key: string; content: ReactNode; minWidth?: number };
@@ -19,7 +20,7 @@ type FeedProps = {
 };
 
 /** Window-scroll virtualization without scroll event listeners or per-card observers. */
-export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", listMaxWidth = 470, loading, loadingMore, error, hasNextPage, loadMore, retry, emptyMessage, renderItem, restoreScroll = true, featured, label }: FeedProps) {
+export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", listMaxWidth = 470, loading, loadingMore, error, hasNextPage, loadMore, retry, emptyMessage, renderItem, loadMediaAhead = false, restoreScroll = true, featured, label }: FeedProps) {
   const { language, t } = useI18n();
   const active = useRouteActivity();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -39,7 +40,7 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
   const restored = useRef(false);
   const lastScroll = useRef(window.scrollY);
   const suspendedScroll = useRef<number | null>(null);
-  const sentinelRef = useFeedSentinel(active && !loading && !loadingMore && !error && hasNextPage, loadMore);
+  const sentinelRef = useFeedSentinel(active && !loading && !loadingMore && !error && hasNextPage, loadMore, loadMediaAhead ? 2200 : 1200);
 
   useLayoutEffect(() => {
     if (!active) {
@@ -143,12 +144,14 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
     const focused = positions.positions.find(position => position.id === focusedId);
     if (focused) visible.push(focused);
   }
-  const firstVisible = visible.find(position => position.y + position.height >= Math.max(0, range.top + Math.max(800, window.innerHeight * 2)))?.index ?? 0;
+  const viewportHeight = window.innerHeight;
+  const viewportTop = Math.max(0, range.top + Math.max(800, viewportHeight * 2));
+  const firstVisible = visible.find(position => position.y + position.height >= viewportTop)?.index ?? 0;
   const style = (position: Position) => ({ width: position.width, height: position.height,
     transform: `translate3d(${position.x}px, ${position.y}px, 0)` });
 
   return <>
-    <div className={`artwork-virtual-feed artwork-virtual-feed--${layout}`} ref={containerRef} role="feed"
+    <div className={`artwork-virtual-feed artwork-virtual-feed--${layout}`} data-load-media-ahead={loadMediaAhead || undefined} ref={containerRef} role="feed"
       aria-label={label ?? t("home.collectionTitle")} aria-busy={loading || loadingMore} style={{ height: width ? positions.height : 0 }}>
       {featured && <div ref={featuredRef} key={featured.key} className="feed-featured" data-full-width={positions.featured?.fullWidth ?? true}
         style={{ position: "absolute", top: 0, left: positions.featured?.x ?? 0, width: positions.featured?.width ?? "100%" }}>{featured.content}</div>}
@@ -157,7 +160,8 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
         : <article className="artwork-card feed-position" key={position.id} style={style(position)}
             aria-posinset={position.index + 1} aria-setsize={hasNextPage ? -1 : items.length}
             onFocusCapture={() => setFocusedId(position.id)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocusedId(null); }}>
-            {renderItem(items[position.index], position.width, position.index >= firstVisible && position.index < firstVisible + 2)}
+            {renderItem(items[position.index], position.width, position.index >= firstVisible && position.index < firstVisible + 2,
+              loadMediaAhead && position.y + position.height >= viewportTop && position.y <= viewportTop + viewportHeight * 2)}
           </article>)}
     </div>
     {!loading && !error && items.length === 0 && <p className="gallery-state">{emptyMessage}</p>}
