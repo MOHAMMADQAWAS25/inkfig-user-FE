@@ -26,6 +26,9 @@ export function AppRouter() {
   const location = useLocation();
   const mobile = useMobileViewport();
   const background = mobile && /^\/(en|ar)\/artwork\/[^/]+\/?$/.test(location.pathname) ? mobileArtworkBackground(location.state) : null;
+  const pagePath = background?.location.pathname ?? location.pathname;
+  const authForm = /^\/(?:en|ar)\/(login|signup|reset-password)\/?$/.exec(pagePath)?.[1];
+  const pageKey = authForm ? `auth-form:${authForm}` : pagePath;
   const previousBackground = useRef<ArtworkBackground | null>(null);
   useLayoutEffect(() => {
     if (!mobile) return;
@@ -41,7 +44,7 @@ export function AppRouter() {
     previousBackground.current = background;
   }, [background, location.key, location.pathname]);
   return (
-    <><PageMetadata /><RouteActivity.Provider value={!background}><div key={background?.location.pathname ?? location.pathname} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}><Routes location={background?.location ?? location}>
+    <><PageMetadata /><RouteActivity.Provider value={!background}><div key={pageKey} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}><Routes location={background?.location ?? location}>
       <Route path="/:language" element={<HomePage />} />
       <Route path="/:language/artwork/:workId" element={<ArtworkPage />} />
       <Route path="/:language/login" element={<LoginPage />} />

@@ -13502,3 +13502,17 @@ The feed had treated media with absent dimensions as square, changing how the sa
 - Verification: Frontend suite and production build.
 - Deployment: Standard frontend release workflow.
 - Git: fix/phone-profile-toolbar targets main.
+
+## 2026-12-05 - Keep authentication drafts across language changes
+
+- Request: Preserve entered sign-in, sign-up, and password reset fields when switching languages.
+- Changes: Keep each auth form mounted across English and Arabic routes of the same form.
+- Repositories: inkfig-user-FE.
+- Files: App router and auth regressions.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: In-memory form state limited to the current auth page.
+- Frontend: Labels and direction update while entered fields remain intact.
+- Verification: Router regression tests, frontend suite, and production build.
+- Deployment: Standard frontend release workflow.
+- Git: fix/auth-language-drafts targets main.

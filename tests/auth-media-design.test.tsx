@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
+import { AppRouter } from "../src/app/AppRouter";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { LoginPage } from "../src/features/auth/LoginPage";
 import { SignupPage } from "../src/features/auth/SignupPage";
@@ -141,4 +142,28 @@ it.each([true,false])("preserves video read-only controls=%s without duplicating
   expect(container.querySelectorAll("video")).toHaveLength(1);
   expect(container.querySelector("video")?.controls).toBe(!readOnly);
   expect(container.querySelector(".artwork-media-backdrop")).toBeNull();
+});
+
+it.each([
+  ["login", { 'input[type="email"]': "student@hebron.edu", 'input[name="password"]': "Draft123!" }],
+  ["signup", {
+    'input[name="full_name"]': "Student Artist", 'input[name="phone_number"]': "0591234567",
+    'input[name="date_of_birth"]': "2000-01-01", 'input[name="email"]': "student@hebron.edu",
+    'input[name="password"]': "Draft123!", 'input[name="password_confirmation"]': "Draft123!",
+  }],
+  ["reset-password", { 'input[type="email"]': "student@hebron.edu" }],
+] as const)("preserves %s form drafts across both language switches", async (route, fields) => {
+  const { container } = render(<MemoryRouter initialEntries={[`/en/${route}`]}>
+    <I18nProvider><ThemeProvider><AppRouter /></ThemeProvider></I18nProvider>
+  </MemoryRouter>);
+  for (const [selector, value] of Object.entries(fields)) {
+    fireEvent.change(container.querySelector(selector)!, { target: { value } });
+  }
+  for (const language of ["ar", "en"]) {
+    fireEvent.click(container.querySelector(".auth-page-controls .language-toggle")!);
+    await waitFor(() => expect(document.documentElement.lang).toBe(language));
+    for (const [selector, value] of Object.entries(fields)) {
+      expect(container.querySelector<HTMLInputElement>(selector)?.value).toBe(value);
+    }
+  }
 });
