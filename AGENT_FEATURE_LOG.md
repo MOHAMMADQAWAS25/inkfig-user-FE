@@ -14041,3 +14041,18 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend release on main push.
 - Git: fix/review-submission-video targets main.
 - Notes: Owner a7mad.ishaq. Session review-submission-video.
+
+## 2026-12-05 - Organize exhibition review popup details
+
+- Request: Arrange the artwork information in the Review submissions popup.
+- Changes: Group creator and date, then place submission status and notes before description and links. Apply consistent spacing and wrap long text.
+- Repositories: inkfig-user-FE.
+- Files: ExhibitionArtworkDialog.tsx, MyExhibitionSubmissionsPage.tsx, mySubmissionPopup.css and ArtworkDetailModal.tsx.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Review presentation only.
+- Frontend: Reuse submission detail styling and keep media playback and review actions.
+- Verification: Frontend tests, production build and diff check.
+- Deployment: Standard frontend workflow on main push.
+- Git: fix/review-popup-details targets main.
+- Notes: Owner a7mad.ishaq. Session review-popup-details.
