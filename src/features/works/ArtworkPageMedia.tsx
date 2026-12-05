@@ -128,10 +128,10 @@ function ArtworkPageMediaSource({ url, title, mimeType, failureLabel, pendingLab
     )}
     {failed ? <p className="artwork-page-media-error" role="status">{failureLabel}</p>
       : mimeType.startsWith("video/")
-        ? <video className={imageClass} style={videoSize} src={url} poster={poster} aria-label={title} controls={!readOnly} autoPlay={!readOnly} muted={readOnly} playsInline preload={readOnly ? "metadata" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => setFailed(true)} />
+        ? <video className={imageClass} style={videoSize} src={url} poster={poster} aria-label={title} controls autoPlay={!readOnly} playsInline preload={readOnly ? "metadata" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => setFailed(true)} />
         : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height, ...(fitting.fourSideFill ? {maxHeight:"none"} : {}), ...(natural && natural.height > natural.width ? {maxWidth:"none",flexShrink:0} : {}) } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
     {exhibitionWatermark && !url.includes("/exhibition-media/") && !failed && (ready || (poster && mimeType.startsWith("video/"))) &&
-      <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={mimeType.startsWith("video/") && !readOnly}>
+      <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={isVideo}>
         <span style={{ maskImage: `url(${JSON.stringify(inkfigLogo)})` }} />
       </span>}
     {!failed && ready && !mimeType.startsWith("video/") && imageLabels && <ArtworkImageExpand url={url} title={title} labels={imageLabels}/>}

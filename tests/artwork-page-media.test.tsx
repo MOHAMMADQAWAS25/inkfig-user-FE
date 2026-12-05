@@ -145,3 +145,14 @@ it.each([[1600, 900, "400px", "225px", true], [400, 600, "400px", "600px", false
     }
   },
 );
+
+it("lets reviewers play a video manually from its cover", () => {
+  const { container } = render(<ArtworkPageMedia url="/clip.mp4" poster="/cover.jpg" title="Review clip"
+    mimeType="video/mp4" failureLabel="Unavailable" variant="popup" readOnly />);
+  const video = container.querySelector("video")!;
+  expect(video.getAttribute("poster")).toBe("/cover.jpg");
+  expect(video.controls).toBe(true);
+  expect(video.autoplay).toBe(false);
+  expect(video.muted).toBe(false);
+  expect(video.preload).toBe("metadata");
+});

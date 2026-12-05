@@ -14026,3 +14026,18 @@ Published directly to Cloudflare Worker version `684cf865-d42e-48f0-99cf-c54d151
 ### Notes
 
 The signed-in browser checks used fixtures. The owner’s account session was outside this verification.
+
+## 2026-12-05 - Enable playback when reviewing exhibition videos
+
+- Request: Play video artwork in the Review submissions popup.
+- Changes: Show native playback controls with the existing cover and manual start.
+- Repositories: inkfig-user-FE.
+- Files: ArtworkPageMedia.tsx and artwork-page-media.test.tsx.
+- API: Existing video URL. No API changes.
+- Database: No migration required.
+- Permissions and scope: Keep review actions and artwork permissions as before.
+- Frontend: Retain hover preview and normal opened artwork playback.
+- Verification: Frontend tests, production build and diff check before publication.
+- Deployment: Standard frontend release on main push.
+- Git: fix/review-submission-video targets main.
+- Notes: Owner a7mad.ishaq. Session review-submission-video.
