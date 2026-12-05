@@ -13616,3 +13616,63 @@ The browser audit used a public guest session. Deployment and production thumbna
 - Verification: Frontend suite and production build.
 - Deployment: Standard frontend release workflow.
 - Git: fix/report-video-playback targets main.
+
+## 2026-12-05 - Recover and display artwork thumbnails across galleries
+
+### Request
+
+Investigate blank photo cards on the live site and correct shared artwork rendering.
+
+### Changes
+
+- Let downloaded feed previews paint without an opacity gate.
+- Reuse a responsive thumbnail renderer across home, related works, profile and exhibition cards.
+- Fall back once to the delivered artwork image, preserving any watermark, and show a localized failure state if both sources fail.
+
+### Repositories
+
+- `inkfig-user-FE`: artwork thumbnail display and recovery.
+
+### Files
+
+- `src/features/works/ArtworkThumbnail.tsx`: responsive source selection, recovery and feedback.
+- `src/features/feed/LazyImage.tsx`, `src/features/profile/ProfilePage.tsx`, and `src/features/exhibitions/ExhibitionArtworkCard.tsx`: integrate the shared renderer.
+- `src/styles.css` and `tests/`: native painting and verification.
+- `docs/collaboration/tasks/INKFIG-ARTWORK-RENDER-20261205.md`: evidence and handoff.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+The renderer uses the artwork URLs delivered under existing backend permissions. It retains the existing image interaction protection and signed watermark access.
+
+### Frontend
+
+Updated artwork image cards, including profile Posts, Likes and Saved. Full-size artwork viewing remains available through its existing route.
+
+### Verification
+
+- [passed] `npm test` (585 checks)
+- [passed] `npm run build`
+- [passed] Playwright desktop feed and simulated signed-in mobile profile fallback, including both-source failure.
+- [passed] `git diff --check`
+
+### Deployment
+
+Publish the frontend using the existing Cloudflare release workflow. No backend or migration deployment is required.
+
+### Git
+
+- Branch: `main` (release target)
+- Commit: `9eced4b`
+- Push: Pending at the local checkpoint before publication.
+
+### Notes
+
+The measured live public load included feed and network delay. Browser recovery checks used controlled media failures and a simulated profile session.
