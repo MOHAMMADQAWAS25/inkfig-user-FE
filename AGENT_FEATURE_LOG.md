@@ -13908,3 +13908,62 @@ fix/profile-artwork-suggestions targets main. Commit and push tracked in Git his
 ### Notes
 
 Owner a7mad.ishaq. Session profile-artwork-suggestions.
+
+
+## 2026-12-05 - Revert all runtime changes pushed under the owner's account today
+
+### Request
+
+Revert the pushes under the owner's account for December 5, 2026, retaining teammate changes and published Git history.
+
+### Changes
+
+- Reverted the gallery, thumbnail renderer and device layout behavior introduced by 2fb44f0, 9eced4b and 8f94719.
+- Restored the earlier homepage and authentication wallpapers, feed prefetch threshold, thumbnail rendering and previous feed column cap.
+
+### Repositories
+
+- `inkfig-user-FE`: restored the earlier web gallery behavior and wallpaper.
+- `inkfig-main-system`: reverted small exhibition preview delivery and retained separate logo source changes.
+
+### Files
+
+- `src/features/feed/`, `src/features/home/`, and artwork card integrations: restored previous runtime behavior.
+- `src/styles.css` and targeted tests: restored presentation and previous contracts.
+- `docs/collaboration/tasks/INKFIG-ACCOUNT-REVERT-20261205.md`: push audit and rollback evidence.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required. No data deletion was part of this rollback.
+
+### Permissions and scope
+
+The revert retains existing access rules. Changes authored by collaborators are outside the rollback scope.
+
+### Frontend
+
+Restored gallery and image behavior from before the account’s December 5 changes. Later teammate features remain in the branch.
+
+### Verification
+
+- [passed] `npm test` (590 checks)
+- [passed] `npm run build` with production API URLs
+- [passed] `git diff --check`
+
+### Deployment
+
+The verified local build is prepared for direct Cloudflare deployment.
+
+### Git
+
+- Branch: `main` (release target)
+- Commit: `bbf196c`
+- Push: Pending at the verification checkpoint.
+
+### Notes
+
+The original push events, commits, and feature-log entries remain historical evidence.

@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-05: [Account push rollback](../collaboration/tasks/INKFIG-ACCOUNT-REVERT-20261205.md) supersedes the earlier gallery and exhibition preview releases in this repository. Implementation bbf196c.
+
 2026-12-05: [Responsive gallery release](../collaboration/tasks/INKFIG-RESPONSIVE-20261205.md). Implementation 8f94719 is live. Public layout tested from 320 px to 3840 px.
 
 2026-12-05: [Artwork thumbnail recovery](../collaboration/tasks/INKFIG-ARTWORK-RENDER-20261205.md) in 9eced4b. Desktop feed and mobile profile fallbacks verified locally.
