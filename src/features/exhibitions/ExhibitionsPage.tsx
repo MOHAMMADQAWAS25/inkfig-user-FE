@@ -75,6 +75,17 @@ export function ExhibitionsPage() {
     participation_closes_at: "",
   });
   const [logo, setLogo] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!logo) {
+      setLogoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(logo);
+    setLogoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logo]);
+  const displayedLogo = logoPreview ?? selected?.logo_url;
   const [banner, setBanner] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   useEffect(() => {
@@ -367,13 +378,26 @@ export function ExhibitionsPage() {
                 </div>
                 <div className="exhibition-editor-banner-hint"><small>{t("exhibitions.banner")}</small>
                 {banner && <small className="exhibition-editor-file-name">{banner.name}</small>}</div>
-                <label className="exhibition-editor-logo">
-                  <span>{language === "ar" ? "شعار العلامة المائية" : "Exhibition watermark logo"}</span>
-                  {selected?.logo_url && !logo && <img src={selected.logo_url} alt="" />}
-                  <input type="file" accept="image/png,image/webp" disabled={busy}
-                    onChange={event => setLogo(event.target.files?.[0] ?? null)} />
-                  <small>{language === "ar" ? "PNG أو WebP، حتى ٢ ميغابايت" : "PNG or WebP, up to 2 MB"}</small>
-                </label>
+                <div className="exhibition-editor-logo">
+                  <span>{language === "ar" ? "???? ??????? ???????" : "Exhibition watermark logo"}</span>
+                  <div className="exhibition-editor-logo-preview">
+                    {displayedLogo ? (
+                      <img src={displayedLogo} alt={language === "ar" ? "?????? ???? ??????" : "Exhibition logo preview"} />
+                    ) : (
+                      <ImagePlus size={36} aria-hidden="true" />
+                    )}
+                    <label className="exhibition-editor-image-picker">
+                      <input type="file" accept="image/png,image/webp" disabled={busy}
+                        aria-describedby="exhibition-editor-logo-hint"
+                        onChange={event => setLogo(event.target.files?.[0] ?? null)} />
+                      {displayedLogo
+                        ? (language === "ar" ? "??????? ??????" : "Replace logo")
+                        : (language === "ar" ? "?????? ??????" : "Choose logo")}
+                    </label>
+                  </div>
+                  <small id="exhibition-editor-logo-hint">{language === "ar" ? "PNG ?? WebP? ??? ? ????????" : "PNG or WebP ? Up to 2 MB"}</small>
+                  {logo && <small className="exhibition-editor-file-name">{logo.name}</small>}
+                </div>
               </div>
               <div className="exhibition-editor-fields">
               <label>

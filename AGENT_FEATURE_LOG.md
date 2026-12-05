@@ -14071,3 +14071,18 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend workflow on main push.
 - Git: fix/review-popup-link-labels targets main.
 - Notes: Owner a7mad.ishaq. Session review-popup-link-labels.
+
+## 2026-12-05 - Style the exhibition watermark logo picker
+
+- Request: Match the logo picker to the banner upload in Create and Edit.
+- Changes: Add a compact preview panel, a checkerboard for transparency, and localized Choose logo and Replace logo controls.
+- Repositories: inkfig-user-FE.
+- Files: ExhibitionsPage.tsx and exhibitionEditor.css.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Exhibition editor logo picker only.
+- Frontend: Show saved and newly selected logos and reuse the banner button styling.
+- Verification: Production build passed. 125 Node tests and 466 Vitest tests passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry. Push to origin/main.
+- Notes: Existing file constraints and upload endpoint apply.
