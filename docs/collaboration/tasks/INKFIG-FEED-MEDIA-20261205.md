@@ -22,3 +22,13 @@ One was 5,764 px wide. The prior wallpaper was 2,891,740 bytes.
 
 Implementation commit `2fb44f0`. Publish the frontend via the existing Cloudflare workflow. The smaller signed media previews arrive independently through the main backend. No environment changes. No migration required.
 Verify the live wallpaper and signed feed thumbnails after the workflows finish.
+## Git and deployment result
+
+The release checkpoint 4d12130 was pushed to main. GitHub Actions stopped before
+executing any steps because the account is locked due to a billing issue.
+[Deployment run](https://github.com/MOHAMMADQAWAS25/inkfig-user-FE/actions/runs/47546653279).
+Production has not received this fix through GitHub Actions.
+
+A read-only test on a public 5,764 px watermarked document reduced its transfer
+size from 2,165,168 bytes to 8,582 bytes for the 474 px preview. It was encoded
+locally from the published watermarked copy.
