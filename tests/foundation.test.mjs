@@ -851,9 +851,11 @@ test("adapts the complete interface across screen sizes without cropping artwork
   assert.match(styles, /\.gallery-header \{ min-height: clamp\(64px, 4\.5vw, 88px\)/);
   assert.match(styles, /\.gallery-search \{ min-width: 0; min-height: var\(--header-control-size\)/);
   assert.match(styles, /\.gallery-feed \{ width: 100%; padding-right: var\(--feed-gutter\)/);
-  assert.match(styles, /content-visibility: auto/);
-  assert.match(styles, /contain-intrinsic-size: 300px 420px/);
   assert.match(styles, /image-rendering: auto/);
+});
+test("artwork cards retain their layout during browser visibility changes", () => {
+  assert.doesNotMatch(styles, /[^{}]*\.artwork-card\b[^{}]*\{[^{}]*content-visibility:\s*auto\b/);
+  assert.match(styles, /\.artwork-virtual-feed \.feed-position\s*\{[^{}]*contain:\s*layout style/);
 });
 test("viewport clips horizontal overflow without disabling vertical scrolling", () => {
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");

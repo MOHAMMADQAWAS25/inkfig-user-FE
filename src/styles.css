@@ -1255,8 +1255,7 @@ img { max-width: 100%; image-rendering: auto; }
 .gallery-feed { width: 100%; padding-right: var(--feed-gutter); padding-left: var(--feed-gutter); }
 .profile-intro, .profile-tabs, .profile-sections, .profile-state { width: calc(100% - (2 * var(--feed-gutter))); max-width: none; }
 .artwork-grid, .profile-artwork-grid { column-width: var(--artwork-column-size); column-gap: var(--artwork-column-gap); }
-.artwork-card { margin-bottom: var(--artwork-column-gap); content-visibility: auto; contain-intrinsic-size: 300px 420px; }
-.profile-page .profile-artwork-grid .artwork-card { content-visibility: visible; contain-intrinsic-size: none; }
+.artwork-card { margin-bottom: var(--artwork-column-gap); }
 .artwork-image-button { line-height: 0; }
 .artwork-image, .profile-artwork-grid .artwork-image {
   display: block;

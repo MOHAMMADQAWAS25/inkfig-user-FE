@@ -14131,3 +14131,18 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Existing frontend workflow on main push.
 - Git: fix/exhibition-logo-labels targets main.
 - Notes: Audit finding 17. Owner a7mad.ishaq.
+
+## 2026-12-06 - Keep artwork cards visible on iPhone
+
+- Request: Fix artwork cards disappearing after theme switches and Notifications interactions.
+- Changes: Remove implicit card content skipping and its size fallback. Remove the now-redundant profile override.
+- Repositories: inkfig-user-FE.
+- Files: src/styles.css, tests/foundation.test.mjs, and the task handoff.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Frontend artwork card CSS. No permission changes.
+- Frontend: Preserve card spacing, virtualization, layout containment, and media loading.
+- Verification: 126 foundation and 466 Vitest tests passed. TypeScript and production build passed. Chromium fixture scroll comparison showed equal median p95 frame intervals and peak mounted-card counts in desktop and phone-sized layouts. Physical iPhone candidate verification remains pending.
+- Deployment: Local preview only pending device verification.
+- Git: fix/iphone-feed-card-layout based on e0b9de4.
+- Notes: Owner a7mad.ishaq. The physical-device production CSS toggle established the theme-switch trigger before implementation.
