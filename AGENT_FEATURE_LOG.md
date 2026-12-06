@@ -14116,3 +14116,18 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend workflow on main push.
 - Git: fix/cancel-video-hover-download targets main.
 - Notes: Owner a7mad.ishaq. Session cancel-video-hover-download. Browser timing is a measurement, not a guarantee for every network.
+
+## 2026-12-06 - Restore exhibition watermark logo labels
+
+- Request: Fix broken Arabic logo picker text and English file hint punctuation.
+- Changes: Use the existing localization resources for the logo label, preview alternative text, choose and replace actions, and file hint.
+- Repositories: inkfig-user-FE.
+- Files: ExhibitionsPage.tsx and resources.ts.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Exhibition editor text only.
+- Frontend: Both English and Arabic labels use the existing translation provider.
+- Verification: Build, frontend tests and diff check.
+- Deployment: Existing frontend workflow on main push.
+- Git: fix/exhibition-logo-labels targets main.
+- Notes: Audit finding 17. Owner a7mad.ishaq.

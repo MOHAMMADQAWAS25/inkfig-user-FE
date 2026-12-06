@@ -379,10 +379,10 @@ export function ExhibitionsPage() {
                 <div className="exhibition-editor-banner-hint"><small>{t("exhibitions.banner")}</small>
                 {banner && <small className="exhibition-editor-file-name">{banner.name}</small>}</div>
                 <div className="exhibition-editor-logo">
-                  <span>{language === "ar" ? "???? ??????? ???????" : "Exhibition watermark logo"}</span>
+                  <span>{t("exhibitions.logoLabel")}</span>
                   <div className="exhibition-editor-logo-preview">
                     {displayedLogo ? (
-                      <img src={displayedLogo} alt={language === "ar" ? "?????? ???? ??????" : "Exhibition logo preview"} />
+                      <img src={displayedLogo} alt={t("exhibitions.logoPreview")} />
                     ) : (
                       <ImagePlus size={36} aria-hidden="true" />
                     )}
@@ -391,11 +391,11 @@ export function ExhibitionsPage() {
                         aria-describedby="exhibition-editor-logo-hint"
                         onChange={event => setLogo(event.target.files?.[0] ?? null)} />
                       {displayedLogo
-                        ? (language === "ar" ? "??????? ??????" : "Replace logo")
-                        : (language === "ar" ? "?????? ??????" : "Choose logo")}
+                        ? t("exhibitions.logoReplace")
+                        : t("exhibitions.logoChoose")}
                     </label>
                   </div>
-                  <small id="exhibition-editor-logo-hint">{language === "ar" ? "PNG ?? WebP? ??? ? ????????" : "PNG or WebP ? Up to 2 MB"}</small>
+                  <small id="exhibition-editor-logo-hint">{t("exhibitions.logoHint")}</small>
                   {logo && <small className="exhibition-editor-file-name">{logo.name}</small>}
                 </div>
               </div>
