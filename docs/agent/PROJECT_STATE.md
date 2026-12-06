@@ -4,7 +4,7 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
-2026-12-06: [iPhone artwork card layout](../collaboration/tasks/INKFIG-IPHONE-FEED-LAYOUT-20261206.md). CSS cleanup verified locally. Physical iPhone candidate check pending before publication.
+2026-12-06: [iPhone artwork card layout](../collaboration/tasks/INKFIG-IPHONE-FEED-LAYOUT-20261206.md). CSS cleanup verified locally and accepted on physical iPhone 13. See the handoff for verification and publication.
 
 2026-12-05: [Profile card proportions](../collaboration/tasks/INKFIG-PROFILE-CARD-PROPORTIONS-20261205.md) in b8faba8, verified live on desktop and mobile layouts.
 

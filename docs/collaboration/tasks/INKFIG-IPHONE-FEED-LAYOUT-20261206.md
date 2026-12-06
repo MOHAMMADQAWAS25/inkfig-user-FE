@@ -20,3 +20,7 @@
 - Publication: no push or deployment pending physical verification.
 - Chromium interaction check: theme switch and Notifications close preserved nonzero card dimensions at 1440 x 900 and 390 x 645.
 - Repeat with the browser cache disabled: median p95 7.1 to 7.2 ms desktop and 7.1 to 7.1 ms phone-sized. Post-GC median JavaScript heap 5.96 to 5.92 MiB desktop and 5.21 to 5.21 MiB phone-sized. This does not measure GPU or decoded-image memory. Fixture image request counts varied between runs, so no production bandwidth conclusion.
+
+## Release approval on 2026-12-07
+
+The owner reported that the baseline reproduced the blank cards on a physical iPhone 13 and that the candidate kept artwork visible. The owner approved publishing the fix to main and deploying it. Frontend only. No migration required. The normal frontend workflow builds, tests, publishes to Cloudflare, and checks production.
