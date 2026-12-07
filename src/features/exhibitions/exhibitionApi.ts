@@ -61,7 +61,7 @@ export async function getExhibition(id: string) {
 export async function deleteExhibition(id: string) {
   await requestJson(mainApiBaseUrl, "DELETE", `/exhibitions/${id}`);
 }
-export async function saveExhibition(data: ExhibitionInput, id?: string) {
+export async function saveExhibition(data: ExhibitionInput & { logo_object_path?: string }, id?: string) {
   return (
     await requestJson<Exhibition>(
       mainApiBaseUrl,
@@ -141,8 +141,17 @@ export async function getBlocks(id: string, cursor = 0) {
     )
   ).data;
 }
+export async function prepareExhibitionLogo(file: File) {
+  return uploadExhibitionImage("/exhibitions/logo-uploads", file, true);
+}
+
 export async function uploadBanner(id: string, file: File, kind: "banner" | "logo" = "banner") {
-  const isLogo = kind === "logo";
+  const path = `/exhibitions/${id}/${kind}-uploads`;
+  const objectPath = await uploadExhibitionImage(path, file, kind === "logo");
+  await requestJson(mainApiBaseUrl, "POST", `${path}/complete`, { body: { object_path: objectPath } });
+}
+
+async function uploadExhibitionImage(path: string, file: File, isLogo: boolean) {
   if (
     !["image/png", "image/webp", ...(isLogo ? [] : ["image/jpeg"])].includes(file.type) ||
     file.size <= 0 ||
@@ -153,7 +162,7 @@ export async function uploadBanner(id: string, file: File, kind: "banner" | "log
     await requestJson<{ object_path: string; upload_url: string }>(
       mainApiBaseUrl,
       "POST",
-      `/exhibitions/${id}/${kind}-uploads`,
+      path,
       { body: { mime_type: file.type, file_size: file.size } },
     )
   ).data;
@@ -165,10 +174,5 @@ export async function uploadBanner(id: string, file: File, kind: "banner" | "log
     body,
   });
   if (!response.ok) throw new Error("Banner upload failed.");
-  await requestJson(
-    mainApiBaseUrl,
-    "POST",
-    `/exhibitions/${id}/${kind}-uploads/complete`,
-    { body: { object_path: signed.object_path } },
-  );
+  return signed.object_path;
 }

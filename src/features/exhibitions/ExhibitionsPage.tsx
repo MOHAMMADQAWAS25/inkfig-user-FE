@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import "./exhibitionEditor.css";
 
+import { ApiError } from "../../api/httpClient";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -26,6 +27,7 @@ import {
   saveExhibition,
   getEligibleExhibitions,
   uploadBanner,
+  prepareExhibitionLogo,
 } from "./exhibitionApi";
 import type {
   Exhibition,
@@ -64,6 +66,7 @@ export function ExhibitionsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [editorError, setEditorError] = useState("");
   const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<ExhibitionInput>({
@@ -168,25 +171,51 @@ export function ExhibitionsPage() {
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    await run(async () => {
+    setEditorError("");
+    const starts = new Date(form.event_at);
+    const ends = new Date(form.event_ends_at || "");
+    const opens = new Date(form.participation_opens_at);
+    const closes = new Date(form.participation_closes_at);
+    if ([starts, ends, opens, closes].some(value => !Number.isFinite(value.getTime()))) {
+      setEditorError(t("exhibitions.invalidDates"));
+      return;
+    }
+    if (ends <= starts) {
+      setEditorError(t("exhibitions.endAfterStart"));
+      return;
+    }
+    if (opens >= closes || closes > starts) {
+      setEditorError(t("exhibitions.participationDates"));
+      return;
+    }
+    const existingId = selected?.exhibition_id ?? createdId;
+    if (!existingId && !logo) {
+      setEditorError(t("exhibitions.logoRequired"));
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const logoPath = !existingId && logo ? await prepareExhibitionLogo(logo) : undefined;
       const data = {
         ...form,
-        event_at: new Date(form.event_at).toISOString(),
-        event_ends_at: new Date(form.event_ends_at || "").toISOString(),
-        participation_opens_at: new Date(
-          form.participation_opens_at,
-        ).toISOString(),
-        participation_closes_at: new Date(
-          form.participation_closes_at,
-        ).toISOString(),
+        event_at: starts.toISOString(),
+        event_ends_at: ends.toISOString(),
+        participation_opens_at: opens.toISOString(),
+        participation_closes_at: closes.toISOString(),
+        logo_object_path: logoPath,
       };
       const saved = await saveExhibition(
         data,
-        selected?.exhibition_id ?? createdId,
+        existingId,
       );
       setCreatedId(saved.exhibition_id);
+      if (logoPath) setLogo(null);
       if (banner) await uploadBanner(saved.exhibition_id, banner);
-      if (logo) await uploadBanner(saved.exhibition_id, logo, "logo");
+      if (existingId && logo) await uploadBanner(saved.exhibition_id, logo, "logo");
+
       setEditing(false);
       setBanner(null); setLogo(null);
       setCreatedId(undefined);
@@ -199,9 +228,18 @@ export function ExhibitionsPage() {
         setPastCursor(page.pastCursor);
         setCurrentCursor(page.currentCursor);
       }
-    });
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 422) {
+        setEditorError(t("exhibitions.invalidDetails"));
+      } else {
+        setEditorError(cause instanceof Error ? cause.message : t("exhibitions.failed"));
+      }
+    } finally {
+      setBusy(false);
+    }
   }
   function edit() {
+    setEditorError("");
     setCreatedId(undefined);
     setBanner(null); setLogo(null);
     setForm(
@@ -379,7 +417,7 @@ export function ExhibitionsPage() {
                 <div className="exhibition-editor-banner-hint"><small>{t("exhibitions.banner")}</small>
                 {banner && <small className="exhibition-editor-file-name">{banner.name}</small>}</div>
                 <div className="exhibition-editor-logo">
-                  <span>{t("exhibitions.logoLabel")}</span>
+                  <span>{t("exhibitions.logoLabel")}{!selected && !createdId && <span className="exhibition-editor-required" aria-hidden="true"> *</span>}</span>
                   <div className="exhibition-editor-logo-preview">
                     {displayedLogo ? (
                       <img src={displayedLogo} alt={t("exhibitions.logoPreview")} />
@@ -389,6 +427,7 @@ export function ExhibitionsPage() {
                     <label className="exhibition-editor-image-picker">
                       <input type="file" accept="image/png,image/webp" disabled={busy}
                         aria-describedby="exhibition-editor-logo-hint"
+                        aria-required={!selected && !createdId}
                         onChange={event => setLogo(event.target.files?.[0] ?? null)} />
                       {displayedLogo
                         ? t("exhibitions.logoReplace")
@@ -456,6 +495,7 @@ export function ExhibitionsPage() {
               <small>{t("exhibitions.dateHint")}</small>
               </div>
               <div className="exhibition-actions exhibition-editor-actions">
+                {editorError && <p className="form-message error-message exhibition-editor-alert" role="alert">{editorError}</p>}
                 <button disabled={busy} className="primary-button">
                   <Save size={18} aria-hidden="true"/>
                   {t(busy ? "exhibitions.saving" : "exhibitions.save")}

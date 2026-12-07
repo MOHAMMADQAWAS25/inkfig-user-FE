@@ -83,3 +83,6 @@
 }
 .exhibition-editor-logo-preview .exhibition-editor-image-picker:hover { filter:brightness(1.15); }
 .exhibition-editor-logo-preview .exhibition-editor-image-picker:has(input:disabled) { opacity:.6; cursor:not-allowed; }
+
+.exhibition-editor-actions { flex-wrap:wrap; }
+.exhibition-editor-alert { flex-basis:100%; margin:0; }

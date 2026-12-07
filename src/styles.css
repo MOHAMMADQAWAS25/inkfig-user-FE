@@ -1662,7 +1662,8 @@ img { max-width: 100%; image-rendering: auto; }
   .gallery-header .gallery-search { grid-column: 2; grid-row: 1; direction: ltr; }
   [dir="rtl"] .gallery-header .gallery-search { direction: rtl; }
   .gallery-header .gallery-header-actions { grid-column: 3; grid-row: 1; }
-  .gallery-filters { gap: 6px; margin-bottom: 18px; }
+  .gallery-filters { gap: 6px; margin-bottom: 18px; scrollbar-width:none; }
+  .gallery-filters::-webkit-scrollbar { display:none; }
   .gallery-filters button { min-height: 36px; padding: 6px 11px; font-size: .78rem; }
 
   .artwork-pin-media .artwork-card-type-tag, .artwork-pin-media .artwork-artist-link,
@@ -2700,6 +2701,8 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .exhibition-overview-card:is(:hover,:focus-visible) { transform:none; }
   .exhibition-overview-card:is(:hover,:focus-visible) .exhibition-banner-original { filter:none; }
   .exhibition-toolbar-slot { min-block-size:0; }
+  .exhibition-toolbar-slot:has(.exhibition-options-menu) { position:relative; z-index:20; }
+  :root .exhibition-artwork-popup .artwork-modal.artwork-fixed-viewer { overflow:hidden; }
   .exhibition-toolbar {
     position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
     gap:6px; padding:8px;

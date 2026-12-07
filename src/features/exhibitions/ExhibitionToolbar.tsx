@@ -35,7 +35,7 @@ export function ExhibitionToolbar({ id, manage, signedIn, available, busy, onEdi
       if(event.key==='Escape' && open){event.preventDefault();event.stopPropagation();setOpen(false);trigger.current?.focus();}
     }}>
       <button ref={trigger} type="button" className="exhibition-options-trigger" aria-label={language==='ar'?'خيارات المعرض':'Exhibition options'} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} disabled={busy} onClick={()=>setOpen(value=>!value)} onKeyDown={event=>{if(event.key==='ArrowDown'){event.preventDefault();setOpen(true);}}}><MoreHorizontal size={22} aria-hidden="true"/></button>
-      {open && <div ref={menu} id={menuId} role="menu" aria-label={language==='ar'?'خيارات المعرض':'Exhibition options'} className="exhibition-options-menu" onBlur={event=>{if(!root.current?.contains(event.relatedTarget))setOpen(false);}} onKeyDown={event=>{
+      {open && <div ref={menu} id={menuId} role="menu" aria-label={language==='ar'?'خيارات المعرض':'Exhibition options'} className="exhibition-options-menu" onBlur={event=>{if (event.relatedTarget && !root.current?.contains(event.relatedTarget)) setOpen(false);}} onKeyDown={event=>{
         if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
         event.preventDefault();const items=Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')??[]);
         const index=items.indexOf(document.activeElement as HTMLButtonElement);

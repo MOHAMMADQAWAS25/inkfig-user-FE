@@ -14221,3 +14221,17 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Deployment: Identity API first, then frontend. The frontend handles older API responses without avatar_url.
 - Git: fix/admin-user-avatars targets main in both repositories.
 - Notes: Owner a7mad.ishaq.
+
+## 2026-12-07 - Fix phone exhibition controls and clarify editor validation
+
+- Request: Hide the phone work-type scrollbar, fix Edit and Delete taps, clip popup media and improve logo and date validation.
+- Changes: Keep horizontal swiping, preserve admin menu taps through touch blur, clip exhibition artwork at the rounded popup, and show localized editor errors beside Save.
+- Repositories and files: inkfig-user-FE exhibition toolbar, page, editor CSS, API, shared CSS, translations and exhibition tests.
+- API: Uses a signed creation-logo upload and includes its path in the create request.
+- Database: No migration required.
+- Permissions and scope: Existing admin permissions. Only new exhibitions require logos.
+- Frontend: Phone menu, popup and scrollbar styles are scoped. Editor validation applies on all devices.
+- Verification: Production build, full frontend suite and focused exhibition regression tests passed.
+- Deployment: Backend before frontend. Live verification pending.
+- Git: main, commit containing this entry.
+- Notes: Existing exhibition dates and logos are preserved.

@@ -514,7 +514,10 @@ it.each(["admin", "system_administrator"])("requires %s confirmation before dele
   vi.mocked(api.deleteExhibition).mockResolvedValue(undefined);
   view();
   fireEvent.click(await screen.findByRole("button", { name: "Exhibition options" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Delete exhibition" }));
+  const deleteAction = screen.getByRole("menuitem", { name: "Delete exhibition" });
+  fireEvent.blur(document.activeElement!, { relatedTarget: null });
+  expect(screen.getByRole("menuitem", { name: "Delete exhibition" })).toBe(deleteAction);
+  fireEvent.click(deleteAction);
   const dialog = screen.getByRole("dialog", { name: "Delete exhibition" });
   expect(api.deleteExhibition).not.toHaveBeenCalled();
   expect(within(dialog).getByText(/Artists’ original posts are kept/)).toBeTruthy();
