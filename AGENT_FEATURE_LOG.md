@@ -14146,3 +14146,17 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Local preview only pending device verification.
 - Git: fix/iphone-feed-card-layout based on e0b9de4.
 - Notes: Owner a7mad.ishaq. The physical-device production CSS toggle established the theme-switch trigger before implementation.
+
+## 2026-12-07 - Polish desktop profile camera and suggestion save hover
+
+- Request: Add a simple hover effect to the profile camera and keep suggested artwork save buttons circular.
+- Changes: Add a warm tint and soft shadow to the camera badge. Exclude suggestion bookmarks from the artwork page's general rounded-square hover rule.
+- Repositories and files: inkfig-user-FE, src/styles.css and src/features/works/artworkPage.css.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Desktop hover presentation.
+- Frontend: Existing camera menu and bookmark actions apply.
+- Verification: Production build, 126 Node tests, 466 Vitest tests and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.
+- Notes: Camera motion respects reduced-motion preference.

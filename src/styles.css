@@ -1702,6 +1702,20 @@ img { max-width: 100%; image-rendering: auto; }
 .profile-avatar-camera > summary::after { position: absolute; inset: -6px; border-radius: 50%; content: ""; }
 .profile-avatar-camera > summary svg { width: 17px; height: 17px; }
 .profile-avatar-camera > summary::-webkit-details-marker { display: none; }
+@media (min-width:721px) and (hover:hover) and (pointer:fine) {
+  .profile-avatar-camera > summary {
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .profile-avatar .profile-avatar-camera > summary:is(:hover,:focus-visible) {
+    background: #f5f1da;
+    border-color: #d4d8aa;
+    box-shadow: 0 3px 12px rgb(20 25 12 / .28);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .profile-avatar-camera > summary { transition:none; }
+}
+
 .profile-avatar-camera > div { position: absolute; top: calc(100% + 8px); right: auto; left: 0; width: min(230px,calc(100vw - 100px)); padding: 6px; border: 1px solid rgb(57 67 28 / .2); border-radius: 14px; background: #fffdf0; color: #39431c; box-shadow: 0 12px 32px rgb(20 25 12 / .2); }
 .profile-avatar-camera button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 [dir="rtl"] .profile-avatar-camera > div { direction: rtl; }

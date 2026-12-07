@@ -58,7 +58,7 @@
 .artwork-page :is(button,a) { transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease; }
 .artwork-page-creator .profile-avatar-initial { background: var(--primary); color: var(--primary-ink); font-size: 1.15rem; font-weight: 750; }
 @media (hover:hover) and (pointer:fine) {
-  .artwork-page button:hover:not(:disabled), .artwork-page-manage a:hover { transform: translateY(-2px); background: color-mix(in srgb,var(--primary) 10%,transparent); border-radius: 8px; }
+  .artwork-page button:hover:not(:disabled):not(:where(.artwork-page-related .artwork-pin-save)), .artwork-page-manage a:hover { transform: translateY(-2px); background: color-mix(in srgb,var(--primary) 10%,transparent); border-radius: 8px; }
   .artwork-page .artwork-page-back:hover,.artwork-page .artwork-page-manage button:has(.lucide-flag):hover { border-radius:12px; transform:none; }
   .artwork-page-share button:hover:not(:disabled) { box-shadow: 0 5px 15px rgb(25 36 12 / .12); }
   .artwork-page-creator > button:hover:not(:disabled) { background: var(--primary); color: var(--primary-ink); border-radius: 999px; transform: none; box-shadow: none; }
