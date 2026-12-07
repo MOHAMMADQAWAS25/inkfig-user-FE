@@ -14235,3 +14235,16 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Deployment: Backend before frontend. Live verification pending.
 - Git: main, commit containing this entry.
 - Notes: Existing exhibition dates and logos are preserved.
+
+## 2026-12-07 - Keep Home selected after reload
+
+- Request: Keep the Home button highlighted when refreshing the home page.
+- Changes: Match the exact localized Home URL with or without a trailing slash in desktop and mobile navigation.
+- Repositories and files: inkfig-user-FE navigation components and direct-load regression tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Home navigation presentation.
+- Frontend: Preserve the existing Home click action and expose the current page to assistive technology.
+- Verification: Production build, 126 Node tests, 474 Vitest tests and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.

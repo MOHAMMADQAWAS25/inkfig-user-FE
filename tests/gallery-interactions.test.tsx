@@ -52,6 +52,11 @@ describe("home and panel interactions",()=>{
     for(const item of rail.querySelectorAll("[data-tooltip]"))expect(item.getAttribute("data-tooltip")).toBe(item.getAttribute("aria-label"));
     expect(rail.querySelector(".app-sidebar-people-icon")).toBeTruthy();
   });
+  it.each(["/en/", "/en/exhibition"])("sets the desktop Home state on direct load of %s", route => {
+    render(<MemoryRouter initialEntries={[route]}><AppSidebar/></MemoryRouter>);
+    expect(screen.getByRole("link", {name:"Home"}).getAttribute("aria-current"))
+      .toBe(route === "/en/" ? "page" : null);
+  });
   it("yields focus and dismissal to a native dialog opened above a slider",()=>{
     const {container}=render(<MemoryRouter><AppSidebar/></MemoryRouter>);
     fireEvent.click(screen.getByRole("button",{name:"Notifications",exact:true}));

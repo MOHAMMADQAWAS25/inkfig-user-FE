@@ -44,6 +44,12 @@ it.each(["en", "ar"])("mirrors three bottom links with the language in %s", lang
   fireEvent.click(nav.querySelectorAll("a")[2]);
   expect(screen.getByRole("status").textContent).toBe(`/${language}/profile`);
 });
+it.each(["/en", "/en/", "/en/?page=1", "/en/profile"])("sets the mobile Home state on direct load of %s", path => {
+  render(<MemoryRouter initialEntries={[path]}><MobileNavigation unreadCount={0} notificationsOpen={false}
+    onNotifications={notifications} onAccounts={accounts} administration={false} reports={false}/></MemoryRouter>);
+  const home = screen.getByRole("link", { name: translations.en["nav.home"] });
+  expect(home.getAttribute("aria-current")).toBe(path === "/en/profile" ? null : "page");
+});
 it("portals hamburger and unread bell into the home header slots", () => {
   const { container } = render(<MemoryRouter initialEntries={["/en"]}><MobileNavigation unreadCount={2} notificationsOpen={false} onNotifications={notifications} onAccounts={accounts} administration={false} reports={false}/><header><span id="mobile-menu-slot"/><span id="mobile-notifications-slot"/></header></MemoryRouter>);
   expect(container.querySelector("#mobile-menu-slot button")?.getAttribute("aria-label")).toBe("Menu");

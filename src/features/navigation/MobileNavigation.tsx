@@ -27,6 +27,8 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
   const { language, t, setLanguage } = useI18n();
   const { session, signOut } = useAuth();
   const location = useLocation();
+  // Keep the exact Home link active when a direct load retains a trailing slash.
+  const homePath = location.pathname === `/${language}/` ? location.pathname : `/${language}`;
   const navigate = useNavigate();
   const [slots, setSlots] = useState<{ menu: HTMLElement; notifications: HTMLElement } | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -94,7 +96,7 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
   return <>
     {slots && <>{createPortal(menu, slots.menu)}{createPortal(notifications, slots.notifications)}</>}
     <nav className="mobile-bottom-nav" dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
-      <NavLink to={`/${language}`} end state={{ resetHome: true }} aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
+      <NavLink to={homePath} end state={{ resetHome: true }} aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
       <NavLink to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
       <NavLink to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
     </nav>

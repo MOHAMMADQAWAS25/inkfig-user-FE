@@ -26,6 +26,8 @@ export function AppSidebar() {
   const { language, t } = useI18n();
   const { session } = useAuth();
   const location = useLocation();
+  // Keep the exact Home link active when a direct load retains a trailing slash.
+  const homePath = location.pathname === `/${language}/` ? location.pathname : `/${language}`;
   const navigate = useNavigate();
   const navigationTimerRef=useRef<number|undefined>(undefined);
   const [accountsOpen,setAccountsOpenRaw]=useState(false);
@@ -51,7 +53,7 @@ export function AppSidebar() {
 
   const savedActive = location.pathname === `/${language}/profile` && new URLSearchParams(location.search).get("section") === "saved";
   const items = [
-    { to: `/${language}`, label: t("nav.home"), icon: House, className: "mobile-nav-home", end: true },
+    { to: homePath, label: t("nav.home"), icon: House, className: "mobile-nav-home", end: true },
     { to: `/${language}/exhibition`, label: t("nav.exhibition"), icon: Trophy, className: "mobile-nav-exhibition" },
     { to: `/${language}/upload`, label: t("nav.upload"), icon: Plus, className: "mobile-nav-upload" },
   ];
