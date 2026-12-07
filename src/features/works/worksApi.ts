@@ -82,6 +82,13 @@ export function getWorkTypes(): Promise<WorkType[]> {
     .finally(() => { pendingWorkTypes = null; });
   return pendingWorkTypes;
 }
+export async function getOriginalDownload(workId: string): Promise<string> {
+  const result = await requestJson<{ download_url: string }>(
+    mainApiBaseUrl, "GET", `/works/${encodeURIComponent(workId)}/original-download`,
+  );
+  return result.data.download_url;
+}
+
 export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; onUploaded?:(id:string)=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
   if (input.poster) {
     if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {

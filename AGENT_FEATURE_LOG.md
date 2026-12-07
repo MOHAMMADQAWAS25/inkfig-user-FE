@@ -14188,3 +14188,17 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Backend migration and API before frontend. Live verification pending.
 - Git: main, commit containing this entry.
 - Notes: Both languages use the revised catalog.
+
+## 2026-12-07 - Download original from the profile post menu
+
+- Request: Let profile owners download their original stored work, including artwork with exhibition watermarks.
+- Changes: Add Download original, a loading label, and an inline retry message in the owner's Posts menu. Request a signed attachment URL on click and let the browser download directly from storage.
+- Repositories and files: ProfilePage, works API client, translations, menu styles and profile tests. Main-system owns source resolution and authorization.
+- API: GET /api/v1/works/{work_id}/original-download.
+- Database: No migration required.
+- Permissions and scope: Show the action for the signed-in owner's Posts. The backend verifies ownership independently.
+- Frontend: English and Arabic labels. Existing menu styles and touch layout reused.
+- Verification: 126 Node tests and 467 Vitest tests passed in the full run. The final focused profile suite passed all 5 tests, including the added visitor check. Production build and diff check passed.
+- Deployment: Main backend before frontend. Live download verification pending.
+- Git: main. Task INKFIG-ORIGINAL-DOWNLOAD-001.
+- Notes: Existing published display media remains available under its existing rules.

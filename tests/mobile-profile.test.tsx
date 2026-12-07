@@ -1,12 +1,13 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfilePage } from "../src/features/profile/ProfilePage";
 import { translations } from "../src/i18n/resources";
 import { removeProfileAvatar } from "../src/features/profile/profileAvatarUpload";
 import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
+import { getOriginalDownload } from "../src/features/works/worksApi";
 
 const { session, signOut, artwork } = vi.hoisted(()=>({
   session:{userId:"viewer",fullName:"Viewer",permissions:["profile.read_own","works.upload","works.like","works.save","exhibitions.participate"]},
@@ -20,15 +21,31 @@ vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mock
 vi.mock("../src/features/profile/profileAvatarUpload",()=>({PROFILE_AVATAR_ACCEPT:"image/*",isValidProfileAvatarSource:()=>true,removeProfileAvatar:vi.fn().mockResolvedValue(undefined),uploadProfileAvatar:vi.fn()}));
 vi.mock("../src/features/profile/ProfileAvatarCropDialog",()=>({ProfileAvatarCropDialog:()=>null}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getEligibleExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),submitWork:vi.fn()}));
-vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn().mockResolvedValue(artwork),getUserWorks:vi.fn().mockResolvedValue({items:[artwork],next_cursor:null}),getLikedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getSavedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getWorkTypes:vi.fn().mockResolvedValue([]),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWork:vi.fn(),deleteWorkAsModerator:vi.fn(),updateWork:vi.fn()}));
+vi.mock("../src/features/works/worksApi",()=>({getOriginalDownload:vi.fn(),getWork:vi.fn().mockResolvedValue(artwork),getUserWorks:vi.fn().mockResolvedValue({items:[artwork],next_cursor:null}),getLikedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getSavedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getWorkTypes:vi.fn().mockResolvedValue([]),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWork:vi.fn(),deleteWorkAsModerator:vi.fn(),updateWork:vi.fn()}));
 beforeEach(()=>{vi.clearAllMocks();vi.spyOn(window,"confirm").mockReturnValue(true);});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
 
 function renderProfile(path = "/en/profile") {
-  return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><ProfilePage /></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><Routes>
+    <Route path="/:language/profile/:userId?" element={<ProfilePage />} />
+    <Route path="*" element={<ProfilePage />} />
+  </Routes></MemoryRouter></QueryClientProvider>);
 }
 
 describe("mobile profile controls",()=>{
+  it("requests the original only when the owner selects Download original", async () => {
+    vi.mocked(getOriginalDownload).mockResolvedValue("https://storage.test/signed-original");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.href).toBe("https://storage.test/signed-original");
+    });
+    renderProfile();
+    fireEvent.click(await screen.findByLabelText("Manage post"));
+    expect(getOriginalDownload).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Download original" }));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(getOriginalDownload).toHaveBeenCalledWith("work");
+  });
+
   it("opens exhibition assignment from the owner's three-dot menu",async()=>{
     vi.spyOn(window,"scrollTo").mockImplementation(()=>undefined);
     const {container}=renderProfile();
@@ -38,6 +55,12 @@ describe("mobile profile controls",()=>{
     fireEvent.click(screen.getByRole("button",{name:"Assign to an exhibition"}));
     expect(await screen.findByRole("dialog",{name:"Assign to an exhibition"})).toBeTruthy();
     await waitFor(()=>expect(getEligibleExhibitions).toHaveBeenCalledWith(0,"work"));
+  });
+  it("keeps the download action off another user's profile", async () => {
+    renderProfile("/en/profile/another-user");
+    await screen.findByRole("link", { name: "View artwork details: My artwork" });
+    expect(screen.queryByLabelText("Manage post")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download original" })).toBeNull();
   });
   it("keeps avatar upload and removal accessible through the camera menu",async()=>{
     const {container}=renderProfile();

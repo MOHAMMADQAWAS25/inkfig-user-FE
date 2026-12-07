@@ -3,7 +3,7 @@ import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/Vi
 import { useRouteActivity } from "../../app/RouteActivity";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { likeCountLabel } from "../../lib/likeCount";
-import { Bookmark, Camera, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trophy, Trash2, UserRound, X } from "lucide-react";
+import { Bookmark, Camera, Download, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trophy, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import { ProfilePager } from "./ProfilePager";
@@ -21,7 +21,7 @@ import { artworkNavigationState, artworkPath } from "../works/artworkNavigation"
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ReportDialog } from "../reports/ReportDialog";
 import {
-  deleteWork, getWork, getLikedWorks, getSavedWorks, getUserWorks, getWorkTypes, setWorkLike,
+  deleteWork, getOriginalDownload, getWork, getLikedWorks, getSavedWorks, getUserWorks, getWorkTypes, setWorkLike,
   setWorkSave, updateWork, type FeedWork, type Work, type WorkLink, type WorkPage, type WorkType,
 } from "../works/worksApi";
 import { workTypeTone } from "../works/workTypePresentation";
@@ -36,8 +36,37 @@ import { isValidProfileAvatarSource, PROFILE_AVATAR_ACCEPT, removeProfileAvatar,
 type Section = "posts" | "likes" | "saved";
 type PageCursors = Record<Section,string|null>;
 
-function ArtworkGrid({ canLike, canManage, canSave, empty, language, onDelete, onEdit, onLike, onSave, onSelect, onAssign, t, works }: {
+function OriginalDownloadAction({ workId, t }: { workId: string; t: (key: TranslationKey) => string }) {
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+
+  async function download() {
+    setState("loading");
+    try {
+      const url = await getOriginalDownload(workId);
+      const link = document.createElement("a");
+      link.href = url;
+      link.referrerPolicy = "no-referrer";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setState("idle");
+    } catch {
+      setState("error");
+    }
+  }
+
+  return <>
+    <button type="button" disabled={state === "loading"} onClick={() => void download()}>
+      <Download size={16} aria-hidden="true" />
+      {t(state === "loading" ? "works.preparingDownload" : "works.downloadOriginal")}
+    </button>
+    {state === "error" && <span role="alert">{t("works.downloadFailed")}</span>}
+  </>;
+}
+
+function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, language, onDelete, onEdit, onLike, onSave, onSelect, onAssign, t, works }: {
   canLike:boolean; canManage:boolean; canSave:boolean; empty:string; language:string;
+  downloadOwnerId?: string;
   onDelete:(work:Work)=>void; onEdit:(work:Work)=>void; onAssign?: (work:Work)=>void;
   onLike:(work:Work)=>void; onSave:(work:Work)=>void; onSelect:(work:Work)=>void;
   t:(key:TranslationKey)=>string; works:FeedWork[];
@@ -47,8 +76,9 @@ function ArtworkGrid({ canLike, canManage, canSave, empty, language, onDelete, o
   return <div className="profile-artwork-grid">{works.map(work=>{
     const { width, height } = work.media ?? {};
     const aspectRatio = width && height ? `auto ${width} / ${height}` : undefined;
+    const canDownload = downloadOwnerId !== undefined && downloadOwnerId === work.owner_user_id;
 
-    return <article className={`artwork-card ${canManage?"artwork-card-manageable":""}`} key={work.work_id}><CardMedia>
+    return <article className={`artwork-card ${canManage || canDownload ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
       <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
         <img {...artworkImageProtection} className="artwork-image" src={work.image_url} alt={work.title}
           loading={mobile ? "eager" : "lazy"} width={width} height={height} style={aspectRatio ? { aspectRatio } : undefined} />
@@ -57,7 +87,19 @@ function ArtworkGrid({ canLike, canManage, canSave, empty, language, onDelete, o
       <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
       {canSave&&<button className={`artwork-pin-save ${work.saved_by_me?"saved":""}`} aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} type="button" onClick={()=>onSave(work)}><Bookmark size={21} fill={work.saved_by_me?"currentColor":"none"}/></button>}
-    </CardMedia>{canManage&&<SmoothDetails className="artwork-owner-menu"><summary aria-label={t("works.managePost")} title={t("works.managePost")}><MoreHorizontal size={19}/></summary><div>{onAssign&&<button type="button" onClick={()=>onAssign(work)}><Trophy size={16}/>{t("exhibitions.assign")}</button>}<button type="button" onClick={()=>onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button><button className="danger" type="button" onClick={()=>onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button></div></SmoothDetails>}</article>;
+    </CardMedia>
+      {(canManage || canDownload) && <SmoothDetails className="artwork-owner-menu">
+        <summary aria-label={t("works.managePost")} title={t("works.managePost")}><MoreHorizontal size={19}/></summary>
+        <div>
+          {canDownload && <OriginalDownloadAction workId={work.work_id} t={t}/>}
+          {canManage && <>
+            {onAssign && <button type="button" onClick={() => onAssign(work)}><Trophy size={16}/>{t("exhibitions.assign")}</button>}
+            <button type="button" onClick={() => onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button>
+            <button className="danger" type="button" onClick={() => onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button>
+          </>}
+        </div>
+      </SmoothDetails>}
+    </article>;
   })}</div>;
 }
 
@@ -251,7 +293,7 @@ export function ProfilePage() {
         <button role="tab" type="button" aria-selected={section==="saved"} className={section==="saved"?"active":""} aria-label={t("profile.saved")} title={t("profile.saved")} onClick={()=>selectSection("saved")}><Bookmark aria-hidden="true" size={28}/><span>{saved.length}</span></button>
         <button role="tab" type="button" aria-selected={section==="likes"} className={section==="likes"?"active":""} aria-label={t("profile.likes")} title={t("profile.likes")} onClick={()=>selectSection("likes")}><Heart aria-hidden="true" size={28}/><span>{likes.length}</span></button>
       </nav>}
-      <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{page=><><ArtworkGrid canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onAssign={ownProfile&&page==="posts"&&hasPermission(session.permissions,"exhibitions.participate")?setAssigning:undefined} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
+      <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{page=><><ArtworkGrid downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onAssign={ownProfile&&page==="posts"&&hasPermission(session.permissions,"exhibitions.participate")?setAssigning:undefined} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
     </>}
     <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsCursor!==null&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
     {assigning&&<AssignExhibitionDialog workId={assigning.work_id} onClose={()=>setAssigning(null)}/>}
