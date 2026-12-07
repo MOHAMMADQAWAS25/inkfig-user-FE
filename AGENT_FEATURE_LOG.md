@@ -14248,3 +14248,18 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Verification: Production build, 126 Node tests, 474 Vitest tests and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
+
+## 2026-12-07 - Restyle mobile exhibition leaderboard cards
+
+- Request: Match the mobile thumbnail and details arrangement to the supplied reference and show vote counts.
+- Changes: Portrait thumbnail beside stacked title, creator, category, rating and vote count. Direction-aware chevron.
+- Repositories: inkfig-user-FE.
+- Files: ExhibitionLeaderboardPage.tsx and exhibitionLeaderboard.css. See INKFIG-MOBILE-LEADERBOARD-CARD-001.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Mobile leaderboard card presentation only.
+- Frontend: Existing ranking, paging and artwork opening remain in effect.
+- Verification: 600 automated tests, production build, Chromium layout and pagination fixture checks passed.
+- Deployment: Existing frontend workflow on main.
+- Git: fix/mobile-leaderboard-card targets main.
+- Notes: Owner a7mad.ishaq.

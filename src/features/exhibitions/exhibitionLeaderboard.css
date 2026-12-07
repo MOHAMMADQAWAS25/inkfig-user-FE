@@ -46,6 +46,7 @@
 .exhibition-leaderboard-stars { gap:2px; color:#a47e0a; }
 .exhibition-leaderboard-votes { font-variant-numeric:tabular-nums; }
 .exhibition-leaderboard-vote-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.exhibition-leaderboard-chevron { display:none; }
 .exhibition-leaderboard-empty { padding:24px; border:1px solid var(--border); border-radius:16px; }
 :root[data-theme="dark"] .exhibition-leaderboard-stars,:root[data-theme="dark"] .exhibition-leaderboard-emblem { color:#edce58; }
 @media(max-width:1150px) {
@@ -64,13 +65,33 @@
   .exhibition-leaderboard-score { grid-column:2; }
   .exhibition-leaderboard-votes { grid-column:3; }
 }
+@media(max-width:720px) {
+  .exhibition-leaderboard-entry {
+    grid-template-columns:28px clamp(56px, 19vw, 104px) minmax(0,1fr) 16px;
+    gap:5px clamp(6px, 2vw, 14px);
+    padding:10px 8px;
+  }
+  .exhibition-leaderboard-rank { grid-column:1; grid-row:1 / span 5; width:28px; min-height:36px; font-size:1rem; }
+  .exhibition-leaderboard-artwork { display:contents; }
+  .exhibition-leaderboard-image {
+    grid-column:2; grid-row:1 / span 5;
+    width:100%; height:auto; aspect-ratio:4 / 5;
+    border-radius:12px; border-color:var(--medal,var(--border));
+  }
+  .exhibition-leaderboard-artwork strong { grid-column:3; grid-row:1; font-size:1rem; }
+  .exhibition-leaderboard-artist { grid-column:3; grid-row:2; gap:6px; }
+  .exhibition-leaderboard-artist .profile-avatar-image { width:22px; height:22px; flex-basis:22px; }
+  .exhibition-leaderboard-category { grid-column:3; grid-row:3; min-width:0; max-width:100%; padding:3px 7px; overflow-wrap:anywhere; }
+  .exhibition-leaderboard-score { grid-column:3; grid-row:4; gap:3px 7px; }
+  .exhibition-leaderboard-votes { grid-column:3; grid-row:5; gap:5px; font-size:.75rem; }
+  .exhibition-leaderboard-votes svg { width:14px; height:14px; }
+  .exhibition-leaderboard-vote-label { position:static; width:auto; height:auto; overflow:visible; clip-path:none; }
+  .exhibition-leaderboard-chevron { display:block; grid-column:4; grid-row:1 / span 5; width:100%; }
+  [dir="rtl"] .exhibition-leaderboard-chevron { transform:scaleX(-1); }
+}
 @media(max-width:440px) {
   .exhibition-leaderboard-heading { grid-template-columns:54px minmax(0,1fr); column-gap:12px; }
   .exhibition-leaderboard-emblem { width:54px; height:60px; border-radius:14px; }
-  .exhibition-leaderboard-entry { grid-template-columns:30px minmax(0,1fr); gap:10px; }
-  .exhibition-leaderboard-rank { grid-row:1 / span 5; width:28px; font-size:1rem; }
-  .exhibition-leaderboard-artwork,.exhibition-leaderboard-artist,.exhibition-leaderboard-category,.exhibition-leaderboard-score,.exhibition-leaderboard-votes { grid-column:2; }
-  .exhibition-leaderboard-artwork strong { font-size:1rem; }
 }
 @media(prefers-reduced-motion:reduce) { .exhibition-leaderboard-entry { transition:none; } }
 @media(max-height:700px) {

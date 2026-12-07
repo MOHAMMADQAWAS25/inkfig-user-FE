@@ -2,7 +2,7 @@ import { VideoCardPreview } from "../works/VideoCardPreview";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { Image, Star, Trophy, Users } from "lucide-react";
+import { ChevronRight, Image, Star, Trophy, Users } from "lucide-react";
 import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -73,6 +73,7 @@ export function ExhibitionLeaderboardPage() {
             <span className="exhibition-leaderboard-category"><Image size={16} aria-hidden="true"/>{ar ? entry.type_name_ar : entry.type_name_en}</span>
             <span className="exhibition-leaderboard-score"><span className="exhibition-leaderboard-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <span className="exhibition-leaderboard-star" key={star}><Star size={17}/><span style={{width:`${Math.max(0,Math.min(1,entry.average-star+1))*100}%`}}><Star size={17} fill="currentColor"/></span></span>)}</span><span>{ar ? `${number.format(entry.average)} من ٥` : `${number.format(entry.average)} / 5`}</span></span>
             <span className="exhibition-leaderboard-votes"><Users size={18} aria-hidden="true"/><span>{integer.format(entry.vote_count)}<span className="exhibition-leaderboard-vote-label"> {ar ? "صوت" : entry.vote_count === 1 ? "vote" : "votes"}</span></span></span>
+            <ChevronRight className="exhibition-leaderboard-chevron" size={18} aria-hidden="true"/>
           </button>
         </li>)}
       </ol>
