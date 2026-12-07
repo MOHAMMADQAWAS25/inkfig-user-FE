@@ -14174,3 +14174,17 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
 - Notes: Back opens localized home when Settings is opened directly.
+
+## 2026-12-07 - Remove retired work categories from the interface
+
+- Request: Remove Audio, Games, Interactive and VR/AR across artwork pages.
+- Changes: Remove home filters, upload choices, icons and translations. Filter retired types from network and cached catalogs used by upload, editing and exhibition leaderboards.
+- Repositories and files: inkfig-user-FE work catalog, picker, presentation, cache, API, i18n and category tests. Companion inkfig-main-system migration.
+- API: Existing catalog endpoint.
+- Database: Backend migration 20261207_027 reclassifies affected works as Other.
+- Permissions and scope: Category selection and presentation only.
+- Frontend: Five remaining categories in the existing order.
+- Verification: Production build, 126 Node tests, 466 Vitest tests and diff check passed.
+- Deployment: Backend migration and API before frontend. Live verification pending.
+- Git: main, commit containing this entry.
+- Notes: Both languages use the revised catalog.

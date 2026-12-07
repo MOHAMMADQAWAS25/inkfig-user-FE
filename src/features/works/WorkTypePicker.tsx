@@ -1,9 +1,9 @@
-import { Brush, Clapperboard, Ellipsis, Gamepad2, Glasses, Headphones, Monitor, MousePointer2, Play, Shapes, LayoutGrid } from "lucide-react";
+import { Brush, Clapperboard, Ellipsis, Monitor, Play, Shapes, LayoutGrid } from "lucide-react";
 import type { WorkType } from "./worksApi";
 import { useI18n } from "../../i18n/I18nProvider";
 import { sortWorkTypes, workCategories } from "./workCategories";
 
-const icons = { "digital-art": Monitor, "hand-art": Brush, video: Play, audio: Headphones, animation: Clapperboard, games: Gamepad2, interactive: MousePointer2, "vr-ar": Glasses, other: Ellipsis };
+const icons = { "digital-art": Monitor, "hand-art": Brush, video: Play, animation: Clapperboard, other: Ellipsis };
 
 export function WorkTypePickerSkeleton() {
   const { t } = useI18n();

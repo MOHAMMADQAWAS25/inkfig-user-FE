@@ -32,7 +32,7 @@ it.each(["en", "ar"] as const)("does not flash an empty/error message while type
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByRole("radio")).toBeNull();
   expect(screen.getByRole("status").textContent).toBe(translations[language]["works.loadingTypes"]);
-  expect(document.querySelectorAll(".work-type-skeleton")).toHaveLength(9);
+  expect(document.querySelectorAll(".work-type-skeleton")).toHaveLength(5);
   expect(screen.getByRole<HTMLButtonElement>("button", { name: translations[language]["works.publish"] }).disabled).toBe(true);
   await act(async () => request.resolve(types));
   expect(screen.getByRole("radio", { name: language === "en" ? "Digital Art" : "فن رقمي" })).toBeTruthy();

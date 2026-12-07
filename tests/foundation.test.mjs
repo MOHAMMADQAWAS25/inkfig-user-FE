@@ -399,15 +399,15 @@ test("orders profile tabs across the divider with an animated red underline", ()
 });
 
 test("filters the homepage by all canonical artwork categories", () => {
-  for (const code of ["digital-art", "hand-art", "video", "audio", "animation", "games", "interactive", "vr-ar", "other"]) {
-    assert.ok(readFileSync(new URL("../src/features/works/workCategories.ts", import.meta.url), "utf8").includes(`code: "${code}"`));
-  }
+  const categories = readFileSync(new URL("../src/features/works/workCategories.ts", import.meta.url), "utf8");
+  assert.deepEqual([...categories.matchAll(/code: "([^"]+)"/g)].map(match => match[1]),
+    ["digital-art", "hand-art", "video", "animation", "other"]);
   assert.match(homePage, /className="gallery-filters"/);
   assert.match(homePage, /aria-pressed/);
   assert.match(homePage, /setActiveCategory/);
   assert.match(worksApi, /query\.set\("type_code", typeCode\)/);
   assert.match(styles, /:root\[data-theme="dark"\] \.gallery-filters button/);
-  for (const key of ["digitalArt", "handArt", "video", "audio", "animation", "games", "interactive", "vrAr", "other"]) {
+  for (const key of ["digitalArt", "handArt", "video", "animation", "other"]) {
     assert.equal([...resources.matchAll(new RegExp(`"home\\.filter\\.${key}"`, "g"))].length, 2);
   }
 });

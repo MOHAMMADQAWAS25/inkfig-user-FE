@@ -1,4 +1,5 @@
 import type { WorkType } from "./worksApi";
+import { isAvailableWorkType } from "./workCategories";
 
 const KEY = "inkfig.work-types.v1";
 const MAX_AGE = 5 * 60_000;
@@ -13,7 +14,7 @@ export function readCachedWorkTypes(): WorkType[] | null {
     const fields = ["type_id", "code", "name_en", "name_ar"] as const;
     if (!items.every(item => item && typeof item === "object" && fields.every(key => typeof item[key] === "string" && item[key].trim().length > 0 && item[key].length <= 240))) return null;
     if (new Set(items.map(item => item.type_id)).size !== items.length) return null;
-    return items.map(({ type_id, code, name_en, name_ar }) => ({ type_id, code, name_en, name_ar }));
+    return items.filter(isAvailableWorkType).map(({ type_id, code, name_en, name_ar }) => ({ type_id, code, name_en, name_ar }));
   } catch { return null; }
 }
 
