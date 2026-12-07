@@ -14202,3 +14202,7 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Main backend before frontend. Live download verification pending.
 - Git: main. Task INKFIG-ORIGINAL-DOWNLOAD-001.
 - Notes: Existing published display media remains available under its existing rules.
+
+### 2026-12-07 deployment checkpoint
+
+The backend is live and rejects anonymous requests. Frontend source `cf8449a` was pushed and the production build passed. GitHub deployment run `47915635873` failed. Direct Worker upload requires scoped Cloudflare authorization. Production still serves the prior frontend bundle.
