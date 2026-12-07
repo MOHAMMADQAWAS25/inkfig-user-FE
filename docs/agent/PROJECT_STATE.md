@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-07: [Admin directory profile pictures](../collaboration/tasks/INKFIG-ADMIN-AVATARS-001.md). Optional avatar URLs in the paginated management API. Deploy the identity API before the frontend.
+
 2026-12-07: [Owner original downloads](../collaboration/tasks/INKFIG-ORIGINAL-DOWNLOAD-001.md). The owner’s Posts menu requests the stored source on demand. The API must be deployed before the menu is released.
 
 2026-12-06: [iPhone artwork card layout](../collaboration/tasks/INKFIG-IPHONE-FEED-LAYOUT-20261206.md). CSS cleanup verified locally and accepted on physical iPhone 13. See the handoff for verification and publication.
