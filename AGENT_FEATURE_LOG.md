@@ -14160,3 +14160,17 @@ The signed-in browser checks used fixtures. The owner’s account session was ou
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
 - Notes: Camera motion respects reduced-motion preference.
+
+## 2026-12-07 - Update the phone Settings header
+
+- Request: Apply the approved mobile Settings heading and section tabs.
+- Changes: Add the back arrow beside Settings and four icon-label tabs with active underline.
+- Repositories and files: inkfig-user-FE, SettingsPage.tsx and styles.css.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Settings header at widths up to 720px.
+- Frontend: RTL-aware arrow, router back with home fallback, existing settings sections and forms.
+- Verification: Production build, 126 Node tests, 466 Vitest tests and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.
+- Notes: Back opens localized home when Settings is opened directly.

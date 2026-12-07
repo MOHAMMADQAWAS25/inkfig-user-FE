@@ -1,6 +1,6 @@
-import { KeyRound, MailCheck, Shield, UserRoundPen, X, TriangleAlert, Mail } from "lucide-react";
+import { ArrowLeft, KeyRound, Layers, ShieldCheck, UserRound, MailCheck, Shield, UserRoundPen, X, TriangleAlert, Mail } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -23,6 +23,7 @@ const blankProfile: ProfileSettings = { email: "", full_name: "", phone_number: 
 
 export function SettingsPage() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { language, t } = useI18n();
   const { session, setSession, signOut } = useAuth();
   const [section, setSection] = useState<Section>(() => searchParams.get("section") === "security" ? "security" : "profile");
@@ -171,14 +172,32 @@ export function SettingsPage() {
   }
 
   const tabs = [
-    { key: "profile" as const, icon: UserRoundPen, label: t("settings.editProfile") },
-    { key: "password" as const, icon: KeyRound, label: t("settings.changePassword") },
-    { key: "security" as const, icon: Mail, label: t("backup.security") },
-    { key: "account" as const, icon: Shield, label: t("settings.account") },
+    { key: "profile" as const, icon: UserRoundPen, mobileIcon: UserRound, label: t("settings.editProfile") },
+    { key: "password" as const, icon: KeyRound, mobileIcon: KeyRound, label: t("settings.changePassword") },
+    { key: "security" as const, icon: Mail, mobileIcon: ShieldCheck, label: t("backup.security") },
+    { key: "account" as const, icon: Shield, mobileIcon: Layers, label: t("settings.account") },
   ];
 
   return <main className="app-page-with-sidebar settings-page"><AppSidebar/><section className="settings-shell">
-    <aside className="settings-sections"><h1>{t("nav.settings")}</h1>{tabs.map(({key,icon:Icon,label})=><button className={section===key?"active":""} key={key} type="button" onClick={()=>{setSection(key);setError("");setMessage("");}}><Icon aria-hidden="true" size={19}/>{label}{key==="security"&&profileLoaded&&!profile.backup_email&&<TriangleAlert className="backup-warning-icon" size={17} aria-label={t("backup.reminder")} />}</button>)}</aside>
+    <aside className="settings-sections">
+      <div className="settings-heading">
+        <button className="settings-back" type="button" aria-label={t("artwork.back")} onClick={() => {
+          if (window.history.state?.idx > 0) navigate(-1);
+          else navigate(`/${language}`, { replace: true });
+        }}><ArrowLeft aria-hidden="true" size={22} /></button>
+        <h1>{t("nav.settings")}</h1>
+      </div>
+      {tabs.map(({ key, icon: Icon, mobileIcon: MobileIcon, label }) => (
+        <button className={section === key ? "active" : ""} key={key} type="button"
+          aria-pressed={section === key} onClick={() => { setSection(key); setError(""); setMessage(""); }}>
+          <Icon className="settings-tab-icon" aria-hidden="true" size={19} />
+          <MobileIcon className="settings-tab-mobile-icon" aria-hidden="true" size={22} />
+          <span>{label}</span>
+          {key === "security" && profileLoaded && !profile.backup_email &&
+            <TriangleAlert className="backup-warning-icon" size={17} aria-label={t("backup.reminder")} />}
+        </button>
+      ))}
+    </aside>
     <section className="settings-panel">
       {error&&<p className="settings-alert error" role="alert">{error}</p>}{message&&<p className="settings-alert success" role="status">{message}</p>}
       {section==="security"&&(profileLoaded?<BackupEmailSettings profile={profile} onSaved={setProfile}/>:<p role="status">{t("backup.loading")}</p>)}
