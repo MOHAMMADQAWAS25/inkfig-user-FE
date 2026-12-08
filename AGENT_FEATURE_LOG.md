@@ -15194,3 +15194,58 @@ Cloudflare Worker version `7b89d89b-877d-489b-9e5f-af80331a0d7f` was activated a
 ### Notes
 
 None.
+
+## 2026-12-08 - Match rating typography and align Arabic summaries
+
+### Request
+
+Use the score typography for the vote count and divider and move the Arabic rating line to the right. Release the change.
+
+### Changes
+
+- Applied the shared rating typography and aligned Arabic summaries with the right edge while preserving the approved count-divider-score order.
+- Kept Western digits and the slash score in both languages. English remains left-aligned.
+
+### Repositories
+
+- `inkfig-user-FE`: web rating styles and release record.
+
+### Files
+
+- `src/styles.css`: shared font weight and RTL placement.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing rating and review permissions apply. This is a presentation change.
+
+### Frontend
+
+Exhibition cards, gallery artwork popups, and leaderboard artwork popups.
+
+### Verification
+
+- [passed] npm test (126 Node and 491 Vitest tests), production build, and git diff --check.
+- [passed] Chromium verified matching font family, size, weight, and correct left and right alignment in all three live views in English and Arabic.
+- [failed] GitHub Actions run 48158060332 completed before any steps ran.
+
+### Deployment
+
+Cloudflare Worker version `e0f923ef-bc84-44cf-bbb2-aaee8f56990a` was activated at 100% through Wrangler. Verified live stylesheet `/assets/index-DkOcX4yE.css`.
+
+### Git
+
+- Branch: main
+- Commit: `e5939ea`
+- Push: successful.
+
+### Notes
+
+This follows INKFIG-EXHIBITION-RATING-FORMAT-001.
