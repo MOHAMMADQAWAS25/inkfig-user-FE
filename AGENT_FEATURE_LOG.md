@@ -15260,3 +15260,68 @@ This follows INKFIG-EXHIBITION-RATING-FORMAT-001.
 - Frontend: Existing notification key and presentation.
 - Verification: Frontend checks and production build.
 - Deployment and Git: fix/exhibition-delete-approval-text. Task INKFIG-EXHIBITION-DELETE-APPROVAL-TEXT-001.
+
+## 2026-12-08 - Standardize web confirmation dialogs and action feedback
+
+### Request
+
+Give web confirmation prompts a shared InkFig design, show success for two seconds after completed actions, and provide a localhost preview covering the affected flows.
+
+### Changes
+
+- Replaced native confirm prompts and dedicated confirmation layouts with a shared accessible dialog in English and Arabic.
+- Preserved required passwords, reasons and exhibition selection. Pending confirmations guard against duplicate submissions. Errors stay in the dialog for retry.
+- Added two-second success feedback for confirmed actions and existing direct moderation approval, unblock and report resolution actions.
+- Backend behavior, permissions, and the notification inbox and WebSocket flows remain unchanged.
+
+### Repositories
+
+- `inkfig-user-FE`: shared web confirmation UI, integrations, translations and tests.
+
+### Files
+
+- `src/features/layout/ConfirmationDialog.tsx`, `confirmation.css`, `useConfirmAction.tsx`, `ActionSuccessFeedback.tsx`: shared dialog, async confirmation behavior and transient feedback.
+- `src/features/{profile,works,settings,admin,exhibitions}`: use shared confirmation and success handling.
+- `src/app/AppProviders.tsx`, `src/i18n/resources.ts`, `src/styles.css`: application-level feedback, translations and removal of superseded modal styles.
+- `tests/confirmation.test.tsx`: dialog cancellation, failure and retry, and feedback timing.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- Existing owner, account, reviewer, administrator and system administrator action rules remain in effect. Backend authorization remains authoritative.
+
+### Frontend
+
+- Profile and artwork details cover owner deletion, moderated deletion and profile picture removal.
+- Settings and user administration cover backup email removal, deactivation, role changes and activation or suspension.
+- Reports cover artwork deletion, account suspension and reporter restrictions.
+- Exhibitions cover event deletion, assignment, submission rejection, withdrawals, withdrawal decisions and participation blocks. Existing direct approvals and unblocks show success.
+- The localhost gallery covers 24 examples with sample data, Arabic RTL, English LTR and both themes.
+
+### Verification
+
+- [passed] `npm test`
+- [passed] `npm run build`
+- [passed] `git diff --check`
+- [passed] Chromium localhost preview, including Escape, error and retry, two-second toast expiry, and Arabic layout at 390 px.
+
+### Deployment
+
+No special deployment steps. Local preview only.
+
+### Git
+
+- Branch: `feature/shared-web-confirmations`
+- Commit: `69accc0`
+- Push: successful
+
+### Notes
+
+The local preview uses simulated actions. Live authenticated flows were outside this preview.
