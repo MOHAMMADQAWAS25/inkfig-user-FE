@@ -10,6 +10,7 @@ import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import { getWebSocketTicket, notificationTarget } from "../notifications/notificationApi";
 import { useNotificationInbox } from "../notifications/useNotificationInbox";
+import { LiveNotificationToasts, notificationReceived, notificationSocketReady } from "../notifications/LiveNotificationToasts";
 import { useExhibitionCounts } from "../exhibitions/useExhibitionCounts";
 import { useReportCount } from "../reports/useReportCount";
 import { searchProfilesPage } from "../profile/profileApi";
@@ -128,12 +129,12 @@ export function AppSidebar() {
       try{
         const access=await getWebSocketTicket();if(!active)return;
         socket=new WebSocket(`${access.websocket_url}?ticket=${encodeURIComponent(access.ticket)}`);
-        socket.onopen=()=>{if(active){attempts=0;changed();}};
+        socket.onopen=()=>{if(active){attempts=0;changed();window.dispatchEvent(new Event(notificationSocketReady));}};
         socket.onmessage=event=>{
           if(!active)return;
           try{
             const data=JSON.parse(String(event.data));
-            if(data.type==="notifications.changed")window.dispatchEvent(new Event("inkfig:notifications-changed"));
+            if(data.type==="notifications.changed"){window.dispatchEvent(new Event("inkfig:notifications-changed"));window.dispatchEvent(new Event(notificationReceived));}
             else if(data.type==="reports.changed")window.dispatchEvent(new Event("inkfig:reports-changed"));
             else if(data.type==="exhibitions.changed"&&typeof data.exhibition_id==="string")window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:data.exhibition_id}}));
           }catch{/* Ignore malformed signals. */}
@@ -157,7 +158,7 @@ export function AppSidebar() {
   async function loadMoreAccounts(){if(nextCursor===null||loading||loadingMore)return;const generation=accountSearchGeneration.current;setLoadingMore(true);setSearchFailed(false);try{const page=await searchProfilesPage(normalizedQuery,nextCursor);if(generation!==accountSearchGeneration.current)return;setAccounts(current=>{const known=new Set(current.map(account=>account.user_id));return [...current,...page.items.filter(account=>!known.has(account.user_id))];});setNextCursor(page.next_cursor);}catch{if(generation===accountSearchGeneration.current)setSearchFailed(true);}finally{if(generation===accountSearchGeneration.current)setLoadingMore(false)}}
 
 
-  return <>{mobile ? <MobileNavigation unreadCount={unreadCount} notificationsOpen={notificationsOpen} onNotifications={()=>{setAccountsOpen(false);setNotificationsOpen(open=>!open);}} onAccounts={()=>{setNotificationsOpen(false);setAccountsOpen(true);}} administration={Boolean(showSystemAdministration)} reports={showReportAdministration} exhibitionCount={exhibitionCounts?.total??0} reportCount={reportCount??0} onNavigateCapture={navigateAfterClosing}/> : <aside className="app-sidebar" onClickCapture={navigateAfterClosing} aria-label={t("nav.primary")}>
+  return <>{session && routeActive && <LiveNotificationToasts key={session.userId}/>}{mobile ? <MobileNavigation unreadCount={unreadCount} notificationsOpen={notificationsOpen} onNotifications={()=>{setAccountsOpen(false);setNotificationsOpen(open=>!open);}} onAccounts={()=>{setNotificationsOpen(false);setAccountsOpen(true);}} administration={Boolean(showSystemAdministration)} reports={showReportAdministration} exhibitionCount={exhibitionCounts?.total??0} reportCount={reportCount??0} onNavigateCapture={navigateAfterClosing}/> : <aside className="app-sidebar" onClickCapture={navigateAfterClosing} aria-label={t("nav.primary")}>
     <Link className="app-sidebar-logo" to={`/${language}`} state={{resetHome:true}} aria-label={t("app.name")}><img src={inkfigLogo} alt="" /></Link>
     <nav className="app-sidebar-nav">
       {items.map(({to,label,icon:Icon,className,end})=><NavLink className={className} key={to} to={to} state={end?{resetHome:true}:undefined} end={end} aria-label={label} data-tooltip={label}><Icon aria-hidden="true" size={24}/>{className==="mobile-nav-exhibition"&&(exhibitionCounts?.total??0)>0&&<span className="notification-badge">{exhibitionCounts!.total>99?"99+":exhibitionCounts!.total}</span>}</NavLink>)}

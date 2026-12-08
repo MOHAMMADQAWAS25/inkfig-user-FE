@@ -4,7 +4,7 @@ export type NotificationItem={notification_id:string;event_type:"follow"|"like"|
 export type NotificationFeed={items:NotificationItem[];unread_count:number;next_cursor:number|null};
 export type WebSocketTicket={ticket:string;websocket_url:string;expires_in:number};
 
-export async function getNotifications(cursor?:number):Promise<NotificationFeed>{const query=new URLSearchParams({limit:"50"});if(cursor!==undefined)query.set("cursor",String(cursor));return (await requestJson<NotificationFeed>(userApiBaseUrl,"GET",`/notifications?${query.toString()}`)).data;}
+export async function getNotifications(cursor?:number,limit=50):Promise<NotificationFeed>{const query=new URLSearchParams({limit:String(limit)});if(cursor!==undefined)query.set("cursor",String(cursor));return (await requestJson<NotificationFeed>(userApiBaseUrl,"GET",`/notifications?${query.toString()}`)).data;}
 export async function markNotificationsRead():Promise<void>{await requestJson<null>(userApiBaseUrl,"PUT","/notifications/read");}
 export async function getWebSocketTicket():Promise<WebSocketTicket>{return (await requestJson<WebSocketTicket>(userApiBaseUrl,"POST","/notifications/socket-ticket")).data;}
 export async function getUnreadNotificationCount(){return (await requestJson<{unread_count:number}>(userApiBaseUrl,"GET","/notifications/unread-count")).data;}

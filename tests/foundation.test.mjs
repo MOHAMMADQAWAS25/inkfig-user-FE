@@ -557,7 +557,8 @@ test("smoothly opens account and notification panels from the navigation rail", 
 });
 
 test("provides persistent responsive social notifications and refined hover feedback", () => {
-  assert.match(notificationApi, /URLSearchParams\(\{limit:"50"\}\)/);
+  assert.match(notificationApi, /getNotifications\(cursor\?:number,limit=50\)/);
+  assert.match(notificationApi, /URLSearchParams\(\{limit:String\(limit\)\}\)/);
   assert.match(notificationApi, /query\.set\("cursor",String\(cursor\)\)/);
   assert.match(notificationApi, /\/notifications\/read/);
   assert.match(appSidebar, /notification-badge/);
@@ -600,7 +601,8 @@ test("refreshes notification counters without fetching a closed list", () => {
   assert.match(appSidebar, /useNotificationInbox/);
   assert.match(notificationApi, /\/notifications\/unread-count/);
   assert.match(appSidebar, /inkfig:notifications-changed/);
-  assert.doesNotMatch(appSidebar, /refreshNotifications\(true\)|live-notification-toast/);
+  assert.doesNotMatch(appSidebar, /refreshNotifications\(true\)/);
+  assert.match(appSidebar, /<LiveNotificationToasts/);
 });
 
 test("links like notifications to the exact work and keeps actor avatars linked to profiles", () => {
