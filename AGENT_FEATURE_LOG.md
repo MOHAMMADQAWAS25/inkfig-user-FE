@@ -14539,3 +14539,8 @@ Release the main API before the web frontend. No migration or environment change
 ### Notes
 
 The Flutter source was left unchanged, as requested.
+
+
+### 2026-12-08 production checkpoint
+
+The owner authorized the web deployment. The integrated frontend runtime revision b04d8cb was deployed on Cloudflare after the main API passed production checks. Worker version 960cb0a1-a16f-40c0-9131-c0fa1a231b0d serves /assets/index-Bm6o-aFD.js. The release includes the concurrent artwork color update and passed the full web test suite and production build. The Rating column and the corner pill show matching Bayesian scores in English and Arabic. No Flutter changes or migrations were required.
