@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-08: [Live notification toasts](../collaboration/tasks/INKFIG-LIVE-TOASTS-001.md) use the existing socket and bounded recent-item requests.
+
 2026-12-07: [Mobile leaderboard cards](../collaboration/tasks/INKFIG-MOBILE-LEADERBOARD-CARD-001.md) use a portrait thumbnail, stacked details and a visible vote count.
 
 2026-12-07: [Admin directory profile pictures](../collaboration/tasks/INKFIG-ADMIN-AVATARS-001.md). Optional avatar URLs in the paginated management API. Deploy the identity API before the frontend.

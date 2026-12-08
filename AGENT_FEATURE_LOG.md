@@ -14544,3 +14544,18 @@ The Flutter source was left unchanged, as requested.
 ### 2026-12-08 production checkpoint
 
 The owner authorized the web deployment. The integrated frontend runtime revision b04d8cb was deployed on Cloudflare after the main API passed production checks. Worker version 960cb0a1-a16f-40c0-9131-c0fa1a231b0d serves /assets/index-Bm6o-aFD.js. The release includes the concurrent artwork color update and passed the full web test suite and production build. The Rating column and the corner pill show matching Bayesian scores in English and Arabic. No Flutter changes or migrations were required.
+
+## 2026-12-08 - Restore live notification toasts
+
+- Request: Restore the temporary bottom-left notification toast for incoming likes and other live notifications.
+- Changes: Reuse the WebSocket signal and existing toast styles. Fetch up to five recent notifications per debounced refresh, suppress previously seen items, and dismiss after six seconds.
+- Repositories: inkfig-user-FE.
+- Files: LiveNotificationToasts, AppSidebar, notification API client, and tests. See INKFIG-LIVE-TOASTS-001.
+- API: Existing notification listing with a smaller limit for toasts. Inbox paging unchanged.
+- Database: No migration required.
+- Permissions and scope: Signed-in active routes. Existing inbox authorization applies.
+- Frontend: Same in-app toast styling and notification destinations.
+- Verification: Automated toast regression, full frontend tests and production build.
+- Deployment: Existing frontend workflow on main.
+- Git: fix/live-notification-toasts targets main.
+- Notes: Owner a7mad.ishaq.
