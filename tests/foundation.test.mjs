@@ -466,7 +466,7 @@ test("uses the fixed language and theme controls on signup and password reset", 
 
 test("starts the homepage directly with filters and artwork cards", () => {
   assert.doesNotMatch(homePage, /gallery-hero|gallery-section-heading|home\.titleInk|home\.explore/);
-  assert.match(homePage, /<section className="gallery-feed" aria-label=\{t\("home\.collectionTitle"\)\}>/);
+  assert.match(homePage, /<section ref=\{galleryFeedRef\} className="gallery-feed" aria-label=\{t\("home\.collectionTitle"\)\}>/);
   assert.match(homePage, /className="gallery-filters"/);
   assert.match(styles, /\/\* Gallery-first homepage \*\//);
   assert.match(styles, /\.gallery-feed \{ padding-top: clamp\(22px,3vw,38px\); border-top: 0/);

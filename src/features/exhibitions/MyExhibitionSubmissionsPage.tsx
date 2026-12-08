@@ -7,6 +7,7 @@ import { AppSidebar } from "../navigation/AppSidebar";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
+import { useWheelGlide } from "../layout/useWheelGlide";
 import { ArtworkDetailModal } from "../home/ArtworkDetailModal";
 import { ExhibitionArtworkDialog } from "./ExhibitionArtworkDialog";
 import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/VideoUploadProvider";
@@ -48,6 +49,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const decision = useRef<HTMLFormElement>(null);
   const canManage = Boolean(session && ["supervisor", "admin", "system_administrator"].includes(session.role));
   const authorized = Boolean(session && (!manage || canManage));
+  const submissionsSurface = useRef<HTMLElement>(null);
+  useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action });
   const scope = manage ? "manage" : "mine";
   const requiredReason = action && ["withdraw", "reject", "block", "rejectWithdrawal"].includes(action.kind);
   const [liveRevision,setLiveRevision]=useState(0);
@@ -158,7 +161,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   }
   if (!session) return <Navigate replace to={`/${language}/login`}/>;
   if (!authorized) return <Navigate replace to={`/${language}/exhibition/${exhibitionId}`}/>;
-  return <main className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? "" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
+  return <main ref={submissionsSurface} className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? "" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
     <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong></ExhibitionNavbar>
     <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p>{exhibition.name}</p>}</div><ThemedSelect label={t("exhibitions.filterStatus")} value={filter} disabled={busy} onChange={value => { setFilter(value as Status); artworkPopup.close(); }} options={(["all","approved","rejected","pending"] as const).map(status => ({ value: status, label: status === "all" ? t("exhibitions.allStatuses") : label(status) }))}/></header>
     {error && <p className="error-message" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}

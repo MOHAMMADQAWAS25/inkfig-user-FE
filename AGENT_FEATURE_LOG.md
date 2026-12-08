@@ -14905,3 +14905,62 @@ None.
 - Deployment: Existing frontend workflow on main.
 - Git: fix/notification-toast-duration.
 - Notes: INKFIG-NOTIFICATION-TOAST-DURATION-001.
+
+## 2026-12-08 - Enable desktop wheel glide across gallery views
+
+### Request
+
+Enable the previewed smooth wheel motion on the home feed, the three profile sections, and exhibitions.
+
+### Changes
+
+- Reused one frame-based scroll hook for the specified desktop views.
+- Applied the glide to the leaderboard's scroll panel and to the page scroll elsewhere.
+- Preserved native input for touch, reduced motion, zoom, small precision deltas, dialogs, nested scrollers, and home search results.
+
+### Repositories
+
+- `inkfig-user-FE`: web scroll behavior.
+
+### Files
+
+- `src/features/layout/useWheelGlide.ts`: shared wheel handling, easing, and cleanup.
+- Home, profile and exhibition page components: mounted the hook on their scroll surfaces.
+- `tests/wheel-glide.test.tsx`: easing, cancellation, native bypass, and nested container coverage.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing frontend and backend access controls remain in place. The feature changes wheel motion only within the named views.
+
+### Frontend
+
+Home artwork feed; profile Posts, Saved, and Likes; exhibition directory, gallery, leaderboard, My Submissions, and Review Submissions.
+
+### Verification
+
+- [passed] npm test (126 Node and 489 Vitest tests)
+- [passed] npm run build
+- [passed] Chromium scroll check on nine route and tab states using local fixtures
+- [passed] git diff --check
+
+### Deployment
+
+Standard frontend release when approved.
+
+### Git
+
+- Branch: feature/home-feed-wheel-glide
+- Commit: the commit containing this entry
+- Push: feature branch checkpoint.
+
+### Notes
+
+Some trackpads can emit large wheel deltas that resemble a mouse wheel. See INKFIG-DESKTOP-WHEEL-GLIDE-001.

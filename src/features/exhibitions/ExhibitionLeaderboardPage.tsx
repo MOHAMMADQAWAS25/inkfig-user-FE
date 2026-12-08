@@ -15,6 +15,7 @@ import { useAuth } from "../auth/AuthContext";
 import { getWorkTypes } from "../works/worksApi";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
+import { useWheelGlide } from "../layout/useWheelGlide";
 import type { Exhibition } from "./exhibitionApi";
 import "./exhibitionLeaderboard.css";
 
@@ -33,6 +34,7 @@ export function ExhibitionLeaderboardPage() {
   const types = useQuery({ queryKey:["work-types"], queryFn:getWorkTypes, staleTime:300_000 });
   const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", "leaderboard"]));
   const opened = artworkPopup.workId;
+  useWheelGlide(rankingPanel, { enabled: !opened, scrollContainer: true });
   // Each category has its own pages; changing categories starts at page one.
   const query = useInfiniteQuery({
     queryKey: ["exhibition-leaderboard", exhibitionId, category], initialPageParam: 0,

@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import type { ChangeEvent, KeyboardEvent } from "react";
 
 import { useScrollHeader } from "./useScrollHeader";
+import { useWheelGlide } from "../layout/useWheelGlide";
 import { SearchHints } from "./SearchHints";
 import { FirstLoginBackupPrompt } from "./FirstLoginBackupPrompt";
 import { workCategories } from "../works/workCategories";
@@ -51,6 +52,7 @@ export function HomePage() {
   const [mentionQuery,setMentionQuery]=useState<string|null>(null);
   const profileMenuRef=useRef<HTMLDetailsElement>(null);
   const searchRef=useRef<HTMLFormElement>(null);
+  const galleryFeedRef = useRef<HTMLElement>(null);
   const history=useSearchHistory(session?.userId);
   const [historyOpen,setHistoryOpen]=useState(false);
   const [historyIndex,setHistoryIndex]=useState(-1);
@@ -65,6 +67,7 @@ export function HomePage() {
   const normalizedSearch=submittedSearch.trim();
   function artworkQuery(value:string, account:ProfileSearchResult|null){return account?value.replace(`@${account.full_name}`," ").replace(/\s+/g," ").trim():value.trim();}
   const normalizedArtworkSearch=artworkQuery(normalizedSearch,submittedAccount);
+  useWheelGlide(galleryFeedRef, { enabled: !submittedAccount && normalizedArtworkSearch.length < 2 });
   const displayedSearch=selectedAccount?searchQuery.replace(`@${selectedAccount.full_name}`,"").replace(/^\s+/,""):searchQuery;
   useEffect(()=>{
     if(!selectedAccount||selectedAccount.avatar_url)return;
@@ -186,7 +189,7 @@ export function HomePage() {
         <div className="gallery-header-actions">{session?<SmoothDetails className="gallery-profile-menu" ref={profileMenuRef}><summary aria-label={t("home.profileMenu")} title={t("home.profileMenu")}>{profileAvatar?<img src={profileAvatar} alt=""/>:<span>{session.fullName.trim().charAt(0).toLocaleUpperCase(language)}</span>}</summary><div className="gallery-profile-popover"><Link className="gallery-profile-identity" to={`/${language}/profile`}>{profileAvatar?<img src={profileAvatar} alt=""/>:<span>{session.fullName.trim().charAt(0).toLocaleUpperCase(language)}</span>}<div><strong>{session.fullName}</strong><small><bdi dir="ltr">{session.email}</bdi></small></div></Link><div className="gallery-profile-preferences"><span>{t("home.preferences")}</span><div><LanguageToggle/><ThemeToggle/></div></div><button type="button" onClick={signOut}><LogOut aria-hidden="true" size={18}/>{t("nav.logout")}</button></div></SmoothDetails>:<Link className="gallery-guest-avatar" to={`/${language}/login`} aria-label={t("auth.signIn")} title={t("auth.signIn")}><UserRound aria-hidden="true" size={20}/></Link>}</div>
       </header>
 
-      <section className="gallery-feed" aria-label={t("home.collectionTitle")}>
+      <section ref={galleryFeedRef} className="gallery-feed" aria-label={t("home.collectionTitle")}>
         <div className="gallery-filters" role="group" aria-label={t("home.filters")}>
           <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}>{t("home.filter.all")}</button>
           {workCategories.map((category) => (

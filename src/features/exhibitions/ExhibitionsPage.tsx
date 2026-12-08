@@ -1,5 +1,6 @@
 import { numberLocale } from "../../i18n/numberLocale";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useWheelGlide } from "../layout/useWheelGlide";
 import type { FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -54,6 +55,8 @@ export function ExhibitionsPage() {
   useLayoutEffect(() => { if (exhibitionId) window.scrollTo({top:0,behavior:"instant"}); }, [exhibitionId]);
   const popupScope = JSON.stringify([exhibitionId, session?.userId ?? "guest"]);
   const artworkPopup = useExhibitionArtworkNavigation(popupScope);
+  const exhibitionSurface = useRef<HTMLElement>(null);
+  useWheelGlide(exhibitionSurface, { enabled: !artworkPopup.workId });
   const openArtwork = artworkPopup.open;
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
@@ -277,7 +280,7 @@ export function ExhibitionsPage() {
       timeStyle: "short",
     }).format(new Date(value));
   return (
-    <main className={`exhibitions-page app-page-with-sidebar${exhibitionId ? " exhibition-detail-page" : ""}`}>
+    <main ref={exhibitionSurface} className={`exhibitions-page app-page-with-sidebar${exhibitionId ? " exhibition-detail-page" : ""}`}>
       <AppSidebar />
       <div className="exhibitions-shell">
         {!selected && !exhibitionId && <header className="exhibitions-heading">
