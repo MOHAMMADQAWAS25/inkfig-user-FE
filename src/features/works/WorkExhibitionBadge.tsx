@@ -9,13 +9,13 @@ export function WorkExhibitionBadge({ exhibitions, compact = false, showVotingHi
   if (!entries.length) return null;
   const label = t("works.exhibitionBadge");
   const scoreFormat = new Intl.NumberFormat(language === "ar" ? "ar-u-nu-arab" : language, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
   return <div className="work-exhibition-details work-exhibition-tags" aria-label={t("exhibitions.title")}>
     {entries.map(item => {
-      const average = item.rating?.vote_count ? item.rating.average : null;
-      const score = average == null ? "-" : scoreFormat.format(average);
+      const rating = item.rating?.vote_count ? item.rating.leaderboard_score : null;
+      const score = rating == null ? "-" : scoreFormat.format(rating);
       const scoreText = `${score} / 5`;
       const name = item.name || label;
       return <div className={compact ? "work-exhibition-tag" : "work-exhibition-tag work-exhibition-entry"} key={item.exhibition_id}>

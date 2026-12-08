@@ -17,7 +17,7 @@ import type { RatingState } from "../src/features/exhibitions/exhibitionRatingTy
 const auth=vi.hoisted(()=>({session:{userId:"voter"} as {userId:string}|null}));
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>auth}));
 vi.mock("../src/features/exhibitions/exhibitionRatingsApi",()=>({changeExhibitionRating:vi.fn()}));
-const initial:RatingState={average:4.3,vote_count:28,my_rating:null,can_rate:true};
+const initial:RatingState={average:4.3,leaderboard_score:4.18,vote_count:28,my_rating:null,can_rate:true};
 const clients:QueryClient[]=[];
 const openArtwork=vi.fn();
 function Probe(){const location=useLocation();return <output data-testid="route">{location.pathname}</output>;}
@@ -47,8 +47,8 @@ it("requires explicit submission and does not navigate or duplicate in-flight vo
   expect(changeExhibitionRating).toHaveBeenCalledTimes(1);
   expect(screen.getByRole<HTMLButtonElement>("button",{name:"Saving…"}).disabled).toBe(true);
   expect(changeExhibitionRating).toHaveBeenCalledWith("event","art",4,expect.any(AbortSignal));
-  await act(async()=>finish({...initial,average:4.2,vote_count:29,my_rating:4}));
-  expect(screen.getByText("4.2 / 5 · 29 votes")).toBeTruthy();
+  await act(async()=>finish({...initial,average:4.2,leaderboard_score:4.10,vote_count:29,my_rating:4}));
+  expect(screen.getByText("4.10 / 5 · 29 votes")).toBeTruthy();
   expect(screen.queryByText("Your rating: 4 / 5")).toBeNull();
   expect(screen.getByRole<HTMLInputElement>("radio",{name:"4 out of 5 stars"}).checked).toBe(true);
   expect(openArtwork).not.toHaveBeenCalled();
@@ -58,15 +58,15 @@ it("requires explicit submission and does not navigate or duplicate in-flight vo
 });
 
 it("changes a vote without adding to its count and removes the existing vote",async()=>{
-  vi.mocked(changeExhibitionRating).mockResolvedValueOnce({...initial,average:4.4,my_rating:5}).mockResolvedValueOnce({...initial,average:4.2,vote_count:27,my_rating:null});
+  vi.mocked(changeExhibitionRating).mockResolvedValueOnce({...initial,average:4.4,leaderboard_score:4.26,my_rating:5}).mockResolvedValueOnce({...initial,average:4.2,leaderboard_score:4.09,vote_count:27,my_rating:null});
   mount({...initial,my_rating:3});
   fireEvent.click(screen.getByRole("radio",{name:"5 out of 5 stars"}));
   fireEvent.click(screen.getByRole("button",{name:"Change rating"}));
   await screen.findByText("Your rating: 5 / 5");
-  expect(screen.getByText("4.4 / 5 · 28 votes")).toBeTruthy();
+  expect(screen.getByText("4.26 / 5 · 28 votes")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Remove rating"}));
   await screen.findByText("Your rating was removed.");
-  expect(screen.getByText("4.2 / 5 · 27 votes")).toBeTruthy();
+  expect(screen.getByText("4.09 / 5 · 27 votes")).toBeTruthy();
   expect(changeExhibitionRating).toHaveBeenLastCalledWith("event","art",null,expect.any(AbortSignal));
   expect(screen.queryByText("Your rating: 5 / 5")).toBeNull();
   expect(screen.getByRole<HTMLButtonElement>("button",{name:"Submit rating"}).disabled).toBe(true);
@@ -97,7 +97,7 @@ it.each(["en","ar"])("links the exhibition card artist and avatar without openin
 it.each(["own_work","organizer","restricted","closed"])("keeps %s galleries read-only",reason=>{
   mount({...initial,can_rate:false,unavailable_reason:reason},{open:reason!=="closed"});
   expect(screen.queryByRole("radio")).toBeNull();
-  expect(screen.getByText("4.3 / 5 · 28 votes")).toBeTruthy();
+  expect(screen.getByText("4.18 / 5 · 28 votes")).toBeTruthy();
   expect(changeExhibitionRating).not.toHaveBeenCalled();
 });
 
@@ -110,7 +110,7 @@ it("shows guests results and a sign-in link, not voting controls",()=>{
 it("preserves confirmed results on a failed request and permits a retry",async()=>{
   vi.mocked(changeExhibitionRating).mockRejectedValueOnce(new ApiError(503,"Unavailable")).mockResolvedValueOnce({...initial,my_rating:2,vote_count:29});
   mount();fireEvent.click(screen.getByRole("radio",{name:"2 out of 5 stars"}));fireEvent.click(screen.getByRole("button",{name:"Submit rating"}));
-  await screen.findByRole("alert");expect(screen.getByText("4.3 / 5 · 28 votes")).toBeTruthy();
+  await screen.findByRole("alert");expect(screen.getByText("4.18 / 5 · 28 votes")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"Submit rating"}));
   await screen.findByText("Your rating was saved.");expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -129,7 +129,7 @@ it("supports Arabic stars and localized read-only counts",async()=>{
   fireEvent.click(screen.getByRole("radio",{name:translations.ar["ratings.stars"].replace("{score}","5")}));
   fireEvent.click(screen.getByRole("button",{name:translations.ar["ratings.submit"]}));
   await screen.findByText(translations.ar["ratings.saved"]);
-  expect(screen.getByText("التقييم: ٤٫٣ من ٥ · ٢٨ صوتًا")).toBeTruthy();
+  expect(screen.getByText("التقييم: ٤٫١٨ من ٥ · ٢٨ صوتًا")).toBeTruthy();
 });
 
 it.each([
@@ -138,19 +138,19 @@ it.each([
   [3, "٣ أصوات"],
 ])("uses the correct Arabic vote form for %i votes", (voteCount, label) => {
   render(<MemoryRouter initialEntries={["/ar"]}><I18nProvider>
-    <RatingSummary rating={{ average: 4.5, vote_count: voteCount }}/>
+    <RatingSummary rating={{ average: 4.5, leaderboard_score: 3.75, vote_count: voteCount }}/>
   </I18nProvider></MemoryRouter>);
-  expect(screen.getByText(`التقييم: ٤٫٥ من ٥ · ${label}`)).toBeTruthy();
+  expect(screen.getByText(`التقييم: ٣٫٧٥ من ٥ · ${label}`)).toBeTruthy();
 });
 
 it("read-only summaries and artwork detail badges never render voting controls",()=>{
   render(<MemoryRouter><I18nProvider><RatingSummary rating={{average:null,vote_count:0}}/>
     <WorkExhibitionBadge exhibitions={[{exhibition_id:"event",name:"Student show",year:2026,rating:initial}]}/></I18nProvider></MemoryRouter>);
   expect(screen.getByText("No ratings yet")).toBeTruthy();
-  expect(screen.getByText("4.3 / 5")).toBeTruthy();
+  expect(screen.getByText("4.18 / 5")).toBeTruthy();
   expect(screen.queryByText(/28 votes/)).toBeNull();
   expect(screen.queryByRole("radio")).toBeNull();expect(screen.queryByRole("button")).toBeNull();
-  expect(screen.getByRole("link",{name:"Exhibition: Student show, 4.3 / 5"}).getAttribute("href")).toBe("/en/exhibition/event");
+  expect(screen.getByRole("link",{name:"Exhibition: Student show, 4.18 / 5"}).getAttribute("href")).toBe("/en/exhibition/event");
 });
 
 it("updates only the matching exhibition and viewer cache while preserving pagination",()=>{
@@ -160,8 +160,8 @@ it("updates only the matching exhibition and viewer cache while preserving pagin
   client.setQueryData(["artwork-feed","voter"],{pages:[{items:[work],nextCursor:"next"}],pageParams:[null]});
   client.setQueryData(["artwork-detail","someone","art"],work);
   client.setQueryData(["exhibition-public-works","voter","event"],{pages:[{items:[{work_id:"art",rating:initial}],next_cursor:20}]});
-  updateRatingCaches(client,"voter","event","art",{...initial,average:5,vote_count:3,my_rating:5});
-  expect(client.getQueryData(["artwork-feed","voter"])).toMatchObject({pages:[{items:[{exhibition_rating:{average:5,vote_count:3},exhibitions:[{rating:{average:5,vote_count:3}},{rating:{average:1,vote_count:10}}]}],nextCursor:"next"}]});
+  updateRatingCaches(client,"voter","event","art",{...initial,average:5,leaderboard_score:4.0625,vote_count:3,my_rating:5});
+  expect(client.getQueryData(["artwork-feed","voter"])).toMatchObject({pages:[{items:[{exhibition_rating:{leaderboard_score:4.0625,vote_count:3},exhibitions:[{rating:{leaderboard_score:4.0625,vote_count:3}},{rating:{average:1,vote_count:10}}]}],nextCursor:"next"}]});
   expect(client.getQueryData(["artwork-detail","someone","art"])).toEqual(work);
   expect(client.getQueryData(["exhibition-public-works","voter","event"])).toMatchObject({pages:[{items:[{rating:{my_rating:5}}],next_cursor:20}]});
 });

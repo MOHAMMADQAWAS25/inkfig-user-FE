@@ -8,13 +8,14 @@ import { WorkExhibitionBadge } from "../src/features/works/WorkExhibitionBadge";
 afterEach(cleanup);
 
 it.each(["en","ar"])("compact viewer tags retain multiple exhibition links/ratings without large panels (%s)",language=>{
-  const entries=[{exhibition_id:"first",name:"First show",year:2026,rating:{average:5,vote_count:1}},{exhibition_id:"second",name:"Second show",year:2025,rating:{average:4,vote_count:2}}];
+  const entries=[{exhibition_id:"first",name:"First show",year:2026,rating:{average:5,leaderboard_score:3.75,vote_count:1}},{exhibition_id:"second",name:"Second show",year:2025,rating:{average:4,leaderboard_score:25.5/7,vote_count:2}}];
   const {container}=render(<MemoryRouter initialEntries={[`/${language}`]}><Routes><Route path="/:language" element={<I18nProvider><WorkExhibitionBadge compact exhibitions={[...entries,entries[0]]}/></I18nProvider>}/></Routes></MemoryRouter>);
   const links=screen.getAllByRole("link");expect(links).toHaveLength(2);
   expect(links.map(link=>link.getAttribute("href"))).toEqual([`/${language}/exhibition/first`,`/${language}/exhibition/second`]);
   expect(links.map(link => link.querySelector(".work-exhibition-tag-name")?.textContent)).toEqual(["First show", "Second show"]);
   expect(screen.getByText("First show")).toBeTruthy();expect(screen.getByText("Second show")).toBeTruthy();
   expect(container.querySelectorAll(".work-exhibition-badge .work-exhibition-tag-score")).toHaveLength(2);
+  expect(links[0].querySelector(".work-exhibition-tag-score")?.textContent).toBe(language === "ar" ? "٣٫٧٥ / 5" : "3.75 / 5");
   expect(container.querySelector(".exhibition-rating-summary")).toBeNull();
   expect(container.querySelectorAll(".work-exhibition-entry,.exhibition-rating-readonly")).toHaveLength(0);
 });

@@ -17,7 +17,7 @@ import { usePageScrollLock } from "../layout/usePageScrollLock";
 import type { Exhibition } from "./exhibitionApi";
 import "./exhibitionLeaderboard.css";
 
-type Entry = { rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; video_url?: string | null; type_name_en: string; type_name_ar: string; average: number; vote_count: number; leaderboard_score?: number };
+type Entry = { rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; video_url?: string | null; type_name_en: string; type_name_ar: string; vote_count: number; leaderboard_score?: number };
 type Leaderboard = { exhibition: Exhibition; fetched_at: string; started: boolean; voting_open: boolean; total: number; items: Entry[]; next_cursor: number | null };
 
 export function ExhibitionLeaderboardPage() {
@@ -63,7 +63,7 @@ export function ExhibitionLeaderboardPage() {
       {query.isPending && <p role="status">{t("works.loading")}</p>}
       {query.isError && <p role="alert">{t("works.loadFailed")} <button type="button" onClick={() => void query.refetch()}>{t("feed.retry")}</button></p>}
       {first?.started && !entries.length && !query.isError && <p className="exhibition-leaderboard-empty">{ar ? "لا توجد أعمال حصلت على أصوات بعد." : "No artworks have counted votes yet."}</p>}
-      <div className="exhibition-leaderboard-columns" aria-hidden="true"><span>#</span><span>{ar ? "العمل الفني" : "Artwork"}</span><span>{ar ? "الفنان" : "Artist"}</span><span>{ar ? "الفئة" : "Category"}</span><span>{ar ? "متوسط التقييم" : "Average rating"}</span><span>{ar ? "الأصوات" : "Votes"}</span></div>
+      <div className="exhibition-leaderboard-columns" aria-hidden="true"><span>#</span><span>{ar ? "العمل الفني" : "Artwork"}</span><span>{ar ? "الفنان" : "Artist"}</span><span>{ar ? "الفئة" : "Category"}</span><span>{ar ? "التقييم" : "Rating"}</span><span>{ar ? "الأصوات" : "Votes"}</span></div>
       <ol className="exhibition-leaderboard-list" aria-label={label}>
         {entries.map(entry => {
           const score = entry.leaderboard_score === undefined ? undefined : number.format(entry.leaderboard_score);
@@ -79,7 +79,7 @@ export function ExhibitionLeaderboardPage() {
             <span className="exhibition-leaderboard-artwork"><span className="exhibition-leaderboard-image"><img src={entry.image_url} alt="" loading="lazy" draggable={false} onContextMenu={event => event.preventDefault()} onDragStart={event => event.preventDefault()}/>{entry.video_url && <VideoCardPreview key={entry.video_url} url={entry.video_url} />}</span><strong>{entry.title}</strong></span>
             <span className="exhibition-leaderboard-artist"><ProfileAvatar name={entry.artist_name} url={entry.artist_avatar_url} language={language}/><span>{entry.artist_name}</span></span>
             <span className="exhibition-leaderboard-category"><Image size={16} aria-hidden="true"/>{ar ? entry.type_name_ar : entry.type_name_en}</span>
-            <span className="exhibition-leaderboard-score"><span className="exhibition-leaderboard-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <span className="exhibition-leaderboard-star" key={star}><Star size={17}/><span style={{width:`${Math.max(0,Math.min(1,entry.average-star+1))*100}%`}}><Star size={17} fill="currentColor"/></span></span>)}</span><span>{ar ? `${number.format(entry.average)} من ٥` : `${number.format(entry.average)} / 5`}</span></span>
+            <span className="exhibition-leaderboard-score"><span className="exhibition-leaderboard-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <span className="exhibition-leaderboard-star" key={star}><Star size={17}/><span style={{width:`${Math.max(0,Math.min(1,(entry.leaderboard_score ?? 0)-star+1))*100}%`}}><Star size={17} fill="currentColor"/></span></span>)}</span><span>{score === undefined ? "—" : ar ? `${score} من ٥` : `${score} / 5`}</span></span>
             <span className="exhibition-leaderboard-votes"><Users size={18} aria-hidden="true"/><span>{integer.format(entry.vote_count)}<span className="exhibition-leaderboard-vote-label"> {ar ? "صوت" : entry.vote_count === 1 ? "vote" : "votes"}</span></span></span>
             <ChevronRight className="exhibition-leaderboard-chevron" size={18} aria-hidden="true"/>
           </button>

@@ -41,7 +41,10 @@ it("appends server order, deduplicates moved rows, opens exhibition voting detai
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
   expect(panel.scrollTop).toBe(180);
   expect(vi.mocked(requestJson).mock.calls.at(-1)?.[2]).toContain("cursor=20");
-  expect(screen.getAllByText("4.50 / 5")).toHaveLength(2);
+  expect(screen.getByText("Rating")).toBeTruthy();
+  expect(screen.getByText("3.79 / 5")).toBeTruthy();
+  expect(screen.queryByText("4.50 / 5")).toBeNull();
+  expect(nextRow.querySelector(".exhibition-leaderboard-score")?.textContent).toBe("—");
   expect(screen.queryByRole("button",{name:"Refresh"})).toBeNull();
   fireEvent.click(screen.getByRole("combobox"));
   fireEvent.click(screen.getByRole("option",{name:"Digital Art"}));
@@ -50,8 +53,8 @@ it("appends server order, deduplicates moved rows, opens exhibition voting detai
   expect(vi.mocked(requestJson).mock.calls.at(-1)?.[2]).toContain("cursor=0");
   expect(vi.mocked(requestJson).mock.calls.at(-1)?.[2]).toContain("type_id=digital");
   const stars=document.querySelectorAll(".exhibition-leaderboard-star > span");
-  expect((stars[3] as HTMLElement).style.width).toBe("100%");
-  expect((stars[4] as HTMLElement).style.width).toBe("50%");
+  expect(parseFloat((stars[3] as HTMLElement).style.width)).toBeCloseTo((26.5 / 7 - 3) * 100);
+  expect((stars[4] as HTMLElement).style.width).toBe("0%");
 });
 
 it("shows a genuine empty state without unrated entries", async () => {
@@ -63,7 +66,7 @@ it("shows a genuine empty state without unrated entries", async () => {
 });
 
 it("shows precisely two and a half stars and only the exhibition and leaderboard navigation", async () => {
-  vi.mocked(requestJson).mockResolvedValue({data:{...page,items:[{...entry("a",1),average:2.5}],next_cursor:null},status:200});
+  vi.mocked(requestJson).mockResolvedValue({data:{...page,items:[{...entry("a",1),leaderboard_score:2.5}],next_cursor:null},status:200});
   mount();
   await screen.findByText("2.50 / 5");
   expect(Array.from(document.querySelectorAll<HTMLElement>(".exhibition-leaderboard-star > span"),star=>star.style.width)).toEqual(["100%","100%","50%","0%","0%"]);
@@ -78,7 +81,7 @@ it("shows precisely two and a half stars and only the exhibition and leaderboard
 it("links Arabic leaderboard back to its own exhibition gallery",async()=>{
   mount("ar");
   expect(await screen.findByText("٣٫٧٩")).toBeTruthy();
-  expect(await screen.findByText("٤٫٥٠ من ٥")).toBeTruthy();
+  expect(await screen.findByText("٣٫٧٩ من ٥")).toBeTruthy();
   const back=await screen.findByRole("link",{name:"المعرض"});
   expect(back.getAttribute("href")).toBe("/ar/exhibition/show");
   expect(back.querySelector("svg")).toBeTruthy();

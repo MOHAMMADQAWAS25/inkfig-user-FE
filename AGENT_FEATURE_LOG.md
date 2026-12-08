@@ -14458,3 +14458,71 @@ The backend companion handoff documents the approved category order and rollout.
 Both backend APIs and the scheduled media worker were deployed before the frontend. Main database migrations 027 and 028 were applied and their ledger entries verified. After a concurrent frontend update landed on main, merged the latest artwork layout into runtime source `ed60686` and re-ran the full frontend suite and production build.
 
 Published directly on Cloudflare as Worker version `f04366b6-2656-4fa1-b0c9-6711051a4725`. The public site served `/assets/index-HxPzL6Gq.js`, which includes the leaderboard score pill and both new categories. GitHub's previous production workflow failed before building. The existing Cloudflare version history retains the rollback versions.
+
+
+## 2026-12-08 - Use the Bayesian score in web exhibition rating displays
+
+### Request
+
+Replace displayed raw averages with Bayesian scores across the web app. Label the leaderboard column Rating and retain the corner score pill. The user narrowed the change to web.
+
+### Changes
+
+- Use one backend Bayesian calculation for the leaderboard and exhibition rating summaries.
+- Show the Bayesian score in the leaderboard stars and rating column, gallery summaries, artwork popup summaries, and artwork exhibition tags. Refresh matching cached summaries after rating changes.
+- Keep real vote counts and personal votes. Unrated artworks continue to show the existing unrated state.
+
+### Repositories
+
+- `inkfig-main-system`: shared rating expression and additive response field for the web release.
+- `inkfig-user-FE`: rating displays and cache reconciliation.
+
+### Files
+
+- `src/features/exhibitions/ExhibitionLeaderboardPage.tsx`: rating score implementation.
+- `src/features/exhibitions/RatingSummary.tsx`: rating score implementation.
+- `src/features/exhibitions/exhibitionRatingTypes.ts`: rating score implementation.
+- `src/features/exhibitions/updateRatingCaches.ts`: rating score implementation.
+- `src/features/works/WorkExhibitionBadge.tsx`: rating score implementation.
+- `tests/exhibition-artwork-popup.test.tsx`: regression coverage.
+- `tests/exhibition-leaderboard.test.tsx`: regression coverage.
+- `tests/exhibition-ratings.test.tsx`: regression coverage.
+- `tests/work-exhibition-badge.test.tsx`: regression coverage.
+
+### API
+
+- `GET /api/v1/exhibitions/{exhibition_id}/submissions`: public gallery rating summaries include `leaderboard_score`.
+- `GET /api/v1/exhibitions/{exhibition_id}/works/{work_id}/rating`, `PUT`, and `DELETE`: returned rating state includes the Bayesian score or null for no eligible votes.
+- Work responses containing exhibition rating summaries include the same score. The raw `average` field remains for existing clients. Leaderboard scores and ordering retain their existing semantics.
+
+### Database
+
+No migration required. The score is calculated from the existing eligible votes.
+
+### Permissions and scope
+
+Existing backend artwork and exhibition visibility, rating permissions, and eligible-vote checks remain in effect.
+
+### Frontend
+
+In English and Arabic, the leaderboard uses the existing star layout and shows the score to two decimal places. The corner pill remains. Web gallery and artwork rating summaries use the same score.
+
+### Verification
+
+- [passed] `npm test` — 126 Node tests and 476 Vitest tests.
+- [passed] `npm run build`.
+- [passed] `git diff --check`.
+
+### Deployment
+
+Release the main API before the web frontend. No migration or environment change is required.
+
+### Git
+
+- Branch: `feature/web-bayesian-ratings`
+- Commit: the commit containing this entry.
+- Push: feature branch publication. Production release pending.
+
+### Notes
+
+The Flutter source was left unchanged, as requested.

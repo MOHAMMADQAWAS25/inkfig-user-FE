@@ -20,10 +20,10 @@ vi.mock("../src/features/exhibitions/useExhibitionLive",()=>({useExhibitionLive:
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn()}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({
   getExhibition:vi.fn().mockResolvedValue({exhibition_id:"event",name:"Student show",creator_user_id:"organizer",description:"Exhibition",event_at:"2020-01-01T00:00:00Z",event_ends_at:"2040-01-01T00:00:00Z",participation_opens_at:"2019-01-01T00:00:00Z",participation_closes_at:"2019-12-01T00:00:00Z",participation_open:false,created_at:"2019-01-01T00:00:00Z",banner_url:null}),
-  getSubmissions:vi.fn().mockResolvedValue({items:[{submission_id:"entry",work_id:"art",user_id:"artist",artist_name:"Artist",title:"Painting",description:"Card description",image_url:"/art.png",status:"approved",rejection_reason:null,created_at:"2026-10-01T00:00:00Z",rating:{average:4.5,vote_count:2,my_rating:null,can_rate:true}}],next_cursor:20}),
+  getSubmissions:vi.fn().mockResolvedValue({items:[{submission_id:"entry",work_id:"art",user_id:"artist",artist_name:"Artist",title:"Painting",description:"Card description",image_url:"/art.png",status:"approved",rejection_reason:null,created_at:"2026-10-01T00:00:00Z",rating:{average:4.5,leaderboard_score:26.5/7,vote_count:2,my_rating:null,can_rate:true}}],next_cursor:20}),
   getEligibleExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),listExhibitions:vi.fn(),saveExhibition:vi.fn(),uploadBanner:vi.fn(),
 }));
-const work:FeedWork={work_id:"art",owner_user_id:"artist",artist_name:"Artist",title:"Full painting",description:"Full fetched description",type_id:"art",type_name_en:"Digital Art",type_name_ar:"فن رقمي",image_url:"/full.png",mime_type:"image/png",links:[],created_at:"2026-10-01T00:00:00Z",like_count:0,liked_by_me:false,saved_by_me:false,exhibitions:[{exhibition_id:"event",name:"Student show",year:2026,rating:{average:4.5,vote_count:2}}]};
+const work:FeedWork={work_id:"art",owner_user_id:"artist",artist_name:"Artist",title:"Full painting",description:"Full fetched description",type_id:"art",type_name_en:"Digital Art",type_name_ar:"فن رقمي",image_url:"/full.png",mime_type:"image/png",links:[],created_at:"2026-10-01T00:00:00Z",like_count:0,liked_by_me:false,saved_by_me:false,exhibitions:[{exhibition_id:"event",name:"Student show",year:2026,rating:{average:4.5,leaderboard_score:26.5/7,vote_count:2}}]};
 const clients:QueryClient[]=[];
 function mountLeaderboardPopup(votingOpen=true) {
   const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});clients.push(client);
@@ -34,8 +34,8 @@ function mountLeaderboardPopup(votingOpen=true) {
 }
 
 it("loads viewer eligibility in leaderboard popup, changes a vote and refreshes rankings",async()=>{
-  vi.mocked(getExhibitionRating).mockResolvedValue({average:4,vote_count:2,my_rating:3,can_rate:true});
-  vi.mocked(changeExhibitionRating).mockResolvedValue({average:4.5,vote_count:2,my_rating:5,can_rate:true});
+  vi.mocked(getExhibitionRating).mockResolvedValue({average:4,leaderboard_score:25.5/7,vote_count:2,my_rating:3,can_rate:true});
+  vi.mocked(changeExhibitionRating).mockResolvedValue({average:4.5,leaderboard_score:26.5/7,vote_count:2,my_rating:5,can_rate:true});
   const client=mountLeaderboardPopup();const invalidate=vi.spyOn(client,"invalidateQueries");
   const stars=await screen.findByRole<HTMLInputElement>("radio",{name:"3 out of 5 stars"});
   expect(stars.checked).toBe(true);
@@ -78,7 +78,7 @@ it("opens fetched details in one native popup without changing URL and preserves
   expect(dialog.classList.contains("exhibition-expanded-card-popup")).toBe(true);
   expect(screen.getByTestId("route").textContent).toBe("/en/exhibition/event");
   expect(within(dialog).getByText("Full fetched description")).toBeTruthy();
-  expect(within(dialog).getAllByText("4.5 / 5 · 2 votes").length).toBeGreaterThan(0);
+  expect(within(dialog).getAllByText("3.79 / 5 · 2 votes").length).toBeGreaterThan(0);
   expect(within(dialog).getAllByRole("radio")).toHaveLength(5);
   expect(dialog.querySelector(".artwork-modal-content .artwork-modal-details-footer .exhibition-rating-controls")).toBeTruthy();
   const media=dialog.querySelector(".artwork-modal-media")!;
@@ -174,7 +174,7 @@ it("opens the popup from non-interactive card content but not from rating stars"
 });
 
 it("submits a rating below the popup image and synchronizes the gallery without navigation",async()=>{
-  vi.mocked(changeExhibitionRating).mockResolvedValue({average:4.7,vote_count:3,my_rating:5,can_rate:true});
+  vi.mocked(changeExhibitionRating).mockResolvedValue({average:4.7,leaderboard_score:31.5/8,vote_count:3,my_rating:5,can_rate:true});
   mount();fireEvent.click(await screen.findByRole("button",{name:"View artwork details: Painting"}));
   const dialog=await screen.findByRole("dialog",{name:"Full painting"});
   const footer=dialog.querySelector<HTMLElement>(".artwork-modal-details-footer")!;
