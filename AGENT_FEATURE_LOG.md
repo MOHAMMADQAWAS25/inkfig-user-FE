@@ -14315,3 +14315,65 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Verification: Production build, 126 Node tests, 476 Vitest tests and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
+
+
+## 2026-12-08 - Apply the approved exhibition leaderboard score pill
+
+### Request
+
+Apply the approved pill design to show the Bayesian score on each leaderboard row.
+
+### Changes
+
+- Center the score pill on the physical top-left corner and outline regular rows.
+- Preserve the existing leaderboard order, raw average, vote count, and gold, silver, and bronze rank styling.
+
+### Repositories
+
+- `inkfig-main-system`: exposes the numeric score used to rank entries.
+- `inkfig-user-FE`: displays the pill and outlines regular rows.
+
+### Files
+
+- `src/features/exhibitions/ExhibitionLeaderboardPage.tsx`: leaderboard score implementation.
+- `src/features/exhibitions/exhibitionLeaderboard.css`: leaderboard score implementation.
+- `src/i18n/resources.ts`: leaderboard score implementation.
+- `tests/exhibition-leaderboard.test.tsx`: regression coverage.
+- `docs/collaboration/tasks/INKFIG-LEADERBOARD-SCORE-PILL-001.md`: release handoff.
+
+### API
+
+- `GET /api/v1/exhibitions/{exhibition_id}/leaderboard`: adds numeric `leaderboard_score` to each ranked entry. Existing fields and filters retain their meaning.
+
+### Database
+
+No migration required. The result comes from the existing ranking calculation.
+
+### Permissions and scope
+
+Existing backend eligibility and authorization checks still govern leaderboard entries and votes.
+
+### Frontend
+
+The pill shows a star and a score to two decimal places. Its accessible label is localized. Older API responses display the original row without a score pill.
+
+### Verification
+
+- [passed] `npm test` — 126 Node tests and 476 Vitest tests.
+- [passed] `npm run build`.
+- [passed] Local browser checks at 1440, 390, and 320 px, including Arabic.
+- [passed] `git diff --check`.
+
+### Deployment
+
+Release the main API before the web frontend. No migration or configuration change is required.
+
+### Git
+
+- Branch: `feature/leaderboard-score-badge`
+- Commit: the commit containing this entry.
+- Push: feature branch publication. Production release pending.
+
+### Notes
+
+Display rounding does not affect the rank.

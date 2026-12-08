@@ -17,7 +17,7 @@ import { usePageScrollLock } from "../layout/usePageScrollLock";
 import type { Exhibition } from "./exhibitionApi";
 import "./exhibitionLeaderboard.css";
 
-type Entry = { rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; video_url?: string | null; type_name_en: string; type_name_ar: string; average: number; vote_count: number };
+type Entry = { rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; video_url?: string | null; type_name_en: string; type_name_ar: string; average: number; vote_count: number; leaderboard_score?: number };
 type Leaderboard = { exhibition: Exhibition; fetched_at: string; started: boolean; voting_open: boolean; total: number; items: Entry[]; next_cursor: number | null };
 
 export function ExhibitionLeaderboardPage() {
@@ -65,8 +65,16 @@ export function ExhibitionLeaderboardPage() {
       {first?.started && !entries.length && !query.isError && <p className="exhibition-leaderboard-empty">{ar ? "لا توجد أعمال حصلت على أصوات بعد." : "No artworks have counted votes yet."}</p>}
       <div className="exhibition-leaderboard-columns" aria-hidden="true"><span>#</span><span>{ar ? "العمل الفني" : "Artwork"}</span><span>{ar ? "الفنان" : "Artist"}</span><span>{ar ? "الفئة" : "Category"}</span><span>{ar ? "متوسط التقييم" : "Average rating"}</span><span>{ar ? "الأصوات" : "Votes"}</span></div>
       <ol className="exhibition-leaderboard-list" aria-label={label}>
-        {entries.map(entry => <li key={entry.work_id}>
-          <button type="button" className="exhibition-leaderboard-entry" data-rank={entry.rank <= 3 ? entry.rank : undefined} onClick={() => artworkPopup.open(entry.work_id)} aria-label={`${ar ? "عرض العمل" : "View artwork"}: ${entry.title}`}>
+        {entries.map(entry => {
+          const score = entry.leaderboard_score === undefined ? undefined : number.format(entry.leaderboard_score);
+          const scoreDescriptionId = score === undefined ? undefined : `leaderboard-score-${entry.work_id}`;
+          return <li key={entry.work_id}>
+          <button type="button" className="exhibition-leaderboard-entry" data-rank={entry.rank <= 3 ? entry.rank : undefined} onClick={() => artworkPopup.open(entry.work_id)} aria-label={`${ar ? "عرض العمل" : "View artwork"}: ${entry.title}`} aria-describedby={scoreDescriptionId}>
+            {score !== undefined ? <span className="exhibition-leaderboard-ranking-score">
+              <span className="sr-only" id={scoreDescriptionId}>{`${t("exhibitions.rankingScore")} ${score}`}</span>
+              <Star size={12} fill="currentColor" aria-hidden="true"/>
+              <strong aria-hidden="true">{score}</strong>
+            </span> : null}
             <span className="exhibition-leaderboard-rank"><span>{integer.format(entry.rank)}</span>{entry.rank <= 3 && <Trophy size={14} aria-hidden="true"/>}</span>
             <span className="exhibition-leaderboard-artwork"><span className="exhibition-leaderboard-image"><img src={entry.image_url} alt="" loading="lazy" draggable={false} onContextMenu={event => event.preventDefault()} onDragStart={event => event.preventDefault()}/>{entry.video_url && <VideoCardPreview key={entry.video_url} url={entry.video_url} />}</span><strong>{entry.title}</strong></span>
             <span className="exhibition-leaderboard-artist"><ProfileAvatar name={entry.artist_name} url={entry.artist_avatar_url} language={language}/><span>{entry.artist_name}</span></span>
@@ -75,7 +83,8 @@ export function ExhibitionLeaderboardPage() {
             <span className="exhibition-leaderboard-votes"><Users size={18} aria-hidden="true"/><span>{integer.format(entry.vote_count)}<span className="exhibition-leaderboard-vote-label"> {ar ? "صوت" : entry.vote_count === 1 ? "vote" : "votes"}</span></span></span>
             <ChevronRight className="exhibition-leaderboard-chevron" size={18} aria-hidden="true"/>
           </button>
-        </li>)}
+          </li>;
+        })}
       </ol>
       {query.hasNextPage && <button type="button" className="primary-button" disabled={query.isFetching} onClick={() => void query.fetchNextPage()}>{query.isFetchingNextPage ? t("works.loading") : ar ? "تحميل المزيد" : "Load more"}</button>}
       </div>

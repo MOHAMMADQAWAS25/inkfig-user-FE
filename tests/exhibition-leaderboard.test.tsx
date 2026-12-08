@@ -14,7 +14,7 @@ vi.mock("../src/features/exhibitions/useExhibitionCounts", () => ({useExhibition
 vi.mock("../src/features/works/worksApi", () => ({getWorkTypes:vi.fn().mockResolvedValue([{type_id:"digital",name_en:"Digital Art",name_ar:"فن رقمي"}])}));
 vi.mock("../src/features/exhibitions/ExhibitionArtworkPopup", () => ({ ExhibitionArtworkPopup: (props: {workId: string; exhibitionId?: string; onClose: () => void}) => <div role="dialog">{props.workId}<span>{props.exhibitionId ? "voting enabled" : "read only"}</span><button onClick={props.onClose}>Close</button></div> }));
 const entry = (id: string, rank: number) => ({ work_id: id, rank, title: `Art ${id}`, artist_name: "Artist", artist_avatar_url: "/avatar.png", image_url: "/image.png", type_name_en: "Digital Art", type_name_ar: "فن رقمي", average: 4.5, vote_count: 2 });
-const page = { exhibition: {name: "Show"}, fetched_at: "2026-11-01T12:00:00Z", started: true, voting_open: true, total: 2, items: [entry("a", 1)], next_cursor: 20 };
+const page = { exhibition: {name: "Show"}, fetched_at: "2026-11-01T12:00:00Z", started: true, voting_open: true, total: 2, items: [{...entry("a", 1), leaderboard_score: 26.5 / 7}], next_cursor: 20 };
 let client: QueryClient;
 function mount(language="en") {
   client = new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
@@ -25,7 +25,9 @@ afterEach(() => { cleanup(); client.clear(); });
 
 it("appends server order, deduplicates moved rows, opens exhibition voting details and filters from page one", async () => {
   mount();
-  fireEvent.click(await screen.findByRole("button", {name:"View artwork: Art a"}));
+  const firstRow = await screen.findByRole("button", {name:"View artwork: Art a", description:"Ranking score 3.79"});
+  expect(firstRow.querySelector(".exhibition-leaderboard-ranking-score strong")?.textContent).toBe("3.79");
+  fireEvent.click(firstRow);
   expect(screen.getByRole("dialog").textContent).toContain("voting enabled");
   fireEvent.click(screen.getByText("Close"));
   const panel=screen.getByRole("region",{name:"Leaderboard"});
@@ -34,7 +36,8 @@ it("appends server order, deduplicates moved rows, opens exhibition voting detai
   panel.scrollTop=180;
   vi.mocked(requestJson).mockResolvedValueOnce({data:{...page,items:[entry("a",1),entry("b",2)],next_cursor:null},status:200});
   fireEvent.click(screen.getByText("Load more"));
-  await screen.findByRole("button", {name:"View artwork: Art b"});
+  const nextRow = await screen.findByRole("button", {name:"View artwork: Art b"});
+  expect(nextRow.querySelector(".exhibition-leaderboard-ranking-score")).toBeNull();
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
   expect(panel.scrollTop).toBe(180);
   expect(vi.mocked(requestJson).mock.calls.at(-1)?.[2]).toContain("cursor=20");
@@ -74,6 +77,7 @@ it("shows precisely two and a half stars and only the exhibition and leaderboard
 
 it("links Arabic leaderboard back to its own exhibition gallery",async()=>{
   mount("ar");
+  expect(await screen.findByText("٣٫٧٩")).toBeTruthy();
   expect(await screen.findByText("٤٫٥٠ من ٥")).toBeTruthy();
   const back=await screen.findByRole("link",{name:"المعرض"});
   expect(back.getAttribute("href")).toBe("/ar/exhibition/show");
