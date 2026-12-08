@@ -14905,3 +14905,62 @@ None.
 - Deployment: Existing frontend workflow on main.
 - Git: fix/notification-toast-duration.
 - Notes: INKFIG-NOTIFICATION-TOAST-DURATION-001.
+
+## 2026-12-08 - Show the vote count first in exhibition rating summaries
+
+### Request
+
+Show vote count, a vertical divider, and the star rating in exhibition artwork cards and both artwork popup entry points. Arabic uses Western digits and the label صوت.
+
+### Changes
+
+- The shared rating summary presents the count before the score, with a muted divider and score emphasis.
+- English uses vote or votes as appropriate. Arabic keeps the same visual order, Western digits, and the slash out of five.
+- Preserved the no-ratings state, vote controls, and leaderboard columns.
+
+### Repositories
+
+- `inkfig-user-FE`: web exhibition rating display.
+
+### Files
+
+- `src/features/exhibitions/RatingSummary.tsx`: shared display structure.
+- `src/i18n/resources.ts` and `src/styles.css`: vote labels and divider styling.
+- `tests/exhibition-ratings.test.tsx` and `tests/exhibition-artwork-popup.test.tsx`: wording, order, and existing voting behavior.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing backend voting eligibility and permissions apply. The change affects the three requested web views.
+
+### Frontend
+
+Exhibition gallery cards, gallery artwork popups, and leaderboard artwork popups.
+
+### Verification
+
+- [passed] npm test (126 Node and 484 Vitest tests)
+- [passed] Four affected Vitest suites after sync with main (40 tests)
+- [passed] npm run build
+- [passed] git diff --check
+
+### Deployment
+
+Standard frontend release when approved.
+
+### Git
+
+- Branch: feature/exhibition-rating-vote-first
+- Commit: the commit containing this entry
+- Push: feature branch checkpoint.
+
+### Notes
+
+See INKFIG-EXHIBITION-RATING-FORMAT-001.

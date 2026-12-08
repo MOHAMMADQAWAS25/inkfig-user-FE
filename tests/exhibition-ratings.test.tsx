@@ -31,6 +31,11 @@ function mount(rating:RatingState=initial,options:{language?:"en"|"ar";open?:boo
   </I18nProvider>}/></Routes></MemoryRouter></QueryClientProvider>);
   return client;
 }
+function expectSummary(votes: string, score: string) {
+  const summary = screen.getByText(votes).closest(".exhibition-rating-summary");
+  expect(summary?.getAttribute("dir")).toBe("ltr");
+  expect(Array.from(summary?.children ?? [], item => item.textContent)).toEqual([votes, "|", score]);
+}
 beforeEach(()=>{vi.resetAllMocks();auth.session={userId:"voter"};});
 afterEach(()=>{cleanup();clients.forEach(client=>client.clear());clients.length=0;});
 
@@ -48,7 +53,7 @@ it("requires explicit submission and does not navigate or duplicate in-flight vo
   expect(screen.getByRole<HTMLButtonElement>("button",{name:"Saving…"}).disabled).toBe(true);
   expect(changeExhibitionRating).toHaveBeenCalledWith("event","art",4,expect.any(AbortSignal));
   await act(async()=>finish({...initial,average:4.2,leaderboard_score:4.10,vote_count:29,my_rating:4}));
-  expect(screen.getByText("4.10 / 5 · 29 votes")).toBeTruthy();
+  expectSummary("29 votes", "4.10 / 5");
   expect(screen.queryByText("Your rating: 4 / 5")).toBeNull();
   expect(screen.getByRole<HTMLInputElement>("radio",{name:"4 out of 5 stars"}).checked).toBe(true);
   expect(openArtwork).not.toHaveBeenCalled();
@@ -63,10 +68,10 @@ it("changes a vote without adding to its count and removes the existing vote",as
   fireEvent.click(screen.getByRole("radio",{name:"5 out of 5 stars"}));
   fireEvent.click(screen.getByRole("button",{name:"Change rating"}));
   await screen.findByText("Your rating: 5 / 5");
-  expect(screen.getByText("4.26 / 5 · 28 votes")).toBeTruthy();
+  expectSummary("28 votes", "4.26 / 5");
   fireEvent.click(screen.getByRole("button",{name:"Remove rating"}));
   await screen.findByText("Your rating was removed.");
-  expect(screen.getByText("4.09 / 5 · 27 votes")).toBeTruthy();
+  expectSummary("27 votes", "4.09 / 5");
   expect(changeExhibitionRating).toHaveBeenLastCalledWith("event","art",null,expect.any(AbortSignal));
   expect(screen.queryByText("Your rating: 5 / 5")).toBeNull();
   expect(screen.getByRole<HTMLButtonElement>("button",{name:"Submit rating"}).disabled).toBe(true);
@@ -97,7 +102,7 @@ it.each(["en","ar"])("links the exhibition card artist and avatar without openin
 it.each(["own_work","organizer","restricted","closed"])("keeps %s galleries read-only",reason=>{
   mount({...initial,can_rate:false,unavailable_reason:reason},{open:reason!=="closed"});
   expect(screen.queryByRole("radio")).toBeNull();
-  expect(screen.getByText("4.18 / 5 · 28 votes")).toBeTruthy();
+  expectSummary("28 votes", "4.18 / 5");
   expect(changeExhibitionRating).not.toHaveBeenCalled();
 });
 
@@ -110,7 +115,7 @@ it("shows guests results and a sign-in link, not voting controls",()=>{
 it("preserves confirmed results on a failed request and permits a retry",async()=>{
   vi.mocked(changeExhibitionRating).mockRejectedValueOnce(new ApiError(503,"Unavailable")).mockResolvedValueOnce({...initial,my_rating:2,vote_count:29});
   mount();fireEvent.click(screen.getByRole("radio",{name:"2 out of 5 stars"}));fireEvent.click(screen.getByRole("button",{name:"Submit rating"}));
-  await screen.findByRole("alert");expect(screen.getByText("4.18 / 5 · 28 votes")).toBeTruthy();
+  await screen.findByRole("alert");expectSummary("28 votes", "4.18 / 5");
   fireEvent.click(screen.getByRole("button",{name:"Submit rating"}));
   await screen.findByText("Your rating was saved.");expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -129,19 +134,17 @@ it("supports Arabic stars and localized read-only counts",async()=>{
   fireEvent.click(screen.getByRole("radio",{name:translations.ar["ratings.stars"].replace("{score}","5")}));
   fireEvent.click(screen.getByRole("button",{name:translations.ar["ratings.submit"]}));
   await screen.findByText(translations.ar["ratings.saved"]);
-  expect(screen.getByText("التقييم: 4.18 من 5 · 28 صوتًا")).toBeTruthy();
+  expectSummary("28 صوت", "4.18 / 5");
 });
 
-it.each([
-  [1, "صوت واحد"],
-  [2, "صوتان"],
-  [3, "3 أصوات"],
-])("uses the correct Arabic vote form for %i votes", (voteCount, label) => {
-  render(<MemoryRouter initialEntries={["/ar"]}><I18nProvider>
-    <RatingSummary rating={{ average: 4.5, leaderboard_score: 3.75, vote_count: voteCount }}/>
-  </I18nProvider></MemoryRouter>);
-  expect(screen.getByText(`التقييم: 3.75 من 5 · ${label}`)).toBeTruthy();
-});
+it.each([["en", 1, "1 vote"], ["ar", 1, "1 صوت"], ["ar", 2, "2 صوت"], ["ar", 3, "3 صوت"]] as const)(
+  "shows the vote count before the rating (%s, %i)", (language, voteCount, label) => {
+    render(<MemoryRouter initialEntries={[`/${language}`]}><I18nProvider>
+      <RatingSummary rating={{ average: 4.5, leaderboard_score: 3.75, vote_count: voteCount }}/>
+    </I18nProvider></MemoryRouter>);
+    expectSummary(label, "3.75 / 5");
+  },
+);
 
 it("read-only summaries and artwork detail badges never render voting controls",()=>{
   render(<MemoryRouter><I18nProvider><RatingSummary rating={{average:null,vote_count:0}}/>
