@@ -78,7 +78,8 @@ it("opens fetched details in one native popup without changing URL and preserves
   expect(dialog.classList.contains("exhibition-expanded-card-popup")).toBe(true);
   expect(screen.getByTestId("route").textContent).toBe("/en/exhibition/event");
   expect(within(dialog).getByText("Full fetched description")).toBeTruthy();
-  expect(within(dialog).getAllByText("3.79 / 5 · 2 votes").length).toBeGreaterThan(0);
+  const summary = within(dialog).getByText("2 votes").closest(".exhibition-rating-summary");
+  expect(Array.from(summary?.children ?? [], item => item.textContent)).toEqual(["2 votes", "|", "3.79 / 5"]);
   expect(within(dialog).getAllByRole("radio")).toHaveLength(5);
   expect(dialog.querySelector(".artwork-modal-content .artwork-modal-details-footer .exhibition-rating-controls")).toBeTruthy();
   const media=dialog.querySelector(".artwork-modal-media")!;

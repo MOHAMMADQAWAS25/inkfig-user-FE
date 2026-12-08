@@ -2289,6 +2289,7 @@ body:has(#account-discovery-panel, #notifications-panel) .gallery-header { z-ind
 .exhibition-records-heading > .themed-select { min-inline-size: 190px; }
 
 .exhibition-submission-record { transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease; }
+.exhibition-submission-record[data-review="true"] { cursor: pointer; }
 .exhibition-submission-record:focus-within { position: relative; z-index: 1; }
 .exhibition-record-open .exhibition-record-thumbnail { transition: filter 180ms ease, box-shadow 180ms ease; }
 .exhibition-record-open .record-thumbnail-original { transition: transform 220ms ease; }
@@ -2408,6 +2409,9 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .exhibition-artwork-open { text-decoration:none; }
 .exhibition-rating-summary { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; color:var(--text); font-size:.8rem; line-height:1.5; }
 .exhibition-rating-summary svg { flex-shrink:0; color:var(--primary); fill:color-mix(in srgb,var(--primary) 24%,transparent); }
+.exhibition-rating-count,.exhibition-rating-divider { color:var(--muted); }
+.exhibition-rating-count,.exhibition-rating-score { white-space:nowrap; }
+.exhibition-rating-score { display:inline-flex; align-items:center; gap:4px; font-weight:650; }
 .exhibition-rating-overlay { position:absolute; bottom:12px; left:12px; z-index:5; max-width:calc(100% - 24px); padding:6px 9px; border:1px solid var(--border); border-radius:999px; background:var(--surface); opacity:0; pointer-events:none; transition:opacity 160ms ease; }
 .feed-post-card:hover .exhibition-rating-overlay,.artwork-card:hover .exhibition-rating-overlay,.artwork-pin-media[data-focus-mode="keyboard"]:focus-within .exhibition-rating-overlay { opacity:1; }
 .exhibition-rating-controls { display:grid; gap:10px; width:100%; min-width:0; border-top:1px solid var(--border); padding-top:14px; }

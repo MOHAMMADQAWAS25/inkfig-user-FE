@@ -15020,3 +15020,120 @@ Wrangler activated Cloudflare Worker version `b221d1e2-40cc-4fc6-9f12-1b50615496
 ### Notes
 
 None.
+
+## 2026-12-08 - Open artwork details from the review row
+
+### Request
+
+Allow reviewers to open the artwork details by clicking the entire Review Submissions row.
+
+### Changes
+
+- Clicking the row surface, title, or status opens the existing read-only artwork preview.
+- Preserved the keyboard-accessible preview button, artist profile navigation, individual review actions, and My Submissions cards.
+
+### Repositories
+
+- `inkfig-user-FE` (web review queue).
+
+### Files
+
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` (row click and focus).
+- `src/styles.css` (review row pointer).
+- `tests/exhibitions.test.tsx` (row and review action coverage).
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+The Review Submissions route keeps its existing permissions and backend authorization.
+
+### Frontend
+
+The reviewer can click any non-control area of the row to open the existing artwork preview. Profile links and review buttons remain independently usable.
+
+### Verification
+
+- [passed] npm test (126 Node and 484 Vitest tests)
+- [passed] npm run build
+- [passed] git diff --check
+- [not run] Manual browser check.
+
+### Deployment
+
+Standard frontend release when approved.
+
+### Git
+
+- Branch: feature/clickable-exhibition-review-rows
+- Commit: the commit containing this entry
+- Push: feature branch checkpoint.
+
+### Notes
+
+See INKFIG-EXHIBITION-REVIEW-ROW-001.
+
+## 2026-12-08 - Show the vote count first in exhibition rating summaries
+
+### Request
+
+Show vote count, a vertical divider, and the star rating in exhibition artwork cards and both artwork popup entry points. Arabic uses Western digits and the label صوت.
+
+### Changes
+
+- The shared rating summary presents the count before the score, with a muted divider and score emphasis.
+- English uses vote or votes as appropriate. Arabic keeps the same visual order, Western digits, and the slash out of five.
+- Preserved the no-ratings state, vote controls, and leaderboard columns.
+
+### Repositories
+
+- `inkfig-user-FE`: web exhibition rating display.
+
+### Files
+
+- `src/features/exhibitions/RatingSummary.tsx`: shared display structure.
+- `src/i18n/resources.ts` and `src/styles.css`: vote labels and divider styling.
+- `tests/exhibition-ratings.test.tsx` and `tests/exhibition-artwork-popup.test.tsx`: wording, order, and existing voting behavior.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing backend voting eligibility and permissions apply. The change affects the three requested web views.
+
+### Frontend
+
+Exhibition gallery cards, gallery artwork popups, and leaderboard artwork popups.
+
+### Verification
+
+- [passed] npm test (126 Node and 484 Vitest tests)
+- [passed] Four affected Vitest suites after sync with main (40 tests)
+- [passed] npm run build
+- [passed] git diff --check
+
+### Deployment
+
+Standard frontend release when approved.
+
+### Git
+
+- Branch: feature/exhibition-rating-vote-first
+- Commit: the commit containing this entry
+- Push: feature branch checkpoint.
+
+### Notes
+
+See INKFIG-EXHIBITION-RATING-FORMAT-001.
