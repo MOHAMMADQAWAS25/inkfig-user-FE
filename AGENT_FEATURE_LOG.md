@@ -14860,3 +14860,13 @@ Cloudflare Worker version `a6343df6-0ca8-45ba-bf8b-96ba1ae7a0e6` was deployed at
 ### Notes
 
 None.
+
+## 2026-12-08 - Widen artwork links and align the post menu
+
+- Request: Put the icon to the left of each link label and align the three-dot button with Follow.
+- Changes: Widened the blue link pills and placed the post menu in the same creator row as Follow, inside the scrollable details column.
+- Repositories: inkfig-user-FE.
+- API and database: No changes.
+- Verification: Production build, 126 Node tests, 28 targeted Vitest tests, and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry, direct push to origin/main.

@@ -194,7 +194,8 @@ it("keeps download and assignment visible while grouping edit and delete", async
   const trigger = screen.getByRole("button", { name: "Manage post" });
   const menu = trigger.closest(".opened-artwork-owner-menu")!;
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  expect(menu.parentElement?.classList.contains("artwork-page-info")).toBe(true);
+  expect(menu.parentElement?.classList.contains("artwork-page-creator")).toBe(true);
+  expect(menu.closest(".artwork-page-info")).toBeTruthy();
   fireEvent.click(trigger);
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(within(menu).getByRole("button", { name: "Edit post" })).toBeTruthy();
