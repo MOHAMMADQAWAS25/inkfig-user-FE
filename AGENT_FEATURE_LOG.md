@@ -15137,3 +15137,60 @@ Standard frontend release when approved.
 ### Notes
 
 See INKFIG-EXHIBITION-RATING-FORMAT-001.
+
+## 2026-12-08 - Release clickable review rows and vote-first ratings
+
+### Request
+
+Publish the clickable Review Submissions rows and the English and Arabic vote-first rating format.
+
+### Changes
+
+- Integrated the two approved frontend changes on current main and released them together.
+- Retained existing review actions, rating eligibility and scrolling behavior.
+
+### Repositories
+
+- `inkfig-user-FE`: production release and release record.
+
+### Files
+
+- `AGENT_FEATURE_LOG.md`: append-only production checkpoint.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing backend review permissions and exhibition voting eligibility apply.
+
+### Frontend
+
+Review Submissions rows open the artwork preview. The shared exhibition rating summary shows vote count first with a vertical divider and a score out of five.
+
+### Verification
+
+- [passed] npm test (126 Node and 491 Vitest tests) and production build.
+- [passed] Live English and Arabic routes served `/assets/index-DK43-mhi.js` with both frontend changes.
+- [passed] Chromium confirmed visible count-divider-score order on gallery cards, gallery popups, and leaderboard popups in both languages.
+- [failed] GitHub Actions run 48156655642 completed before running any steps.
+- [not run] Signed-in production review flow. Row and action behavior passed automated tests.
+
+### Deployment
+
+Cloudflare Worker version `7b89d89b-877d-489b-9e5f-af80331a0d7f` was activated at 100% traffic through Wrangler.
+
+### Git
+
+- Branch: main
+- Commit: `929c5b7`
+- Push: successful.
+
+### Notes
+
+None.
