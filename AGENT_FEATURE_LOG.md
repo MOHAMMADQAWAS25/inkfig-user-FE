@@ -14964,3 +14964,59 @@ Standard frontend release when approved.
 ### Notes
 
 Some trackpads can emit large wheel deltas that resemble a mouse wheel. See INKFIG-DESKTOP-WHEEL-GLIDE-001.
+
+## 2026-12-08 - Release desktop wheel glide
+
+### Request
+
+Publish the smooth-scrolling update to the live frontend.
+
+### Changes
+
+- Released the verified web build with wheel glide for home, profile, and exhibition views.
+
+### Repositories
+
+- `inkfig-user-FE`: frontend deployment and release record.
+
+### Files
+
+- `AGENT_FEATURE_LOG.md`: production release checkpoint.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing backend authorization applies. This is a frontend-only release.
+
+### Frontend
+
+Home feed, profile Posts, Saved, and Likes, exhibition directory, gallery, leaderboard, and submission pages.
+
+### Verification
+
+- [passed] Production build with live API URLs.
+- [passed] English and Arabic home and exhibition routes served `/assets/index-ZQuWu0dn.js`.
+- [passed] Chromium confirmed the wheel glide and small-delta native behavior in the live guest home feed.
+- [failed] GitHub Actions run 48155314203 stopped before running any steps.
+- [not run] Authenticated production checks. Profile and submissions were verified earlier in Chromium with local fixtures.
+
+### Deployment
+
+Wrangler activated Cloudflare Worker version `b221d1e2-40cc-4fc6-9f12-1b5061549688` at 100% traffic.
+
+### Git
+
+- Branch: main
+- Commit: `d872a3f`
+- Push: successful.
+
+### Notes
+
+None.
