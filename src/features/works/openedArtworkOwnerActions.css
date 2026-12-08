@@ -100,16 +100,16 @@
 }
 
 .opened-artwork-owner-actions {
-  --download-fill: #dfe8c7;
+  --download-fill: #cbdcae;
   --download-ink: #2d431d;
-  --assign-fill: #f5e0a7;
+  --assign-fill: #f2d38a;
   --assign-ink: #533c10;
 }
 
 :root[data-theme="dark"] .opened-artwork-owner-actions {
-  --download-fill: #b5c793;
+  --download-fill: #9fbd72;
   --download-ink: #213015;
-  --assign-fill: #dfc273;
+  --assign-fill: #e8bd54;
   --assign-ink: #352709;
 }
 
@@ -124,13 +124,17 @@
 }
 
 .opened-artwork-action-grid .opened-artwork-owner-actions > button {
+  appearance: none;
+  border: 0;
   border-radius: 10px;
+  box-shadow: none;
   background: var(--owner-action-fill);
   color: var(--owner-action-ink);
 }
 
 .opened-artwork-action-grid .opened-artwork-owner-actions > button:is(:hover,:focus-visible):not(:disabled) {
   border-radius: 10px;
+  box-shadow: none;
   background: color-mix(in srgb, var(--owner-action-fill) 92%, var(--owner-action-ink));
   color: var(--owner-action-ink);
   transform: none;
