@@ -8,7 +8,7 @@ import { ExhibitionDeleteNotificationDetails } from "./ExhibitionDeleteNotificat
 import { getNotifications, notificationTarget, type NotificationItem } from "./notificationApi";
 
 const LIMIT = 5;
-const DISMISS_MS = 6000;
+const DISMISS_MS = 15_000;
 const DEBOUNCE_MS = 150;
 
 export const notificationSocketReady = "inkfig:notification-socket-ready";

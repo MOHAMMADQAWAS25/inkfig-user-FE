@@ -14890,3 +14890,18 @@ None.
 - Verification: Production build, 126 Node tests, 170 targeted Vitest tests, source scan for Arabic-Indic digits, and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry, direct push to origin/main.
+
+## 2026-12-08 - Extend the live notification toast duration
+
+- Request: Keep live notification toasts visible for 15 seconds.
+- Changes: Set the automatic dismissal timer to 15 seconds and verify the expiry boundary.
+- Repositories: inkfig-user-FE.
+- Files: LiveNotificationToasts.tsx and live-notification-toasts.test.tsx.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: In-app live notification toasts only.
+- Frontend: Existing five-toast limit remains.
+- Verification: Frontend tests and build.
+- Deployment: Existing frontend workflow on main.
+- Git: fix/notification-toast-duration.
+- Notes: INKFIG-NOTIFICATION-TOAST-DURATION-001.

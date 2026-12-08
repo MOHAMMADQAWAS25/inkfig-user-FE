@@ -1,4 +1,4 @@
-﻿import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
@@ -42,6 +42,8 @@ it("shows new notifications once, coalesces events and dismisses automatically",
     await vi.advanceTimersByTimeAsync(150);
   });
   expect(screen.getAllByText("New artwork")).toHaveLength(1);
-  await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(14_849); });
+  expect(screen.getByText("New artwork")).toBeTruthy();
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
   expect(screen.queryByText("New artwork")).toBeNull();
 });
