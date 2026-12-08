@@ -116,20 +116,17 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
 .artwork-opened-tags > .work-exhibition-tags { display: contents; }
 .artwork-opened-tags > .artwork-modal-type-tag { align-self: center; margin: 0; }
 
-.artwork-page-info > h1:has(+ .artwork-relative-date) { margin-bottom: 4px; }
-.artwork-page-info > .artwork-relative-date { display: block; margin-bottom: 12px; }
-.artwork-modal-content > .artwork-relative-date { margin-block: 0 8px; }
 
 .work-exhibition-tag {
-  --exhibition-tag-fill: #f5e7bc;
-  --exhibition-tag-border: #d9c07f;
+  --exhibition-tag-fill: #faf0d3;
+  --exhibition-tag-border: #ead7a2;
   --exhibition-tag-ink: #594412;
 }
 
 :root[data-theme="dark"] .work-exhibition-tag {
-  --exhibition-tag-fill: #766324;
-  --exhibition-tag-border: #937b35;
-  --exhibition-tag-ink: #fff0c1;
+  --exhibition-tag-fill: #948046;
+  --exhibition-tag-border: #ad9755;
+  --exhibition-tag-ink: #1f190b;
 }
 
 .work-exhibition-tag .work-exhibition-compact-link,
@@ -142,3 +139,24 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
 .work-exhibition-tag .work-exhibition-compact-link:hover { filter: brightness(1.07); }
 .work-exhibition-tag .work-exhibition-compact-link svg { color: currentColor; }
 .work-exhibition-tag-score { border-inline-start-color: color-mix(in srgb, currentColor 35%, transparent); }
+
+.artwork-creator-identity {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 901px) {
+  .artwork-page-info,
+  .artwork-modal-content:has(> .opened-artwork-action-grid) {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe space-between;
+  }
+
+  .artwork-page-info > * { flex-shrink: 0; }
+}
+
+.artwork-page-manage:empty,
+.artwork-modal-management:empty { display: none; }

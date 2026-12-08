@@ -123,15 +123,38 @@
   --owner-action-ink: var(--assign-ink);
 }
 
-:is(.artwork-page .artwork-page-manage, .artwork-modal .artwork-modal-management) .opened-artwork-owner-actions > button {
+.opened-artwork-action-grid .opened-artwork-owner-actions > button {
   border-radius: 10px;
   background: var(--owner-action-fill);
   color: var(--owner-action-ink);
 }
 
-:is(.artwork-page .artwork-page-manage, .artwork-modal .artwork-modal-management) .opened-artwork-owner-actions > button:is(:hover,:focus-visible):not(:disabled) {
+.opened-artwork-action-grid .opened-artwork-owner-actions > button:is(:hover,:focus-visible):not(:disabled) {
   border-radius: 10px;
   background: color-mix(in srgb, var(--owner-action-fill) 92%, var(--owner-action-ink));
   color: var(--owner-action-ink);
   transform: none;
 }
+
+.opened-artwork-action-grid.has-owner-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(48px, 1fr));
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.opened-artwork-action-grid.has-owner-actions > :is(.artwork-page-share, .exhibition-expanded-share, .opened-artwork-owner-actions) {
+  display: contents;
+}
+
+.opened-artwork-action-grid.has-owner-actions button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.opened-artwork-action-grid.has-owner-actions .opened-artwork-owner-actions > button:first-of-type { grid-area: 2 / 1; }
+.opened-artwork-action-grid.has-owner-actions .opened-artwork-owner-actions > button:nth-of-type(2) { grid-area: 2 / 2; }
+.opened-artwork-action-grid.has-owner-actions .opened-artwork-owner-actions > [role="alert"] { grid-area: 3 / 1 / auto / -1; }
