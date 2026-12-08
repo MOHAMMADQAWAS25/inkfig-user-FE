@@ -1,6 +1,13 @@
 export type Language = "ar" | "en";
 
 const en = {
+  "confirmation.cancel": "Cancel",
+  "confirmation.working": "Working…",
+  "confirmation.artworkDeleted": "Artwork deleted.",
+  "confirmation.pictureRemoved": "Profile picture removed.",
+  "confirmation.exhibitionDeleted": "Exhibition deleted.",
+  "confirmation.submissionUpdated": "Submission updated.",
+  "confirmation.accountDeactivated": "Account deactivated.",
   "exhibitions.current": "Current Exhibitions",
   "exhibitions.currentBadge": "Happening now",
   "exhibitions.currentHint": "Explore the exhibitions happening now.",
@@ -622,6 +629,13 @@ const en = {
 export type TranslationKey = keyof typeof en;
 
 const ar: Record<TranslationKey, string> = {
+  "confirmation.cancel": "إلغاء",
+  "confirmation.working": "جارٍ التنفيذ…",
+  "confirmation.artworkDeleted": "تم حذف العمل الفني.",
+  "confirmation.pictureRemoved": "تمت إزالة صورة الملف الشخصي.",
+  "confirmation.exhibitionDeleted": "تم حذف المعرض.",
+  "confirmation.submissionUpdated": "تم تحديث المشاركة.",
+  "confirmation.accountDeactivated": "تم إلغاء تنشيط الحساب.",
   "exhibitions.current": "المعارض الحالية",
   "exhibitions.currentBadge": "مقام الآن",
   "exhibitions.currentHint": "استكشف المعارض المقامة الآن.",

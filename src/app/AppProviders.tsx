@@ -5,6 +5,7 @@ import { AuthProvider } from "../features/auth/AuthContext";
 import { I18nProvider } from "../i18n/I18nProvider";
 import { ThemeProvider } from "../theme/ThemeProvider";
 import { VideoUploadProvider } from "../features/works/VideoUploadProvider";
+import { ActionSuccessFeedback } from "../features/layout/ActionSuccessFeedback";
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -17,6 +18,7 @@ export function AppProviders({ children }: AppProvidersProps) {
       <ThemeProvider>
         <I18nProvider>
           <AuthProvider><VideoUploadProvider>{children}</VideoUploadProvider></AuthProvider>
+          <ActionSuccessFeedback />
         </I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>

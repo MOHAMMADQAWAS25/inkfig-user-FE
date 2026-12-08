@@ -177,8 +177,8 @@ it("closes moderator deletion with Escape without deleting artwork", async () =>
   mount();
   fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
   fireEvent.click(screen.getByRole("button", { name: "Delete as administrator" }));
-  expect(screen.getByRole("dialog")).toBeTruthy();
-  fireEvent.keyDown(document, { key: "Escape" });
+  const dialog = screen.getByRole("dialog");
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

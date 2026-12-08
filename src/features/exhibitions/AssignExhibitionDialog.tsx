@@ -1,8 +1,8 @@
 import { numberLocale } from "../../i18n/numberLocale";
-import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n/I18nProvider";
-import { usePageScrollLock } from "../layout/usePageScrollLock";
+import { ConfirmationDialog } from "../layout/ConfirmationDialog";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { getEligibleExhibitions, submitWork, type Exhibition } from "./exhibitionApi";
 
 export function AssignExhibitionDialog({ workId, onClose }: { workId: string; onClose: () => void }) {
@@ -13,14 +13,6 @@ export function AssignExhibitionDialog({ workId, onClose }: { workId: string; on
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
-  const dialog = useRef<HTMLElement>(null);
-  usePageScrollLock(true);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.focus();
-    return () => previous?.focus();
-  }, []);
   useEffect(() => {
     let active = true;
     getEligibleExhibitions(0, workId).then(page => {
@@ -42,32 +34,21 @@ export function AssignExhibitionDialog({ workId, onClose }: { workId: string; on
   async function assign() {
     if (!selected || busy) return;
     setBusy(true); setError("");
-    try { await submitWork(selected, workId); setDone(true); }
+    try { await submitWork(selected, workId); showActionSuccess(t("exhibitions.submitted")); onClose(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : t("exhibitions.failed")); }
     finally { setBusy(false); }
   }
-  return <div className="profile-connections-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-    <section ref={dialog} tabIndex={-1} className="exhibition-assign-dialog" role="dialog" aria-modal="true" aria-labelledby="assign-exhibition-title" onKeyDown={event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!busy) onClose();
-      }
-      if (event.key === "Tab") {
-        const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),a[href]') ?? []);
-        const first = controls[0], last = controls[controls.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog.current)) { event.preventDefault(); first?.focus(); }
-      }
-    }}>
-      <header><h2 id="assign-exhibition-title">{t("exhibitions.assign")}</h2><button type="button" disabled={busy} aria-label={t("exhibitions.cancel")} onClick={onClose}><X size={20}/></button></header>
-      {done ? <p role="status">{t("exhibitions.submitted")}</p> : <>
-        <p>{t("exhibitions.limitHint")}</p>
-        {loading ? <p role="status">{t("exhibitions.loading")}</p> : !items.length ? <p>{t("exhibitions.noEligible")}</p> : <fieldset className="exhibition-choices"><legend>{t("exhibitions.chooseExhibition")}</legend>{items.map(item => <label key={item.exhibition_id}><input type="radio" name="exhibition" value={item.exhibition_id} checked={selected === item.exhibition_id} onChange={() => setSelected(item.exhibition_id)}/><span><strong>{item.name}</strong><small>{new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium" }).format(new Date(item.event_at))}</small></span></label>)}</fieldset>}
-        {cursor !== null && <button disabled={busy} type="button" onClick={() => void more()}>{t("exhibitions.more")}</button>}
-        <button className="primary-button" type="button" disabled={loading || busy || !selected} onClick={() => void assign()}>{t("exhibitions.submit")}</button>
-      </>}
-      {error && <p role="alert" className="error-message">{error}</p>}
-    </section>
-  </div>;
+  return <ConfirmationDialog title={t("exhibitions.assign")} description={t("exhibitions.limitHint")}
+    busy={busy} error={error} confirmDisabled={loading || !selected} confirmLabel={t("exhibitions.submit")}
+    onConfirm={() => void assign()} onCancel={onClose}>
+    {loading ? <p role="status">{t("exhibitions.loading")}</p> : !items.length ? <p>{t("exhibitions.noEligible")}</p> :
+      <fieldset className="exhibition-choices"><legend>{t("exhibitions.chooseExhibition")}</legend>
+        {items.map(item => <label key={item.exhibition_id}>
+          <input type="radio" name="exhibition" value={item.exhibition_id} checked={selected === item.exhibition_id}
+            onChange={() => setSelected(item.exhibition_id)} disabled={busy} />
+          <span><strong>{item.name}</strong><small>{new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium" }).format(new Date(item.event_at))}</small></span>
+        </label>)}
+      </fieldset>}
+    {cursor !== null && <button disabled={busy} type="button" onClick={() => void more()}>{t("exhibitions.more")}</button>}
+  </ConfirmationDialog>;
 }

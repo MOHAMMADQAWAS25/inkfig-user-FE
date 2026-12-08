@@ -1,0 +1,50 @@
+.confirmation-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 72px rgb(0 0 0 / .32);
+  --confirmation-color: var(--primary);
+}
+
+.confirmation-dialog[data-danger="true"] { --confirmation-color: var(--danger, #b34238); }
+.confirmation-dialog::backdrop { background: rgb(12 16 9 / .68); backdrop-filter: blur(5px); }
+.confirmation-dialog[open], .confirmation-success { animation: confirmation-enter 160ms ease-out both; }
+.confirmation-content { display: grid; gap: 12px; padding: clamp(20px, 5vw, 28px); }
+.confirmation-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--confirmation-color); background: color-mix(in srgb, var(--confirmation-color) 16%, var(--surface)); }
+.confirmation-content h2 { margin: 2px 0 0; color: var(--text); font-size: 1.3rem; line-height: 1.3; overflow-wrap: anywhere; }
+.confirmation-content :is(p, blockquote) { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.confirmation-subject { font-weight: 650; }
+.confirmation-description { color: var(--muted); }
+.confirmation-content label { display: grid; gap: 6px; min-width: 0; color: var(--text); }
+.confirmation-content :is(textarea, input) { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised, var(--surface)); color: var(--text); font: inherit; }
+.confirmation-content textarea { min-height: 90px; resize: vertical; }
+.confirmation-content fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.confirmation-content .exhibition-choices label { display: flex; align-items: center; }
+.confirmation-content input[type="radio"] { flex: 0 0 auto; width: auto; accent-color: var(--primary); }
+.confirmation-content blockquote { padding-inline-start: 10px; border-inline-start: 2px solid var(--border); color: var(--muted); }
+.confirmation-error { color: var(--danger, #b34238); }
+.confirmation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-start: 8px; }
+.confirmation-actions button { min-height: 44px; max-width: 100%; padding: 9px 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); font: inherit; font-weight: 650; overflow-wrap: anywhere; cursor: pointer; }
+.confirmation-actions .confirmation-primary { border-color: transparent; background: var(--primary); color: var(--primary-ink); }
+.confirmation-dialog[data-danger="true"] .confirmation-primary { background: #a9342c; color: #fff9f6; }
+.confirmation-actions button:hover:not(:disabled) { filter: brightness(1.08); }
+.confirmation-actions button:disabled { opacity: .6; cursor: default; }
+.confirmation-dialog :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.confirmation-success { position: fixed; inset: auto max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto; margin: 0; z-index: 1500; display: flex; align-items: center; gap: 10px; max-width: min(390px, calc(100vw - 32px)); box-sizing: border-box; padding: 13px 16px; border: 1px solid var(--primary); border-radius: 13px; background: var(--surface); color: var(--text); box-shadow: 0 8px 30px rgb(0 0 0 / .2); pointer-events: none; }
+.confirmation-success svg { flex-shrink: 0; color: var(--primary); }
+@media (max-width: 720px) {
+  .confirmation-actions button { flex: 1 1 120px; }
+  .confirmation-success { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+@keyframes confirmation-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .confirmation-dialog[open], .confirmation-success { animation: none; } }

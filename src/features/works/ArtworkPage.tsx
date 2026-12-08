@@ -7,7 +7,9 @@ import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
-import { usePageScrollLock } from "../layout/usePageScrollLock";
+import { ConfirmationDialog } from "../layout/ConfirmationDialog";
+import { useConfirmAction } from "../layout/useConfirmAction";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
 import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "./OpenedArtworkOwnerActions";
 import { OpenedArtworkMedia } from "./OpenedArtworkMedia";
@@ -41,23 +43,8 @@ export function ArtworkPage() {
   const [reason, setReason] = useState(""); const [deleting, setDeleting] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const requests = useRef(new Set<string>());
-  const moderationForm = useRef<HTMLFormElement>(null);
-  usePageScrollLock(moderating);
-  useEffect(() => {
-    if (!moderating) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    moderationForm.current?.querySelector("textarea")?.focus();
-    const keyboard = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !deleting) { event.preventDefault(); setModerating(false); }
-      if (event.key !== "Tab") return;
-      const controls = Array.from(moderationForm.current?.querySelectorAll<HTMLElement>("textarea:not(:disabled),button:not(:disabled)") ?? []);
-      const first = controls[0], last = controls.at(-1);
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    };
-    document.addEventListener("keydown", keyboard);
-    return () => { document.removeEventListener("keydown", keyboard); previous?.focus(); };
-  }, [moderating, deleting]);
+  const deleteConfirmation = useConfirmAction();
+  const [moderationError, setModerationError] = useState("");
   useEffect(() => { setNotice(""); setError(""); setModerating(false); setReporting(false); }, [workId]);
   const can = (permission: string) => Boolean(session && hasPermission(session.permissions, permission));
   const [assigningWork, setAssigningWork] = useState<string>();
@@ -96,14 +83,28 @@ export function ArtworkPage() {
       else { await navigator.clipboard.writeText(url); setNotice(t("artwork.linkCopied")); }
     } catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(t("artwork.shareFailed")); }
   }
-  async function remove(moderator = false) {
-    if (!work || deleting || (moderator && reason.trim().length < 10)) return;
-    if (!moderator && !window.confirm(t("works.deleteConfirm"))) return;
-    setDeleting(true); setError("");
+  function requestDelete() {
+    if (!work) return;
+    deleteConfirmation.request({
+      title: t("works.deletePost"), description: t("works.deleteConfirm"), subject: work.title,
+      confirmLabel: t("works.deletePost"), danger: true, failure: t("artwork.actionFailed"),
+      success: t("confirmation.artworkDeleted"),
+      run: async () => {
+        await deleteWork(work.work_id);
+        updateArtworkCache(client, work, "remove");
+        navigate(returnTo, { replace: true });
+      },
+    });
+  }
+  async function removeAsModerator() {
+    if (!work || deleting || reason.trim().length < 10) return;
+    setDeleting(true); setModerationError("");
     try {
-      if (moderator) await deleteWorkAsModerator(work.work_id, reason.trim()); else await deleteWork(work.work_id);
-      updateArtworkCache(client, work, "remove"); navigate(returnTo, { replace: true });
-    } catch { setError(t("artwork.actionFailed")); setDeleting(false); }
+      await deleteWorkAsModerator(work.work_id, reason.trim());
+      updateArtworkCache(client, work, "remove");
+      showActionSuccess(t("confirmation.artworkDeleted"));
+      navigate(returnTo, { replace: true });
+    } catch { setModerationError(t("artwork.actionFailed")); setDeleting(false); }
   }
   const back = () => location.state?.returnTo && returnTo === location.state.returnTo ? navigate(-1) : navigate(returnTo);
   const featuredContent = work ? <><article className="artwork-page-hero">
@@ -113,10 +114,10 @@ export function ArtworkPage() {
           <OpenedArtworkDetails work={work} language={language} title={<h1 id="artwork-title">{work.title}</h1>}
             creatorAction={<>
               {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
-              <OpenedArtworkOwnerMenu t={t} busy={deleting}
+              <OpenedArtworkOwnerMenu t={t} busy={deleting || deleteConfirmation.busy}
               onEdit={own && can("works.upload") ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
-              onDelete={own && can("works.upload") ? () => void remove() : undefined}
-              onModerate={can("works.delete_any") ? () => setModerating(true) : undefined} />
+              onDelete={own && can("works.upload") ? requestDelete : undefined}
+              onModerate={can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />
             </>} />
           <div className="artwork-page-actions"><button type="button" disabled={!can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => like(work)}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => save(work)}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
           <div className={own ? "opened-artwork-action-grid has-owner-actions" : "opened-artwork-action-grid"}>
@@ -137,7 +138,13 @@ export function ArtworkPage() {
       </section>
       {own && assigningWork === work.work_id && <AssignExhibitionDialog workId={work.work_id} onClose={() => setAssigningWork(undefined)} />}
       {reporting && <ReportDialog targetType="work" targetUserId={work.owner_user_id} targetWorkId={work.work_id} onClose={() => setReporting(false)} t={t} />}
-      {moderating && <div className="moderation-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !deleting) setModerating(false); }}><form ref={moderationForm} className="moderation-dialog" role="dialog" aria-modal="true" aria-label={t("works.moderateDelete")} onSubmit={event => { event.preventDefault(); void remove(true); }}><h2>{t("works.moderateDelete")}</h2><label>{t("works.deletionReason")}<textarea autoFocus required minLength={10} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} /></label><button type="button" disabled={deleting} onClick={() => setModerating(false)}>{t("works.cancelModeration")}</button><button type="submit" disabled={deleting || reason.trim().length < 10}>{t("works.confirmModerateDelete")}</button>{error && <p role="alert">{error}</p>}</form></div>}
+      {deleteConfirmation.dialog}
+      {moderating && <ConfirmationDialog title={t("works.moderateDelete")} subject={work.title} danger busy={deleting}
+        confirmLabel={t("works.confirmModerateDelete")} confirmDisabled={reason.trim().length < 10}
+        onConfirm={() => void removeAsModerator()} onCancel={() => setModerating(false)} error={moderationError}>
+        <label>{t("works.deletionReason")}<textarea data-confirm-focus required minLength={10} maxLength={1000}
+          value={reason} disabled={deleting} onChange={event => setReason(event.target.value)} /></label>
+      </ConfirmationDialog>}
     </>}
   </div></main>;
 }

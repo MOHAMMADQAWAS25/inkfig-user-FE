@@ -81,9 +81,9 @@ it("shows no warning while loading, hides it after saving and restores it after 
   fireEvent.change(view.container.querySelector('input[name="backup_current_password"]')!, { target: { value: "password123" } });
   fireEvent.submit(view.container.querySelector("form")!);
   await waitFor(() => expect(view.container.querySelector(".backup-warning-icon")).toBeNull());
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   fireEvent.change(view.container.querySelector('input[name="backup_current_password"]')!, { target: { value: "password123" } });
   fireEvent.click(screen.getByRole("button", { name: "Remove backup email" }));
+  fireEvent.click(screen.getByRole("dialog", { name: "Remove backup email" }).querySelector('button[type="submit"]')!);
   await waitFor(() => expect(saveBackupEmail).toHaveBeenLastCalledWith(null, null, "password123"));
   await waitFor(() => expect(view.container.querySelector(".backup-warning-icon")).not.toBeNull());
 });

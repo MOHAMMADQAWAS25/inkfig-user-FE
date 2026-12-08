@@ -6,7 +6,8 @@ import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
-import { usePageScrollLock } from "../layout/usePageScrollLock";
+import { ConfirmationDialog } from "../layout/ConfirmationDialog";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { ArtworkDetailModal } from "../home/ArtworkDetailModal";
 import { ExhibitionArtworkDialog } from "./ExhibitionArtworkDialog";
@@ -35,7 +36,6 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
   const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", manage, filter]));
   const selected = items.find(item => item.work_id === artworkPopup.workId) ?? null;
@@ -46,7 +46,6 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [blockCursor, setBlockCursor] = useState<number | null>(null);
   const generation = useRef(0);
-  const decision = useRef<HTMLFormElement>(null);
   const canManage = Boolean(session && ["supervisor", "admin", "system_administrator"].includes(session.role));
   const authorized = Boolean(session && (!manage || canManage));
   const submissionsSurface = useRef<HTMLElement>(null);
@@ -67,7 +66,6 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   }, [exhibitionId, authorized]);
   const label = (status: string) => t(status === "approved" ? "exhibitions.status.approved" : status === "rejected" ? "exhibitions.status.rejected" : "exhibitions.status.pending");
   const message = (cause: unknown) => cause instanceof Error ? cause.message : t("exhibitions.failed");
-  usePageScrollLock(action !== null);
   useEffect(() => {
     if (!authorized) return;
     let active = true;
@@ -108,16 +106,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     getWork(selected.work_id, undefined, exhibitionId).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
     return () => { active = false; };
   }, [exhibitionId, selected?.submission_id]);
-  useEffect(() => {
-    if (!action) return;
-    const previous = document.activeElement as HTMLElement | null;
-    decision.current?.querySelector<HTMLElement>("textarea,button")?.focus();
-    return () => { if (previous?.isConnected) previous.focus(); };
-  }, [action]);
   async function run(task: () => Promise<void>) {
     if (busy) return;
-    setBusy(true); setError(""); setNotice("");
-    try { await task(); setAction(null); setReason(""); setRevision(value => value + 1); setNotice(t("exhibitions.saved")); }
+    setBusy(true); setError("");
+    try { await task(); setAction(null); setReason(""); setRevision(value => value + 1); showActionSuccess(t("confirmation.submissionUpdated")); }
     catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
@@ -164,7 +156,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   return <main ref={submissionsSurface} className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? "" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
     <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong></ExhibitionNavbar>
     <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p>{exhibition.name}</p>}</div><ThemedSelect label={t("exhibitions.filterStatus")} value={filter} disabled={busy} onChange={value => { setFilter(value as Status); artworkPopup.close(); }} options={(["all","approved","rejected","pending"] as const).map(status => ({ value: status, label: status === "all" ? t("exhibitions.allStatuses") : label(status) }))}/></header>
-    {error && <p className="error-message" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+    {error && !action && <p className="error-message" role="alert">{error}</p>}
     {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className={`exhibition-record-list${manage ? "" : " exhibition-artwork-grid exhibition-personal-submissions"}`} aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
       {!items.length && <p className="exhibition-section-empty">{t("exhibitions.noSubmissions")}</p>}
       {items.map(item => !manage ? <ExhibitionArtworkCard key={item.submission_id} item={item} exhibitionId={exhibitionId} showRating={false} className="exhibition-personal-submission" onOpen={() => { artworkPopup.open(item.work_id); setError(""); }} details={<>
@@ -202,10 +194,15 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     {manage && <section className="exhibition-blocks"><h2>{t("exhibitions.blocked")}</h2>{blocks.map(item => <div key={item.user_id}><Link to={`/${language}/profile/${item.user_id}`}>{item.full_name}</Link><p>{item.reason}</p><button disabled={busy} onClick={() => void run(() => unblockParticipant(exhibitionId,item.user_id))}>{t("exhibitions.unblock")}</button></div>)}{!blocks.length && <p>{t("exhibitions.noBlocks")}</p>}{blockCursor !== null && <button disabled={busy} onClick={() => void moreBlocks()}>{t("exhibitions.more")}</button>}</section>}
     {workLoading && <p role="status">{t("exhibitions.loading")}</p>}
     {selected && work && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}><ArtworkDetailModal containedInDialog historyPreview readOnly={manage} language={language} work={work} canLike={hasPermission(session.permissions,"works.like")} canSave={hasPermission(session.permissions,"works.save")} onClose={() => artworkPopup.close()} onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={<section className="exhibition-submission-context"><span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>{selected.rejection_reason && <div><h3>{t("exhibitions.rejectionReason")}</h3><p>{selected.rejection_reason}</p></div>}{selected.withdrawal_reason && <div><h3>{t("exhibitions.deletionReason")}</h3><p>{selected.withdrawal_reason}</p><p>{t(selected.withdrawal_status === "pending" ? "exhibitions.deletionPending" : "exhibitions.deletionRejected")}</p>{selected.withdrawal_review_reason && <p>{selected.withdrawal_review_reason}</p>}</div>}</section>}/></ExhibitionArtworkDialog>}
-    {action && <div className="profile-connections-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setAction(null); }}><form ref={decision} className="exhibition-action-dialog form-stack" role="dialog" aria-modal="true" aria-labelledby="submission-action-title" onSubmit={event => { event.preventDefault(); void perform(); }} onKeyDown={event => {
-      if (event.key === "Escape" && !busy) setAction(null);
-      if (event.key === "Tab") { const nodes = Array.from(decision.current?.querySelectorAll<HTMLElement>("textarea,button:not(:disabled)") ?? []); const first = nodes[0], last = nodes[nodes.length-1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); } }
-    }}><h2 id="submission-action-title">{t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}</h2><p>{action.item.title}</p>{action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}{["withdraw","pendingWithdraw","approveWithdrawal"].includes(action.kind) && <p>{t("exhibitions.membershipOnly")}</p>}{requiredReason && <label>{t("exhibitions.reason")}<textarea required maxLength={2000} value={reason} disabled={busy} onChange={event => setReason(event.target.value)}/></label>}{error && <p role="alert">{error}</p>}<div className="exhibition-actions"><button className="primary-button" disabled={busy || Boolean(requiredReason && !reason.trim())}>{t("exhibitions.confirm")}</button><button type="button" disabled={busy} onClick={() => setAction(null)}>{t("exhibitions.cancel")}</button></div></form></div>}
+    {action && <ConfirmationDialog
+      title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
+      subject={action.item.title} description={["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t("exhibitions.membershipOnly") : undefined}
+      danger={action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t("exhibitions.confirm")}
+      confirmDisabled={Boolean(requiredReason && !reason.trim())} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
+      {action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}
+      {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required maxLength={2000} value={reason}
+        disabled={busy} onChange={event => setReason(event.target.value)} /></label>}
+    </ConfirmationDialog>}
   </div></main>;
 }
 export function MyExhibitionSubmissionsPage() { return <SubmissionRecordsPage/>; }

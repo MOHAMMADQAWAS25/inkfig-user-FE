@@ -139,14 +139,15 @@ it("refreshes report lists only while open and mounted",async()=>{
 });
 const report={report_id:"report",reporter_user_id:"reporter",reporter_name:"Reporter",reporter_reporting_blocked:false,reporter_can_be_restricted:true,target_type:"user",target_user_id:"target",target_user_name:"Target",target_work_id:null,target_work_title:null,reason_code:"spam",details:null,status:"pending",reviewer_notes:null,created_at:"2026-10-19T12:00:00Z",reviewed_at:null} as ReportItem;
 it("blocks and restores the reporter, not the reported target",async()=>{
-  vi.spyOn(window,"confirm").mockReturnValue(true);
   vi.mocked(getReports).mockResolvedValue({items:[report],next_cursor:null});
   const view=render(<AdminReportsPage/>,{wrapper});
   await waitFor(()=>expect(view.container.querySelector(".moderation-target")).not.toBeNull());
   fireEvent.click(view.container.querySelector(".moderation-target")!);
   fireEvent.click(await screen.findByRole("button",{name:translations.en["reports.blockReporter"]}));
+  fireEvent.click(within(screen.getByRole("dialog",{name:translations.en["reports.blockReporter"]})).getByRole("button",{name:translations.en["reports.blockReporter"]}));
   await waitFor(()=>expect(setReporterRestriction).toHaveBeenCalledWith("reporter",true));
   fireEvent.click(await screen.findByRole("button",{name:translations.en["reports.unblockReporter"]}));
+  fireEvent.click(within(screen.getByRole("dialog",{name:translations.en["reports.unblockReporter"]})).getByRole("button",{name:translations.en["reports.unblockReporter"]}));
   await waitFor(()=>expect(setReporterRestriction).toHaveBeenCalledWith("reporter",false));
 });
 

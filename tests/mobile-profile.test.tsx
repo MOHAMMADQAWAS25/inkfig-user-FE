@@ -1,5 +1,5 @@
 import React from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +22,7 @@ vi.mock("../src/features/profile/profileAvatarUpload",()=>({PROFILE_AVATAR_ACCEP
 vi.mock("../src/features/profile/ProfileAvatarCropDialog",()=>({ProfileAvatarCropDialog:()=>null}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getEligibleExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),submitWork:vi.fn()}));
 vi.mock("../src/features/works/worksApi",()=>({getOriginalDownload:vi.fn(),getWork:vi.fn().mockResolvedValue(artwork),getUserWorks:vi.fn().mockResolvedValue({items:[artwork],next_cursor:null}),getLikedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getSavedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getWorkTypes:vi.fn().mockResolvedValue([]),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWork:vi.fn(),deleteWorkAsModerator:vi.fn(),updateWork:vi.fn()}));
-beforeEach(()=>{vi.clearAllMocks();vi.spyOn(window,"confirm").mockReturnValue(true);});
+beforeEach(()=>{vi.clearAllMocks();});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
 
 function renderProfile(path = "/en/profile") {
@@ -77,6 +77,8 @@ describe("mobile profile controls",()=>{
     const pick=vi.spyOn(input,"click");fireEvent.click(camera.querySelector("button")!);
     expect(pick).toHaveBeenCalledTimes(1);expect(camera.open).toBe(false);
     fireEvent.click(camera.querySelector("summary")!);fireEvent.click(camera.querySelectorAll("button")[1]);
+    expect(removeProfileAvatar).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog", {name:"Remove profile picture"})).getByRole("button", {name:"Remove profile picture"}));
     await waitFor(()=>expect(removeProfileAvatar).toHaveBeenCalledTimes(1));
     await waitFor(()=>expect(container.querySelector(".profile-avatar > img")).toBeNull());
     fireEvent.click(screen.getByRole("button",{name:translations.en["nav.logout"]}));expect(signOut).toHaveBeenCalledTimes(1);

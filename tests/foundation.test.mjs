@@ -4,6 +4,7 @@ import test from "node:test";
 
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const confirmationStyles = readFileSync(new URL("../src/features/layout/confirmation.css", import.meta.url), "utf8");
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const loginPage = readFileSync(new URL("../src/features/auth/LoginPage.tsx", import.meta.url), "utf8");
 const authenticationApi = readFileSync(new URL("../src/features/auth/authenticationApi.ts", import.meta.url), "utf8");
@@ -92,14 +93,14 @@ test("provides a permission-driven system administrator workspace", () => {
   assert.match(adminUsersPage, /admin-stats/);
   assert.match(adminUsersPage, /admin-filters/);
   assert.match(adminUsersPage, /PAGE_SIZE=10/);
-  assert.match(adminUsersPage, /role="alertdialog"/);
+  assert.match(adminUsersPage, /<ConfirmationDialog alert/);
   assert.match(administrationApi, /GET",`\/admin\/users\?\$\{query\.toString\(\)\}`/);
   assert.match(administrationApi, /cursor:String\(cursor\)/);
   assert.doesNotMatch(administrationApi, /while\(cursor!==undefined\)/);
   assert.match(adminUsersPage, /getManagedUsersPage\(\(page-1\)\*PAGE_SIZE/);
   assert.match(administrationApi, /PATCH",`\/admin\/users\/\$\{userId\}\/role`/);
   assert.match(administrationApi, /PATCH",`\/admin\/users\/\$\{userId\}\/status`/);
-  assert.match(styles, /\.admin-dialog-backdrop/);
+  assert.match(confirmationStyles, /\.confirmation-dialog::backdrop/);
   assert.match(styles, /:root\[data-theme="dark"\] \.admin-page/);
   assert.match(resources, /"admin\.title": "User administration"/);
   assert.equal([...resources.matchAll(/"admin\.title"/g)].length, 2);
@@ -113,7 +114,7 @@ test("lets authorized administrators delete artwork with a required audited reas
   assert.match(artworkPage, /deleteWorkAsModerator\(work.work_id, reason.trim\(\)\)/);
   assert.match(worksApi, /DELETE",`\/works\/\$\{id\}\/moderation`/);
   assert.match(worksApi, /body:\{reason:reason\.trim\(\)\}/);
-  assert.match(styles, /\.moderation-dialog-backdrop/);
+  assert.match(artworkPage, /<ConfirmationDialog title=\{t\("works\.moderateDelete"\)\}/);
   assert.equal([...resources.matchAll(/"works\.deletionReason"/g)].length, 2);
 });
 
@@ -654,7 +655,7 @@ test("provides secure profile, password, and account settings", () => {
   assert.match(settingsPage, /auth\.forgotPassword/);
   assert.match(settingsPage, /hourlyLimitReached/);
   assert.match(settingsPage, /cooldown/);
-  assert.match(settingsPage, /window\.confirm/);
+  assert.match(settingsPage, /<ConfirmationDialog title=\{t\("settings\.deactivate"\)\}/);
   assert.match(settingsApi, /\/settings\/profile/);
   assert.match(settingsApi, /\/settings\/password/);
   assert.match(settingsApi, /\/settings\/account-status/);
@@ -675,7 +676,7 @@ test("provides a compact account menu and editable profile avatar", () => {
   assert.match(profileAvatarUpload, /"DELETE","\/profiles\/avatar"/);
   assert.match(profilePage, /profile\.removePicture/);
   assert.match(profilePage, /removeProfileAvatar\(\)/);
-  assert.match(profilePage, /avatar_url:null/);
+  assert.match(profilePage, /avatar_url:\s*null/);
   assert.match(styles, /\.profile-avatar-actions/);
   assert.doesNotMatch(profileAvatarUpload, /localStorage/);
   assert.match(homePage, /<Link className="gallery-profile-identity" to=\{`\/\$\{language\}\/profile`\}/);

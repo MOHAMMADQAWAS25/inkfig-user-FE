@@ -95,7 +95,7 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canReport
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
     const containFocus = (event: FocusEvent) => {
-      if (mobile && event.target instanceof Node && !dialogRef.current?.contains(event.target) && !document.querySelector('dialog[open], .report-dialog-backdrop, .moderation-dialog-backdrop, .profile-connections-backdrop')) closeButtonRef.current?.focus();
+      if (mobile && event.target instanceof Node && !dialogRef.current?.contains(event.target) && !document.querySelector('dialog[open], .report-dialog-backdrop, .profile-connections-backdrop')) closeButtonRef.current?.focus();
     };
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("focusin", containFocus);

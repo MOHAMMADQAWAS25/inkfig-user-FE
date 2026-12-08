@@ -1,3 +1,4 @@
+import { useConfirmAction } from "../layout/useConfirmAction";
 import { OriginalDownloadAction } from "../works/OriginalDownloadAction";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/VideoUploadProvider";
@@ -84,6 +85,7 @@ export function ProfilePage() {
   const routeActive = useRouteActivity();
   const {session,signOut}=useAuth();
   const profileSurface = useRef<HTMLElement>(null);
+  const confirmation = useConfirmAction();
   useWheelGlide(profileSurface, { enabled: Boolean(session && hasPermission(session.permissions, "profile.read_own")) });
   const {language,t}=useI18n();
   const {userId}=useParams();
@@ -109,7 +111,6 @@ export function ProfilePage() {
   const [failed,setFailed]=useState(false);
   const [avatarError,setAvatarError]=useState(false);
   const [avatarUploadError,setAvatarUploadError]=useState(false);
-  const [avatarRemoveError,setAvatarRemoveError]=useState(false);
   const [avatarBusy,setAvatarBusy]=useState(false);
   const [avatarCropFile,setAvatarCropFile]=useState<File|null>(null);
   const [workTypes,setWorkTypes]=useState<WorkType[]>([]);
@@ -172,7 +173,7 @@ export function ProfilePage() {
     return () => { active = false; window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh); };
   },[profileUserId,session?.userId,routeActive]);
   useEffect(()=>{const value=searchParams.get("section");if(ownProfile&&(value==="posts"||value==="likes"||value==="saved"))setSection(value);if(!ownProfile)setSection("posts");},[ownProfile,searchParams]);
-  useEffect(()=>{setAvatarError(false);setAvatarUploadError(false);setAvatarRemoveError(false);},[profileUserId]);
+  useEffect(()=>{setAvatarError(false);setAvatarUploadError(false);},[profileUserId]);
   useEffect(()=>{if(ownProfile)void getWorkTypes().then(setWorkTypes).catch(()=>setWorkTypes([]));},[ownProfile]);
   useEffect(()=>{
     const dismissMenus=(event:PointerEvent)=>{
@@ -249,17 +250,38 @@ export function ProfilePage() {
   }
   async function loadMore(){const cursor=cursors[section];if(!cursor||loadingMore)return;setLoadingMore(true);setPaginationFailed(false);try{const page=section==="posts"?await getUserWorks(profileUserId,cursor):section==="likes"?await getLikedWorks(cursor):await getSavedWorks(cursor);const append=(current:Work[])=>{const known=new Set(current.map(work=>work.work_id));return [...current,...page.items.filter(work=>!known.has(work.work_id))];};if(section==="posts")setPosts(append);else if(section==="likes")setLikes(append);else setSaved(append);setCursors(current=>({...current,[section]:String(page.next_cursor??"")||null}));}catch{setPaginationFailed(true);}finally{setLoadingMore(false)}}
   function selectSection(next:Section){setSection(next);setSearchParams(next==="posts"?{}:{section:next},{replace:true});}
-  function chooseAvatar(file:File|undefined){if(!file||!isValidProfileAvatarSource(file)){setAvatarError(Boolean(file));return;}setAvatarError(false);setAvatarUploadError(false);setAvatarRemoveError(false);setAvatarCropFile(file);}
+  function chooseAvatar(file:File|undefined){if(!file||!isValidProfileAvatarSource(file)){setAvatarError(Boolean(file));return;}setAvatarError(false);setAvatarUploadError(false);setAvatarCropFile(file);}
   function closeAvatarCrop(){setAvatarCropFile(null);if(avatarInputRef.current)avatarInputRef.current.value="";}
-  async function saveCroppedAvatar(file:File){setAvatarBusy(true);setAvatarUploadError(false);setAvatarRemoveError(false);try{const avatar_url=await uploadProfileAvatar(file);setProfile(current=>current?{...current,avatar_url}:current);setAvatarError(false);closeAvatarCrop();}catch{setAvatarUploadError(true);}finally{setAvatarBusy(false);}}
-  async function removeAvatar(){if(!profile?.avatar_url||avatarBusy||!window.confirm(t("profile.removePictureConfirm")))return;setAvatarBusy(true);setAvatarError(false);setAvatarUploadError(false);setAvatarRemoveError(false);try{await removeProfileAvatar();setProfile(current=>current?{...current,avatar_url:null}:current);}catch{setAvatarRemoveError(true);}finally{setAvatarBusy(false);}}
+  async function saveCroppedAvatar(file:File){setAvatarBusy(true);setAvatarUploadError(false);try{const avatar_url=await uploadProfileAvatar(file);setProfile(current=>current?{...current,avatar_url}:current);setAvatarError(false);closeAvatarCrop();}catch{setAvatarUploadError(true);}finally{setAvatarBusy(false);}}
+  function removeAvatar() {
+    if (!profile?.avatar_url || avatarBusy) return;
+    confirmation.request({
+      title: t("profile.removePicture"), description: t("profile.removePictureConfirm"), confirmLabel: t("profile.removePicture"),
+      danger: true, failure: t("profile.removePictureError"), success: t("confirmation.pictureRemoved"),
+      run: async () => {
+        await removeProfileAvatar();
+        setProfile(current => current ? { ...current, avatar_url: null } : current);
+      },
+    });
+  }
   function beginEdit(work:Work){setEditing(work);setEditTitle(work.title);setEditDescription(work.description);setEditTypeId(work.type_id);setEditLinks(work.links.length?work.links:[{url:"",label:null}]);setMutationError(false);}
   async function saveEdit(event:React.FormEvent){event.preventDefault();if(!editing||mutationBusy)return;setMutationBusy(true);setMutationError(false);try{await updateWork(editing.work_id,{typeId:editTypeId,title:editTitle,description:editDescription,links:editLinks});const type=workTypes.find(item=>item.type_id===editTypeId);const update=(work:Work):Work=>work.work_id===editing.work_id?{...work,title:editTitle.trim(),description:editDescription.trim(),type_id:editTypeId,type_name_en:type?.name_en??work.type_name_en,type_name_ar:type?.name_ar??work.type_name_ar,links:editLinks.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label?.trim()||null}))}:work;setPosts(current=>current.map(update));setLikes(current=>current.map(update));setSaved(current=>current.map(update));setEditing(null);}catch{setMutationError(true);}finally{setMutationBusy(false);}}
-  async function removeWork(work:Work){if(mutationBusy||!window.confirm(t("works.deleteConfirm")))return;setMutationBusy(true);setMutationError(false);try{await deleteWork(work.work_id);const remove=(items:Work[])=>items.filter(item=>item.work_id!==work.work_id);setPosts(remove);setLikes(remove);setSaved(remove);}catch{setMutationError(true);}finally{setMutationBusy(false);}}
+  function removeWork(work: Work) {
+    if (mutationBusy) return;
+    confirmation.request({
+      title: t("works.deletePost"), subject: work.title, description: t("works.deleteConfirm"), confirmLabel: t("works.deletePost"),
+      danger: true, failure: t("works.changeFailed"), success: t("confirmation.artworkDeleted"),
+      run: async () => {
+        await deleteWork(work.work_id);
+        const withoutWork = (items: Work[]) => items.filter(item => item.work_id !== work.work_id);
+        setPosts(withoutWork); setLikes(withoutWork); setSaved(withoutWork);
+      },
+    });
+  }
 
   return <main ref={profileSurface} className="profile-page app-page-with-sidebar"><AppSidebar/>
     {loading?<p className="profile-state">{t("profile.loading")}</p>:failed||!profile?<p className="profile-state error-message">{t("profile.loadFailed")}</p>:<>
-      <section className="profile-intro"><div className={`profile-avatar ${ownProfile?"editable":""}`}>{profile.avatar_url?<img src={profile.avatar_url} alt=""/>:<span aria-hidden="true">{profile.full_name.trim().charAt(0).toUpperCase()}</span>}{ownProfile&&<><div className="profile-avatar-actions"><button type="button" disabled={avatarBusy} aria-label={t("profile.changePicture")} title={t("profile.changePicture")} onClick={()=>avatarInputRef.current?.click()}><Camera aria-hidden="true" size={22}/><span>{t("profile.changePicture")}</span></button>{profile.avatar_url&&<button className="remove" type="button" disabled={avatarBusy} aria-label={t("profile.removePicture")} title={t("profile.removePicture")} onClick={()=>void removeAvatar()}><Trash2 aria-hidden="true" size={20}/><span>{t("profile.removePicture")}</span></button>}</div><SmoothDetails className="profile-avatar-camera"><summary aria-label={t("profile.changePicture")}><Camera aria-hidden="true" size={19}/></summary><div><button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");avatarInputRef.current?.click();}}><Camera aria-hidden="true" size={17}/>{t("profile.changePicture")}</button>{profile.avatar_url&&<button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void removeAvatar();}}><Trash2 aria-hidden="true" size={17}/>{t("profile.removePicture")}</button>}</div></SmoothDetails><input ref={avatarInputRef} className="sr-only" type="file" accept={PROFILE_AVATAR_ACCEPT} onChange={event=>chooseAvatar(event.target.files?.[0])}/></>}</div><div className="profile-identity"><div className="profile-name-row"><h1>{profile.full_name}</h1></div>{avatarError&&<p className="profile-avatar-error" role="alert">{t("profile.cropSourceError")}</p>}{avatarUploadError&&<p className="profile-avatar-error" role="alert">{t("profile.pictureUploadError")}</p>}{avatarRemoveError&&<p className="profile-avatar-error" role="alert">{t("profile.removePictureError")}</p>}<div className="profile-social-stats">
+      <section className="profile-intro"><div className={`profile-avatar ${ownProfile?"editable":""}`}>{profile.avatar_url?<img src={profile.avatar_url} alt=""/>:<span aria-hidden="true">{profile.full_name.trim().charAt(0).toUpperCase()}</span>}{ownProfile&&<><div className="profile-avatar-actions"><button type="button" disabled={avatarBusy} aria-label={t("profile.changePicture")} title={t("profile.changePicture")} onClick={()=>avatarInputRef.current?.click()}><Camera aria-hidden="true" size={22}/><span>{t("profile.changePicture")}</span></button>{profile.avatar_url&&<button className="remove" type="button" disabled={avatarBusy} aria-label={t("profile.removePicture")} title={t("profile.removePicture")} onClick={()=>void removeAvatar()}><Trash2 aria-hidden="true" size={20}/><span>{t("profile.removePicture")}</span></button>}</div><SmoothDetails className="profile-avatar-camera"><summary aria-label={t("profile.changePicture")}><Camera aria-hidden="true" size={19}/></summary><div><button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");avatarInputRef.current?.click();}}><Camera aria-hidden="true" size={17}/>{t("profile.changePicture")}</button>{profile.avatar_url&&<button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void removeAvatar();}}><Trash2 aria-hidden="true" size={17}/>{t("profile.removePicture")}</button>}</div></SmoothDetails><input ref={avatarInputRef} className="sr-only" type="file" accept={PROFILE_AVATAR_ACCEPT} onChange={event=>chooseAvatar(event.target.files?.[0])}/></>}</div><div className="profile-identity"><div className="profile-name-row"><h1>{profile.full_name}</h1></div>{avatarError&&<p className="profile-avatar-error" role="alert">{t("profile.cropSourceError")}</p>}{avatarUploadError&&<p className="profile-avatar-error" role="alert">{t("profile.pictureUploadError")}</p>}<div className="profile-social-stats">
         <button type="button" onClick={()=>openConnections("followers")}><strong>{profile.follower_count}</strong><span>{t("profile.followers")}</span></button>
         <button type="button" onClick={()=>openConnections("following")}><strong>{profile.following_count}</strong><span>{t("profile.following")}</span></button>
         <div><strong>{profile.like_count}</strong><span>{t("profile.totalLikes")}</span></div>
@@ -276,5 +298,6 @@ export function ProfilePage() {
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(reportingUser&&profile)}>{reportingUser&&profile&&<ReportDialog targetType="user" targetUserId={profile.user_id} onClose={()=>setReportingUser(false)} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(editing)}>{editing&&<div className="work-edit-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!mutationBusy&&setEditing(null)}><form className="work-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="work-edit-title" onSubmit={saveEdit}><header><h2 id="work-edit-title">{t("works.editPost")}</h2><button type="button" aria-label={t("works.closeEdit")} disabled={mutationBusy} onClick={()=>setEditing(null)}><X size={20}/></button></header><img {...artworkImageProtection} src={editing.image_url} alt={editing.title}/><p className="work-edit-image-note">{t("works.imageCannotChange")}</p><label>{t("works.title")}<input required maxLength={160} value={editTitle} onChange={event=>setEditTitle(event.target.value)}/></label><label>{t("works.type")}<select required value={editTypeId} onChange={event=>setEditTypeId(event.target.value)}>{workTypes.map(type=><option key={type.type_id} value={type.type_id}>{language==="ar"?type.name_ar:type.name_en}</option>)}</select></label><label>{t("works.description")}<textarea maxLength={2000} value={editDescription} onChange={event=>setEditDescription(event.target.value)}/></label><fieldset><legend>{t("works.links")}</legend>{editLinks.map((link,index)=><div className="work-edit-link" key={index}><input type="text" maxLength={120} placeholder={t("works.linkLabel")} value={link.label??""} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/><input type="url" placeholder={t("works.linkUrl")} value={link.url} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,url:event.target.value}:item))}/><button type="button" aria-label={t("works.removeLink")} onClick={()=>setEditLinks(items=>items.filter((_,itemIndex)=>itemIndex!==index))}><X size={17}/></button></div>)}{editLinks.length<10&&<button className="work-edit-add-link" type="button" onClick={()=>setEditLinks(items=>[...items,{url:"",label:null}])}>{t("works.addLink")}</button>}</fieldset>{mutationError&&<p className="error-message" role="alert">{t("works.changeFailed")}</p>}<button className="work-edit-save" type="submit" disabled={mutationBusy||!editTitle.trim()}>{t(mutationBusy?"works.savingChanges":"works.saveChanges")}</button></form></div>}</AnimatedPresence>
+    {confirmation.dialog}
   </main>;
 }

@@ -1,3 +1,5 @@
+import { ConfirmationDialog } from "../layout/ConfirmationDialog";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { ArrowLeft, KeyRound, Layers, ShieldCheck, UserRound, MailCheck, Shield, UserRoundPen, X, TriangleAlert, Mail } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
@@ -44,6 +46,7 @@ export function SettingsPage() {
   const [error, setError] = useState("");
   const [deactivatePassword, setDeactivatePassword] = useState("");
   const [confirmingDeactivation, setConfirmingDeactivation] = useState(false);
+  const [deactivationError, setDeactivationError] = useState("");
 
   useEffect(() => {
     if (!session) return;
@@ -161,14 +164,20 @@ export function SettingsPage() {
   }
 
   function requestDeactivation() {
-    if (window.confirm(t("settings.deactivateConfirm"))) setConfirmingDeactivation(true);
+    setDeactivationError(""); setDeactivatePassword(""); setConfirmingDeactivation(true);
   }
 
-  async function deactivate(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    try { await deactivateAccount(deactivatePassword); signOut(); }
-    catch (requestError) { fail(requestError instanceof ApiError && requestError.status===400?t("settings.currentPasswordInvalid"):t("settings.deactivateFailed")); setBusy(false); }
+  async function deactivate() {
+    if (busy || !deactivatePassword) return;
+    setBusy(true); setDeactivationError("");
+    try {
+      await deactivateAccount(deactivatePassword);
+      setConfirmingDeactivation(false); setDeactivatePassword("");
+      showActionSuccess(t("confirmation.accountDeactivated"));
+      signOut();
+    } catch (cause) {
+      setDeactivationError(t(cause instanceof ApiError && cause.status === 400 ? "settings.currentPasswordInvalid" : "settings.deactivateFailed"));
+    } finally { setBusy(false); }
   }
 
   const tabs = [
@@ -215,9 +224,15 @@ export function SettingsPage() {
         <PasswordField autoComplete="new-password" label={t("auth.confirmPassword")} name="password_confirmation" value={confirmation} onChange={setConfirmation}/>
         <div className="settings-form-actions"><button className="settings-primary" disabled={busy} type="submit">{busy?t("settings.saving"):t("settings.changePassword")}</button><button className="settings-forgot-password" disabled={busy} type="button" onClick={openPasswordReset}>{t("auth.forgotPassword")}</button></div>
       </form>}
-      {section==="account"&&<div className="settings-account"><h2>{t("settings.account")}</h2><p>{t("settings.accountDescription")}</p><div className="settings-status"><span>{t("settings.status")}</span><strong>{profile.is_active?t("settings.active"):t("settings.inactive")}</strong></div><div className="settings-danger"><h3>{t("settings.deactivate")}</h3><p>{t("settings.deactivateDescription")}</p>{confirmingDeactivation?<form onSubmit={deactivate}><PasswordField autoComplete="current-password" label={t("settings.currentPassword")} name="deactivate_password" value={deactivatePassword} onChange={setDeactivatePassword}/><button disabled={busy} type="submit">{t("settings.confirmDeactivate")}</button></form>:<button disabled={busy} type="button" onClick={requestDeactivation}>{t("settings.deactivate")}</button>}</div></div>}
+      {section==="account"&&<div className="settings-account"><h2>{t("settings.account")}</h2><p>{t("settings.accountDescription")}</p><div className="settings-status"><span>{t("settings.status")}</span><strong>{profile.is_active?t("settings.active"):t("settings.inactive")}</strong></div><div className="settings-danger"><h3>{t("settings.deactivate")}</h3><p>{t("settings.deactivateDescription")}</p><button disabled={busy} type="button" onClick={requestDeactivation}>{t("settings.deactivate")}</button></div></div>}
     </section>
   </section>
+  {confirmingDeactivation && <ConfirmationDialog title={t("settings.deactivate")} description={t("settings.deactivateConfirm")}
+    danger busy={busy} confirmLabel={t("settings.confirmDeactivate")} confirmDisabled={!deactivatePassword}
+    onConfirm={() => void deactivate()} onCancel={() => { setConfirmingDeactivation(false); setDeactivatePassword(""); }} error={deactivationError}>
+    <PasswordField autoComplete="current-password" label={t("settings.currentPassword")} name="deactivate_password"
+      value={deactivatePassword} onChange={setDeactivatePassword} />
+  </ConfirmationDialog>}
   {resetOpen&&<div className="settings-reset-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!busy&&setResetOpen(false)}><section className="settings-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-reset-title"><header><div><MailCheck size={22}/><h2 id="settings-reset-title">{t("auth.resetPassword")}</h2></div><button disabled={busy} type="button" aria-label={t("settings.closeReset")} onClick={()=>setResetOpen(false)}><X size={20}/></button></header>
     {resetStage==="request"?<div><p role="status">{busy?t("auth.sendingResetCode"):t("auth.resetRequestFailed")}</p>{!busy&&<button className="settings-primary" type="button" onClick={()=>void sendResetCode()}>{t("auth.sendResetCode")}</button>}</div>
     :resetStage==="destination"?<form onSubmit={event=>{event.preventDefault();if(resetDestination)void sendResetCode();}}><ResetDestinationFields value={resetDestination} onChange={setResetDestination} disabled={busy}/>{error&&<p className="settings-alert error" role="alert">{error}</p>}<button className="settings-primary" disabled={busy||!resetDestination} type="submit">{busy?t("auth.sendingResetCode"):t("auth.sendResetCode")}</button></form>

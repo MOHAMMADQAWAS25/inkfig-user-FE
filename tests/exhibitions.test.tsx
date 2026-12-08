@@ -17,6 +17,7 @@ import { MyExhibitionSubmissionsPage, ReviewExhibitionSubmissionsPage } from "..
 import { ExhibitionCard } from "../src/features/exhibitions/ExhibitionCard";
 import { ExhibitionNavbar } from "../src/features/exhibitions/ExhibitionNavbar";
 import { getWork } from "../src/features/works/worksApi";
+import { ActionSuccessFeedback } from "../src/features/layout/ActionSuccessFeedback";
 import * as api from "../src/features/exhibitions/exhibitionApi";
 import { translations, type TranslationKey } from "../src/i18n/resources";
 
@@ -240,7 +241,7 @@ it("uses an accessible arrow back control and one main exhibition title inside t
   expect(back.getAttribute("title")).toBe("Exhibitions");
 });
 it("assigns one profile work to an eligible exhibition and shows pending confirmation", async () => {
-  render(<MemoryRouter><AssignExhibitionDialog workId="mine" onClose={vi.fn()}/></MemoryRouter>);
+  render(<MemoryRouter><AssignExhibitionDialog workId="mine" onClose={vi.fn()}/><ActionSuccessFeedback /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("radio"));
   fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
   await waitFor(() => expect(api.submitWork).toHaveBeenCalledWith("event", "mine"));
