@@ -1027,6 +1027,7 @@ img { max-width: 100%; image-rendering: auto; }
 .notifications-list > article.unread { background: rgb(119 148 57 / .13); }
 .notification-content { min-width: 0; flex: 1; color: inherit; text-decoration: none; }
 .notification-work-title { display: block; overflow: hidden; margin-top: 3px; color: #617d2b; text-overflow: ellipsis; white-space: nowrap; }
+.notification-exhibition-details { display: grid; gap: 3px; margin-block-start: 4px; font-size: .85em; overflow-wrap: anywhere; }
 .notification-avatar { display: grid; overflow: hidden; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; place-items: center; background: #617d2b; color: #fff; font-weight: 850; }
 .notification-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .notifications-list small { display: block; margin-top: 3px; color: #747a58; font-size: .7rem; }

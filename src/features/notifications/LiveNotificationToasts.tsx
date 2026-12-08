@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
+import { ExhibitionDeleteNotificationDetails } from "./ExhibitionDeleteNotificationDetails";
 import { getNotifications, notificationTarget, type NotificationItem } from "./notificationApi";
 
 const LIMIT = 5;
@@ -103,7 +104,7 @@ export function LiveNotificationToasts() {
         </Link>
         <Link className="live-notification-content" to={notificationTarget(item, language)} onClick={() => dismiss(item.notification_id)}>
           <strong>{item.actor_name}</strong> {t(`notifications.${item.event_type}`)}
-          {(item.work_title || item.exhibition_name) && <b>{item.work_title || item.exhibition_name}</b>}
+          {item.event_type === "withdrawal_rejected" ? <ExhibitionDeleteNotificationDetails item={item}/> : (item.work_title || item.exhibition_name) && <b>{item.work_title || item.exhibition_name}</b>}
         </Link>
         <button type="button" aria-label={t("notifications.close")} onClick={() => dismiss(item.notification_id)}><X aria-hidden="true" size={16}/></button>
       </article>)}

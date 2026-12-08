@@ -14572,3 +14572,18 @@ The owner authorized the web deployment. The integrated frontend runtime revisio
 - Verification: Production build, 126 Node tests, 479 Vitest tests and diff check passed. Vitest rerun used regular worker threads.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
+
+## 2026-12-08 - Clarify declined exhibition delete notifications
+
+- Request: Show who rejected the exhibition delete request, then artwork title, exhibition and reason.
+- Changes: Localized the message and rendered labeled fields in the panel and live toast.
+- Repositories: inkfig-user-FE.
+- Files: Notification component, sidebar, toast, translations and styles.
+- API: Existing notification fields and event type.
+- Database: No migration required.
+- Permissions and scope: Declined exhibition removal notifications only.
+- Frontend: English and Arabic.
+- Verification: 603 frontend tests and production build passed.
+- Deployment: Existing frontend workflow on main.
+- Git: fix/exhibition-delete-notification.
+- Notes: INKFIG-EXHIBITION-DELETE-NOTIFICATION-001.
