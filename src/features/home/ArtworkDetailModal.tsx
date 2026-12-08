@@ -1,4 +1,4 @@
-import { Bookmark, ExternalLink, Flag, Heart, Link2, ShieldAlert, Trash2, X } from "lucide-react";
+import { Bookmark, ExternalLink, Flag, Heart, Link2, ShieldAlert, X } from "lucide-react";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -171,22 +171,25 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
           const distance = (clientX-start.x) * (language === "ar" ? -1 : 1);
           if (distance > 52 && distance > Math.abs(clientY-start.y)*1.5) requestClose();
         }}>
-            {!readOnly && (own || onEditOwnWork || onDeleteOwnWork) && <OpenedArtworkOwnerMenu t={t} busy={removing}
+            {!readOnly && <OpenedArtworkOwnerMenu t={t} busy={removing || deleting}
               onEdit={onEditOwnWork ? () => requestClose(() => onEditOwnWork(work)) : canManage
                 ? () => requestClose(() => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`, { replace: historyPreview }), !historyPreview) : undefined}
-              onDelete={onDeleteOwnWork ? () => requestClose(() => onDeleteOwnWork(work)) : canManage ? () => void removeOwnWork() : undefined} />}
+              onDelete={onDeleteOwnWork ? () => requestClose(() => onDeleteOwnWork(work)) : canManage ? () => void removeOwnWork() : undefined}
+              onModerate={canModerateDelete ? () => setModerating(true) : undefined} />}
         <button ref={closeButtonRef} className="artwork-modal-close" type="button" aria-label={t("works.closeDetails")} onClick={()=>requestClose()}>
           <X size={22} />
         </button>
         {mediaFooter && !footerInDetails ? <div className="artwork-modal-media-column"><ArtworkMedia fixedFrame exhibitionWatermark={Boolean(work.has_exhibition || work.exhibitions?.length)} imageLabels={{expand:t("artwork.viewOriginal"),close:t("artwork.closeOriginal"),fit:t("artwork.fitImage"),actual:t("artwork.actualSize"),failed:t("feed.imageFailed")}} url={work.video_url ?? work.image_url} poster={work.video_url ? work.image_url : undefined} title={work.title} mimeType={work.mime_type} readOnly={readOnly} pendingLabel={t("artwork.exhibitionMediaPreparing")} failureLabel={t("feed.imageFailed")}/><div className="artwork-modal-media-footer">{mediaFooter}</div></div> : <ArtworkMedia fixedFrame exhibitionWatermark={Boolean(work.has_exhibition || work.exhibitions?.length)} imageLabels={{expand:t("artwork.viewOriginal"),close:t("artwork.closeOriginal"),fit:t("artwork.fitImage"),actual:t("artwork.actualSize"),failed:t("feed.imageFailed")}} url={work.video_url ?? work.image_url} poster={work.video_url ? work.image_url : undefined} title={work.title} mimeType={work.mime_type} readOnly={readOnly} pendingLabel={t("artwork.exhibitionMediaPreparing")} failureLabel={t("feed.imageFailed")}/>}
         <div className="artwork-modal-content">
-          <span className={`artwork-type-tag artwork-modal-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
           <h2 id="artwork-modal-title">{work.title}</h2>
-          {!!work.exhibitions?.length && <WorkExhibitionBadge exhibitions={work.exhibitions} compact showVotingHint={!mediaFooter}/>}
+          <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{uploadedAt}</time>
+          <div className="artwork-opened-tags">
+            <span className={`artwork-type-tag artwork-modal-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
+            {!!work.exhibitions?.length && <WorkExhibitionBadge exhibitions={work.exhibitions} compact showVotingHint={!mediaFooter}/>}
+          </div>
           {!readOnly && extraDetails}
           <div className="artwork-modal-meta">
             {readOnly ? <span className="artwork-modal-artist"><ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="artwork-modal-creator-avatar"/>{t("home.by")} {work.artist_name}</span> : <Link className="artwork-modal-artist" to={`/${language}/profile/${work.owner_user_id}`} onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();requestClose(()=>navigate(`/${language}/profile/${work.owner_user_id}`,{replace:historyPreview}),!historyPreview);}}><ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="artwork-modal-creator-avatar"/>{t("home.by")} {work.artist_name}</Link>}
-            {readOnly && <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{uploadedAt}</time>}
           </div>
           {readOnly && extraDetails}
           {work.description?.trim() ? <div className="artwork-modal-description">
@@ -201,10 +204,8 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
           {footerInDetails && mediaFooter && <div className="artwork-modal-details-footer">{mediaFooter}</div>}
           {!readOnly && <div className="artwork-modal-management">
             {!readOnly && canReport && <button className="artwork-modal-report" type="button" onClick={()=>setReporting(true)}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>}
-            {!readOnly && canModerateDelete && <button className="artwork-modal-moderate" type="button" onClick={()=>setModerating(true)}><Trash2 size={19}/><span>{t("works.moderateDelete")}</span></button>}
             {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t}
               onAssign={own && hasPermission(session?.permissions ?? [], "exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
-            <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{uploadedAt}</time>
           </div>}
           {removeError && <p className="error-message" role="alert">{t("works.changeFailed")}</p>}
         </div>

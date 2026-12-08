@@ -74,19 +74,21 @@ it("renders a full page, real metadata and existing homepage cards below", async
   fireEvent.load(document.querySelector(".artwork-page-media-original")!);
   expect(document.querySelector(".artwork-exhibition-watermark")).toBeNull();
   expect(screen.getByRole("link", { name: "Portfolio" }).getAttribute("rel")).toBe("noopener noreferrer");
-  expect(document.querySelector(".artwork-page-manage time")?.getAttribute("dateTime")).toBe(sample.created_at);
+  expect(document.querySelector(".artwork-page-info > h1 + time")?.getAttribute("dateTime")).toBe(sample.created_at);
   expect(await screen.findByRole("link", { name: "View artwork details: Second artwork" })).toHaveProperty("href", expect.stringContaining("/en/artwork/two"));
   expect(screen.getByTestId("related-feed").dataset.restore).toBe("false");
   expect(document.querySelector('.artwork-page-media-original')?.getAttribute("draggable")).toBe("false");
   expect(document.querySelector('.artwork-modal-media')).toBeNull();
 });
-it("omits blank descriptions and puts a localized relative date beside report",async()=>{
+it("omits blank descriptions and puts a localized relative date directly under the title",async()=>{
   vi.spyOn(Date,"now").mockReturnValue(Date.parse("2026-11-25T12:00:00Z"));
   vi.mocked(getWork).mockResolvedValue({...sample,description:"  \n ",created_at:"2026-11-23T12:00:00Z"});
   mount();await screen.findByRole("heading",{name:sample.title});
   expect(document.querySelector(".artwork-page-description")).toBeNull();
   const date=screen.getByText("2 days ago");expect(date.tagName).toBe("TIME");
-  expect(date.parentElement?.querySelector(".lucide-flag")).toBeTruthy();expect(date.getAttribute("title")).toBeTruthy();
+  expect(date.previousElementSibling?.tagName).toBe("H1");
+  expect(screen.getByRole("button", { name: "Report post" })).toBeTruthy();
+  expect(date.getAttribute("title")).toBeTruthy();
 });
 it.each([null,"/broken.png"])("uses the artist initial for a missing or broken avatar (%s)",async url=>{
  vi.mocked(getWork).mockResolvedValue({...sample,artist_avatar_url:url});
@@ -172,7 +174,8 @@ it("adds newly liked or saved artwork only to the viewer's own cached collection
 it("closes moderator deletion with Escape without deleting artwork", async () => {
   auth.session = { userId: "moderator", permissions: ["works.delete_any"] };
   mount();
-  fireEvent.click(await screen.findByRole("button", { name: "Delete as administrator" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete as administrator" }));
   expect(screen.getByRole("dialog")).toBeTruthy();
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -196,4 +199,15 @@ it("keeps download and assignment visible while grouping edit and delete", async
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(menu.querySelector("[data-exiting=true]")).toBeTruthy();
   await waitFor(() => expect(menu.querySelector(".opened-artwork-owner-options")).toBeNull());
+});
+
+it("shows administrator deletion in the menu for a moderator who does not own the post", async () => {
+  auth.session = { userId: "viewer", permissions: ["works.delete_any"] };
+  mount();
+  await screen.findByRole("heading", { name: sample.title });
+  expect(screen.queryByRole("button", { name: "Delete as administrator" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Manage post" }));
+  expect(screen.queryByRole("button", { name: "Delete post" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Delete as administrator" }));
+  expect(screen.getByRole("dialog", { name: "Delete as administrator" })).toBeTruthy();
 });

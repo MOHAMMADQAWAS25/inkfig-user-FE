@@ -15,6 +15,7 @@ type ActionsProps = {
 type MenuProps = {
   onEdit?: () => void;
   onDelete?: () => void;
+  onModerate?: () => void;
   busy?: boolean;
   t: (key: TranslationKey) => string;
 };
@@ -26,14 +27,14 @@ export function OpenedArtworkOwnerActions({ workId, onAssign, t }: ActionsProps)
   </div>;
 }
 
-export function OpenedArtworkOwnerMenu({ onEdit, onDelete, busy, t }: MenuProps) {
+export function OpenedArtworkOwnerMenu({ onEdit, onDelete, onModerate, busy, t }: MenuProps) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const optionsId = useId();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   useDismissOnly(open, target => Boolean(root.current?.contains(target)), close);
-  if (!onEdit && !onDelete) return null;
+  if (!onEdit && !onDelete && !onModerate) return null;
 
   return <div ref={root} className="opened-artwork-owner-menu" onKeyDown={event => {
     if (event.key !== "Escape" || !open) return;
@@ -56,6 +57,9 @@ export function OpenedArtworkOwnerMenu({ onEdit, onDelete, busy, t }: MenuProps)
         </button>}
         {onDelete && <button type="button" className="danger" disabled={busy} onClick={() => { close(); onDelete(); }}>
           <Trash2 size={16} aria-hidden="true" />{t("works.deletePost")}
+        </button>}
+        {onModerate && <button type="button" className="danger" disabled={busy} onClick={() => { close(); trigger.current?.focus({ preventScroll: true }); onModerate(); }}>
+          <Trash2 size={16} aria-hidden="true" />{t("works.moderateDelete")}
         </button>}
       </div>
     </AnimatedPresence>

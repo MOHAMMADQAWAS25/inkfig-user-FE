@@ -98,3 +98,40 @@
   .artwork-page-hero:has(> .opened-artwork-owner-menu) .artwork-page-creator { padding-right: 50px; }
   .artwork-modal:has(> .opened-artwork-owner-menu) .artwork-modal-meta { padding-inline-end: 72px; }
 }
+
+.opened-artwork-owner-actions {
+  --download-fill: #dfe8c7;
+  --download-ink: #2d431d;
+  --assign-fill: #f5e0a7;
+  --assign-ink: #533c10;
+}
+
+:root[data-theme="dark"] .opened-artwork-owner-actions {
+  --download-fill: #b5c793;
+  --download-ink: #213015;
+  --assign-fill: #dfc273;
+  --assign-ink: #352709;
+}
+
+.opened-artwork-owner-actions > button:first-of-type {
+  --owner-action-fill: var(--download-fill);
+  --owner-action-ink: var(--download-ink);
+}
+
+.opened-artwork-owner-actions > button:nth-of-type(2) {
+  --owner-action-fill: var(--assign-fill);
+  --owner-action-ink: var(--assign-ink);
+}
+
+:is(.artwork-page .artwork-page-manage, .artwork-modal .artwork-modal-management) .opened-artwork-owner-actions > button {
+  border-radius: 10px;
+  background: var(--owner-action-fill);
+  color: var(--owner-action-ink);
+}
+
+:is(.artwork-page .artwork-page-manage, .artwork-modal .artwork-modal-management) .opened-artwork-owner-actions > button:is(:hover,:focus-visible):not(:disabled) {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--owner-action-fill) 92%, var(--owner-action-ink));
+  color: var(--owner-action-ink);
+  transform: none;
+}

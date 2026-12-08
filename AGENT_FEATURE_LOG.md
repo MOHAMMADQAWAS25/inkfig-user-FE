@@ -14302,3 +14302,16 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Verification: Production build, 126 Node tests, 475 Vitest tests and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
+
+## 2026-12-08 - Apply approved artwork action colors and tag alignment
+
+- Request: Apply the approved sage and gold button fills, place the date under the title, move administrator deletion into the menu, and align colored exhibition tags.
+- Changes: Use theme-specific sage and gold fills without changing button dimensions. Align work type and exhibition badges in a wrapping row. Keep the administrator confirmation behind the existing permission.
+- Repositories and files: inkfig-user-FE artwork detail page and modal, owner actions, styles and artwork tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Existing administrator deletion permission and confirmation. Regular owner and visitor actions are unchanged.
+- Frontend: Opened cards and their shared exhibition badges.
+- Verification: Production build, 126 Node tests, 476 Vitest tests and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.

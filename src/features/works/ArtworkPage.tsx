@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Bookmark, Copy, Flag, Heart, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Bookmark, Copy, Flag, Heart, Share2 } from "lucide-react";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { ApiError } from "../../api/httpClient";
 import { useAuth } from "../auth/AuthContext";
@@ -109,9 +109,10 @@ export function ArtworkPage() {
   }
   const back = () => location.state?.returnTo && returnTo === location.state.returnTo ? navigate(-1) : navigate(returnTo);
   const featuredContent = work ? <><article className="artwork-page-hero">
-            {own && <OpenedArtworkOwnerMenu t={t} busy={deleting}
-              onEdit={can("works.upload") ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
-              onDelete={can("works.upload") ? () => void remove() : undefined} />}
+            <OpenedArtworkOwnerMenu t={t} busy={deleting}
+              onEdit={own && can("works.upload") ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
+              onDelete={own && can("works.upload") ? () => void remove() : undefined}
+              onModerate={can("works.delete_any") ? () => setModerating(true) : undefined} />
         <button className="artwork-page-back artwork-page-back-overlay" type="button" aria-label={t("artwork.back")} title={t("artwork.back")} onClick={back}><ArrowLeft size={21} /></button>
         <ArtworkPageMedia exhibitionWatermark={Boolean(work.has_exhibition || work.exhibitions?.length)} url={work.video_url ?? work.image_url} poster={work.video_url ? work.image_url : undefined} title={work.title} mimeType={work.mime_type} pendingLabel={t("artwork.exhibitionMediaPreparing")} failureLabel={t("feed.imageFailed")} dimensions={work.media ?? undefined} imageLabels={{expand:t("artwork.viewOriginal"),close:t("artwork.closeOriginal"),fit:t("artwork.fitImage"),actual:t("artwork.actualSize"),failed:t("feed.imageFailed")}} />
         <section className="artwork-page-info" aria-labelledby="artwork-title">
@@ -120,7 +121,8 @@ export function ArtworkPage() {
             {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
           </div>
           <h1 id="artwork-title">{work.title}</h1>
-          <div className="artwork-page-tags"><span className="artwork-page-category">{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
+          <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{relativeTime(work.created_at,language)}</time>
+          <div className="artwork-page-tags artwork-opened-tags"><span className="artwork-page-category">{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
           <WorkExhibitionBadge exhibitions={work.exhibitions} compact/></div>
           {work.description?.trim() && <p className="artwork-page-description">{work.description}</p>}
           {work.links.length > 0 && <div className="artwork-page-links">{work.links.map((link, index) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label || `${t("works.openLink")} ${index + 1}`}</a>)}</div>}
@@ -130,8 +132,6 @@ export function ArtworkPage() {
             {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t}
               onAssign={can("exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
             {!own && can("reports.create") && <button type="button" onClick={() => setReporting(true)}><Flag size={16} />{t("reports.reportWork")}</button>}
-            {can("works.delete_any") && <button type="button" onClick={() => setModerating(true)}><Trash2 size={16} />{t("works.moderateDelete")}</button>}
-            <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{relativeTime(work.created_at,language)}</time>
           </div>
         </section>
       </article>{error && <p role="alert" className="error-message">{error}</p>}{notice && <p role="status">{notice}</p>}<h2 id="related-artworks-title" className="sr-only artwork-page-related-title">{relatedLabel}</h2></> : null;
