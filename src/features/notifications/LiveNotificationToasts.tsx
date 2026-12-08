@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
+import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
 import { ExhibitionDeleteNotificationDetails } from "./ExhibitionDeleteNotificationDetails";
 import { getNotifications, notificationTarget, type NotificationItem } from "./notificationApi";
 
@@ -17,13 +18,22 @@ export function LiveNotificationToasts() {
   const { language, t } = useI18n();
   const [toasts, setToasts] = useState<NotificationItem[]>([]);
 
+  const expiry = useRef(new Map<string, number>());
+
+  function scheduleDismissal(id: string) {
+    window.clearTimeout(expiry.current.get(id));
+    expiry.current.set(id, window.setTimeout(() => dismiss(id), DISMISS_MS));
+  }
+
   function dismiss(id: string) {
+    window.clearTimeout(expiry.current.get(id));
+    expiry.current.delete(id);
     setToasts(current => current.filter(item => item.notification_id !== id));
   }
 
   useEffect(() => {
     const seen = new Set<string>();
-    const expiry = new Map<string, number>();
+    const timers = expiry.current;
     let active = true;
     let initialized = false;
     let running = false;
@@ -46,14 +56,7 @@ export function LiveNotificationToasts() {
         initialized = true;
         if (fresh.length && !document.hidden) {
           setToasts(current => [...current, ...fresh].slice(-LIMIT));
-          for (const item of fresh) {
-            const id = item.notification_id;
-            window.clearTimeout(expiry.get(id));
-            expiry.set(id, window.setTimeout(() => {
-              expiry.delete(id);
-              dismiss(id);
-            }, DISMISS_MS));
-          }
+          for (const item of fresh) scheduleDismissal(item.notification_id);
         }
       } catch {
         // The saved inbox remains available if a toast refresh fails.
@@ -87,7 +90,7 @@ export function LiveNotificationToasts() {
     return () => {
       active = false;
       window.clearTimeout(debounce);
-      for (const timer of expiry.values()) window.clearTimeout(timer);
+      for (const timer of timers.values()) window.clearTimeout(timer);
       window.removeEventListener(notificationSocketReady, ready);
       window.removeEventListener(notificationReceived, received);
       document.removeEventListener("visibilitychange", visible);
@@ -102,10 +105,18 @@ export function LiveNotificationToasts() {
             ? <img src={item.actor_avatar_url} alt=""/>
             : item.actor_name.trim().charAt(0).toLocaleUpperCase(language)}
         </Link>
-        <Link className="live-notification-content" to={notificationTarget(item, language)} onClick={() => dismiss(item.notification_id)}>
+        <ArtworkDisclosure kind="notification" className="live-notification-content" onExpandedChange={expanded => {
+          const id = item.notification_id;
+          if (expanded) {
+            window.clearTimeout(expiry.current.get(id));
+            expiry.current.delete(id);
+          } else {
+            scheduleDismissal(id);
+          }
+        }}><Link className="notification-message" to={notificationTarget(item, language)} onClick={() => dismiss(item.notification_id)}>
           <strong>{item.actor_name}</strong> {t(`notifications.${item.event_type}`)}
           {item.event_type === "withdrawal_rejected" ? <ExhibitionDeleteNotificationDetails item={item}/> : (item.work_title || item.exhibition_name) && <b>{item.work_title || item.exhibition_name}</b>}
-        </Link>
+        </Link></ArtworkDisclosure>
         <button type="button" aria-label={t("notifications.close")} onClick={() => dismiss(item.notification_id)}><X aria-hidden="true" size={16}/></button>
       </article>)}
     </section>, document.body

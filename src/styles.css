@@ -569,9 +569,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .artwork-modal-description h3, .artwork-modal-links h3 { margin: 0 0 10px; color: #39431c; font-size: .84rem; letter-spacing: .06em; text-transform: uppercase; }
 .artwork-modal-description p { margin: 0; color: #58613d; line-height: 1.75; overflow-wrap: anywhere; white-space: pre-wrap; }
 .artwork-modal-links { margin-top: 24px; }
-.artwork-modal-links > div { display: flex; flex-wrap: wrap; gap: 9px; }
-.artwork-modal-links a { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid rgb(97 125 43 / .32); border-radius: 999px; color: #617d2b; font-size: .84rem; font-weight: 750; text-decoration: none; }
-.artwork-modal-links a:hover { border-color: #617d2b; background: rgb(97 125 43 / .08); }
 .artwork-modal-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: auto; padding-top: 28px; }
 .artwork-modal-like, .artwork-modal-save, .artwork-modal-moderate { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 10px 14px; border: 1px solid rgb(57 67 28 / .18); border-radius: 999px; background: rgb(57 67 28 / .06); color: #982824; font-weight: 800; cursor: pointer; }
 .artwork-modal-moderate { margin-inline-start: auto; border-color: rgb(152 40 36 / .3); background: rgb(152 40 36 / .08); }
@@ -1028,6 +1025,21 @@ img { max-width: 100%; image-rendering: auto; }
 .notification-content { min-width: 0; flex: 1; color: inherit; text-decoration: none; }
 .notification-work-title { display: block; overflow: hidden; margin-top: 3px; color: #617d2b; text-overflow: ellipsis; white-space: nowrap; }
 .notification-exhibition-details { display: grid; gap: 3px; margin-block-start: 4px; font-size: .85em; overflow-wrap: anywhere; }
+.notification-message {
+  display: block;
+  color: inherit;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.notification-message :is(.notification-work-title, b, small) {
+  margin-block-start: 0;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.notification-message .notification-exhibition-details { gap: 0; margin-block-start: 0; }
 .notification-avatar { display: grid; overflow: hidden; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; place-items: center; background: #617d2b; color: #fff; font-weight: 850; }
 .notification-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .notifications-list small { display: block; margin-top: 3px; color: #747a58; font-size: .7rem; }

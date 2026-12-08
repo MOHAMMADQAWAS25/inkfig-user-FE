@@ -93,3 +93,44 @@ it("offers description expansion only when the text exceeds three lines", () => 
     scrollHeight.mockRestore();
   }
 });
+
+it("keeps wrapped artwork links out of keyboard focus until expanded", () => {
+  const heights = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(24);
+  const tops = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+    return this.id === "wrapped-link" ? 30 : 0;
+  });
+  try {
+    const { container } = render(<MemoryRouter><I18nProvider>
+      <ArtworkDisclosure kind="links"><div className="artwork-related-links">
+        <a href="/first">First</a><a href="/second">Second</a><a id="wrapped-link" href="/third">Third</a>
+      </div></ArtworkDisclosure>
+    </I18nProvider></MemoryRouter>);
+    const wrapped = container.querySelector<HTMLElement>("#wrapped-link");
+    expect(wrapped?.inert).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(wrapped?.inert).toBe(false);
+  } finally {
+    heights.mockRestore();
+    tops.mockRestore();
+  }
+});
+
+it("shows notification expansion only after two lines", () => {
+  const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(40);
+  try {
+    const { container } = render(<MemoryRouter><I18nProvider>
+      <ArtworkDisclosure kind="notification">
+        <a className="notification-message" href="/work" style={{ lineHeight: "20px" }}>Notification message</a>
+      </ArtworkDisclosure>
+    </I18nProvider></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    height.mockReturnValue(60);
+    fireEvent(window, new Event("resize"));
+    const viewport = container.querySelector<HTMLElement>(".artwork-disclosure-viewport")!;
+    expect(viewport.style.maxHeight).toBe("40px");
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(viewport.style.maxHeight).toBe("");
+  } finally {
+    height.mockRestore();
+  }
+});

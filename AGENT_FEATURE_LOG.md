@@ -14587,3 +14587,13 @@ The owner authorized the web deployment. The integrated frontend runtime revisio
 - Deployment: Existing frontend workflow on main.
 - Git: fix/exhibition-delete-notification.
 - Notes: INKFIG-EXHIBITION-DELETE-NOTIFICATION-001.
+
+## 2026-12-08 - Refine artwork actions, related links and notification previews
+
+- Request: Polish opened artwork controls and show expandable previews for wrapped links and long notifications.
+- Changes: Added pointer cursors, kept the actions menu inside the details edge, and kept the administrator delete label on one line. Related links now use blue icons and share a faded Show more control with notification previews.
+- Repositories: inkfig-user-FE.
+- API and database: No changes.
+- Verification: Production build, 126 Node tests, 481 Vitest tests across two runs, and diff check passed. The video preview test passed independently after its worker failed to start in the full run.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry, pushed directly to origin/main per the project workflow.

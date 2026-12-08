@@ -30,7 +30,8 @@
 
 .opened-artwork-owner-menu {
   position: absolute;
-  inset: 18px 18px auto auto;
+  inset-block-start: 18px;
+  inset-inline-end: 12px;
   z-index: 9;
 }
 
@@ -59,7 +60,7 @@
   inset: calc(100% + 7px) 0 auto auto;
   display: grid;
   width: max-content;
-  max-width: min(65vw, 220px);
+  max-width: calc(100vw - 48px);
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -85,7 +86,7 @@
 .opened-artwork-owner-options > button.danger { color: var(--danger); }
 .opened-artwork-owner-options > button:is(:hover,:focus-visible):not(:disabled) { background: var(--surface-raised, var(--surface)); transform: none; }
 .artwork-modal-content { position: relative; }
-[dir="rtl"] .opened-artwork-owner-menu { left: 18px; right: auto; }
+.opened-artwork-owner-options > .moderation-action { white-space: nowrap; }
 [dir="rtl"] .opened-artwork-owner-options { left: 0; right: auto; }
 
 .artwork-page-info:has(> .opened-artwork-owner-menu) .artwork-page-creator,
@@ -94,9 +95,8 @@
 }
 
 @media (min-width: 781px) {
-  .artwork-modal-content > .opened-artwork-owner-menu { right: 72px; }
-  [dir="rtl"] .artwork-modal-content > .opened-artwork-owner-menu { left: 72px; right: auto; }
-  [dir="rtl"] .exhibition-expanded-card-popup .artwork-modal-content > .opened-artwork-owner-menu { left: 18px; }
+  .artwork-modal-content > .opened-artwork-owner-menu { inset-inline-end: 68px; }
+  [dir="rtl"] .exhibition-expanded-card-popup .artwork-modal-content > .opened-artwork-owner-menu { inset-inline-end: 12px; }
   .artwork-modal-content:has(> .opened-artwork-owner-menu) .artwork-modal-meta { padding-inline-end: 98px; }
 }
 
@@ -132,6 +132,8 @@
   background: var(--owner-action-fill);
   color: var(--owner-action-ink);
 }
+
+.opened-artwork-owner-actions > button:not(:disabled) { cursor: pointer; }
 
 .opened-artwork-action-grid .opened-artwork-owner-actions > button:is(:hover,:focus-visible):not(:disabled) {
   border-radius: 10px;

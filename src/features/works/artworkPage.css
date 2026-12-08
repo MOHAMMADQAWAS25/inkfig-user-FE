@@ -30,7 +30,6 @@
 .artwork-page-date { display:flex; align-items:center; gap:12px; margin:16px 0; }
 .artwork-page-date time { display:block; margin-top:5px; }
 .artwork-page-links { display:grid; gap:10px; margin-block:14px; overflow-wrap:anywhere; }
-.artwork-page-links a { color:var(--primary); }
 .artwork-page-actions,.artwork-page-share,.artwork-page-manage { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
 .artwork-page-actions { border-top:1px solid var(--border); padding-block:14px; }
 .artwork-page-info:not(:has(> .artwork-page-description)) > .artwork-page-actions { margin-block-start:16px; }

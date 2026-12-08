@@ -11,6 +11,7 @@ import { AppSidebar } from "../navigation/AppSidebar";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
 import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
 import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "./OpenedArtworkOwnerActions";
+import { OpenedArtworkLinks } from "./OpenedArtworkLinks";
 import { ArtworkDisclosure } from "./ArtworkDisclosure";
 import { ArtworkPageMedia } from "./ArtworkPageMedia";
 import { ArtworkHeader } from "./ArtworkHeader";
@@ -125,7 +126,7 @@ export function ArtworkPage() {
           <ArtworkDisclosure kind="tags"><div className="artwork-page-tags artwork-opened-tags"><span className="artwork-page-category">{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
           <WorkExhibitionBadge exhibitions={work.exhibitions} compact/></div></ArtworkDisclosure>
           {work.description?.trim() && <ArtworkDisclosure key={work.work_id} kind="description" className="artwork-page-description"><p>{work.description}</p></ArtworkDisclosure>}
-          {work.links.length > 0 && <div className="artwork-page-links">{work.links.map((link, index) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label || `${t("works.openLink")} ${index + 1}`}</a>)}</div>}
+          {work.links.length > 0 && <OpenedArtworkLinks links={work.links} className="artwork-page-links" />}
           <div className="artwork-page-actions"><button type="button" disabled={!can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => like(work)}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => save(work)}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
           <div className={own ? "opened-artwork-action-grid has-owner-actions" : "opened-artwork-action-grid"}>
           <div className="artwork-page-share"><button type="button" onClick={() => void share(true)}><Copy size={19} />{t("artwork.copyLink")}</button><button type="button" onClick={() => void share()}><Share2 size={19} />{t("artwork.share")}</button></div>

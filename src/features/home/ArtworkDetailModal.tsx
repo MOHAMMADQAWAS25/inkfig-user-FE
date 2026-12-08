@@ -1,4 +1,4 @@
-import { Bookmark, ExternalLink, Flag, Heart, Link2, ShieldAlert, X } from "lucide-react";
+import { Bookmark, Flag, Heart, Link2, ShieldAlert, X } from "lucide-react";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -16,6 +16,7 @@ import { workTypeTone } from "../works/workTypePresentation";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { ReportDialog } from "../reports/ReportDialog";
 import { relativeTime } from "../../lib/relativeTime";
+import { OpenedArtworkLinks } from "../works/OpenedArtworkLinks";
 import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
 import { ArtworkMedia } from "./ArtworkMedia";
 import { WorkExhibitionBadge } from "../works/WorkExhibitionBadge";
@@ -205,7 +206,7 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
           </div> : <hr className="artwork-empty-description-divider" aria-hidden="true"/>}
           {work.links.length > 0 && <div className="artwork-modal-links">
             <h3><Link2 size={17} />{t("works.links")}</h3>
-            <div>{work.links.map((link, index) => <a href={link.url} key={link.url} target="_blank" rel="noopener noreferrer">{link.label?.trim() || `${t("works.openLink")} ${index + 1}`}<ExternalLink size={15} /></a>)}</div>
+            <OpenedArtworkLinks links={work.links} />
           </div>}
           {!readOnly && <div className="artwork-modal-actions"><button className={`artwork-modal-like ${work.liked_by_me ? "liked" : ""}`} disabled={!canLike||interactionBusy} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} type="button" onClick={() => onToggleLike(work)}><Heart size={20} fill={work.liked_by_me ? "currentColor" : "none"} /><span>{work.like_count}</span></button>{canSave&&<button className={`artwork-modal-save artwork-save-icon ${work.saved_by_me?"saved":""}`} type="button" aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} aria-pressed={work.saved_by_me} disabled={interactionBusy} onClick={()=>onToggleSave(work)}><Bookmark aria-hidden="true" size={20} fill={work.saved_by_me?"currentColor":"none"}/></button>}</div>}
           {footerInDetails && mediaFooter && <div className="artwork-modal-details-footer">{mediaFooter}</div>}

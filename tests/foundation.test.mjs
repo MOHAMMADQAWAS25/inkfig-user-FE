@@ -30,6 +30,7 @@ const feedQuery = readFileSync(new URL("../src/features/feed/useInfiniteFeed.ts"
 const feedSentinel = readFileSync(new URL("../src/features/feed/useFeedSentinel.ts", import.meta.url), "utf8");
 const feedLayout = readFileSync(new URL("../src/features/feed/feedLayout.ts", import.meta.url), "utf8");
 const artworkDetailModal = readFileSync(new URL("../src/features/home/ArtworkDetailModal.tsx", import.meta.url), "utf8");
+const openedArtworkLinks = readFileSync(new URL("../src/features/works/OpenedArtworkLinks.tsx", import.meta.url), "utf8");
 const artworkPage = readFileSync(new URL("../src/features/works/ArtworkPage.tsx", import.meta.url), "utf8");
 const worksApi = readFileSync(new URL("../src/features/works/worksApi.ts", import.meta.url), "utf8");
 const uploadWorkPage = readFileSync(new URL("../src/features/works/UploadWorkPage.tsx", import.meta.url), "utf8");
@@ -317,8 +318,8 @@ test("loads public works and provides authenticated direct image uploads", () =>
   assert.match(uploadWorkPage, /event\.target\.value=""/);
   assert.match(uploadWorkPage, /links\.length<10/);
   assert.match(uploadWorkPage, /works\.addLink/);
-  assert.match(artworkDetailModal, /work\.links\.map/);
-  assert.match(artworkDetailModal, /noopener noreferrer/);
+  assert.match(artworkDetailModal, /<OpenedArtworkLinks links=\{work\.links\}/);
+  assert.match(openedArtworkLinks, /noopener noreferrer/);
   assert.match(feedQuery, /getFeed/);
   assert.match(homePage, /setWorkLike/);
   assert.match(homePage, /artworkPath/);
@@ -351,8 +352,8 @@ test("opens an accessible artwork detail modal with complete public metadata", (
   assert.match(styles, /\.artwork-modal-save:hover span/);
   assert.match(artworkDetailModal, /onToggleSave/);
   assert.match(artworkDetailModal, /artwork-modal-type-tag/);
-  assert.match(artworkDetailModal, /work\.links\.map/);
-  assert.match(artworkDetailModal, /noopener noreferrer/);
+  assert.match(artworkDetailModal, /<OpenedArtworkLinks links=\{work\.links\}/);
+  assert.match(openedArtworkLinks, /noopener noreferrer/);
   assert.match(artworkDetailModal, /event\.key === "Escape"/);
   assert.match(styles, /\.artwork-modal-backdrop/);
   assert.match(styles, /@media \(max-width: 780px\)/);

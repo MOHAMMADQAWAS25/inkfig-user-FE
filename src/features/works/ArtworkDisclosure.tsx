@@ -2,8 +2,11 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
 
-export function ArtworkDisclosure({ kind, className, children }: {
-  kind: "tags" | "description";
+import "./artworkDisclosure.css";
+
+export function ArtworkDisclosure({ kind, className, children, onExpandedChange }: {
+  kind: "tags" | "description" | "links" | "notification";
+  onExpandedChange?: (expanded: boolean) => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -17,12 +20,12 @@ export function ArtworkDisclosure({ kind, className, children }: {
     const node = content.current;
     if (!node) return;
     const measure = () => {
-      if (kind === "description") {
-        const paragraph = node.querySelector("p");
+      if (kind === "description" || kind === "notification") {
+        const paragraph = node.querySelector<HTMLElement>(kind === "description" ? "p" : ".notification-message");
         if (!paragraph) return;
         const style = window.getComputedStyle(paragraph);
         const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.2;
-        const height = Math.ceil(lineHeight * 3);
+        const height = Math.ceil(lineHeight * (kind === "description" ? 3 : 2));
         setLimit(paragraph.scrollHeight > height + 1 ? height : null);
         return;
       }
@@ -30,16 +33,19 @@ export function ArtworkDisclosure({ kind, className, children }: {
       let rows = 0;
       let rowBottom = 0;
       let visibleBottom = 0;
-      const tags = node.querySelectorAll<HTMLElement>(".artwork-page-category, .artwork-modal-type-tag, .work-exhibition-tag");
+      const rowLimit = kind === "links" ? 1 : 2;
+      const tags = node.querySelectorAll<HTMLElement>(kind === "links"
+        ? ".artwork-related-links a"
+        : ".artwork-page-category, .artwork-modal-type-tag, .work-exhibition-tag");
       for (const tag of tags) {
         const top = tag.offsetTop;
         const bottom = top + tag.offsetHeight;
         if (tag.offsetHeight && (rows === 0 || top >= rowBottom)) rows++;
         rowBottom = Math.max(rowBottom, bottom);
-        if (rows <= 2) visibleBottom = Math.max(visibleBottom, bottom);
-        tag.inert = !expanded && rows > 2;
+        if (rows <= rowLimit) visibleBottom = Math.max(visibleBottom, bottom);
+        tag.inert = !expanded && rows > rowLimit;
       }
-      setLimit(rows > 2 ? visibleBottom : null);
+      setLimit(rows > rowLimit ? visibleBottom : null);
     };
     measure();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
@@ -59,7 +65,10 @@ export function ArtworkDisclosure({ kind, className, children }: {
     </div>
     {limit !== null && <button className="artwork-disclosure-toggle" type="button"
       aria-controls={id} aria-expanded={expanded}
-      onClick={() => setExpanded(value => !value)}>
+      onClick={() => {
+        setExpanded(!expanded);
+        onExpandedChange?.(!expanded);
+      }}>
       {t(expanded ? "artwork.showLess" : "artwork.showMore")}
       <ChevronDown size={16} aria-hidden="true" />
     </button>}

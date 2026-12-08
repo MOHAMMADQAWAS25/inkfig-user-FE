@@ -58,7 +58,7 @@ export function OpenedArtworkOwnerMenu({ onEdit, onDelete, onModerate, busy, t }
         {onDelete && <button type="button" className="danger" disabled={busy} onClick={() => { close(); onDelete(); }}>
           <Trash2 size={16} aria-hidden="true" />{t("works.deletePost")}
         </button>}
-        {onModerate && <button type="button" className="danger" disabled={busy} onClick={() => { close(); trigger.current?.focus({ preventScroll: true }); onModerate(); }}>
+        {onModerate && <button type="button" className="danger moderation-action" disabled={busy} onClick={() => { close(); trigger.current?.focus({ preventScroll: true }); onModerate(); }}>
           <Trash2 size={16} aria-hidden="true" />{t("works.moderateDelete")}
         </button>}
       </div>
