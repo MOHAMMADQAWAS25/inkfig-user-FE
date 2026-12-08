@@ -74,19 +74,19 @@ it("renders a full page, real metadata and existing homepage cards below", async
   fireEvent.load(document.querySelector(".artwork-page-media-original")!);
   expect(document.querySelector(".artwork-exhibition-watermark")).toBeNull();
   expect(screen.getByRole("link", { name: "Portfolio" }).getAttribute("rel")).toBe("noopener noreferrer");
-  expect(document.querySelector(".artwork-page-info > h1 + time")?.getAttribute("dateTime")).toBe(sample.created_at);
+  expect(document.querySelector(".artwork-creator-identity > time")?.getAttribute("dateTime")).toBe(sample.created_at);
   expect(await screen.findByRole("link", { name: "View artwork details: Second artwork" })).toHaveProperty("href", expect.stringContaining("/en/artwork/two"));
   expect(screen.getByTestId("related-feed").dataset.restore).toBe("false");
   expect(document.querySelector('.artwork-page-media-original')?.getAttribute("draggable")).toBe("false");
   expect(document.querySelector('.artwork-modal-media')).toBeNull();
 });
-it("omits blank descriptions and puts a localized relative date directly under the title",async()=>{
+it("omits blank descriptions and puts a localized relative date directly under the creator name",async()=>{
   vi.spyOn(Date,"now").mockReturnValue(Date.parse("2026-11-25T12:00:00Z"));
   vi.mocked(getWork).mockResolvedValue({...sample,description:"  \n ",created_at:"2026-11-23T12:00:00Z"});
   mount();await screen.findByRole("heading",{name:sample.title});
   expect(document.querySelector(".artwork-page-description")).toBeNull();
   const date=screen.getByText("2 days ago");expect(date.tagName).toBe("TIME");
-  expect(date.previousElementSibling?.tagName).toBe("H1");
+  expect(date.previousElementSibling?.textContent).toBe(sample.artist_name);
   expect(screen.getByRole("button", { name: "Report post" })).toBeTruthy();
   expect(date.getAttribute("title")).toBeTruthy();
 });
@@ -187,6 +187,10 @@ it("keeps download and assignment visible while grouping edit and delete", async
   await screen.findByRole("heading", { name: sample.title });
   expect(screen.getByRole("button", { name: "Download original" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Assign to an exhibition" })).toBeTruthy();
+  const actions = screen.getByRole("button", { name: "Copy link" }).closest(".opened-artwork-action-grid");
+  expect(actions?.classList.contains("has-owner-actions")).toBe(true);
+  expect(Array.from(actions!.querySelectorAll("button")).map(button => button.textContent))
+    .toEqual(["Copy link", "Share", "Download original", "Assign to an exhibition"]);
   const trigger = screen.getByRole("button", { name: "Manage post" });
   const menu = trigger.closest(".opened-artwork-owner-menu")!;
   expect(trigger.getAttribute("aria-expanded")).toBe("false");

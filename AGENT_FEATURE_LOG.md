@@ -14316,6 +14316,19 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
 
+## 2026-12-08 - Align opened artwork actions and creator metadata
+
+- Request: Lighten exhibition badges, match Download and Assign to Copy link and Share, and show the date below the creator.
+- Changes: Use one grid for the two action rows, lighten gold badge fills in both themes, and distribute spare desktop height between detail sections.
+- Repositories and files: inkfig-user-FE artwork page, detail popup, exhibition popup, shared styles and artwork tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Existing sharing, download and exhibition assignment rules.
+- Frontend: Date is grouped with the creator in opened cards.
+- Verification: Production build, 126 Node tests, 476 Vitest tests with regular thread pool, diff check and Chromium alignment fixture at 240, 320, 420 and 560 px passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.
+
 
 ## 2026-12-08 - Apply the approved exhibition leaderboard score pill
 
