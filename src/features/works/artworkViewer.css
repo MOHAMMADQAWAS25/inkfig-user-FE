@@ -118,15 +118,15 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
 
 
 .work-exhibition-tag {
-  --exhibition-tag-fill: #faf0d3;
-  --exhibition-tag-border: #ead7a2;
+  --exhibition-tag-fill: color-mix(in srgb, #d6ab48 9%, var(--surface));
+  --exhibition-tag-border: #d5bd80;
   --exhibition-tag-ink: #594412;
 }
 
 :root[data-theme="dark"] .work-exhibition-tag {
-  --exhibition-tag-fill: #948046;
-  --exhibition-tag-border: #ad9755;
-  --exhibition-tag-ink: #1f190b;
+  --exhibition-tag-fill: color-mix(in srgb, #e8bd54 7%, var(--surface));
+  --exhibition-tag-border: #7c6a36;
+  --exhibition-tag-ink: #e0c785;
 }
 
 .work-exhibition-tag .work-exhibition-compact-link,

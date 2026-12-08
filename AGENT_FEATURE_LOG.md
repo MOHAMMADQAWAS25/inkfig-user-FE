@@ -14458,3 +14458,16 @@ The backend companion handoff documents the approved category order and rollout.
 Both backend APIs and the scheduled media worker were deployed before the frontend. Main database migrations 027 and 028 were applied and their ledger entries verified. After a concurrent frontend update landed on main, merged the latest artwork layout into runtime source `ed60686` and re-ran the full frontend suite and production build.
 
 Published directly on Cloudflare as Worker version `f04366b6-2656-4fa1-b0c9-6711051a4725`. The public site served `/assets/index-HxPzL6Gq.js`, which includes the leaderboard score pill and both new categories. GitHub's previous production workflow failed before building. The existing Cloudflare version history retains the rollback versions.
+
+## 2026-12-08 - Refine artwork action and exhibition tag colors
+
+- Request: Apply the approved greener Download button, warmer gold Assign button, and subtle gold exhibition tags.
+- Changes: Remove native borders and shadows from the two owner buttons and restore surface-tinted exhibition tags.
+- Repositories and files: inkfig-user-FE artworkViewer.css and openedArtworkOwnerActions.css.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: CSS only for the owner button pair and artwork exhibition tags.
+- Frontend: Preserve action grid sizes, labels, focus indicators and card spacing.
+- Verification: Production build, 126 Node tests, 476 Vitest tests with regular threads and extended test timeout, and Chromium checks for both themes at four widths passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.
