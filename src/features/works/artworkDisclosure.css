@@ -25,6 +25,13 @@
 .artwork-disclosure-toggle:hover { text-decoration: underline; }
 .artwork-disclosure-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
+.artwork-links-heading {
+  margin: 0;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 650;
+}
+
 .artwork-related-links {
   display: flex;
   flex-wrap: wrap;

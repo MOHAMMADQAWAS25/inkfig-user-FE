@@ -73,6 +73,7 @@ it("renders a full page, real metadata and existing homepage cards below", async
   expect(screen.getByText(sample.description)).toBeTruthy();
   fireEvent.load(document.querySelector(".artwork-page-media-original")!);
   expect(document.querySelector(".artwork-exhibition-watermark")).toBeNull();
+  expect(screen.getByRole("heading", { name: "Links" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Portfolio" }).getAttribute("rel")).toBe("noopener noreferrer");
   expect(document.querySelector(".artwork-creator-identity > time")?.getAttribute("dateTime")).toBe(sample.created_at);
   expect(await screen.findByRole("link", { name: "View artwork details: Second artwork" })).toHaveProperty("href", expect.stringContaining("/en/artwork/two"));

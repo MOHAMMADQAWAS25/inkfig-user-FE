@@ -14870,3 +14870,13 @@ None.
 - Verification: Production build, 126 Node tests, 28 targeted Vitest tests, and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry, direct push to origin/main.
+
+## 2026-12-08 - Label artwork links
+
+- Request: Show a Links heading in artwork details.
+- Changes: Added a localized heading above artwork links. The section appears when links exist.
+- Repositories: inkfig-user-FE.
+- API and database: No changes.
+- Verification: Production build, 126 Node tests, 28 targeted Vitest tests, and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry, direct push to origin/main.
