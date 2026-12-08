@@ -14682,3 +14682,58 @@ See INKFIG-OPENED-ARTWORK-DETAILS-001.
 - Permissions and scope: Existing management-only card badge.
 - Verification: 608 frontend tests, production build, and Chromium corner geometry at 320 and 1440 px passed.
 - Deployment and Git: Approved frontend main publication with 503c1ba. Task INKFIG-EXHIBITION-CARD-PENDING-001.
+
+## 2026-12-08 - Release unified web artwork details
+
+### Request
+
+Publish the verified web artwork detail updates to production.
+
+### Changes
+
+- Promoted frontend commit `8fd5241` to main and published its production build to the existing Cloudflare Worker.
+
+### Repositories
+
+- `inkfig-user-FE` (production release and release record).
+
+### Files
+
+- `AGENT_FEATURE_LOG.md` (append-only release record).
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Web deployment only. Existing backend authorization applies.
+
+### Frontend
+
+Released the shared artwork details, media viewer and public exhibition related artwork pagination.
+
+### Verification
+
+- [passed] npm run build with production API URLs.
+- [passed] Production GET requests for the English and Arabic home and exhibition routes returned HTTP 200 and referenced the new bundle.
+- [failed] GitHub Actions run 48138409186 finished before executing job steps.
+- [not run] Authenticated production user flow and physical-device visual checks.
+
+### Deployment
+
+Direct Wrangler deployment activated Cloudflare Worker version `0f71bd77-3692-48a6-9181-d5c5fd44a78a` at 100% traffic. Live routes served `/assets/index-t9j-dAei.js` at verification.
+
+### Git
+
+- Branch: main
+- Commit: `8fd5241`
+- Push: successful.
+
+### Notes
+
+The release was scoped to the artwork update. Subsequent commits by collaborators were outside this deployment.
