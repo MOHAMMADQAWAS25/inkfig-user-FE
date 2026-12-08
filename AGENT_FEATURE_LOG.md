@@ -14805,3 +14805,58 @@ Standard frontend deployment after release approval.
 ### Notes
 
 See INKFIG-EXHIBITION-POPUP-CLEANUP-001.
+
+## 2026-12-08 - Release exhibition artwork popup cleanup
+
+### Request
+
+Publish the simplified web exhibition artwork popups.
+
+### Changes
+
+- Released verified commit `1f7e9f4` to production. The exhibition, leaderboard, My Submissions and Review Submissions previews use the simplified layout.
+
+### Repositories
+
+- `inkfig-user-FE` (production release and release record).
+
+### Files
+
+- `AGENT_FEATURE_LOG.md` (release record).
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Web deployment only. Existing backend permissions apply.
+
+### Frontend
+
+Gallery, leaderboard, personal submission and review submission artwork popups.
+
+### Verification
+
+- [passed] npm run build with production API URLs.
+- [passed] English and Arabic home and exhibition routes served `/assets/index-DgWppYn5.js` with the cleanup.
+- [failed] GitHub Actions run 48142419790 completed before executing any steps.
+- [not run] Authenticated production and physical-device visual checks. Existing regression tests passed before release.
+
+### Deployment
+
+Cloudflare Worker version `a6343df6-0ca8-45ba-bf8b-96ba1ae7a0e6` was deployed at 100% traffic through Wrangler.
+
+### Git
+
+- Branch: main
+- Commit: `1f7e9f4`
+- Push: successful.
+
+### Notes
+
+None.
