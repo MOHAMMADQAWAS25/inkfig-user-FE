@@ -14672,3 +14672,13 @@ See INKFIG-OPENED-ARTWORK-DETAILS-001.
 - Deployment: Standard frontend workflow on main.
 - Git: fix/exhibition-card-pending-badges.
 - Notes: Task INKFIG-EXHIBITION-CARD-PENDING-001.
+
+### 2026-12-08 - Mirror exhibition pending badges in Arabic
+
+- Request: Top-right in English and top-left in Arabic.
+- Changes: Use logical inline-end positioning for the exhibition card badge.
+- Repositories and files: inkfig-user-FE, src/styles.css.
+- API and database: No changes. No migration required.
+- Permissions and scope: Existing management-only card badge.
+- Verification: 608 frontend tests, production build, and Chromium corner geometry at 320 and 1440 px passed.
+- Deployment and Git: Approved frontend main publication with 503c1ba. Task INKFIG-EXHIBITION-CARD-PENDING-001.
