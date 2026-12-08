@@ -90,14 +90,14 @@
 [dir="rtl"] .opened-artwork-owner-options { left: 0; right: auto; }
 
 .artwork-page-info:has(> .opened-artwork-owner-menu) .artwork-page-creator,
-.artwork-modal-content:has(> .opened-artwork-owner-menu) .artwork-modal-meta {
+.artwork-modal-content:has(> .opened-artwork-owner-menu) .artwork-page-creator {
   padding-inline-end: 52px;
 }
 
 @media (min-width: 781px) {
   .artwork-modal-content > .opened-artwork-owner-menu { inset-inline-end: 68px; }
   [dir="rtl"] .exhibition-expanded-card-popup .artwork-modal-content > .opened-artwork-owner-menu { inset-inline-end: 12px; }
-  .artwork-modal-content:has(> .opened-artwork-owner-menu) .artwork-modal-meta { padding-inline-end: 98px; }
+  .artwork-modal-content:has(> .opened-artwork-owner-menu) .artwork-page-creator { padding-inline-end: 98px; }
 }
 
 .opened-artwork-owner-actions {

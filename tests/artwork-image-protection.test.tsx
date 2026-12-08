@@ -54,6 +54,8 @@ it("covers profile, exhibition and moderation artwork while excluding local uplo
   expect(source("exhibitions/ExhibitionArtworkCard.tsx")).toContain('<img {...artworkImageProtection}');
   const admin = source("admin/AdminReportsPage.tsx");
   expect(admin).toContain('item.target_type === "work" ? artworkImageProtection : {}');
-  expect(admin).toContain('<img {...artworkImageProtection} className="moderation-preview"');
+  expect(admin).toContain("<OpenedArtworkMedia work={workPreview} t={t} readOnly");
+  expect(source("works/OpenedArtworkMedia.tsx")).toContain("<ArtworkPageMedia");
+  expect(source("works/ArtworkPageMedia.tsx")).toContain("<img {...artworkImageProtection}");
   expect(source("works/UploadWorkPage.tsx")).not.toContain("artworkImageProtection");
 });

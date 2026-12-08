@@ -7,10 +7,12 @@ import { I18nProvider } from "../src/i18n/I18nProvider";
 import { translations } from "../src/i18n/resources";
 import { ExhibitionsPage } from "../src/features/exhibitions/ExhibitionsPage";
 import { getWork, setWorkLike, setWorkSave, type FeedWork } from "../src/features/works/worksApi";
+import { getRelatedArtworks } from "../src/features/works/relatedArtworksApi";
 import { ApiError } from "../src/api/httpClient";
 import { changeExhibitionRating, getExhibitionRating } from "../src/features/exhibitions/exhibitionRatingsApi";
 import { ExhibitionArtworkPopup } from "../src/features/exhibitions/ExhibitionArtworkPopup";
 vi.mock("../src/features/exhibitions/exhibitionRatingsApi",()=>({changeExhibitionRating:vi.fn(),getExhibitionRating:vi.fn()}));
+vi.mock("../src/features/works/relatedArtworksApi",()=>({getRelatedArtworks:vi.fn()}));
 
 const auth=vi.hoisted(()=>({permissions:["works.like","works.save","reports.create"] as string[]}));
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"user",permissions:auth.permissions}})}));
@@ -94,6 +96,26 @@ it("opens fetched details in one native popup without changing URL and preserves
   expect(document.activeElement).toBe(open);expect(document.body.style.position).not.toBe("fixed");
   expect(screen.getAllByRole("radio")).toHaveLength(5);
   expect(screen.getByRole("button",{name:"Load more"})).toBeTruthy();
+});
+
+it("loads related works on expansion and appends the next cursor page inside the popup", async () => {
+  vi.mocked(getRelatedArtworks)
+    .mockResolvedValueOnce({items: [{...work, work_id: "first", title: "First related work"}], next_cursor: "next"})
+    .mockResolvedValueOnce({items: [{...work, work_id: "second", title: "Second related work"}], next_cursor: null});
+  mount();
+  fireEvent.click(await screen.findByRole("button", {name: "View artwork details: Painting"}));
+  const dialog = await screen.findByRole("dialog", {name: "Full painting"});
+  expect(getRelatedArtworks).not.toHaveBeenCalled();
+  const details = dialog.querySelector<HTMLDetailsElement>(".opened-artwork-related")!;
+  details.open = true;
+  fireEvent(details, new Event("toggle"));
+  const first = await within(details).findByRole("link", {name: "First related work"});
+  expect(first.getAttribute("href")).toBe("/en/artwork/first");
+  fireEvent.click(within(details).getByRole("button", {name: "Load more"}));
+  await within(details).findByRole("link", {name: "Second related work"});
+  expect(within(details).getByRole("link", {name: "First related work"})).toBe(first);
+  expect(getRelatedArtworks).toHaveBeenLastCalledWith("art", "next", expect.any(AbortSignal));
+  expect(within(details).queryByRole("button", {name: "Load more"})).toBeNull();
 });
 
 it.each(["2026-11-22","2050-01-01"])("browser Back closes current/past exhibition artwork before leaving the gallery (%s)",async day=>{

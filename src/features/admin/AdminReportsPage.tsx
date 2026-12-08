@@ -1,3 +1,5 @@
+import { OpenedArtworkDetails } from "../works/OpenedArtworkDetails";
+import { OpenedArtworkMedia } from "../works/OpenedArtworkMedia";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 import { CheckCircle2, Flag, ShieldBan, Trash2, UserRound, FileImage, ExternalLink, X } from "lucide-react";
@@ -112,14 +114,14 @@ export function AdminReportsPage(){
  {selected&&<ReportDetailsDialog title={t("reports.detailsTitle")} closeLabel={t("reports.closeDetails")} busy={!!busy} onClose={()=>setSelectedId(null)}>
  <div className="moderation-detail-columns"><div className="moderation-detail-media" dir={language==="ar"?"rtl":"ltr"}>
  {previewLoading ? <p role="status">{t("reports.previewLoading")}</p>
-   : workPreview?.video_url ? <video className="moderation-preview" src={workPreview.video_url}
-       poster={workPreview.image_url} aria-label={workPreview.title} controls playsInline preload="metadata"/>
-   : workPreview ? <img {...artworkImageProtection} className="moderation-preview" src={workPreview.image_url} alt={workPreview.title}/>
+   : workPreview ? <OpenedArtworkMedia work={workPreview} t={t} readOnly />
    : profilePreview?.avatar_url ? <img className="moderation-profile-preview" src={profilePreview.avatar_url} alt={selected.target_user_name}/>
    : <div className="moderation-preview-placeholder">{selected.target_type==="work"?<FileImage size={44}/>:<UserRound size={44}/>}</div>}
  </div><div className="moderation-detail-content" dir={language==="ar"?"rtl":"ltr"}>
  {notice&&<p className="admin-notice" role="status"><CheckCircle2 size={17}/>{notice}</p>}{error&&<p className="admin-error" role="alert">{error}</p>}
- <h2>{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}>{selected.target_user_name}<ExternalLink size={14}/></Link>{workPreview&&<span className="moderation-category">{language==="ar"?workPreview.type_name_ar:workPreview.type_name_en}</span>}
+ {workPreview
+   ? <OpenedArtworkDetails work={workPreview} language={language} title={<h2 className="opened-artwork-title">{workPreview.title}</h2>} />
+   : <><h2>{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}>{selected.target_user_name}<ExternalLink size={14}/></Link></>}
  <section className="moderation-detail-box"><h3>{t("reports.detailsTitle")}</h3><dl><div><dt>{t("reports.reason")}</dt><dd><span className={`moderation-reason ${selected.reason_code}`}>{t(`reports.reason.${selected.reason_code}` as TranslationKey)}</span></dd></div><div><dt>{t("reports.reporter")}</dt><dd>{selected.reporter_name}</dd></div><div><dt>{t("reports.date")}</dt><dd>{date(selected.created_at)}</dd></div><div><dt>{t("reports.statusLabel")}</dt><dd><span className={`report-status ${selected.status}`}>{t(`reports.status.${selected.status}` as TranslationKey)}</span></dd></div></dl><h4>{t("reports.message")}</h4><p className="moderation-message">{selected.details??t("reports.noMessage")}</p>{selected.reviewer_notes&&<p>{selected.reviewer_notes}</p>}</section>
  <div className="moderation-view-links">{selectedWorkId&&<Link to={`/${language}?work=${selectedWorkId}`}><ExternalLink size={15}/>{t("reports.viewPost")}</Link>}<Link to={`/${language}/profile/${selected.target_user_id}`}><UserRound size={15}/>{t("reports.viewProfile")}</Link></div>
  {selected.reporter_can_be_restricted&&selected.reporter_user_id!==session.userId&&<section className="moderation-detail-box"><h3>{t("reports.reporter")}: {selected.reporter_name}</h3><div className="moderation-actions"><button type="button" className={selected.reporter_reporting_blocked?undefined:"danger"} disabled={!!busy} onClick={()=>void restrictReporter(selected)}><ShieldBan size={16}/>{t(selected.reporter_reporting_blocked?"reports.unblockReporter":"reports.blockReporter")}</button></div></section>}

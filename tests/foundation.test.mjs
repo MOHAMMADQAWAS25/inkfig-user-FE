@@ -29,6 +29,7 @@ const postCard = readFileSync(new URL("../src/features/feed/PostCard.tsx", impor
 const feedQuery = readFileSync(new URL("../src/features/feed/useInfiniteFeed.ts", import.meta.url), "utf8");
 const feedSentinel = readFileSync(new URL("../src/features/feed/useFeedSentinel.ts", import.meta.url), "utf8");
 const feedLayout = readFileSync(new URL("../src/features/feed/feedLayout.ts", import.meta.url), "utf8");
+const openedArtworkDetails = readFileSync(new URL("../src/features/works/OpenedArtworkDetails.tsx", import.meta.url), "utf8");
 const artworkDetailModal = readFileSync(new URL("../src/features/home/ArtworkDetailModal.tsx", import.meta.url), "utf8");
 const openedArtworkLinks = readFileSync(new URL("../src/features/works/OpenedArtworkLinks.tsx", import.meta.url), "utf8");
 const artworkPage = readFileSync(new URL("../src/features/works/ArtworkPage.tsx", import.meta.url), "utf8");
@@ -318,7 +319,7 @@ test("loads public works and provides authenticated direct image uploads", () =>
   assert.match(uploadWorkPage, /event\.target\.value=""/);
   assert.match(uploadWorkPage, /links\.length<10/);
   assert.match(uploadWorkPage, /works\.addLink/);
-  assert.match(artworkDetailModal, /<OpenedArtworkLinks links=\{work\.links\}/);
+  assert.match(openedArtworkDetails, /<OpenedArtworkLinks links=\{work\.links\}/);
   assert.match(openedArtworkLinks, /noopener noreferrer/);
   assert.match(feedQuery, /getFeed/);
   assert.match(homePage, /setWorkLike/);
@@ -343,16 +344,17 @@ test("keeps authentication tokens in secure backend cookies and refreshes expire
 test("opens an accessible artwork detail modal with complete public metadata", () => {
   assert.match(artworkDetailModal, /role=\{containedInDialog \? undefined : "dialog"\}/);
   assert.match(artworkDetailModal, /aria-modal=\{containedInDialog \? undefined : true\}/);
-  assert.match(artworkDetailModal, /work\.description/);
-  assert.match(artworkDetailModal, /work\.created_at/);
+  assert.match(artworkDetailModal, /<OpenedArtworkDetails /);
+  assert.match(openedArtworkDetails, /work\.description/);
+  assert.match(openedArtworkDetails, /work\.created_at/);
   assert.match(artworkDetailModal, /work\.like_count/);
   assert.match(artworkDetailModal, /artwork-modal-save/);
   assert.match(resources, /"home\.saveWork": "Save"/);
   assert.doesNotMatch(resources, /Save artwork/);
   assert.match(styles, /\.artwork-modal-save:hover span/);
   assert.match(artworkDetailModal, /onToggleSave/);
-  assert.match(artworkDetailModal, /artwork-modal-type-tag/);
-  assert.match(artworkDetailModal, /<OpenedArtworkLinks links=\{work\.links\}/);
+  assert.match(openedArtworkDetails, /artwork-page-category/);
+  assert.match(openedArtworkDetails, /<OpenedArtworkLinks links=\{work\.links\}/);
   assert.match(openedArtworkLinks, /noopener noreferrer/);
   assert.match(artworkDetailModal, /event\.key === "Escape"/);
   assert.match(styles, /\.artwork-modal-backdrop/);
@@ -495,7 +497,7 @@ test("builds a searchable icon-first homepage header", () => {
   assert.match(feedQuery, /query.fetchNextPage/);
   assert.match(feed, /useFeedSentinel/);
   assert.match(feedSentinel, /new IntersectionObserver/);
-  assert.match(feedSentinel, /rootMargin: "1200px 0px"/);
+  assert.match(feedSentinel, /rootMargin: scrollContainer \? "160px 0px" : "1200px 0px"/);
   assert.match(feed, /gallery-scroll-sentinel/);
   assert.match(feed, /onClick=\{retry\}/);
   assert.match(feed, /error \? <div className="pagination-error"/);

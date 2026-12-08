@@ -1,8 +1,7 @@
-import { Bookmark, Flag, Heart, Link2, ShieldAlert, X } from "lucide-react";
-import { ProfileAvatar } from "../profile/ProfileAvatar";
+import { Bookmark, Flag, Heart, ShieldAlert, X } from "lucide-react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import type { MouseEvent, ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 
 import type { Language, TranslationKey } from "../../i18n/resources";
 import { QueryClientContext } from "@tanstack/react-query";
@@ -12,14 +11,10 @@ import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
 import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "../works/OpenedArtworkOwnerActions";
 import { updateArtworkCache } from "../works/updateArtworkCache";
 import { deleteWork, type Work } from "../works/worksApi";
-import { workTypeTone } from "../works/workTypePresentation";
+import { OpenedArtworkDetails } from "../works/OpenedArtworkDetails";
+import { OpenedArtworkMedia } from "../works/OpenedArtworkMedia";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { ReportDialog } from "../reports/ReportDialog";
-import { relativeTime } from "../../lib/relativeTime";
-import { OpenedArtworkLinks } from "../works/OpenedArtworkLinks";
-import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
-import { ArtworkMedia } from "./ArtworkMedia";
-import { WorkExhibitionBadge } from "../works/WorkExhibitionBadge";
 import { likeCountLabel } from "../../lib/likeCount";
 
 type ArtworkDetailModalProps = {
@@ -37,6 +32,7 @@ type ArtworkDetailModalProps = {
   onDeleteOwnWork?: (work: Work) => void;
   onOwnWorkRemoved?: () => void;
   extraDetails?: ReactNode;
+  relatedArtworks?: ReactNode;
   mediaFooter?: ReactNode;
   shareControls?: ReactNode;
   footerInDetails?: boolean;
@@ -48,7 +44,7 @@ type ArtworkDetailModalProps = {
   t: (key: TranslationKey) => string;
 };
 
-export function ArtworkDetailModal({ language, work, canLike, canSave, canModerateDelete=false, canReport=false, onClose, onToggleLike, onToggleSave, onModerateDelete, onEditOwnWork, onDeleteOwnWork, onOwnWorkRemoved, extraDetails, mediaFooter, shareControls, footerInDetails=false, readOnly=false, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
+export function ArtworkDetailModal({ language, work, canLike, canSave, canModerateDelete=false, canReport=false, onClose, onToggleLike, onToggleSave, onModerateDelete, onEditOwnWork, onDeleteOwnWork, onOwnWorkRemoved, extraDetails, relatedArtworks, mediaFooter, shareControls, footerInDetails=false, readOnly=false, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
   const { session } = useAuth();
   const client = useContext(QueryClientContext);
   const own = !readOnly && session?.userId === work.owner_user_id;
@@ -91,12 +87,6 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
   useEffect(()=>()=>{if(closeTimerRef.current!==undefined)window.clearTimeout(closeTimerRef.current);},[]);
   const [moderating,setModerating]=useState(false);const [reason,setReason]=useState("");const [deleting,setDeleting]=useState(false);const [deleteError,setDeleteError]=useState(false);
   const [reporting,setReporting]=useState(false);
-  const uploadedAt = relativeTime(work.created_at, language);
-  const creatorIdentity = <span className="artwork-creator-identity">
-    <span>{t("home.by")} {work.artist_name}</span>
-    <time className="artwork-relative-date" dateTime={work.created_at}
-      title={new Date(work.created_at).toLocaleString(language)}>{uploadedAt}</time>
-  </span>;
 
 
   useEffect(() => {
@@ -162,6 +152,14 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
     }
   }
 
+  function openCreator(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const destination = event.currentTarget.pathname;
+    requestClose(() => navigate(destination, { replace: historyPreview }), !historyPreview);
+  }
+  const media = <OpenedArtworkMedia work={work} t={t} variant="popup" readOnly={readOnly} />;
+
   return (
     <div className={`artwork-modal-backdrop${closing?" artwork-modal-closing":""}`} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && requestClose()}>
       <section ref={dialogRef} className="artwork-modal artwork-fixed-viewer" role={containedInDialog ? undefined : "dialog"} aria-modal={containedInDialog ? undefined : true} aria-labelledby="artwork-modal-title"
@@ -183,31 +181,18 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
         <button ref={closeButtonRef} className="artwork-modal-close" type="button" aria-label={t("works.closeDetails")} onClick={()=>requestClose()}>
           <X size={22} />
         </button>
-        {mediaFooter && !footerInDetails ? <div className="artwork-modal-media-column"><ArtworkMedia fixedFrame exhibitionWatermark={Boolean(work.has_exhibition || work.exhibitions?.length)} imageLabels={{expand:t("artwork.viewOriginal"),close:t("artwork.closeOriginal"),fit:t("artwork.fitImage"),actual:t("artwork.actualSize"),failed:t("feed.imageFailed")}} url={work.video_url ?? work.image_url} poster={work.video_url ? work.image_url : undefined} title={work.title} mimeType={work.mime_type} readOnly={readOnly} pendingLabel={t("artwork.exhibitionMediaPreparing")} failureLabel={t("feed.imageFailed")}/><div className="artwork-modal-media-footer">{mediaFooter}</div></div> : <ArtworkMedia fixedFrame exhibitionWatermark={Boolean(work.has_exhibition || work.exhibitions?.length)} imageLabels={{expand:t("artwork.viewOriginal"),close:t("artwork.closeOriginal"),fit:t("artwork.fitImage"),actual:t("artwork.actualSize"),failed:t("feed.imageFailed")}} url={work.video_url ?? work.image_url} poster={work.video_url ? work.image_url : undefined} title={work.title} mimeType={work.mime_type} readOnly={readOnly} pendingLabel={t("artwork.exhibitionMediaPreparing")} failureLabel={t("feed.imageFailed")}/>}
+        {mediaFooter && !footerInDetails
+          ? <div className="artwork-modal-media-column">{media}<div className="artwork-modal-media-footer">{mediaFooter}</div></div>
+          : media}
         <div className="artwork-modal-content">
           {!readOnly && <OpenedArtworkOwnerMenu t={t} busy={removing || deleting}
               onEdit={onEditOwnWork ? () => requestClose(() => onEditOwnWork(work)) : canManage
                 ? () => requestClose(() => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`, { replace: historyPreview }), !historyPreview) : undefined}
               onDelete={onDeleteOwnWork ? () => requestClose(() => onDeleteOwnWork(work)) : canManage ? () => void removeOwnWork() : undefined}
               onModerate={canModerateDelete ? () => setModerating(true) : undefined} />}
-          <h2 id="artwork-modal-title">{work.title}</h2>
-          <ArtworkDisclosure key={work.work_id} kind="tags"><div className="artwork-opened-tags">
-            <span className={`artwork-type-tag artwork-modal-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
-            {!!work.exhibitions?.length && <WorkExhibitionBadge exhibitions={work.exhibitions} compact showVotingHint={!mediaFooter}/>}
-          </div></ArtworkDisclosure>
-          {!readOnly && extraDetails}
-          <div className="artwork-modal-meta">
-            {readOnly ? <span className="artwork-modal-artist"><ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="artwork-modal-creator-avatar"/>{creatorIdentity}</span> : <Link className="artwork-modal-artist" to={`/${language}/profile/${work.owner_user_id}`} onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();requestClose(()=>navigate(`/${language}/profile/${work.owner_user_id}`,{replace:historyPreview}),!historyPreview);}}><ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="artwork-modal-creator-avatar"/>{creatorIdentity}</Link>}
-          </div>
-          {readOnly && extraDetails}
-          {work.description?.trim() ? <div className="artwork-modal-description">
-            <h3>{t("works.description")}</h3>
-            <ArtworkDisclosure key={work.work_id} kind="description"><p>{work.description}</p></ArtworkDisclosure>
-          </div> : <hr className="artwork-empty-description-divider" aria-hidden="true"/>}
-          {work.links.length > 0 && <div className="artwork-modal-links">
-            <h3><Link2 size={17} />{t("works.links")}</h3>
-            <OpenedArtworkLinks links={work.links} />
-          </div>}
+          <OpenedArtworkDetails work={work} language={language} linkCreator={!readOnly} onCreatorClick={openCreator}
+            title={<h2 id="artwork-modal-title" className="opened-artwork-title">{work.title}</h2>} />
+          {extraDetails}
           {!readOnly && <div className="artwork-modal-actions"><button className={`artwork-modal-like ${work.liked_by_me ? "liked" : ""}`} disabled={!canLike||interactionBusy} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} type="button" onClick={() => onToggleLike(work)}><Heart size={20} fill={work.liked_by_me ? "currentColor" : "none"} /><span>{work.like_count}</span></button>{canSave&&<button className={`artwork-modal-save artwork-save-icon ${work.saved_by_me?"saved":""}`} type="button" aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} aria-pressed={work.saved_by_me} disabled={interactionBusy} onClick={()=>onToggleSave(work)}><Bookmark aria-hidden="true" size={20} fill={work.saved_by_me?"currentColor":"none"}/></button>}</div>}
           {footerInDetails && mediaFooter && <div className="artwork-modal-details-footer">{mediaFooter}</div>}
           {!readOnly && (shareControls || own) && <div className={shareControls && own ? "opened-artwork-action-grid has-owner-actions" : "opened-artwork-action-grid"}>
@@ -215,10 +200,10 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
             {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t}
               onAssign={own && hasPermission(session?.permissions ?? [], "exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
           </div>}
-          {!readOnly && <div className="artwork-modal-management">
-            {!readOnly && canReport && <button className="artwork-modal-report" type="button" onClick={()=>setReporting(true)}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>}
-
+          {!readOnly && canReport && <div className="artwork-modal-management">
+            <button className="artwork-modal-report" type="button" onClick={()=>setReporting(true)}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>
           </div>}
+          {relatedArtworks}
           {removeError && <p className="error-message" role="alert">{t("works.changeFailed")}</p>}
         </div>
       </section>

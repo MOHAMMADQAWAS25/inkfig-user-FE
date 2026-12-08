@@ -184,10 +184,17 @@ it("closes on native Escape cancellation without applying a moderation action",a
   expect(reviewReport).not.toHaveBeenCalled();
 });
 
+const reportedArtwork: Awaited<ReturnType<typeof getWork>> = {
+  work_id: "work", owner_user_id: "target", artist_name: "Target account", type_id: "type",
+  type_name_en: "Digital Art", type_name_ar: "Digital Art", title: "Reported artwork",
+  description: "Original artwork description", links: [], image_url: "/reported-art.png", mime_type: "image/png",
+  like_count: 0, liked_by_me: false, saved_by_me: false, created_at: "2026-10-01T00:00:00Z",
+};
+
 it("plays reported videos on demand inside the report dialog", async () => {
   vi.mocked(getWork).mockResolvedValue({
-    work_id: "work", image_url: "/poster.jpg", video_url: "/artwork.mp4", title: "Reported video",
-  } as Awaited<ReturnType<typeof getWork>>);
+    ...reportedArtwork, image_url: "/poster.jpg", video_url: "/artwork.mp4", title: "Reported video", mime_type: "video/mp4",
+  });
   const { dialog } = await openReport({...report, target_type: "work", target_work_id: "work", target_work_title: "Reported video"});
   const video = await within(dialog).findByLabelText<HTMLVideoElement>("Reported video");
   expect(video.tagName).toBe("VIDEO");
@@ -233,7 +240,7 @@ it("shows moderation errors inside the popup rather than behind it",async()=>{
 
 it("keeps work deletion and account suspension controls permission-gated inside the popup",async()=>{
   state.permissions=["reports.manage","works.delete_any","users.status.manage"];
-  vi.mocked(getWork).mockResolvedValue({work_id:"work",image_url:"/art.png",title:"Reported artwork",type_name_en:"Digital Art"} as Awaited<ReturnType<typeof getWork>>);
+  vi.mocked(getWork).mockResolvedValue(reportedArtwork);
   const {dialog}=await openReport({...report,target_type:"work",target_work_id:"work",target_work_title:"Reported artwork"});
   expect(within(dialog).getByRole("button",{name:translations.en["reports.deleteWork"]})).toBeTruthy();
   expect(within(dialog).getByRole("button",{name:translations.en["reports.suspendUser"]})).toBeTruthy();
@@ -285,7 +292,7 @@ it("ignores old report batches when the filter changes during a request",async()
 });
 
 it("places the reported artwork in the media column and all details/actions in the other column",async()=>{
-  vi.mocked(getWork).mockResolvedValue({work_id:"work",image_url:"/reported-art.png",title:"Reported artwork",type_name_en:"Digital Art"} as Awaited<ReturnType<typeof getWork>>);
+  vi.mocked(getWork).mockResolvedValue(reportedArtwork);
   const {dialog}=await openReport({...report,target_type:"work",target_work_id:"work",target_work_title:"Reported artwork"});
   const media=dialog.querySelector<HTMLElement>(".moderation-detail-media")!;
   const content=dialog.querySelector<HTMLElement>(".moderation-detail-content")!;
@@ -294,6 +301,7 @@ it("places the reported artwork in the media column and all details/actions in t
   expect(image.getAttribute("draggable")).toBe("false");
   expect(fireEvent.contextMenu(image)).toBe(false);
   expect(within(content).getByRole("heading",{name:translations.en["reports.detailsTitle"]})).toBeTruthy();
+  expect(within(content).getByText("Original artwork description")).toBeTruthy();
   expect(within(content).getByRole("button",{name:translations.en["reports.markReviewed"]})).toBeTruthy();
   expect(within(media).queryByRole("button")).toBeNull();
   expect(within(content).queryByRole("img")).toBeNull();

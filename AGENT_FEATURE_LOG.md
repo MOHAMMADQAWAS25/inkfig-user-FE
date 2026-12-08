@@ -14597,3 +14597,63 @@ The owner authorized the web deployment. The integrated frontend runtime revisio
 - Verification: Production build, 126 Node tests, 481 Vitest tests across two runs, and diff check passed. The video preview test passed independently after its worker failed to start in the full run.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry, pushed directly to origin/main per the project workflow.
+
+## 2026-12-08 - Unify web artwork details
+
+### Request
+
+Make every opened artwork view follow the regular artwork page's visual style and loading behavior while preserving the details and actions each view needs.
+
+### Changes
+
+- Shared the media frame, artist and upload date, artwork type, exhibition badges, description and link disclosures across the regular page, exhibition and leaderboard popups, submission previews and artwork reports.
+- Exhibition and leaderboard previews load related artwork on expansion and append additional pages using the existing cursor. Submission previews show status and decision reasons. Artwork reports show moderation details alongside the shared artwork presentation.
+- Kept existing voting, owner actions, submission workflows, report actions, and regular artwork feed behavior.
+
+### Repositories
+
+- `inkfig-user-FE` (web viewer, exhibition and report integration, and regression coverage).
+
+### Files
+
+- `src/features/works/OpenedArtworkDetails.tsx` and `src/features/works/OpenedArtworkMedia.tsx` share the regular presentation.
+- `src/features/works/OpenedArtworkRelated.tsx` and `src/features/feed/useFeedSentinel.ts` support popup pagination.
+- `src/features/home/ArtworkDetailModal.tsx`, `src/features/exhibitions/ExhibitionArtworkPopup.tsx`, and `src/features/admin/AdminReportsPage.tsx` integrate the shared views.
+- `tests/exhibition-artwork-popup.test.tsx` and `tests/report-live.test.tsx` cover pagination and report preview behavior.
+
+### API
+
+No API changes. Public exhibition artwork previews now consume the existing related artwork endpoint.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing backend permissions for artwork reading, exhibition voting, submission review, and report management apply. Review and report previews use manual media playback. Existing moderation and ownership checks remain authoritative.
+
+### Frontend
+
+Shared InkFig theme tokens, desktop and stacked mobile frames, and English and Arabic metadata. Related artwork handles loading, empty results, retry and cursor pagination. The existing artwork and exhibition routes are used.
+
+### Verification
+
+- [passed] npm test (126 Node and 482 Vitest tests)
+- [passed] npm run build
+- [passed] git diff --check
+- [not run] Browser and physical-device visual checks.
+
+### Deployment
+
+Standard Cloudflare frontend release after integration on main. No configuration change or migration.
+
+### Git
+
+- Branch: feature/unified-artwork-details
+- Commit: the commit containing this entry
+- Push: feature branch checkpoint. Production release awaits explicit approval.
+
+### Notes
+
+See INKFIG-OPENED-ARTWORK-DETAILS-001.

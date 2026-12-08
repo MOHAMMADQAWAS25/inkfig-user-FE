@@ -8,7 +8,8 @@ test("exhibition names appear in artwork details only",()=>{
     assert.doesNotMatch(read(path),/<WorkExhibitionBadge /);
   }
   for(const path of ["works/ArtworkPage.tsx","home/ArtworkDetailModal.tsx"]){
-    assert.match(read(path),/<WorkExhibitionBadge /);
+    assert.match(read(path),/<OpenedArtworkDetails /);
   }
+  assert.match(read("works/OpenedArtworkDetails.tsx"),/<WorkExhibitionBadge /);
   assert.doesNotMatch(readFileSync(new URL("../src/styles.css",import.meta.url),"utf8"),/work-exhibition-overlay/);
 });

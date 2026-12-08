@@ -8,7 +8,7 @@
    The media box, rather than the image's natural height, defines the fit bounds. */
 .exhibition-expanded-card-popup .artwork-modal > .artwork-modal-media .artwork-media-original { position:absolute; inset:8px; width:calc(100% - 16px); height:calc(100% - 16px); min-width:0; min-height:0; max-width:none; max-height:none; object-fit:contain; object-position:center; transform:none !important; background:transparent; }
 .exhibition-expanded-card-popup .artwork-modal > .artwork-modal-media .artwork-media-backdrop { display:none; }
-.exhibition-expanded-card-popup .artwork-modal-content { grid-column:2; grid-row:1; display:flex; flex-direction:column; gap:16px; padding:64px 28px 28px; min-width:0; min-height:0; max-height:none; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; border-left:1px solid var(--border); background:var(--surface); scrollbar-width:thin; scrollbar-color:var(--primary) var(--surface); scrollbar-gutter:stable; }
+.exhibition-expanded-card-popup .artwork-modal-content { grid-column:2; grid-row:1; display:flex; flex-direction:column; gap:16px; padding:64px 28px 28px; min-width:0; min-height:0; max-height:none; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; border-inline-start:1px solid var(--border); background:var(--surface); scrollbar-width:thin; scrollbar-color:var(--primary) var(--surface); scrollbar-gutter:stable; }
 .exhibition-expanded-card-popup:dir(rtl) .artwork-modal-content { direction:rtl; }
 .exhibition-expanded-card-popup .artwork-modal-content > * { flex-shrink:0; min-width:0; max-width:100%; }
 .exhibition-expanded-card-popup .artwork-modal-type-tag { position:static; inset:auto; align-self:flex-start; flex:none; max-width:100%; border:0; padding:0; border-radius:0; color:var(--primary); background:transparent; box-shadow:none; backdrop-filter:none; white-space:normal; font-size:.75rem; font-weight:750; }
@@ -53,6 +53,6 @@
   .exhibition-expanded-card-popup .artwork-modal { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; height:auto; max-height:calc(100dvh - 24px); overflow-y:auto; }
   .exhibition-expanded-card-popup .artwork-modal-media-column .artwork-media-original { max-height:42dvh; }
   .exhibition-expanded-card-popup .artwork-modal > .artwork-modal-media { grid-column:1; grid-row:1; height:min(52dvh,460px); padding:8px; }
-  .exhibition-expanded-card-popup .artwork-modal-content { grid-column:1; grid-row:2; overflow:visible; padding:24px 20px; border-left:0; border-top:1px solid var(--border); }
+  .exhibition-expanded-card-popup .artwork-modal-content { grid-column:1; grid-row:2; overflow:visible; padding:24px 20px; border-inline-start:0; border-block-start:1px solid var(--border); }
 }
 @media(prefers-reduced-motion:reduce) { .exhibition-expanded-card-popup .artwork-modal-backdrop { animation:none; } }

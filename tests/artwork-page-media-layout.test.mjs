@@ -10,7 +10,9 @@ test("fixed viewer centers natural media within a consistent image-independent f
   assert.match(css, /\.artwork-page-media-original \{[^}]*position:static[^}]*width:auto; height:auto[^}]*max-width:100%[^}]*max-height:100%[^}]*object-fit:contain; object-position:center/);
   assert.match(css,/\.artwork-page-hero \{[^}]*height:clamp\(420px,calc\(100svh - 112px\),820px\)/);
   assert.doesNotMatch(css, /artwork-modal-media|artwork-media-original|scale\(|blur\(/);
-  assert.match(page, /<ArtworkPageMedia /);
+  assert.match(page, /<OpenedArtworkMedia /);
+  const sharedMedia = readFileSync(new URL("../src/features/works/OpenedArtworkMedia.tsx", import.meta.url), "utf8");
+  assert.match(sharedMedia, /<ArtworkPageMedia\b/);
   assert.doesNotMatch(page, /from "\.\.\/home\/ArtworkMedia"/);
 });
 
