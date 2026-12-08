@@ -15325,3 +15325,66 @@ No special deployment steps. Local preview only.
 ### Notes
 
 The local preview uses simulated actions. Live authenticated flows were outside this preview.
+
+## 2026-12-08 - Release web confirmations and explain blocked actions
+
+### Request
+
+Publish the approved web confirmation dialogs. Explain why an approved exhibition artwork cannot be deleted and enforce the five-link limit on the web. Make common API failures readable.
+
+### Changes
+
+- Show a red toast for a blocked artwork deletion and direct the artist to My Submissions to request removal. Success feedback keeps its two-second duration.
+- Cap link entry at five in Upload and Edit. Explain the limit at the fifth row and distinguish missing URLs, invalid URLs and duplicates.
+- Convert API validation arrays to readable messages and classify connection, session, permissions and service failures for the shared confirmation and related action flows.
+- Preserve existing backend restrictions, permissions and API limits for other clients.
+
+### Repositories
+
+- `inkfig-user-FE`: released web confirmations, error feedback and link validation.
+
+### Files
+
+- `src/api/httpClient.ts`, `src/api/describeActionError.ts`: normalize validation and HTTP errors.
+- `src/features/layout/ActionSuccessFeedback.tsx`, `useConfirmAction.tsx`, `confirmation.css`: success and error toast behavior.
+- `src/features/works/workLinkValidation.ts`, `ArtworkPage.tsx`, `UploadWorkPage.tsx`, `src/features/profile/ProfilePage.tsx`: blocked deletion and link guidance.
+- `src/features/{admin,exhibitions,settings}`, `src/i18n/resources.ts`: propagate readable errors and localized feedback.
+- `tests/confirmation.test.tsx`, `tests/gallery-interactions.test.tsx`: regression coverage.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Existing ownership, moderator and exhibition permissions remain enforced by the backend. The five-link limit is enforced by the web forms.
+
+### Frontend
+
+English and Arabic confirmations and notices. Artwork deletion and link errors provide an actionable next step. Retry remains available for failures that can be retried in the dialog.
+
+### Verification
+
+- [passed] `npm test` (126 source checks and 497 Vitest tests)
+- [passed] `npm run build` with production API URLs
+- [passed] `git diff --check`
+- [passed] English and Arabic production pages plus upload and exhibition routes verified against the deployed build.
+- [passed] Isolated Chromium against live assets with simulated API requests verified the exhibition block toast and the five-link upload limit.
+
+### Deployment
+
+Cloudflare Worker `inkfig-user-fe` activated version `dc134120-77d0-4262-bef6-8d14d328c1b9` at 100%. No backend release or migration required.
+
+### Git
+
+- Branch: `main`
+- Commit: `1f0ca07`
+- Push: successful
+
+### Notes
+
+Existing posts with more than five links can remove links before saving edits. API clients retain their current contract.
