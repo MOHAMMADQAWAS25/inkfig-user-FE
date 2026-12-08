@@ -1,16 +1,10 @@
-import { Bookmark, Flag, Heart, ShieldAlert, X } from "lucide-react";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Bookmark, Flag, Heart, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { Language, TranslationKey } from "../../i18n/resources";
-import { QueryClientContext } from "@tanstack/react-query";
-import { hasPermission } from "../../lib/permissions";
-import { useAuth } from "../auth/AuthContext";
-import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
-import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "../works/OpenedArtworkOwnerActions";
-import { updateArtworkCache } from "../works/updateArtworkCache";
-import { deleteWork, type Work } from "../works/worksApi";
+import type { Work } from "../works/worksApi";
 import { OpenedArtworkDetails } from "../works/OpenedArtworkDetails";
 import { OpenedArtworkMedia } from "../works/OpenedArtworkMedia";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
@@ -22,17 +16,11 @@ type ArtworkDetailModalProps = {
   work: Work;
   canLike: boolean;
   canSave: boolean;
-  canModerateDelete?: boolean;
   canReport?: boolean;
   onClose: () => void;
   onToggleLike: (work: Work) => void;
   onToggleSave: (work: Work) => void;
-  onModerateDelete?: (work: Work, reason: string) => Promise<void>;
-  onEditOwnWork?: (work: Work) => void;
-  onDeleteOwnWork?: (work: Work) => void;
-  onOwnWorkRemoved?: () => void;
   extraDetails?: ReactNode;
-  relatedArtworks?: ReactNode;
   mediaFooter?: ReactNode;
   shareControls?: ReactNode;
   footerInDetails?: boolean;
@@ -44,14 +32,7 @@ type ArtworkDetailModalProps = {
   t: (key: TranslationKey) => string;
 };
 
-export function ArtworkDetailModal({ language, work, canLike, canSave, canModerateDelete=false, canReport=false, onClose, onToggleLike, onToggleSave, onModerateDelete, onEditOwnWork, onDeleteOwnWork, onOwnWorkRemoved, extraDetails, relatedArtworks, mediaFooter, shareControls, footerInDetails=false, readOnly=false, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
-  const { session } = useAuth();
-  const client = useContext(QueryClientContext);
-  const own = !readOnly && session?.userId === work.owner_user_id;
-  const canManage = own && hasPermission(session?.permissions ?? [], "works.upload");
-  const [assigningWork, setAssigningWork] = useState<string>();
-  const [removing, setRemoving] = useState(false);
-  const [removeError, setRemoveError] = useState(false);
+export function ArtworkDetailModal({ language, work, canLike, canSave, canReport=false, onClose, onToggleLike, onToggleSave, extraDetails, mediaFooter, shareControls, footerInDetails=false, readOnly=false, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dismissSwipe = useRef<{x: number; y: number} | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
@@ -85,7 +66,6 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
     closeTimerRef.current=window.setTimeout(()=>{if(closeParent)onCloseRef.current();afterClose?.();},duration);
   }
   useEffect(()=>()=>{if(closeTimerRef.current!==undefined)window.clearTimeout(closeTimerRef.current);},[]);
-  const [moderating,setModerating]=useState(false);const [reason,setReason]=useState("");const [deleting,setDeleting]=useState(false);const [deleteError,setDeleteError]=useState(false);
   const [reporting,setReporting]=useState(false);
 
 
@@ -132,26 +112,6 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
     };
   }, [containedInDialog]);
 
-  async function submitModeration(event:React.FormEvent){event.preventDefault();if(!onModerateDelete||reason.trim().length<10||deleting)return;setDeleting(true);setDeleteError(false);try{await onModerateDelete(work,reason.trim());}catch{setDeleteError(true);setDeleting(false);}}
-
-  async function removeOwnWork() {
-    if (removing || !window.confirm(t("works.deleteConfirm"))) return;
-    setRemoving(true);
-    setRemoveError(false);
-    try {
-      await deleteWork(work.work_id);
-      if (client) {
-        updateArtworkCache(client, work, "remove");
-        void client.invalidateQueries({ queryKey: ["exhibition-public-works"] });
-      }
-      requestClose(onOwnWorkRemoved);
-    } catch {
-      setRemoveError(true);
-    } finally {
-      setRemoving(false);
-    }
-  }
-
   function openCreator(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -185,30 +145,17 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
           ? <div className="artwork-modal-media-column">{media}<div className="artwork-modal-media-footer">{mediaFooter}</div></div>
           : media}
         <div className="artwork-modal-content">
-          {!readOnly && <OpenedArtworkOwnerMenu t={t} busy={removing || deleting}
-              onEdit={onEditOwnWork ? () => requestClose(() => onEditOwnWork(work)) : canManage
-                ? () => requestClose(() => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`, { replace: historyPreview }), !historyPreview) : undefined}
-              onDelete={onDeleteOwnWork ? () => requestClose(() => onDeleteOwnWork(work)) : canManage ? () => void removeOwnWork() : undefined}
-              onModerate={canModerateDelete ? () => setModerating(true) : undefined} />}
-          <OpenedArtworkDetails work={work} language={language} linkCreator={!readOnly} onCreatorClick={openCreator}
+          <OpenedArtworkDetails work={work} language={language} showExhibitionTags={false} linkCreator={!readOnly} onCreatorClick={openCreator}
             title={<h2 id="artwork-modal-title" className="opened-artwork-title">{work.title}</h2>} />
           {extraDetails}
           {!readOnly && <div className="artwork-modal-actions"><button className={`artwork-modal-like ${work.liked_by_me ? "liked" : ""}`} disabled={!canLike||interactionBusy} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} type="button" onClick={() => onToggleLike(work)}><Heart size={20} fill={work.liked_by_me ? "currentColor" : "none"} /><span>{work.like_count}</span></button>{canSave&&<button className={`artwork-modal-save artwork-save-icon ${work.saved_by_me?"saved":""}`} type="button" aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} aria-pressed={work.saved_by_me} disabled={interactionBusy} onClick={()=>onToggleSave(work)}><Bookmark aria-hidden="true" size={20} fill={work.saved_by_me?"currentColor":"none"}/></button>}</div>}
           {footerInDetails && mediaFooter && <div className="artwork-modal-details-footer">{mediaFooter}</div>}
-          {!readOnly && (shareControls || own) && <div className={shareControls && own ? "opened-artwork-action-grid has-owner-actions" : "opened-artwork-action-grid"}>
-            {shareControls}
-            {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t}
-              onAssign={own && hasPermission(session?.permissions ?? [], "exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
-          </div>}
+          {!readOnly && shareControls && <div className="opened-artwork-action-grid">{shareControls}</div>}
           {!readOnly && canReport && <div className="artwork-modal-management">
             <button className="artwork-modal-report" type="button" onClick={()=>setReporting(true)}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>
           </div>}
-          {relatedArtworks}
-          {removeError && <p className="error-message" role="alert">{t("works.changeFailed")}</p>}
         </div>
       </section>
-      {own && assigningWork === work.work_id && <AssignExhibitionDialog workId={work.work_id} onClose={() => setAssigningWork(undefined)} />}
-      <AnimatedPresence open={moderating}>{moderating&&<div className="moderation-dialog-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!deleting&&setModerating(false)}><form className="moderation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="moderation-title" onSubmit={submitModeration}><button className="moderation-dialog-close" type="button" disabled={deleting} aria-label={t("works.cancelModeration")} onClick={()=>setModerating(false)}><X size={19}/></button><span><ShieldAlert size={25}/></span><h2 id="moderation-title">{t("works.moderateDeleteTitle")}</h2><p>{t("works.moderateDeleteDescription")}</p><label>{t("works.deletionReason")}<textarea required minLength={10} maxLength={1000} value={reason} placeholder={t("works.deletionReasonPlaceholder")} onChange={event=>setReason(event.target.value)}/><small>{t("works.deletionReasonHint")}</small></label>{deleteError&&<p className="error-message" role="alert">{t("works.moderateDeleteFailed")}</p>}<div><button type="button" disabled={deleting} onClick={()=>setModerating(false)}>{t("works.cancelModeration")}</button><button className="danger-button" type="submit" disabled={deleting||reason.trim().length<10}>{t(deleting?"works.deletingModerated":"works.confirmModerateDelete")}</button></div></form></div>}</AnimatedPresence>
       <AnimatedPresence open={reporting}>{reporting&&<ReportDialog targetType="work" targetUserId={work.owner_user_id} targetWorkId={work.work_id} onClose={()=>setReporting(false)} t={t}/>}</AnimatedPresence>
     </div>
   );

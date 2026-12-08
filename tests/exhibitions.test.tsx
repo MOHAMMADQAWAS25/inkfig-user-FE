@@ -91,7 +91,7 @@ beforeEach(() => {
   state.withdrawals = 0;
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); } });
   Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute("open"); } });
-  vi.mocked(getWork).mockResolvedValue({ work_id: "work", title: "Painting", owner_user_id: "me", artist_name: "Me", description: "Artwork detail", image_url: "/art.jpg", mime_type: "image/jpeg", links: [], created_at: "2026-10-18T12:00:00Z", like_count: 0, liked_by_me: false, saved_by_me: false, type_id: "art", type_name_en: "Art", type_name_ar: "Art" });
+  vi.mocked(getWork).mockResolvedValue({ work_id: "work", title: "Painting", owner_user_id: "me", artist_name: "Me", description: "Artwork detail", image_url: "/art.jpg", mime_type: "image/jpeg", links: [], created_at: "2026-10-18T12:00:00Z", like_count: 0, liked_by_me: false, saved_by_me: false, type_id: "art", type_name_en: "Art", type_name_ar: "Art", exhibitions: [{ exhibition_id: "other-event", name: "Prior exhibition", year: 2026 }] });
   vi.mocked(api.withdrawSubmission).mockResolvedValue(undefined);
   vi.mocked(api.reviewWithdrawal).mockResolvedValue(undefined);
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
@@ -169,6 +169,7 @@ it("requires a reason to request deletion of approved membership", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(api.withdrawSubmission).toHaveBeenCalledWith("event", "entry", "I want to replace this work"));
 });
+const dialogHasRemovedSections = (dialog: HTMLElement) => Boolean(dialog.querySelector(".opened-artwork-owner-menu, .opened-artwork-owner-actions, .work-exhibition-tag, .opened-artwork-related"));
 it("opens the full artwork card and displays the rejection reason", async () => {
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "rejected", rejection_reason: "Does not match the theme" }], next_cursor: null });
   personalView();
@@ -178,6 +179,8 @@ it("opens the full artwork card and displays the rejection reason", async () => 
   expect(within(modal).queryByLabelText(translations.en["home.profileMenu"])).toBeNull();
   expect(within(modal).getByText("Does not match the theme")).toBeTruthy();
   expect(within(modal).getByText("Artwork detail")).toBeTruthy();
+  expect(within(modal).getByText("Art")).toBeTruthy();
+  expect(dialogHasRemovedSections(modal)).toBe(false);
 });
 it("lets managers approve a pending deletion request from the record list", async () => {
   state.role = "supervisor";
@@ -196,6 +199,7 @@ it("opens a read-only manager preview without a search bar or artwork social act
   const modal = await screen.findByRole("dialog", { name: "Painting" });
   expect(within(modal).getByText("Please follow the theme")).toBeTruthy();
   expect(modal.querySelector(".artwork-modal-actions")).toBeNull();
+  expect(dialogHasRemovedSections(modal)).toBe(false);
   expect(within(modal).queryByRole("searchbox")).toBeNull();
   expect(within(modal).queryByLabelText(translations.en["home.profileMenu"])).toBeNull();
   expect(within(modal).queryAllByRole("link")).toHaveLength(0);

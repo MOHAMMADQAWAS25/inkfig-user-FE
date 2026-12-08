@@ -14747,3 +14747,61 @@ The release was scoped to the artwork update. Subsequent commits by collaborator
 - Verification: Production build, 126 Node tests, 12 targeted Vitest tests, and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry, direct push to origin/main.
+
+## 2026-12-08 - Simplify exhibition artwork popups
+
+### Request
+
+Remove download, assignment, the three-dot menu, related works, and exhibition tags from the gallery, leaderboard, My Submissions and Review Submissions artwork popups.
+
+### Changes
+
+- Removed the owner controls and related works from the shared popup. Retained the artwork type and reduced desktop top padding while reserving room for the close button.
+- Kept gallery voting and submission statuses and reasons. Review remains read-only. The regular artwork page and submission record actions retain their existing behavior.
+
+### Repositories
+
+- `inkfig-user-FE` (web exhibition popup presentation and tests).
+
+### Files
+
+- `src/features/home/ArtworkDetailModal.tsx` and `src/features/works/OpenedArtworkDetails.tsx` define the simplified popup.
+- `src/features/works/OpenedArtworkRelated.tsx` was removed with its popup-specific styles and observer options.
+- `tests/exhibition-artwork-popup.test.tsx` and `tests/exhibitions.test.tsx` verify the relevant views.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing backend permissions and exhibition management actions apply. The removal is limited to the artwork popup controls.
+
+### Frontend
+
+Web gallery, leaderboard, personal submission and review submission dialogs. Shared light and dark themes and Arabic and English display remain available.
+
+### Verification
+
+- [passed] npm test (126 Node and 483 Vitest tests)
+- [passed] npm run build
+- [passed] git diff --check
+- [not run] Browser and physical-device visual checks.
+
+### Deployment
+
+Standard frontend deployment after release approval.
+
+### Git
+
+- Branch: feature/clean-exhibition-artwork-popups
+- Commit: the commit containing this entry
+- Push: feature branch checkpoint.
+
+### Notes
+
+See INKFIG-EXHIBITION-POPUP-CLEANUP-001.

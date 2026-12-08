@@ -108,10 +108,9 @@ test("provides a permission-driven system administrator workspace", () => {
 test("lets authorized administrators delete artwork with a required audited reason", () => {
   assert.match(artworkPage, /works\.delete_any/);
   assert.match(artworkPage, /deleteWorkAsModerator/);
-  assert.match(artworkDetailModal, /canModerateDelete/);
-  assert.match(artworkDetailModal, /minLength=\{10\}/);
-  assert.match(artworkDetailModal, /maxLength=\{1000\}/);
-  assert.match(artworkDetailModal, /onModerateDelete\(work,reason\.trim\(\)\)/);
+  assert.match(artworkPage, /minLength=\{10\}/);
+  assert.match(artworkPage, /maxLength=\{1000\}/);
+  assert.match(artworkPage, /deleteWorkAsModerator\(work.work_id, reason.trim\(\)\)/);
   assert.match(worksApi, /DELETE",`\/works\/\$\{id\}\/moderation`/);
   assert.match(worksApi, /body:\{reason:reason\.trim\(\)\}/);
   assert.match(styles, /\.moderation-dialog-backdrop/);
@@ -497,7 +496,7 @@ test("builds a searchable icon-first homepage header", () => {
   assert.match(feedQuery, /query.fetchNextPage/);
   assert.match(feed, /useFeedSentinel/);
   assert.match(feedSentinel, /new IntersectionObserver/);
-  assert.match(feedSentinel, /rootMargin: scrollContainer \? "160px 0px" : "1200px 0px"/);
+  assert.match(feedSentinel, /rootMargin: "1200px 0px"/);
   assert.match(feed, /gallery-scroll-sentinel/);
   assert.match(feed, /onClick=\{retry\}/);
   assert.match(feed, /error \? <div className="pagination-error"/);

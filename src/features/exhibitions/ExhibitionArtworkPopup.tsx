@@ -9,7 +9,6 @@ import { ArtworkDetailModal } from "../home/ArtworkDetailModal";
 import { ExhibitionArtworkDialog } from "./ExhibitionArtworkDialog";
 import { getWork, setWorkLike, setWorkSave, type Work } from "../works/worksApi";
 import { updateArtworkCache } from "../works/updateArtworkCache";
-import { OpenedArtworkRelated } from "../works/OpenedArtworkRelated";
 import { ExhibitionRatingControls } from "./ExhibitionRatingControls";
 import { getExhibitionRating } from "./exhibitionRatingsApi";
 import type { RatingState } from "./exhibitionRatingTypes";
@@ -59,8 +58,7 @@ export function ExhibitionArtworkPopup({ workId, onClose, exhibitionId, rating, 
       canReport={can("reports.create") && query.data.owner_user_id !== session?.userId} expandedFrom={exhibitionId ? origin : undefined} onClose={onClose} onToggleLike={work => void interact(work,"like")} onToggleSave={work => void interact(work,"save")} t={t}
       mediaFooter={exhibitionId ? <>{currentRating ? <ExhibitionRatingControls key={`${exhibitionId}:${workId}`} exhibitionId={exhibitionId} workId={workId} rating={currentRating} votingOpen={votingOpen} showPersonalScore={false}/> : ratingQuery.isError ? <p role="alert">{t("works.loadFailed")} <button type="button" onClick={() => void ratingQuery.refetch()}>{t("feed.retry")}</button></p> : <p role="status">{t("works.loading")}</p>}{shareNotice && <p role="status">{shareNotice}</p>}</> : undefined}
       shareControls={exhibitionId ? <div className="exhibition-expanded-share"><button type="button" onClick={()=>void share(true)}><Copy size={17}/>{t("artwork.copyLink")}</button><button type="button" onClick={()=>void share()}><Share2 size={17}/>{t("artwork.share")}</button></div> : undefined}
-      extraDetails={error ? <p className="error-message" role="alert">{error}</p> : undefined}
-      relatedArtworks={<OpenedArtworkRelated key={workId} workId={workId} viewer={session?.userId ?? "guest"} />} /> :
+      extraDetails={error ? <p className="error-message" role="alert">{error}</p> : undefined} /> :
       <div className="artwork-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
         <section className="artwork-modal exhibition-artwork-popup-state">
           <button className="artwork-modal-close" type="button" aria-label={t("works.closeDetails")} onClick={onClose}><X size={22}/></button>

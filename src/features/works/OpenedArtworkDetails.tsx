@@ -15,11 +15,12 @@ type OpenedArtworkDetailsProps = {
   title: ReactNode;
   creatorAction?: ReactNode;
   linkCreator?: boolean;
+  showExhibitionTags?: boolean;
   onCreatorClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
 export function OpenedArtworkDetails({
-  work, language, title, creatorAction, linkCreator = true, onCreatorClick,
+  work, language, title, creatorAction, linkCreator = true, showExhibitionTags = true, onCreatorClick,
 }: OpenedArtworkDetailsProps) {
   const identity = <>
     <ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="artwork-creator-initial" />
@@ -42,7 +43,7 @@ export function OpenedArtworkDetails({
     <ArtworkDisclosure key={work.work_id} kind="tags">
       <div className="artwork-page-tags artwork-opened-tags">
         <span className="artwork-page-category">{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
-        <WorkExhibitionBadge exhibitions={work.exhibitions} compact />
+        {showExhibitionTags && <WorkExhibitionBadge exhibitions={work.exhibitions} compact />}
       </div>
     </ArtworkDisclosure>
     {work.description?.trim() &&
