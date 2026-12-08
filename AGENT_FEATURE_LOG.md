@@ -15249,3 +15249,14 @@ Cloudflare Worker version `e0f923ef-bc84-44cf-bbb2-aaee8f56990a` was activated a
 ### Notes
 
 This follows INKFIG-EXHIBITION-RATING-FORMAT-001.
+
+## 2026-12-08 - Use delete request in the English approval notification
+
+- Request: Replace the English exhibition withdrawal approval message with the supplied wording.
+- Changes: Updated the English string to “approved your exhibition delete request”.
+- Repositories and files: inkfig-user-FE, src/i18n/resources.ts.
+- API and database: No changes. No migration required.
+- Permissions and scope: English copy for exhibition removal approval only.
+- Frontend: Existing notification key and presentation.
+- Verification: Frontend checks and production build.
+- Deployment and Git: fix/exhibition-delete-approval-text. Task INKFIG-EXHIBITION-DELETE-APPROVAL-TEXT-001.

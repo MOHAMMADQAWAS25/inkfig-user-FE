@@ -213,7 +213,7 @@ const en = {
   "notifications.follow": "started following you.",
   "notifications.submission_approved": "approved your exhibition submission.",
   "notifications.submission_rejected": "rejected your exhibition submission.",
-  "notifications.withdrawal_approved": "approved your exhibition withdrawal request.",
+  "notifications.withdrawal_approved": "approved your exhibition delete request",
   "notifications.withdrawal_rejected": "rejected your exhibition delete request.",
   "notifications.detailArtwork": "Artwork:",
   "notifications.detailExhibition": "Exhibition:",
