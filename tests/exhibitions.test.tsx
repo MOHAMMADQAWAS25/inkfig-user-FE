@@ -195,7 +195,7 @@ it("opens a read-only manager preview without a search bar or artwork social act
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "rejected", rejection_reason: "Please follow the theme" }], next_cursor: null });
   const { container } = view("/en/exhibition/event/review");
-  fireEvent.click(await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` }));
+  fireEvent.click(await screen.findByText("Painting", { selector: ".exhibition-record-info strong" }));
   const modal = await screen.findByRole("dialog", { name: "Painting" });
   expect(within(modal).getByText("Please follow the theme")).toBeTruthy();
   expect(modal.querySelector(".artwork-modal-actions")).toBeNull();
@@ -206,6 +206,15 @@ it("opens a read-only manager preview without a search bar or artwork social act
   expect(within(modal).getAllByRole("button")).toHaveLength(1);
   expect(within(modal).getByRole("button", { name: translations.en["works.closeDetails"] })).toBeTruthy();
   expect(container.querySelector(".exhibition-record-list")).toBeTruthy();
+});
+it("keeps the review row actions separate from the artwork preview", async () => {
+  state.role = "admin";
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [record], next_cursor: null });
+  view("/en/exhibition/event/review");
+  fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+  expect(screen.getByRole("dialog", { name: "Reject" })).toBeTruthy();
+  expect(getWork).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog", { name: "Painting" })).toBeNull();
 });
 it("renders a horizontal review identity with avatar and distinct action color hooks",async()=>{
   state.role="admin";
@@ -553,10 +562,7 @@ it.each([false, true])("keeps artist navigation separate and uses the gallery ca
   const { container } = manage ? view("/en/exhibition/event/review") : personalView();
   const artwork = await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` });
   const row = container.querySelector(manage ? ".exhibition-submission-record" : ".exhibition-personal-submission")!;
-  if(manage){
-    fireEvent.click(row.querySelector(".exhibition-record-info > strong")!);
-    expect(getWork).not.toHaveBeenCalled();
-  }else{
+  if(!manage){
     expect(row.classList.contains("exhibition-artwork-card")).toBe(true);
     expect(row.querySelector(".exhibition-artwork-media .exhibition-artwork-original")).toBeTruthy();
     expect(row.querySelector(".exhibition-rating-controls")).toBeNull();

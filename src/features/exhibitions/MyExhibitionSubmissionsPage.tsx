@@ -172,9 +172,17 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           {item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
           {item.status === "approved" && <button disabled={busy || item.withdrawal_status === "pending"} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
         </div>
-      </>}/> : <article className="exhibition-submission-record" data-review={manage} key={item.submission_id}>
+      </>}/> : <article className="exhibition-submission-record" data-review={manage} key={item.submission_id} onClick={event => {
+        if (event.defaultPrevented || !(event.target instanceof Element)) return;
+        const trigger = event.currentTarget.querySelector<HTMLButtonElement>(".exhibition-record-open");
+        const control = event.target.closest("button, a");
+        if (control && control !== trigger) return;
+        trigger?.focus({ preventScroll: true });
+        artworkPopup.open(item.work_id);
+        setError("");
+      }}>
         <div className="exhibition-record-summary">
-          <button className="exhibition-record-open" onClick={() => { artworkPopup.open(item.work_id); setError(""); }} aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
+          <button className="exhibition-record-open" type="button" aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
           <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div>
         </div>
         <div className="exhibition-record-actions">

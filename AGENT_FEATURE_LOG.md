@@ -14870,3 +14870,61 @@ None.
 - Verification: Production build, 126 Node tests, 28 targeted Vitest tests, and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry, direct push to origin/main.
+
+## 2026-12-08 - Open artwork details from the review row
+
+### Request
+
+Allow reviewers to open the artwork details by clicking the entire Review Submissions row.
+
+### Changes
+
+- Clicking the row surface, title, or status opens the existing read-only artwork preview.
+- Preserved the keyboard-accessible preview button, artist profile navigation, individual review actions, and My Submissions cards.
+
+### Repositories
+
+- `inkfig-user-FE` (web review queue).
+
+### Files
+
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` (row click and focus).
+- `src/styles.css` (review row pointer).
+- `tests/exhibitions.test.tsx` (row and review action coverage).
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+The Review Submissions route keeps its existing permissions and backend authorization.
+
+### Frontend
+
+The reviewer can click any non-control area of the row to open the existing artwork preview. Profile links and review buttons remain independently usable.
+
+### Verification
+
+- [passed] npm test (126 Node and 484 Vitest tests)
+- [passed] npm run build
+- [passed] git diff --check
+- [not run] Manual browser check.
+
+### Deployment
+
+Standard frontend release when approved.
+
+### Git
+
+- Branch: feature/clickable-exhibition-review-rows
+- Commit: the commit containing this entry
+- Push: feature branch checkpoint.
+
+### Notes
+
+See INKFIG-EXHIBITION-REVIEW-ROW-001.

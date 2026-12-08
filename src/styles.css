@@ -2289,6 +2289,7 @@ body:has(#account-discovery-panel, #notifications-panel) .gallery-header { z-ind
 .exhibition-records-heading > .themed-select { min-inline-size: 190px; }
 
 .exhibition-submission-record { transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease; }
+.exhibition-submission-record[data-review="true"] { cursor: pointer; }
 .exhibition-submission-record:focus-within { position: relative; z-index: 1; }
 .exhibition-record-open .exhibition-record-thumbnail { transition: filter 180ms ease, box-shadow 180ms ease; }
 .exhibition-record-open .record-thumbnail-original { transition: transform 220ms ease; }
