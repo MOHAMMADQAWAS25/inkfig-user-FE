@@ -25,7 +25,7 @@ export function ArtworkDisclosure({ kind, className, children, onExpandedChange 
         if (!paragraph) return;
         const style = window.getComputedStyle(paragraph);
         const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.2;
-        const height = Math.ceil(lineHeight * (kind === "description" ? 3 : 2));
+        const height = Math.ceil(lineHeight * 3);
         setLimit(paragraph.scrollHeight > height + 1 ? height : null);
         return;
       }

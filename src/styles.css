@@ -1041,6 +1041,7 @@ img { max-width: 100%; image-rendering: auto; }
 }
 .notification-message .notification-exhibition-details { gap: 0; margin-block-start: 0; }
 .notification-avatar { display: grid; overflow: hidden; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; place-items: center; background: #617d2b; color: #fff; font-weight: 850; }
+.notifications-list > article > .notification-avatar { align-self: flex-start; }
 .notification-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .notifications-list small { display: block; margin-top: 3px; color: #747a58; font-size: .7rem; }
 :root[data-theme="dark"] .notifications-list > article { color: #f7f2d8; }

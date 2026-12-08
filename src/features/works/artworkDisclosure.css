@@ -28,7 +28,7 @@
 .artwork-related-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px;
   --related-link-color: #225aa5;
 }
 
@@ -36,11 +36,27 @@
 
 .artwork-related-links a {
   display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  box-sizing: border-box;
   max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--related-link-color) 52%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--related-link-color) 8%, transparent);
   color: var(--related-link-color);
+  font-size: .85rem;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
 
-.artwork-related-links svg { flex-shrink: 0; align-self: center; }
+.artwork-related-links a:is(:hover, :focus-visible) {
+  border-color: var(--related-link-color);
+  background: color-mix(in srgb, var(--related-link-color) 18%, transparent);
+}
+
+.artwork-related-links svg { flex-shrink: 0; }

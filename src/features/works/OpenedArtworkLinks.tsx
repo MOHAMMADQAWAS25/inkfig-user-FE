@@ -8,8 +8,8 @@ export function OpenedArtworkLinks({ links, className }: { links: WorkLink[]; cl
   return <ArtworkDisclosure kind="links" className={className}>
     <div className="artwork-related-links">
       {links.map((link, index) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">
-        <Link2 size={16} aria-hidden="true" />
         <span>{link.label?.trim() || t("works.openLink") + " " + (index + 1)}</span>
+        <Link2 size={14} aria-hidden="true" />
       </a>)}
     </div>
   </ArtworkDisclosure>;

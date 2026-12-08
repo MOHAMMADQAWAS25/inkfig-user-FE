@@ -14737,3 +14737,13 @@ Direct Wrangler deployment activated Cloudflare Worker version `0f71bd77-3692-48
 ### Notes
 
 The release was scoped to the artwork update. Subsequent commits by collaborators were outside this deployment.
+
+## 2026-12-08 - Style artwork link pills and anchor notification avatars
+
+- Request: Put link icons below their labels in blue pills and expand notifications after three lines without shifting the avatar.
+- Changes: Added theme-aware blue link pills with the chain icon below the label. Increased the notification preview to three lines and top-aligned notification panel avatars.
+- Repositories: inkfig-user-FE.
+- API and database: No changes.
+- Verification: Production build, 126 Node tests, 12 targeted Vitest tests, and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry, direct push to origin/main.

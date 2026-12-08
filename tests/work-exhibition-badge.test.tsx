@@ -115,8 +115,8 @@ it("keeps wrapped artwork links out of keyboard focus until expanded", () => {
   }
 });
 
-it("shows notification expansion only after two lines", () => {
-  const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(40);
+it("shows notification expansion only after three lines", () => {
+  const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(60);
   try {
     const { container } = render(<MemoryRouter><I18nProvider>
       <ArtworkDisclosure kind="notification">
@@ -124,10 +124,10 @@ it("shows notification expansion only after two lines", () => {
       </ArtworkDisclosure>
     </I18nProvider></MemoryRouter>);
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
-    height.mockReturnValue(60);
+    height.mockReturnValue(80);
     fireEvent(window, new Event("resize"));
     const viewport = container.querySelector<HTMLElement>(".artwork-disclosure-viewport")!;
-    expect(viewport.style.maxHeight).toBe("40px");
+    expect(viewport.style.maxHeight).toBe("60px");
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect(viewport.style.maxHeight).toBe("");
   } finally {
