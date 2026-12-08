@@ -8,7 +8,7 @@ export function WorkExhibitionBadge({ exhibitions, compact = false, showVotingHi
   const entries = Array.from(new Map((exhibitions ?? []).map(item => [item.exhibition_id, item])).values());
   if (!entries.length) return null;
   const label = t("works.exhibitionBadge");
-  const scoreFormat = new Intl.NumberFormat(language === "ar" ? "ar-u-nu-arab" : language, {
+  const scoreFormat = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });

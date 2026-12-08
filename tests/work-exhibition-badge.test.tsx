@@ -1,8 +1,9 @@
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
+import { ArtworkDisclosure } from "../src/features/works/ArtworkDisclosure";
 import { WorkExhibitionBadge } from "../src/features/works/WorkExhibitionBadge";
 
 afterEach(cleanup);
@@ -15,7 +16,7 @@ it.each(["en","ar"])("compact viewer tags retain multiple exhibition links/ratin
   expect(links.map(link => link.querySelector(".work-exhibition-tag-name")?.textContent)).toEqual(["First show", "Second show"]);
   expect(screen.getByText("First show")).toBeTruthy();expect(screen.getByText("Second show")).toBeTruthy();
   expect(container.querySelectorAll(".work-exhibition-badge .work-exhibition-tag-score")).toHaveLength(2);
-  expect(links[0].querySelector(".work-exhibition-tag-score")?.textContent).toBe(language === "ar" ? "٣٫٧٥ / 5" : "3.75 / 5");
+  expect(links[0].querySelector(".work-exhibition-tag-score")?.textContent).toBe("3.75 / 5");
   expect(container.querySelector(".exhibition-rating-summary")).toBeNull();
   expect(container.querySelectorAll(".work-exhibition-entry,.exhibition-rating-readonly")).toHaveLength(0);
 });
@@ -42,4 +43,53 @@ it.each(["en","ar"])("does not repeat a generic Arabic exhibition name inside th
   const {container}=mount(language,[{exhibition_id:"one",name:"معرض 2026",year:2026}]);
   expect(container.querySelector(".work-exhibition-name")).toBeNull();
   expect(screen.getByRole("link").querySelector(".work-exhibition-tag-name")?.textContent).toBe("معرض 2026");
+});
+
+
+it("reveals only the exhibition tags beyond the first two rows", () => {
+  const heights = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(32);
+  const tops = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+    return Number(this.dataset.testTop ?? 0);
+  });
+  try {
+    const { container } = render(<MemoryRouter><I18nProvider>
+      <ArtworkDisclosure kind="tags">
+        <span className="artwork-page-category" data-test-top="0">Digital Art</span>
+        <span className="work-exhibition-tag" data-test-top="40">Second row</span>
+        <span className="work-exhibition-tag" data-test-top="80">Third row</span>
+      </ArtworkDisclosure>
+    </I18nProvider></MemoryRouter>);
+    const viewport = container.querySelector<HTMLElement>(".artwork-disclosure-viewport")!;
+    expect(viewport.style.maxHeight).toBe("72px");
+    expect(container.querySelector<HTMLElement>('[data-test-top="80"]')?.inert).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(viewport.style.maxHeight).toBe("");
+    expect(container.querySelector<HTMLElement>('[data-test-top="80"]')?.inert).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+    expect(viewport.style.maxHeight).toBe("72px");
+  } finally {
+    heights.mockRestore();
+    tops.mockRestore();
+  }
+});
+
+it("offers description expansion only when the text exceeds three lines", () => {
+  const scrollHeight = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(54);
+  try {
+    const contents = <MemoryRouter><I18nProvider>
+      <ArtworkDisclosure kind="description"><p style={{ lineHeight: "20px" }}>Artwork description</p></ArtworkDisclosure>
+    </I18nProvider></MemoryRouter>;
+    const { container, rerender } = render(contents);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    scrollHeight.mockReturnValue(100);
+    fireEvent(window, new Event("resize"));
+    const viewport = container.querySelector<HTMLElement>(".artwork-disclosure-viewport")!;
+    expect(viewport.style.maxHeight).toBe("60px");
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(viewport.style.maxHeight).toBe("");
+    rerender(contents);
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
+  } finally {
+    scrollHeight.mockRestore();
+  }
 });

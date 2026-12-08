@@ -14559,3 +14559,16 @@ The owner authorized the web deployment. The integrated frontend runtime revisio
 - Deployment: Existing frontend workflow on main.
 - Git: fix/live-notification-toasts targets main.
 - Notes: Owner a7mad.ishaq.
+
+## 2026-12-08 - Fix Arabic artwork details and disclose long content
+
+- Request: Move the owner menu to the correct side in Arabic, use Western digits for exhibition scores, and reveal overflow tags and descriptions on demand.
+- Changes: Anchor the menu within the details panel. Render tag scores with Western digits. Collapse tags to two measured rows and descriptions to three measured lines with independent Show more and Show less controls.
+- Repositories and files: inkfig-user-FE artwork viewers, ArtworkDisclosure, badge, menu styles, translations and tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Existing owner and moderator permissions. Hidden tag links cannot receive focus until expanded.
+- Frontend: Responsive overflow is measured when the content or width changes.
+- Verification: Production build, 126 Node tests, 479 Vitest tests and diff check passed. Vitest rerun used regular worker threads.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.
