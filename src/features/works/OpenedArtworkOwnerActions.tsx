@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { useDismissOnly } from "../layout/useDismissOnly";
 import { MoreHorizontal, Pencil, Trash2, Trophy } from "lucide-react";
 import type { TranslationKey } from "../../i18n/resources";
@@ -19,36 +20,37 @@ type MenuProps = {
 };
 
 export function OpenedArtworkOwnerActions({ workId, onAssign, t }: ActionsProps) {
-  return <>
+  return <div className={onAssign ? "opened-artwork-owner-actions has-assignment" : "opened-artwork-owner-actions"}>
     <OriginalDownloadAction key={workId} workId={workId} t={t} />
     {onAssign && <button type="button" onClick={onAssign}><Trophy size={16} aria-hidden="true" />{t("exhibitions.assign")}</button>}
-  </>;
+  </div>;
 }
 
 export function OpenedArtworkOwnerMenu({ onEdit, onDelete, busy, t }: MenuProps) {
-  const details = useRef<HTMLDetailsElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const optionsId = useId();
   const [open, setOpen] = useState(false);
-  function close() {
-    if (details.current) details.current.open = false;
-    setOpen(false);
-  }
-  useDismissOnly(open, target => Boolean(details.current?.contains(target)), close);
+  const close = () => setOpen(false);
+  useDismissOnly(open, target => Boolean(root.current?.contains(target)), close);
   if (!onEdit && !onDelete) return null;
 
-  return <details ref={details} className="artwork-owner-menu opened-artwork-owner-menu"
-    onToggle={event => setOpen(event.currentTarget.open)} onKeyDown={event => {
-      if (event.key !== "Escape" || !event.currentTarget.open) return;
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-      event.currentTarget.querySelector("summary")?.focus();
-    }} onBlur={event => {
-      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close();
-    }}>
-      <summary aria-label={t("works.managePost")} title={t("works.managePost")}>
-        <MoreHorizontal size={19} aria-hidden="true" />
-      </summary>
-      <div>
+  return <div ref={root} className="opened-artwork-owner-menu" onKeyDown={event => {
+    if (event.key !== "Escape" || !open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+    trigger.current?.focus({ preventScroll: true });
+  }} onBlur={event => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close();
+  }}>
+    <button ref={trigger} className="opened-artwork-owner-trigger" type="button"
+      aria-label={t("works.managePost")} title={t("works.managePost")}
+      aria-expanded={open} aria-controls={open ? optionsId : undefined} onClick={() => setOpen(value => !value)}>
+      <MoreHorizontal size={19} aria-hidden="true" />
+    </button>
+    <AnimatedPresence open={open}>
+      <div id={optionsId} className="opened-artwork-owner-options">
         {onEdit && <button type="button" onClick={() => { close(); onEdit(); }}>
           <Pencil size={16} aria-hidden="true" />{t("works.editPost")}
         </button>}
@@ -56,5 +58,6 @@ export function OpenedArtworkOwnerMenu({ onEdit, onDelete, busy, t }: MenuProps)
           <Trash2 size={16} aria-hidden="true" />{t("works.deletePost")}
         </button>}
       </div>
-    </details>;
+    </AnimatedPresence>
+  </div>;
 }

@@ -14289,3 +14289,16 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Verification: Production build, 126 Node tests, 475 Vitest tests and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
+
+## 2026-12-08 - Refine opened artwork actions and exhibition ratings
+
+- Request: Put Download and Assign side by side, move and animate the owner menu, and display rating scores inside exhibition tags.
+- Changes: Group compact owner actions, animate menu opening and dismissal, and place the score or dash inside each wrapping tag in its own color.
+- Repositories and files: inkfig-user-FE opened artwork owner controls, exhibition badges, styles and tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Existing owner permissions and artwork exhibition tags.
+- Frontend: Rating tags omit vote counts. Standalone rating summaries retain them.
+- Verification: Production build, 126 Node tests, 475 Vitest tests and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.

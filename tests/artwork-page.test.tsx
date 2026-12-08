@@ -24,7 +24,7 @@ function Page() { const location = useLocation(); return <ArtworkPage key={locat
 it("shows exhibition membership links below the category on the opened artwork",async()=>{
   vi.mocked(getWork).mockResolvedValue({...sample,exhibitions:[{exhibition_id:"event",name:"Student exhibition",year:2026}]});
   mount();
-  const badge=await screen.findByRole("link",{name:"Exhibition: Student exhibition"});
+  const badge=await screen.findByRole("link",{name:"Exhibition: Student exhibition, - / 5"});
   expect(badge.getAttribute("href")).toBe("/en/exhibition/event");
   expect(badge.closest(".artwork-page-info")).toBeTruthy();
   expect(badge.closest(".work-exhibition-overlay")).toBeNull();
@@ -139,8 +139,8 @@ it("offers owner edit navigation and localizes Arabic", async () => {
   expect(screen.getByRole("heading", { name: "أعمال فنية ذات صلة" })).toBeTruthy();
   const menu = screen.getByLabelText("إدارة المنشور");
   fireEvent.click(menu);
-  expect(menu.closest("details")?.open).toBe(true);
-  fireEvent.click(within(menu.closest("details")!).getByRole("button", { name: "تعديل المنشور" }));
+  expect(menu.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "تعديل المنشور" }));
   await waitFor(() => expect(screen.getByTestId("route").textContent).toBe("/ar/profile?edit=one"));
 });
 
@@ -184,14 +184,16 @@ it("keeps download and assignment visible while grouping edit and delete", async
   await screen.findByRole("heading", { name: sample.title });
   expect(screen.getByRole("button", { name: "Download original" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Assign to an exhibition" })).toBeTruthy();
-  const menu = screen.getByLabelText("Manage post").closest("details")!;
-  expect(menu.open).toBe(false);
+  const trigger = screen.getByRole("button", { name: "Manage post" });
+  const menu = trigger.closest(".opened-artwork-owner-menu")!;
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(menu.parentElement?.classList.contains("artwork-page-hero")).toBe(true);
-  fireEvent.click(menu.querySelector("summary")!);
-  fireEvent(menu, new Event("toggle"));
-  expect(menu.open).toBe(true);
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(within(menu).getByRole("button", { name: "Edit post" })).toBeTruthy();
+  expect(within(menu).getByRole("button", { name: "Delete post" })).toBeTruthy();
   fireEvent.pointerDown(screen.getByRole("heading", { name: sample.title }));
-  expect(menu.open).toBe(false);
-  expect(within(menu).getByText("Edit post")).toBeTruthy();
-  expect(within(menu).getByText("Delete post")).toBeTruthy();
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(menu.querySelector("[data-exiting=true]")).toBeTruthy();
+  await waitFor(() => expect(menu.querySelector(".opened-artwork-owner-options")).toBeNull());
 });

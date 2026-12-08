@@ -18,11 +18,8 @@
 .work-exhibition-tag .work-exhibition-compact-link { display:inline-flex; align-items:center; gap:6px; max-width:100%; min-width:0; padding:6px 10px; border:1px solid var(--border); border-radius:999px; background:transparent; color:var(--primary); font-size:.78rem; line-height:1.4; text-decoration:none; }
 .work-exhibition-compact-link > svg { flex-shrink:0; }
 .work-exhibition-tag-name { min-width:0; flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
-.work-exhibition-compact-link small { flex-shrink:0; font-size:.7rem; color:var(--muted); }
 .work-exhibition-compact-link:is(:hover,:focus-visible) { background:var(--surface-raised,var(--surface)); border-color:var(--primary); }
 .work-exhibition-compact-link:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
-.work-exhibition-tag .exhibition-rating-summary { display:inline-flex; align-items:center; gap:3px; margin:0; font-size:.7rem; font-weight:400; line-height:1.4; }
-.work-exhibition-tag .exhibition-rating-summary svg { width:13px; height:13px; }
 /* Shared legacy/submission popups use the same bounded desktop layout as gallery popups. */
 .artwork-modal.artwork-fixed-viewer,.exhibition-expanded-card-popup .artwork-modal.artwork-fixed-viewer { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); align-items:stretch; width:min(1320px,100%); height:clamp(420px,calc(100svh - 112px),820px); max-height:calc(100svh - 24px); min-height:0; overflow:hidden; }
 :root .artwork-modal.artwork-fixed-viewer > .artwork-modal-content { grid-column:2; grid-row:1; min-height:0; overflow-y:auto; overscroll-behavior:auto; scrollbar-gutter:stable; }
@@ -92,3 +89,17 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
 }
 
 .artwork-modal-actions .artwork-modal-like { font-weight:400; }
+
+.work-exhibition-tag-score {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--border);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.work-exhibition-tag-score svg { color: currentColor; }

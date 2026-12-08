@@ -147,9 +147,10 @@ it("read-only summaries and artwork detail badges never render voting controls",
   render(<MemoryRouter><I18nProvider><RatingSummary rating={{average:null,vote_count:0}}/>
     <WorkExhibitionBadge exhibitions={[{exhibition_id:"event",name:"Student show",year:2026,rating:initial}]}/></I18nProvider></MemoryRouter>);
   expect(screen.getByText("No ratings yet")).toBeTruthy();
-  expect(screen.getByText("4.3 / 5 · 28 votes")).toBeTruthy();
+  expect(screen.getByText("4.3 / 5")).toBeTruthy();
+  expect(screen.queryByText(/28 votes/)).toBeNull();
   expect(screen.queryByRole("radio")).toBeNull();expect(screen.queryByRole("button")).toBeNull();
-  expect(screen.getByRole("link",{name:"Exhibition: Student show"}).getAttribute("href")).toBe("/en/exhibition/event");
+  expect(screen.getByRole("link",{name:"Exhibition: Student show, 4.3 / 5"}).getAttribute("href")).toBe("/en/exhibition/event");
 });
 
 it("updates only the matching exhibition and viewer cache while preserving pagination",()=>{

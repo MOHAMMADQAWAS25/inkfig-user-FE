@@ -14,7 +14,7 @@ test("rating controls are gallery-only and card hover ratings are absent while d
     assert.doesNotMatch(read(path),/RatingSummary/);
     assert.doesNotMatch(read(path),/<WorkExhibitionBadge /);
   }
-  assert.match(read("works/WorkExhibitionBadge.tsx"),/<RatingSummary rating=\{item.rating\}/);
+  assert.match(read("works/WorkExhibitionBadge.tsx"),/<Link[\s\S]*className="work-exhibition-tag-score"[\s\S]*\{scoreText\}[\s\S]*<\/Link>/);
   const css=readFileSync(new URL("../src/styles.css",import.meta.url),"utf8");
   assert.match(css,/\.exhibition-rating-overlay \{ position:absolute/);
   assert.match(css,/\.exhibition-rating-stars input \{[^}]*opacity:0/);
