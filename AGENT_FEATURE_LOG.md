@@ -14451,3 +14451,10 @@ Release the frontend after the main and user APIs and the main migrations.
 ### Notes
 
 The backend companion handoff documents the approved category order and rollout.
+
+
+### 2026-12-08 production checkpoint
+
+Both backend APIs and the scheduled media worker were deployed before the frontend. Main database migrations 027 and 028 were applied and their ledger entries verified. After a concurrent frontend update landed on main, merged the latest artwork layout into runtime source `ed60686` and re-ran the full frontend suite and production build.
+
+Published directly on Cloudflare as Worker version `f04366b6-2656-4fa1-b0c9-6711051a4725`. The public site served `/assets/index-HxPzL6Gq.js`, which includes the leaderboard score pill and both new categories. GitHub's previous production workflow failed before building. The existing Cloudflare version history retains the rollback versions.
