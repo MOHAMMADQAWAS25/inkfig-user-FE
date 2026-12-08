@@ -1,3 +1,4 @@
+import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { Pause, Play, ScanLine, Scissors } from "lucide-react";
 import { MAX_VIDEO_SECONDS, moveTrim, type TrimHandle, type TrimRange } from "./videoTrim";
@@ -67,7 +68,7 @@ export function VideoTrimEditor({ frames, nativeFilmstripUrl, video, duration, r
   const [playing, setPlaying] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const seconds = range.end - range.start;
-  const arabicDuration = new Intl.NumberFormat("ar-u-nu-arab", { maximumFractionDigits: 1 });
+  const arabicDuration = new Intl.NumberFormat(numberLocale("ar"), { maximumFractionDigits: 1 });
   const lastCoverTime = Math.max(range.start, range.end - 0.1);
   const coverMaxMs = Math.floor((lastCoverTime - range.start) * 1000);
   const coverPositionMs = Math.max(0, Math.min(coverMaxMs, Math.round((position - range.start) * 1000)));

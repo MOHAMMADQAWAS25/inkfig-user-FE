@@ -1,4 +1,5 @@
-const numbers = new Intl.NumberFormat("ar-u-nu-arab");
+import { numberLocale } from "./numberLocale";
+const numbers = new Intl.NumberFormat(numberLocale("ar"));
 const plurals = new Intl.PluralRules("ar");
 
 const phrases = {

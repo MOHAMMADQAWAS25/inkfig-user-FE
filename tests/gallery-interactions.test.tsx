@@ -584,7 +584,7 @@ describe("relative publication dates",()=>{
     expect(relativeTime(new Date(now-Number(seconds)*1000).toISOString(),"en",now)).toBe(label);
   });
   it("localizes Arabic dates and tolerates invalid timestamps",()=>{
-    expect(relativeTime(new Date(now-7200000).toISOString(),"ar",now)).toBe(new Intl.RelativeTimeFormat("ar",{numeric:"always"}).format(-2,"hour"));
+    expect(relativeTime(new Date(now-10800000).toISOString(),"ar",now)).toBe(new Intl.RelativeTimeFormat("ar-u-nu-latn",{numeric:"always"}).format(-3,"hour"));
     expect(relativeTime("invalid","en",now)).toBe("");
   });
 });

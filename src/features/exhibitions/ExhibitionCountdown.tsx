@@ -1,3 +1,4 @@
+import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useState } from "react";
 import { Timer } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -23,7 +24,7 @@ export function ExhibitionCountdown({ eventAt }: { eventAt: string }) {
   }, [target]);
   if (!Number.isFinite(target)) return null;
   const seconds = Math.max(0, Math.ceil((target - now) / 1000));
-  const number = new Intl.NumberFormat(language, { minimumIntegerDigits: 2 });
+  const number = new Intl.NumberFormat(numberLocale(language), { minimumIntegerDigits: 2 });
   const units = [
     [Math.floor(seconds / 86400), "exhibitions.days"],
     [Math.floor(seconds / 3600) % 24, "exhibitions.hours"],

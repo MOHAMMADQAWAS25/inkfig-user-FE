@@ -80,8 +80,8 @@ it("shows precisely two and a half stars and only the exhibition and leaderboard
 
 it("links Arabic leaderboard back to its own exhibition gallery",async()=>{
   mount("ar");
-  expect(await screen.findByText("٣٫٧٩")).toBeTruthy();
-  expect(await screen.findByText("٣٫٧٩ من ٥")).toBeTruthy();
+  expect(await screen.findByText("3.79")).toBeTruthy();
+  expect(await screen.findByText("3.79 من 5")).toBeTruthy();
   const back=await screen.findByRole("link",{name:"المعرض"});
   expect(back.getAttribute("href")).toBe("/ar/exhibition/show");
   expect(back.querySelector("svg")).toBeTruthy();

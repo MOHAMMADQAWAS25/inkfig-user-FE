@@ -14880,3 +14880,13 @@ None.
 - Verification: Production build, 126 Node tests, 28 targeted Vitest tests, and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry, direct push to origin/main.
+
+## 2026-12-08 - Use Western digits in the Arabic interface
+
+- Request: Display 0-9 throughout the Arabic interface and preserve right-to-left alignment.
+- Changes: Standardized Arabic formatting for dates, relative times, countdowns, ratings, counts and video duration. Updated numeric text in translations and set the numbering locale on native date fields.
+- Repositories: inkfig-user-FE. Both backend repositories were synchronized.
+- API and database: No changes.
+- Verification: Production build, 126 Node tests, 170 targeted Vitest tests, source scan for Arabic-Indic digits, and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry, direct push to origin/main.

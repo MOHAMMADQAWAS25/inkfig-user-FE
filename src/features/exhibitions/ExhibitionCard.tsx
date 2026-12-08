@@ -1,3 +1,4 @@
+import { numberLocale } from "../../i18n/numberLocale";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { ArrowUpRight, CalendarDays, Trophy } from "lucide-react";
@@ -54,13 +55,13 @@ export function ExhibitionCard({
         {!detail && <small className="exhibition-card-date">
           <CalendarDays size={16} aria-hidden="true" />
           <time dateTime={exhibition.event_at}>
-            {new Intl.DateTimeFormat(language, {
+            {new Intl.DateTimeFormat(numberLocale(language), {
               dateStyle: "medium",
               timeStyle: "short",
             }).format(new Date(exhibition.event_at))}
           </time>
         </small>}
-        {current && <small className="exhibition-card-date"><CalendarDays size={16} aria-hidden="true"/><span>{t("exhibitions.ends")}: <time dateTime={exhibitionEnd(exhibition)}>{new Intl.DateTimeFormat(language,{dateStyle:"medium",timeStyle:"short"}).format(new Date(exhibitionEnd(exhibition)))}</time></span></small>}
+        {current && <small className="exhibition-card-date"><CalendarDays size={16} aria-hidden="true"/><span>{t("exhibitions.ends")}: <time dateTime={exhibitionEnd(exhibition)}>{new Intl.DateTimeFormat(numberLocale(language),{dateStyle:"medium",timeStyle:"short"}).format(new Date(exhibitionEnd(exhibition)))}</time></span></small>}
         {(!past || detail) && !current && <ExhibitionCountdown eventAt={exhibition.event_at} />}
         {children}
         {!detail && <span className="exhibition-card-link">
@@ -76,7 +77,7 @@ export function ExhibitionCard({
       {pendingCount > 0 && <span
         className="exhibition-count exhibition-card-pending-count"
         role="img"
-        aria-label={t("exhibitions.pendingRequestCount").replace("{count}", new Intl.NumberFormat(language).format(pendingCount))}
+        aria-label={t("exhibitions.pendingRequestCount").replace("{count}", new Intl.NumberFormat(numberLocale(language)).format(pendingCount))}
       >{pendingCount > 99 ? "99+" : pendingCount}</span>}
       {content}
     </Link>

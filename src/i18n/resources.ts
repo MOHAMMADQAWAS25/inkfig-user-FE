@@ -759,7 +759,7 @@ const ar: Record<TranslationKey, string> = {
   "exhibitions.logoPreview": "معاينة شعار المعرض",
   "exhibitions.logoReplace": "استبدال الشعار",
   "exhibitions.logoChoose": "اختيار الشعار",
-  "exhibitions.logoHint": "PNG أو WebP، حتى ٢ ميغابايت",
+  "exhibitions.logoHint": "PNG أو WebP، حتى 2 ميغابايت",
   "exhibitions.logoRequired": "اختر شعاراً قبل إنشاء المعرض.",
   "exhibitions.invalidDates": "أدخل تاريخاً ووقتاً صالحين في كل حقل.",
   "exhibitions.endAfterStart": "يجب أن ينتهي المعرض بعد بدايته.",

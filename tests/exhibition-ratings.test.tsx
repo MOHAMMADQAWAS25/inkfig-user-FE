@@ -129,18 +129,18 @@ it("supports Arabic stars and localized read-only counts",async()=>{
   fireEvent.click(screen.getByRole("radio",{name:translations.ar["ratings.stars"].replace("{score}","5")}));
   fireEvent.click(screen.getByRole("button",{name:translations.ar["ratings.submit"]}));
   await screen.findByText(translations.ar["ratings.saved"]);
-  expect(screen.getByText("التقييم: ٤٫١٨ من ٥ · ٢٨ صوتًا")).toBeTruthy();
+  expect(screen.getByText("التقييم: 4.18 من 5 · 28 صوتًا")).toBeTruthy();
 });
 
 it.each([
   [1, "صوت واحد"],
   [2, "صوتان"],
-  [3, "٣ أصوات"],
+  [3, "3 أصوات"],
 ])("uses the correct Arabic vote form for %i votes", (voteCount, label) => {
   render(<MemoryRouter initialEntries={["/ar"]}><I18nProvider>
     <RatingSummary rating={{ average: 4.5, leaderboard_score: 3.75, vote_count: voteCount }}/>
   </I18nProvider></MemoryRouter>);
-  expect(screen.getByText(`التقييم: ٣٫٧٥ من ٥ · ${label}`)).toBeTruthy();
+  expect(screen.getByText(`التقييم: 3.75 من 5 · ${label}`)).toBeTruthy();
 });
 
 it("read-only summaries and artwork detail badges never render voting controls",()=>{

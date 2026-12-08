@@ -1,3 +1,4 @@
+import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -62,7 +63,7 @@ export function AssignExhibitionDialog({ workId, onClose }: { workId: string; on
       <header><h2 id="assign-exhibition-title">{t("exhibitions.assign")}</h2><button type="button" disabled={busy} aria-label={t("exhibitions.cancel")} onClick={onClose}><X size={20}/></button></header>
       {done ? <p role="status">{t("exhibitions.submitted")}</p> : <>
         <p>{t("exhibitions.limitHint")}</p>
-        {loading ? <p role="status">{t("exhibitions.loading")}</p> : !items.length ? <p>{t("exhibitions.noEligible")}</p> : <fieldset className="exhibition-choices"><legend>{t("exhibitions.chooseExhibition")}</legend>{items.map(item => <label key={item.exhibition_id}><input type="radio" name="exhibition" value={item.exhibition_id} checked={selected === item.exhibition_id} onChange={() => setSelected(item.exhibition_id)}/><span><strong>{item.name}</strong><small>{new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(item.event_at))}</small></span></label>)}</fieldset>}
+        {loading ? <p role="status">{t("exhibitions.loading")}</p> : !items.length ? <p>{t("exhibitions.noEligible")}</p> : <fieldset className="exhibition-choices"><legend>{t("exhibitions.chooseExhibition")}</legend>{items.map(item => <label key={item.exhibition_id}><input type="radio" name="exhibition" value={item.exhibition_id} checked={selected === item.exhibition_id} onChange={() => setSelected(item.exhibition_id)}/><span><strong>{item.name}</strong><small>{new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium" }).format(new Date(item.event_at))}</small></span></label>)}</fieldset>}
         {cursor !== null && <button disabled={busy} type="button" onClick={() => void more()}>{t("exhibitions.more")}</button>}
         <button className="primary-button" type="button" disabled={loading || busy || !selected} onClick={() => void assign()}>{t("exhibitions.submit")}</button>
       </>}

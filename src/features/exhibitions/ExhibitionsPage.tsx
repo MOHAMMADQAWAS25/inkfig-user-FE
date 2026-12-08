@@ -1,3 +1,4 @@
+import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -271,7 +272,7 @@ export function ExhibitionsPage() {
     setEditing(true);
   }
   const date = (value: string) =>
-    new Intl.DateTimeFormat(language, {
+    new Intl.DateTimeFormat(numberLocale(language), {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(value));
@@ -467,7 +468,7 @@ export function ExhibitionsPage() {
                     setForm({ ...form, description: event.target.value })
                   }
                 />
-                <small className="exhibition-editor-counter">{new Intl.NumberFormat(language).format(form.description.length)} / {new Intl.NumberFormat(language).format(5000)}</small>
+                <small className="exhibition-editor-counter">{new Intl.NumberFormat(numberLocale(language)).format(form.description.length)} / {new Intl.NumberFormat(numberLocale(language)).format(5000)}</small>
               </label>
               <div className="exhibition-editor-dates">
               {(
@@ -489,6 +490,7 @@ export function ExhibitionsPage() {
                   <input
                     required
                     type="datetime-local"
+                    lang={numberLocale(language)}
                     value={form[field] || ""}
                     min={field === "event_ends_at" ? form.event_at : undefined}
                     onChange={(event) =>

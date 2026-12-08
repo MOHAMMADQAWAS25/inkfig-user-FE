@@ -1,3 +1,4 @@
+import { numberLocale } from "../../i18n/numberLocale";
 import { OpenedArtworkDetails } from "../works/OpenedArtworkDetails";
 import { OpenedArtworkMedia } from "../works/OpenedArtworkMedia";
 import { artworkImageProtection } from "../works/artworkImageProtection";
@@ -101,7 +102,7 @@ export function AdminReportsPage(){
   try{await setReporterRestriction(item.reporter_user_id,blocked);setItems(current=>current.map(report=>report.reporter_user_id===item.reporter_user_id?{...report,reporter_reporting_blocked:blocked}:report));setNotice(t("reports.restrictionUpdated"));}
   catch{setError(t("reports.actionFailed"));}finally{setBusy(null);}
  }
- const date=(value:string)=>new Intl.DateTimeFormat(language,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+ const date=(value:string)=>new Intl.DateTimeFormat(numberLocale(language),{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
  const workPreview=preview&&"work_id" in preview?preview:null;
  const profilePreview=preview&&"avatar_url" in preview?preview:null;
  return <main className="admin-page reports-admin-page app-page-with-sidebar"><AppSidebar/><section className="admin-shell">

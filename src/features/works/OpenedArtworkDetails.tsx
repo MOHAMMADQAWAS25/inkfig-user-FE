@@ -1,3 +1,4 @@
+import { numberLocale } from "../../i18n/numberLocale";
 import type { MouseEventHandler, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Language } from "../../i18n/resources";
@@ -26,7 +27,7 @@ export function OpenedArtworkDetails({
     <ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="artwork-creator-initial" />
     <span className="artwork-creator-identity">
       <strong>{work.artist_name}</strong>
-      <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>
+      <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(numberLocale(language))}>
         {relativeTime(work.created_at, language)}
       </time>
     </span>
