@@ -24,7 +24,11 @@ export async function requestJson<TData>(
     request.body = JSON.stringify(options.body);
   }
 
-  let response = await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, request);
+  const send = () => fetch(`${normalizeBaseUrl(baseUrl)}${path}`, request).catch(error => {
+    if (error instanceof TypeError) throw new ApiError(0, "");
+    throw error;
+  });
+  let response = await send();
   const authenticatedUserPath = path.startsWith("/profiles")
     || path.startsWith("/settings")
     || path.startsWith("/admin")
@@ -36,12 +40,18 @@ export async function requestJson<TData>(
     && (normalizeBaseUrl(baseUrl) === normalizeBaseUrl(mainApiBaseUrl) || authenticatedUserPath)
     && await refreshSession()
   ) {
-    response = await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, request);
+    response = await send();
   }
-  const data = await parseResponse<TData>(response);
+  let data: TData;
+  try {
+    data = await parseResponse<TData>(response);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new ApiError(response.ok ? 502 : response.status, "");
+  }
 
   if (!response.ok) {
-    throw new ApiError(response.status, getErrorMessage(data, response.statusText));
+    throw new ApiError(response.status, getErrorMessage(data));
   }
 
   return { data, status: response.status };
@@ -77,10 +87,17 @@ async function parseResponse<TData>(response: Response): Promise<TData> {
   return text ? (JSON.parse(text) as TData) : (null as TData);
 }
 
-function getErrorMessage(data: unknown, fallback: string): string {
+function getErrorMessage(data: unknown): string {
   if (typeof data === "object" && data !== null && "detail" in data) {
     const detail = (data as ApiErrorBody).detail;
-    return typeof detail === "string" ? detail : JSON.stringify(detail);
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return detail.flatMap(issue => {
+        if (!issue || typeof issue.msg !== "string") return [];
+        const field = Array.isArray(issue.loc) ? issue.loc.slice(1).join(".").replaceAll("_", " ") : "";
+        return [field ? `${field}: ${issue.msg}` : issue.msg];
+      }).join(". ");
+    }
   }
-  return fallback;
+  return "";
 }

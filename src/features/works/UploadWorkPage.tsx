@@ -5,7 +5,9 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { CloudUpload, FileText, ImagePlus, Link2, Plus, Trash2, Type, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
-import { getWorkTypes, isValidWorkUrl, uploadWork, validateWorkFile } from "./worksApi";
+import { getWorkTypes, uploadWork, validateWorkFile } from "./worksApi";
+import { describeActionError } from "../../api/describeActionError";
+import { MAX_WEB_WORK_LINKS, validateWorkLinks } from "./workLinkValidation";
 import type { WorkType } from "./worksApi";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -179,7 +181,7 @@ export function UploadWorkPage() {
  },[typesRequest]);
  const [exhibitionName,setExhibitionName]=useState("");
  const [exhibitionReady,setExhibitionReady]=useState(false);
- useEffect(()=>{setPublishedId(null);setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,undefined,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:t("exhibitions.failed"));});return()=>{active=false;};},[exhibitionId,session?.userId,language]);
+ useEffect(()=>{setPublishedId(null);setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,undefined,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language]);
  if(!session) return <Navigate replace to={`/${language}/login`} />;
  if(!hasPermission(session.permissions,"works.upload")) return <Navigate replace to={`/${language}`} />;
  function fileErrorMessage(selectedFile:File){const issue=validateWorkFile(selectedFile);if(issue==="empty")return t("works.emptyFile");if(issue==="too-large")return t("works.fileTooLarge");if(issue==="unsupported")return t("works.unsupportedFile");return null;}
@@ -215,9 +217,9 @@ export function UploadWorkPage() {
    event.preventDefault();
    if (busy || !typeId || !title.trim() || (exhibitionId && !exhibitionReady)) return;
    const used = links.filter(link => link.url.trim() || link.label.trim());
-   if (used.some(link => !link.url.trim() || !isValidWorkUrl(link.url)) ||
-       new Set(used.map(link => link.url.trim())).size !== used.length) {
-     setError(t("works.invalidLink"));
+   const linkIssue = validateWorkLinks(used);
+   if (linkIssue) {
+     setError(t(linkIssue));
      return;
    }
    if (!file) { setError(t("works.selectFile")); return; }
@@ -258,12 +260,13 @@ export function UploadWorkPage() {
    } catch (cause) {
      setError(cause instanceof WorkImageDimensionsError
        ? t(cause.issue === "too-small" ? "works.imageTooSmall" : "works.invalidImage")
-       : cause instanceof Error ? cause.message : t("works.uploadFailed"));
+       : describeActionError(cause, t, cause instanceof Error ? cause.message : t("works.uploadFailed")));
    } finally { setBusy(false); }
  }
  const relatedLinks = (<fieldset className="work-links-field" disabled={busy}><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
          {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={120} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>setLinks(current=>current.filter((_,i)=>i!==index))}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
-         {links.length<10&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
+         {links.length >= MAX_WEB_WORK_LINKS && <small role="status">{t("works.linkLimit")}</small>}
+         {links.length<MAX_WEB_WORK_LINKS&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
        </fieldset>);
  return <main className="upload-page app-page-with-sidebar"><AppSidebar/>
    <form className="upload-workspace form-stack" onSubmit={submit} aria-labelledby="upload-title">

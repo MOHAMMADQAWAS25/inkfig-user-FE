@@ -317,7 +317,8 @@ test("loads public works and provides authenticated direct image uploads", () =>
   assert.match(uploadWorkPage, /handleFileChange/);
   assert.match(uploadWorkPage, /works\.emptyFile/);
   assert.match(uploadWorkPage, /event\.target\.value=""/);
-  assert.match(uploadWorkPage, /links\.length<10/);
+  assert.match(uploadWorkPage, /links\.length<MAX_WEB_WORK_LINKS/);
+  assert.match(uploadWorkPage, /validateWorkLinks\(used\)/);
   assert.match(uploadWorkPage, /works\.addLink/);
   assert.match(openedArtworkDetails, /<OpenedArtworkLinks links=\{work\.links\}/);
   assert.match(openedArtworkLinks, /noopener noreferrer/);

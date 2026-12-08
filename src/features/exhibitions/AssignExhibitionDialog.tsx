@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -17,7 +18,7 @@ export function AssignExhibitionDialog({ workId, onClose }: { workId: string; on
     let active = true;
     getEligibleExhibitions(0, workId).then(page => {
       if (active) { setItems(page.items); setCursor(page.next_cursor); }
-    }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : t("exhibitions.failed")); })
+    }).catch(cause => { if (active) setError(describeActionError(cause, t, t("exhibitions.failed"))); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [workId, language]);
@@ -28,14 +29,14 @@ export function AssignExhibitionDialog({ workId, onClose }: { workId: string; on
       const page = await getEligibleExhibitions(cursor, workId);
       setItems(current => [...new Map([...current, ...page.items].map(item => [item.exhibition_id, item])).values()]);
       setCursor(page.next_cursor);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t("exhibitions.failed")); }
+    } catch (cause) { setError(describeActionError(cause, t, t("exhibitions.failed"))); }
     finally { setBusy(false); }
   }
   async function assign() {
     if (!selected || busy) return;
     setBusy(true); setError("");
     try { await submitWork(selected, workId); showActionSuccess(t("exhibitions.submitted")); onClose(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : t("exhibitions.failed")); }
+    catch (cause) { setError(describeActionError(cause, t, t("exhibitions.failed"))); }
     finally { setBusy(false); }
   }
   return <ConfirmationDialog title={t("exhibitions.assign")} description={t("exhibitions.limitHint")}

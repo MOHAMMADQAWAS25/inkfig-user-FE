@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { ArrowLeft, KeyRound, Layers, ShieldCheck, UserRound, MailCheck, Shield, UserRoundPen, X, TriangleAlert, Mail } from "lucide-react";
@@ -176,7 +177,8 @@ export function SettingsPage() {
       showActionSuccess(t("confirmation.accountDeactivated"));
       signOut();
     } catch (cause) {
-      setDeactivationError(t(cause instanceof ApiError && cause.status === 400 ? "settings.currentPasswordInvalid" : "settings.deactivateFailed"));
+      setDeactivationError(cause instanceof ApiError && cause.status === 400
+        ? t("settings.currentPasswordInvalid") : describeActionError(cause, t, t("settings.deactivateFailed")));
     } finally { setBusy(false); }
   }
 

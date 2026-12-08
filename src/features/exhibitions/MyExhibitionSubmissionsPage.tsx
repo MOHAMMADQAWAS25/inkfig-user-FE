@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Check, X, Trash2, Ban, Clock3 } from "lucide-react";
@@ -65,7 +66,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     return () => window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
   }, [exhibitionId, authorized]);
   const label = (status: string) => t(status === "approved" ? "exhibitions.status.approved" : status === "rejected" ? "exhibitions.status.rejected" : "exhibitions.status.pending");
-  const message = (cause: unknown) => cause instanceof Error ? cause.message : t("exhibitions.failed");
+  const message = (cause: unknown) => describeActionError(cause, t, t("exhibitions.failed"));
   useEffect(() => {
     if (!authorized) return;
     let active = true;

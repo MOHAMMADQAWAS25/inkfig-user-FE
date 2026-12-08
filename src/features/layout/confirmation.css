@@ -42,6 +42,8 @@
 .confirmation-dialog :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .confirmation-success { position: fixed; inset: auto max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto; margin: 0; z-index: 1500; display: flex; align-items: center; gap: 10px; max-width: min(390px, calc(100vw - 32px)); box-sizing: border-box; padding: 13px 16px; border: 1px solid var(--primary); border-radius: 13px; background: var(--surface); color: var(--text); box-shadow: 0 8px 30px rgb(0 0 0 / .2); pointer-events: none; }
 .confirmation-success svg { flex-shrink: 0; color: var(--primary); }
+.confirmation-success[data-kind="error"] { border-color: var(--danger); }
+.confirmation-success[data-kind="error"] svg { color: var(--danger); }
 @media (max-width: 720px) {
   .confirmation-actions button { flex: 1 1 120px; }
   .confirmation-success { bottom: calc(76px + env(safe-area-inset-bottom)); }

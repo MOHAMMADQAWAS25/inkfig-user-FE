@@ -1,4 +1,5 @@
 import React from "react";
+import { ApiError } from "../src/api/httpClient";
 import {
   cleanup,
   act,
@@ -543,7 +544,7 @@ it.each(["admin", "system_administrator"])("requires %s confirmation before dele
 });
 it("keeps a failed exhibition deletion open with retry and cancel", async () => {
   state.role = "admin";
-  vi.mocked(api.deleteExhibition).mockRejectedValue(new Error("Banner cleanup failed"));
+  vi.mocked(api.deleteExhibition).mockRejectedValue(new ApiError(503, "Banner cleanup failed"));
   view();
   const trigger = await screen.findByRole("button", { name: "Exhibition options" });
   trigger.focus();
@@ -551,7 +552,7 @@ it("keeps a failed exhibition deletion open with retry and cancel", async () => 
   fireEvent.click(screen.getByRole("menuitem",{name:"Delete exhibition"}));
   const dialog = screen.getByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete exhibition" }));
-  expect((await within(dialog).findByRole("alert")).textContent).toBe("Banner cleanup failed");
+  expect((await within(dialog).findByRole("alert")).textContent).toBe("InkFig could not complete the request. Please try again shortly.");
   expect((within(dialog).getByRole("button", { name: "Delete exhibition" }) as HTMLButtonElement).disabled).toBe(false);
   fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).toBeNull();

@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWheelGlide } from "../layout/useWheelGlide";
@@ -114,7 +115,7 @@ export function ExhibitionsPage() {
         ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, [editing]);
   function failure(cause: unknown) {
-    setError(cause instanceof Error ? cause.message : t("exhibitions.failed"));
+    setError(describeActionError(cause, t, t("exhibitions.failed")));
   }
   async function loadSections() {
     const [upcoming, past, current] = await Promise.all([
@@ -241,7 +242,7 @@ export function ExhibitionsPage() {
       if (cause instanceof ApiError && cause.status === 422) {
         setEditorError(t("exhibitions.invalidDetails"));
       } else {
-        setEditorError(cause instanceof Error ? cause.message : t("exhibitions.failed"));
+        setEditorError(describeActionError(cause, t, t("exhibitions.failed")));
       }
     } finally {
       setBusy(false);

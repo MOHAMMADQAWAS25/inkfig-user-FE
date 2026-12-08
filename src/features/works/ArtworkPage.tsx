@@ -9,7 +9,8 @@ import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { useConfirmAction } from "../layout/useConfirmAction";
-import { showActionSuccess } from "../layout/ActionSuccessFeedback";
+import { describeActionError, isExhibitionDeletionBlocked } from "../../api/describeActionError";
+import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
 import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "./OpenedArtworkOwnerActions";
 import { OpenedArtworkMedia } from "./OpenedArtworkMedia";
@@ -87,7 +88,7 @@ export function ArtworkPage() {
     if (!work) return;
     deleteConfirmation.request({
       title: t("works.deletePost"), description: t("works.deleteConfirm"), subject: work.title,
-      confirmLabel: t("works.deletePost"), danger: true, failure: t("artwork.actionFailed"),
+      confirmLabel: t("works.deletePost"), danger: true, failure: t("artwork.actionFailed"), dismissOnFailure: isExhibitionDeletionBlocked,
       success: t("confirmation.artworkDeleted"),
       run: async () => {
         await deleteWork(work.work_id);
@@ -104,7 +105,12 @@ export function ArtworkPage() {
       updateArtworkCache(client, work, "remove");
       showActionSuccess(t("confirmation.artworkDeleted"));
       navigate(returnTo, { replace: true });
-    } catch { setModerationError(t("artwork.actionFailed")); setDeleting(false); }
+    } catch (cause) {
+      const message = describeActionError(cause, t, t("artwork.actionFailed"));
+      if (isExhibitionDeletionBlocked(cause)) { setModerating(false); showActionError(message); }
+      else setModerationError(message);
+      setDeleting(false);
+    }
   }
   const back = () => location.state?.returnTo && returnTo === location.state.returnTo ? navigate(-1) : navigate(returnTo);
   const featuredContent = work ? <><article className="artwork-page-hero">

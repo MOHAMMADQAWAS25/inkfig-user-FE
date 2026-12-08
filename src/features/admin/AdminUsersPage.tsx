@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { ChevronLeft, ChevronRight, Search, ShieldCheck, UserCheck, Users, UserX, X } from "lucide-react";
@@ -41,7 +42,7 @@ export function AdminUsersPage(){
  const pageCount=Math.max(1,Math.ceil(total/PAGE_SIZE));const activeCount=summary.active;const elevatedCount=summary.administrators;
  useEffect(()=>{if(directory.data&&page>pageCount)setPage(pageCount);},[directory.data,page,pageCount]);
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canRead)return <Navigate replace to={`/${language}`}/>;
- async function confirmAction(){if(!pending||changing)return;setChanging(true);setError("");try{if(pending.kind==="role")await setManagedUserRole(pending.user.user_id,pending.role);else await setManagedUserStatus(pending.user.user_id,pending.isActive);await client.invalidateQueries({queryKey:["admin-users"]});showActionSuccess(t(pending.kind==="role"?"admin.roleChanged":"admin.statusChanged"));setPending(null);}catch{setError(t(pending.kind==="role"?"admin.roleChangeFailed":"admin.statusChangeFailed"));}finally{setChanging(false)}}
+ async function confirmAction(){if(!pending||changing)return;setChanging(true);setError("");try{if(pending.kind==="role")await setManagedUserRole(pending.user.user_id,pending.role);else await setManagedUserStatus(pending.user.user_id,pending.isActive);await client.invalidateQueries({queryKey:["admin-users"]});showActionSuccess(t(pending.kind==="role"?"admin.roleChanged":"admin.statusChanged"));setPending(null);}catch(cause){setError(describeActionError(cause,t,t(pending.kind==="role"?"admin.roleChangeFailed":"admin.statusChangeFailed")));}finally{setChanging(false)}}
  return <main className="admin-page users-admin-page app-page-with-sidebar"><AppSidebar/><section className="admin-shell">
   <section className="admin-stats" aria-label={t("admin.overview")}><article><Users/><div><strong>{summary.total}</strong><span>{t("admin.totalUsers")}</span></div></article><article><UserCheck/><div><strong>{activeCount}</strong><span>{t("admin.activeUsers")}</span></div></article><article><UserX/><div><strong>{summary.total-activeCount}</strong><span>{t("admin.suspendedUsers")}</span></div></article><article><ShieldCheck/><div><strong>{elevatedCount}</strong><span>{t("admin.administrators")}</span></div></article></section>
   <section className="admin-directory"><header><div><h2>{t("admin.directory")}</h2><p>{t("admin.directoryDescription")}</p></div><span>{language === "ar" ? formatArabicCount("results", total) : t("admin.results").replace("{count}",String(total))}</span></header>

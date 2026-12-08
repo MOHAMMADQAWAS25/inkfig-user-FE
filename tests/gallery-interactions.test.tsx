@@ -16,7 +16,10 @@ import { getEligibleExhibitions, submitWork } from "../src/features/exhibitions/
 import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { requestJson } from "../src/api/httpClient";
 import { searchProfiles, searchProfilesPage } from "../src/features/profile/profileApi";
-vi.mock("../src/api/httpClient",()=>({userApiBaseUrl:"api",requestJson:vi.fn()}));
+vi.mock("../src/api/httpClient", async importOriginal => ({
+  ...await importOriginal<typeof import("../src/api/httpClient")>(),
+  userApiBaseUrl: "api", requestJson: vi.fn(),
+}));
 
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:"en",t:(key:keyof typeof translations.en)=>translations.en[key]})}));
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"student",permissions:["works.upload","works.like","works.save"],fullName:"Viewer",email:"viewer@example.com"},signOut:vi.fn()})}));
@@ -400,6 +403,17 @@ describe("upload preview and card reset",()=>{
     fireEvent.click(screen.getByRole("button",{name:"Cancel"}));
     expect(screen.getByTestId("route").textContent).toBe(route.includes("exhibition")?"/en/exhibition/event":"/en");
   });
+  it("explains the five-link limit and allows another link after removing one", async () => {
+    render(<MemoryRouter initialEntries={["/en/upload"]}><UploadWorkPage/></MemoryRouter>);
+    await screen.findByRole("radio", { name: "Digital art" });
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Add another link" }));
+    expect(screen.getAllByRole("textbox", { name: "Link URL" })).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: "Add another link" })).toBeNull();
+    expect(screen.getByText("You can add up to 5 links per artwork. Remove a link to add another.")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove link" })[0]);
+    expect(screen.getByRole("button", { name: "Add another link" })).toBeTruthy();
+  });
+
   it("uploads one work for an exhibition and retries membership without republishing",async()=>{
     vi.mocked(uploadWork).mockResolvedValue("new-work");
     vi.mocked(submitWork).mockRejectedValueOnce(new Error("Try membership again")).mockResolvedValueOnce(undefined);

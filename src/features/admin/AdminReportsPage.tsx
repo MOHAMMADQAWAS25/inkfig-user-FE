@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { numberLocale } from "../../i18n/numberLocale";
@@ -95,7 +96,7 @@ export function AdminReportsPage(){
  useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);setTypeCounts({all:0,work:0,user:0});if(canManage)void load();return()=>{generation.current++;};},[canManage,filter,type,reason,oldest,session?.userId]);
  useReportsLive(()=>void load(false,true),canManage);
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canManage)return <Navigate replace to={`/${language}`}/>;
- async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t("reports.updated"));}catch{setError(t("reports.actionFailed"));}finally{setBusy(null)}}
+ async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t("reports.updated"));}catch(cause){setError(describeActionError(cause,t,t("reports.actionFailed")));}finally{setBusy(null)}}
  function removeWork(item: ReportItem) {
   const workId = item.target_work_id;
   if (!workId) return;

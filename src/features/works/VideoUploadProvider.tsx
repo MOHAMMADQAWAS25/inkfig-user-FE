@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, CircleAlert, CloudUpload, LoaderCircle, X } from "lucide-react";
@@ -129,7 +130,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (!signal.aborted && current.current === job) {
         show({ phase: "error", error: navigator.onLine
-          ? (error instanceof Error ? error.message : undefined)
+          ? describeActionError(error, t, error instanceof Error ? error.message : t("works.backgroundFailed"))
           : t("works.backgroundOffline") });
       }
       controller.abort();

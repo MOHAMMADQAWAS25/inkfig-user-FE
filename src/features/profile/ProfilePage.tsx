@@ -1,3 +1,5 @@
+import { describeActionError, isExhibitionDeletionBlocked } from "../../api/describeActionError";
+import { MAX_WEB_WORK_LINKS, validateWorkLinks } from "../works/workLinkValidation";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { OriginalDownloadAction } from "../works/OriginalDownloadAction";
 import { VideoCardPreview } from "../works/VideoCardPreview";
@@ -121,7 +123,7 @@ export function ProfilePage() {
   const [editTypeId,setEditTypeId]=useState("");
   const [editLinks,setEditLinks]=useState<WorkLink[]>([]);
   const [mutationBusy,setMutationBusy]=useState(false);
-  const [mutationError,setMutationError]=useState(false);
+  const [mutationError,setMutationError]=useState("");
   const [reportingUser,setReportingUser]=useState(false);
   const avatarInputRef=useRef<HTMLInputElement>(null);
 
@@ -198,7 +200,7 @@ export function ProfilePage() {
         setEditLinks(work.links.length ? work.links : [{url:"",label:null}]);
         const next = new URLSearchParams(searchParams); next.delete("edit"); setSearchParams(next,{replace:true});
       }
-    }).catch(()=>{ if(!cancelled)setMutationError(true); });
+    }).catch(()=>{ if(!cancelled)setMutationError(t("works.changeFailed")); });
     return () => { cancelled = true; };
   }, [searchParams, ownProfile, session?.userId]);
   if(!session)return <Navigate replace to={`/${language}/login`}/>;
@@ -264,13 +266,13 @@ export function ProfilePage() {
       },
     });
   }
-  function beginEdit(work:Work){setEditing(work);setEditTitle(work.title);setEditDescription(work.description);setEditTypeId(work.type_id);setEditLinks(work.links.length?work.links:[{url:"",label:null}]);setMutationError(false);}
-  async function saveEdit(event:React.FormEvent){event.preventDefault();if(!editing||mutationBusy)return;setMutationBusy(true);setMutationError(false);try{await updateWork(editing.work_id,{typeId:editTypeId,title:editTitle,description:editDescription,links:editLinks});const type=workTypes.find(item=>item.type_id===editTypeId);const update=(work:Work):Work=>work.work_id===editing.work_id?{...work,title:editTitle.trim(),description:editDescription.trim(),type_id:editTypeId,type_name_en:type?.name_en??work.type_name_en,type_name_ar:type?.name_ar??work.type_name_ar,links:editLinks.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label?.trim()||null}))}:work;setPosts(current=>current.map(update));setLikes(current=>current.map(update));setSaved(current=>current.map(update));setEditing(null);}catch{setMutationError(true);}finally{setMutationBusy(false);}}
+  function beginEdit(work:Work){setEditing(work);setEditTitle(work.title);setEditDescription(work.description);setEditTypeId(work.type_id);setEditLinks(work.links.length?work.links:[{url:"",label:null}]);setMutationError("");}
+  async function saveEdit(event:React.FormEvent){event.preventDefault();if(!editing||mutationBusy)return;const linkIssue=validateWorkLinks(editLinks);if(linkIssue){setMutationError(t(linkIssue));return;}setMutationBusy(true);setMutationError("");try{await updateWork(editing.work_id,{typeId:editTypeId,title:editTitle,description:editDescription,links:editLinks});const type=workTypes.find(item=>item.type_id===editTypeId);const update=(work:Work):Work=>work.work_id===editing.work_id?{...work,title:editTitle.trim(),description:editDescription.trim(),type_id:editTypeId,type_name_en:type?.name_en??work.type_name_en,type_name_ar:type?.name_ar??work.type_name_ar,links:editLinks.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label?.trim()||null}))}:work;setPosts(current=>current.map(update));setLikes(current=>current.map(update));setSaved(current=>current.map(update));setEditing(null);}catch(cause){setMutationError(describeActionError(cause,t,t("works.changeFailed")));}finally{setMutationBusy(false);}}
   function removeWork(work: Work) {
     if (mutationBusy) return;
     confirmation.request({
       title: t("works.deletePost"), subject: work.title, description: t("works.deleteConfirm"), confirmLabel: t("works.deletePost"),
-      danger: true, failure: t("works.changeFailed"), success: t("confirmation.artworkDeleted"),
+      danger: true, failure: t("works.changeFailed"), dismissOnFailure: isExhibitionDeletionBlocked, success: t("confirmation.artworkDeleted"),
       run: async () => {
         await deleteWork(work.work_id);
         const withoutWork = (items: Work[]) => items.filter(item => item.work_id !== work.work_id);
@@ -297,7 +299,7 @@ export function ProfilePage() {
     {assigning&&<AssignExhibitionDialog workId={assigning.work_id} onClose={()=>setAssigning(null)}/>}
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(reportingUser&&profile)}>{reportingUser&&profile&&<ReportDialog targetType="user" targetUserId={profile.user_id} onClose={()=>setReportingUser(false)} t={t}/>}</AnimatedPresence>
-    <AnimatedPresence open={Boolean(editing)}>{editing&&<div className="work-edit-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!mutationBusy&&setEditing(null)}><form className="work-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="work-edit-title" onSubmit={saveEdit}><header><h2 id="work-edit-title">{t("works.editPost")}</h2><button type="button" aria-label={t("works.closeEdit")} disabled={mutationBusy} onClick={()=>setEditing(null)}><X size={20}/></button></header><img {...artworkImageProtection} src={editing.image_url} alt={editing.title}/><p className="work-edit-image-note">{t("works.imageCannotChange")}</p><label>{t("works.title")}<input required maxLength={160} value={editTitle} onChange={event=>setEditTitle(event.target.value)}/></label><label>{t("works.type")}<select required value={editTypeId} onChange={event=>setEditTypeId(event.target.value)}>{workTypes.map(type=><option key={type.type_id} value={type.type_id}>{language==="ar"?type.name_ar:type.name_en}</option>)}</select></label><label>{t("works.description")}<textarea maxLength={2000} value={editDescription} onChange={event=>setEditDescription(event.target.value)}/></label><fieldset><legend>{t("works.links")}</legend>{editLinks.map((link,index)=><div className="work-edit-link" key={index}><input type="text" maxLength={120} placeholder={t("works.linkLabel")} value={link.label??""} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/><input type="url" placeholder={t("works.linkUrl")} value={link.url} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,url:event.target.value}:item))}/><button type="button" aria-label={t("works.removeLink")} onClick={()=>setEditLinks(items=>items.filter((_,itemIndex)=>itemIndex!==index))}><X size={17}/></button></div>)}{editLinks.length<10&&<button className="work-edit-add-link" type="button" onClick={()=>setEditLinks(items=>[...items,{url:"",label:null}])}>{t("works.addLink")}</button>}</fieldset>{mutationError&&<p className="error-message" role="alert">{t("works.changeFailed")}</p>}<button className="work-edit-save" type="submit" disabled={mutationBusy||!editTitle.trim()}>{t(mutationBusy?"works.savingChanges":"works.saveChanges")}</button></form></div>}</AnimatedPresence>
+    <AnimatedPresence open={Boolean(editing)}>{editing&&<div className="work-edit-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!mutationBusy&&setEditing(null)}><form className="work-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="work-edit-title" onSubmit={saveEdit}><header><h2 id="work-edit-title">{t("works.editPost")}</h2><button type="button" aria-label={t("works.closeEdit")} disabled={mutationBusy} onClick={()=>setEditing(null)}><X size={20}/></button></header><img {...artworkImageProtection} src={editing.image_url} alt={editing.title}/><p className="work-edit-image-note">{t("works.imageCannotChange")}</p><label>{t("works.title")}<input required maxLength={160} value={editTitle} onChange={event=>setEditTitle(event.target.value)}/></label><label>{t("works.type")}<select required value={editTypeId} onChange={event=>setEditTypeId(event.target.value)}>{workTypes.map(type=><option key={type.type_id} value={type.type_id}>{language==="ar"?type.name_ar:type.name_en}</option>)}</select></label><label>{t("works.description")}<textarea maxLength={2000} value={editDescription} onChange={event=>setEditDescription(event.target.value)}/></label><fieldset><legend>{t("works.links")}</legend>{editLinks.map((link,index)=><div className="work-edit-link" key={index}><input type="text" maxLength={120} placeholder={t("works.linkLabel")} value={link.label??""} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/><input type="url" placeholder={t("works.linkUrl")} value={link.url} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,url:event.target.value}:item))}/><button type="button" aria-label={t("works.removeLink")} onClick={()=>setEditLinks(items=>items.filter((_,itemIndex)=>itemIndex!==index))}><X size={17}/></button></div>)}{editLinks.length>=MAX_WEB_WORK_LINKS&&<small role="status">{t("works.linkLimit")}</small>}{editLinks.length<MAX_WEB_WORK_LINKS&&<button className="work-edit-add-link" type="button" onClick={()=>setEditLinks(items=>[...items,{url:"",label:null}])}>{t("works.addLink")}</button>}</fieldset>{mutationError&&<p className="error-message" role="alert">{mutationError}</p>}<button className="work-edit-save" type="submit" disabled={mutationBusy||!editTitle.trim()}>{t(mutationBusy?"works.savingChanges":"works.saveChanges")}</button></form></div>}</AnimatedPresence>
     {confirmation.dialog}
   </main>;
 }

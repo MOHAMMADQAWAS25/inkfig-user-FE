@@ -1,14 +1,18 @@
 import { useRef, useState, type ComponentProps } from "react";
 import { ConfirmationDialog } from "./ConfirmationDialog";
-import { showActionSuccess } from "./ActionSuccessFeedback";
+import { useI18n } from "../../i18n/I18nProvider";
+import { describeActionError } from "../../api/describeActionError";
+import { showActionError, showActionSuccess } from "./ActionSuccessFeedback";
 
 type Action = Pick<ComponentProps<typeof ConfirmationDialog>, "title" | "description" | "subject" | "confirmLabel" | "danger"> & {
   run: () => Promise<void>;
   failure: string | ((error: unknown) => string);
   success: string;
+  dismissOnFailure?: (error: unknown) => boolean;
 };
 
 export function useConfirmAction() {
+  const { t } = useI18n();
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +34,12 @@ export function useConfirmAction() {
       setAction(null);
       showActionSuccess(action.success);
     } catch (cause) {
-      setError(typeof action.failure === "function" ? action.failure(cause) : action.failure);
+      const message = typeof action.failure === "function"
+        ? action.failure(cause) : describeActionError(cause, t, action.failure);
+      if (action.dismissOnFailure?.(cause)) {
+        setAction(null);
+        showActionError(message);
+      } else setError(message);
     } finally {
       inFlight.current = false;
       setBusy(false);

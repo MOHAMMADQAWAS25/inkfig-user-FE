@@ -1,3 +1,4 @@
+import { describeActionError } from "../../api/describeActionError";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { TriangleAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -16,7 +17,8 @@ export function BackupEmailSettings({ profile, onSaved }: { profile: ProfileSett
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const failure = (error: unknown) => t(error instanceof ApiError && error.status === 400 ? "settings.currentPasswordInvalid" : "backup.saveFailed");
+  const failure = (error: unknown) => error instanceof ApiError && error.status === 400
+    ? t("settings.currentPasswordInvalid") : describeActionError(error, t, t("backup.saveFailed"));
 
   async function persist(address: string | null, repeated: string | null) {
     const updated = await saveBackupEmail(address, repeated, password);
