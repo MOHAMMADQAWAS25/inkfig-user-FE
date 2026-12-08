@@ -15,6 +15,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ExhibitionCard } from "./ExhibitionCard";
+import { useExhibitionCounts } from "./useExhibitionCounts";
 import { ExhibitionToolbar } from "./ExhibitionToolbar";
 import { DeleteExhibitionDialog } from "./DeleteExhibitionDialog";
 import { useExhibitionGallery } from "./useExhibitionGallery";
@@ -45,6 +46,10 @@ export function ExhibitionsPage() {
   const { session } = useAuth();
   const { language, t } = useI18n();
   const { exhibitionId } = useParams();
+  const pendingCounts = useExhibitionCounts();
+  const pendingByExhibition = new Map(pendingCounts?.items.map(item => [
+    item.exhibition_id, item.submissions + item.withdrawals,
+  ]));
   useLayoutEffect(() => { if (exhibitionId) window.scrollTo({top:0,behavior:"instant"}); }, [exhibitionId]);
   const popupScope = JSON.stringify([exhibitionId, session?.userId ?? "guest"]);
   const artworkPopup = useExhibitionArtworkNavigation(popupScope);
@@ -318,6 +323,7 @@ export function ExhibitionsPage() {
                         exhibition={item}
                         past={past}
                         current={period === "current"}
+                        pendingCount={pendingByExhibition.get(item.exhibition_id)}
                       />
                     ))}
                   </div>

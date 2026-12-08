@@ -20,8 +20,8 @@ import { getWork } from "../src/features/works/worksApi";
 import * as api from "../src/features/exhibitions/exhibitionApi";
 import { translations, type TranslationKey } from "../src/i18n/resources";
 
-const state = vi.hoisted(() => ({ role: "user" as string, pending:0 }));
-vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:0}]}:undefined}));
+const state = vi.hoisted(() => ({ role: "user" as string, pending:0, withdrawals:0 }));
+vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
     session: { userId: "me", role: state.role, permissions: [] },
@@ -88,6 +88,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.role = "user";
   state.pending = 0;
+  state.withdrawals = 0;
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); } });
   Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute("open"); } });
   vi.mocked(getWork).mockResolvedValue({ work_id: "work", title: "Painting", owner_user_id: "me", artist_name: "Me", description: "Artwork detail", image_url: "/art.jpg", mime_type: "image/jpeg", links: [], created_at: "2026-10-18T12:00:00Z", like_count: 0, liked_by_me: false, saved_by_me: false, type_id: "art", type_name_en: "Art", type_name_ar: "Art" });
@@ -638,4 +639,20 @@ it("requires a reason in the supervisor rejection dialog and sends the decision"
       "Please follow the exhibition theme.",
     ),
   );
+});
+it("shows the combined pending count only on its matching exhibition card", async () => {
+  state.role = "admin";
+  state.pending = 3;
+  state.withdrawals = 2;
+  vi.mocked(api.listExhibitions).mockImplementation(async (_cursor, period) => ({
+    items: period === "current"
+      ? [exhibition, { ...exhibition, exhibition_id: "no-requests", name: "Other exhibition" }]
+      : [],
+    next_cursor: null,
+  }));
+  const { container } = view("/en/exhibition");
+  const badge = await screen.findByRole("img", { name: "Pending requests: 5" });
+  expect(badge.textContent).toBe("5");
+  expect(badge.closest("a")?.getAttribute("href")).toBe("/en/exhibition/event");
+  expect(container.querySelector('a[href="/en/exhibition/no-requests"] .exhibition-card-pending-count')).toBeNull();
 });

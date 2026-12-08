@@ -14657,3 +14657,18 @@ Standard Cloudflare frontend release after integration on main. No configuration
 ### Notes
 
 See INKFIG-OPENED-ARTWORK-DETAILS-001.
+
+## 2026-12-08 - Show pending request counts on exhibition cards
+
+- Request: Show which exhibitions have pending requests with a red top-right badge.
+- Changes: Map the existing shared counts by exhibition ID and render positive totals using the sidebar badge styling.
+- Repositories: inkfig-user-FE.
+- Files: ExhibitionsPage, ExhibitionCard, styles, translations and exhibition tests.
+- API: Existing pending-count endpoint and realtime invalidation.
+- Database: No migration required.
+- Permissions and scope: Existing exhibition-management permission.
+- Frontend: English and Arabic labels and physical top-right layout.
+- Verification: Combined count, zero omission, existing realtime subscription, frontend tests and build.
+- Deployment: Standard frontend workflow on main.
+- Git: fix/exhibition-card-pending-badges.
+- Notes: Task INKFIG-EXHIBITION-CARD-PENDING-001.

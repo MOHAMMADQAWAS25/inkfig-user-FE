@@ -11,12 +11,14 @@ export function ExhibitionCard({
   past,
   detail = false,
   current = false,
+  pendingCount = 0,
   children,
 }: {
   exhibition: Exhibition;
   past: boolean;
   detail?: boolean;
   current?: boolean;
+  pendingCount?: number;
   children?: ReactNode;
 }) {
   const { language, t } = useI18n();
@@ -70,6 +72,13 @@ export function ExhibitionCard({
   );
   const className = `exhibition-card exhibition-overview-card${past ? " is-past" : ""}${detail ? " exhibition-detail-card" : ""}`;
   return detail ? <section className={className} aria-label={exhibition.name}>{content}</section> : (
-    <Link className={className} to={`/${language}/exhibition/${exhibition.exhibition_id}`}>{content}</Link>
+    <Link className={className} to={`/${language}/exhibition/${exhibition.exhibition_id}`}>
+      {pendingCount > 0 && <span
+        className="exhibition-count exhibition-card-pending-count"
+        role="img"
+        aria-label={t("exhibitions.pendingRequestCount").replace("{count}", new Intl.NumberFormat(language).format(pendingCount))}
+      >{pendingCount > 99 ? "99+" : pendingCount}</span>}
+      {content}
+    </Link>
   );
 }
