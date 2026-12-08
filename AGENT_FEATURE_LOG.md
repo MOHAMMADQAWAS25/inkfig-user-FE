@@ -14263,3 +14263,16 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Deployment: Existing frontend workflow on main.
 - Git: fix/mobile-leaderboard-card targets main.
 - Notes: Owner a7mad.ishaq.
+
+## 2026-12-08 - Fit portrait artwork and organize opened post actions
+
+- Request: Keep portrait artwork uncropped and place Edit and Delete in the opened card's three-dot menu with Download original and Assign visible.
+- Changes: Bound portrait scale by frame width and height. Reuse the profile download action and existing assignment flow. Retain owner permissions and refresh submission lists after deletion.
+- Repositories and files: inkfig-user-FE shared artwork media, opened page and popup owner controls, profile download and associated tests.
+- API: Existing signed original-download, work deletion and exhibition assignment endpoints.
+- Database: No migration required.
+- Permissions and scope: Owner controls only on interactive views. Existing read-only review behavior applies.
+- Frontend: Portrait fitting applies with or without an exhibition. Existing video, square and landscape sizing applies.
+- Verification: Production build, 126 Node tests, 475 Vitest tests and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.

@@ -1,0 +1,24 @@
+.artwork-owner-menu.opened-artwork-owner-menu {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+}
+
+.opened-artwork-owner-menu > summary {
+  width: 44px;
+  height: 44px;
+  color: var(--text);
+}
+
+.opened-artwork-owner-menu > div {
+  inset-inline: auto 0;
+  inset-block: auto calc(100% + 7px);
+  width: max-content;
+  max-width: min(65vw, 220px);
+}
+
+.artwork-page .opened-artwork-owner-menu > div > button,
+.artwork-modal .opened-artwork-owner-menu > div > button {
+  justify-content: flex-start;
+  text-align: start;
+}

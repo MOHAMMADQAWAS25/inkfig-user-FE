@@ -1,11 +1,17 @@
-import { Bookmark, ExternalLink, Flag, Heart, Link2, Pencil, ShieldAlert, Trash2, X } from "lucide-react";
+import { Bookmark, ExternalLink, Flag, Heart, Link2, ShieldAlert, Trash2, X } from "lucide-react";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import type { Language, TranslationKey } from "../../i18n/resources";
-import type { Work } from "../works/worksApi";
+import { QueryClientContext } from "@tanstack/react-query";
+import { hasPermission } from "../../lib/permissions";
+import { useAuth } from "../auth/AuthContext";
+import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
+import { OpenedArtworkOwnerActions } from "../works/OpenedArtworkOwnerActions";
+import { updateArtworkCache } from "../works/updateArtworkCache";
+import { deleteWork, type Work } from "../works/worksApi";
 import { workTypeTone } from "../works/workTypePresentation";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { ReportDialog } from "../reports/ReportDialog";
@@ -27,6 +33,7 @@ type ArtworkDetailModalProps = {
   onModerateDelete?: (work: Work, reason: string) => Promise<void>;
   onEditOwnWork?: (work: Work) => void;
   onDeleteOwnWork?: (work: Work) => void;
+  onOwnWorkRemoved?: () => void;
   extraDetails?: ReactNode;
   mediaFooter?: ReactNode;
   footerInDetails?: boolean;
@@ -38,7 +45,14 @@ type ArtworkDetailModalProps = {
   t: (key: TranslationKey) => string;
 };
 
-export function ArtworkDetailModal({ language, work, canLike, canSave, canModerateDelete=false, canReport=false, onClose, onToggleLike, onToggleSave, onModerateDelete, onEditOwnWork, onDeleteOwnWork, extraDetails, mediaFooter, footerInDetails=false, readOnly=false, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
+export function ArtworkDetailModal({ language, work, canLike, canSave, canModerateDelete=false, canReport=false, onClose, onToggleLike, onToggleSave, onModerateDelete, onEditOwnWork, onDeleteOwnWork, onOwnWorkRemoved, extraDetails, mediaFooter, footerInDetails=false, readOnly=false, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
+  const { session } = useAuth();
+  const client = useContext(QueryClientContext);
+  const own = !readOnly && session?.userId === work.owner_user_id;
+  const canManage = own && hasPermission(session?.permissions ?? [], "works.upload");
+  const [assigningWork, setAssigningWork] = useState<string>();
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dismissSwipe = useRef<{x: number; y: number} | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
@@ -102,7 +116,7 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
     const containFocus = (event: FocusEvent) => {
-      if (mobile && event.target instanceof Node && !dialogRef.current?.contains(event.target) && !document.querySelector('dialog[open], .report-dialog-backdrop, .moderation-dialog-backdrop')) closeButtonRef.current?.focus();
+      if (mobile && event.target instanceof Node && !dialogRef.current?.contains(event.target) && !document.querySelector('dialog[open], .report-dialog-backdrop, .moderation-dialog-backdrop, .profile-connections-backdrop')) closeButtonRef.current?.focus();
     };
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("focusin", containFocus);
@@ -121,13 +135,31 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
 
   async function submitModeration(event:React.FormEvent){event.preventDefault();if(!onModerateDelete||reason.trim().length<10||deleting)return;setDeleting(true);setDeleteError(false);try{await onModerateDelete(work,reason.trim());}catch{setDeleteError(true);setDeleting(false);}}
 
+  async function removeOwnWork() {
+    if (removing || !window.confirm(t("works.deleteConfirm"))) return;
+    setRemoving(true);
+    setRemoveError(false);
+    try {
+      await deleteWork(work.work_id);
+      if (client) {
+        updateArtworkCache(client, work, "remove");
+        void client.invalidateQueries({ queryKey: ["exhibition-public-works"] });
+      }
+      requestClose(onOwnWorkRemoved);
+    } catch {
+      setRemoveError(true);
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <div className={`artwork-modal-backdrop${closing?" artwork-modal-closing":""}`} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && requestClose()}>
       <section ref={dialogRef} className="artwork-modal artwork-fixed-viewer" role={containedInDialog ? undefined : "dialog"} aria-modal={containedInDialog ? undefined : true} aria-labelledby="artwork-modal-title"
         onTouchStart={event => {
           dismissSwipe.current = null;
           if (!containedInDialog || !window.matchMedia("(max-width: 720px)").matches || event.touches.length !== 1 ||
-              (event.target as Element).closest("button,a,input,textarea,video,[role=dialog] form")) return;
+              (event.target as Element).closest("button,a,summary,input,textarea,video,[role=dialog] form")) return;
           dismissSwipe.current = {x:event.touches[0].clientX,y:event.touches[0].clientY};
         }}
         onTouchCancel={() => { dismissSwipe.current = null; }}
@@ -166,12 +198,17 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
           {!readOnly && <div className="artwork-modal-management">
             {!readOnly && canReport && <button className="artwork-modal-report" type="button" onClick={()=>setReporting(true)}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>}
             {!readOnly && canModerateDelete && <button className="artwork-modal-moderate" type="button" onClick={()=>setModerating(true)}><Trash2 size={19}/><span>{t("works.moderateDelete")}</span></button>}
-            {!readOnly && onEditOwnWork && <button className="artwork-modal-report" type="button" onClick={()=>requestClose(()=>onEditOwnWork(work))}><Pencil aria-hidden="true" size={17}/>{t("works.editPost")}</button>}
-            {!readOnly && onDeleteOwnWork && <button className="artwork-modal-report" type="button" onClick={()=>requestClose(()=>onDeleteOwnWork(work))}><Trash2 aria-hidden="true" size={17}/>{t("works.deletePost")}</button>}
+            {!readOnly && (own || onEditOwnWork || onDeleteOwnWork) && <OpenedArtworkOwnerActions workId={work.work_id} t={t} busy={removing}
+              onEdit={onEditOwnWork ? () => requestClose(() => onEditOwnWork(work)) : canManage
+                ? () => requestClose(() => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`, { replace: historyPreview }), !historyPreview) : undefined}
+              onDelete={onDeleteOwnWork ? () => requestClose(() => onDeleteOwnWork(work)) : canManage ? () => void removeOwnWork() : undefined}
+              onAssign={own && hasPermission(session?.permissions ?? [], "exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
             <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{uploadedAt}</time>
           </div>}
+          {removeError && <p className="error-message" role="alert">{t("works.changeFailed")}</p>}
         </div>
       </section>
+      {own && assigningWork === work.work_id && <AssignExhibitionDialog workId={work.work_id} onClose={() => setAssigningWork(undefined)} />}
       <AnimatedPresence open={moderating}>{moderating&&<div className="moderation-dialog-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!deleting&&setModerating(false)}><form className="moderation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="moderation-title" onSubmit={submitModeration}><button className="moderation-dialog-close" type="button" disabled={deleting} aria-label={t("works.cancelModeration")} onClick={()=>setModerating(false)}><X size={19}/></button><span><ShieldAlert size={25}/></span><h2 id="moderation-title">{t("works.moderateDeleteTitle")}</h2><p>{t("works.moderateDeleteDescription")}</p><label>{t("works.deletionReason")}<textarea required minLength={10} maxLength={1000} value={reason} placeholder={t("works.deletionReasonPlaceholder")} onChange={event=>setReason(event.target.value)}/><small>{t("works.deletionReasonHint")}</small></label>{deleteError&&<p className="error-message" role="alert">{t("works.moderateDeleteFailed")}</p>}<div><button type="button" disabled={deleting} onClick={()=>setModerating(false)}>{t("works.cancelModeration")}</button><button className="danger-button" type="submit" disabled={deleting||reason.trim().length<10}>{t(deleting?"works.deletingModerated":"works.confirmModerateDelete")}</button></div></form></div>}</AnimatedPresence>
       <AnimatedPresence open={reporting}>{reporting&&<ReportDialog targetType="work" targetUserId={work.owner_user_id} targetWorkId={work.work_id} onClose={()=>setReporting(false)} t={t}/>}</AnimatedPresence>
     </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Bookmark, Copy, Flag, Heart, Pencil, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, Bookmark, Copy, Flag, Heart, Share2, Trash2 } from "lucide-react";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { ApiError } from "../../api/httpClient";
 import { useAuth } from "../auth/AuthContext";
@@ -9,6 +9,8 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
+import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
+import { OpenedArtworkOwnerActions } from "./OpenedArtworkOwnerActions";
 import { ArtworkPageMedia } from "./ArtworkPageMedia";
 import { ArtworkHeader } from "./ArtworkHeader";
 import { WorkExhibitionBadge } from "./WorkExhibitionBadge";
@@ -60,6 +62,7 @@ export function ArtworkPage() {
   }, [moderating, deleting]);
   useEffect(() => { setNotice(""); setError(""); setModerating(false); setReporting(false); }, [workId]);
   const can = (permission: string) => Boolean(session && hasPermission(session.permissions, permission));
+  const [assigningWork, setAssigningWork] = useState<string>();
   const own = Boolean(work && session?.userId === work.owner_user_id);
   const returnTo = safeArtworkReturn(location.state?.returnTo, `/${language}`);
   useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [workId]);
@@ -121,7 +124,10 @@ export function ArtworkPage() {
           <div className="artwork-page-actions"><button type="button" disabled={!can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => like(work)}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => save(work)}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
           <div className="artwork-page-share"><button type="button" onClick={() => void share(true)}><Copy size={19} />{t("artwork.copyLink")}</button><button type="button" onClick={() => void share()}><Share2 size={19} />{t("artwork.share")}</button></div>
           <div className="artwork-page-manage">
-            {own && can("works.upload") && <><Link to={`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`}><Pencil size={16} />{t("works.editPost")}</Link><button type="button" disabled={deleting} onClick={() => void remove()}><Trash2 size={16} />{t("works.deletePost")}</button></>}
+            {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t} busy={deleting}
+              onEdit={can("works.upload") ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
+              onDelete={can("works.upload") ? () => void remove() : undefined}
+              onAssign={can("exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
             {!own && can("reports.create") && <button type="button" onClick={() => setReporting(true)}><Flag size={16} />{t("reports.reportWork")}</button>}
             {can("works.delete_any") && <button type="button" onClick={() => setModerating(true)}><Trash2 size={16} />{t("works.moderateDelete")}</button>}
             <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{relativeTime(work.created_at,language)}</time>
@@ -134,6 +140,7 @@ export function ArtworkPage() {
       <section className="artwork-page-related" aria-labelledby="related-artworks-title">
         <Feed key={workId} label={relatedLabel} featured={{ key: workId, content: featuredContent }} cacheKey={`related:${viewer}:${workId}:${source?.section ?? "similar"}:${source?.userId ?? ""}`} restoreScroll={false} items={related.items} loading={related.isPending} loadingMore={related.isFetchingNextPage} error={related.error} hasNextPage={Boolean(related.hasNextPage)} loadMore={loadMore} retry={() => { if (related.items.length) loadMore(); else void related.refetch(); }} emptyMessage={t(source ? "artwork.noProfileSuggestions" : "artwork.noRelated")} renderItem={renderCard} />
       </section>
+      {own && assigningWork === work.work_id && <AssignExhibitionDialog workId={work.work_id} onClose={() => setAssigningWork(undefined)} />}
       {reporting && <ReportDialog targetType="work" targetUserId={work.owner_user_id} targetWorkId={work.work_id} onClose={() => setReporting(false)} t={t} />}
       {moderating && <div className="moderation-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !deleting) setModerating(false); }}><form ref={moderationForm} className="moderation-dialog" role="dialog" aria-modal="true" aria-label={t("works.moderateDelete")} onSubmit={event => { event.preventDefault(); void remove(true); }}><h2>{t("works.moderateDelete")}</h2><label>{t("works.deletionReason")}<textarea autoFocus required minLength={10} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} /></label><button type="button" disabled={deleting} onClick={() => setModerating(false)}>{t("works.cancelModeration")}</button><button type="submit" disabled={deleting || reason.trim().length < 10}>{t("works.confirmModerateDelete")}</button>{error && <p role="alert">{error}</p>}</form></div>}
     </>}

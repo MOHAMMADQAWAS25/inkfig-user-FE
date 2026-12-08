@@ -47,7 +47,11 @@ export function AssignExhibitionDialog({ workId, onClose }: { workId: string; on
   }
   return <div className="profile-connections-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
     <section ref={dialog} tabIndex={-1} className="exhibition-assign-dialog" role="dialog" aria-modal="true" aria-labelledby="assign-exhibition-title" onKeyDown={event => {
-      if (event.key === "Escape" && !busy) onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!busy) onClose();
+      }
       if (event.key === "Tab") {
         const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),a[href]') ?? []);
         const first = controls[0], last = controls[controls.length - 1];

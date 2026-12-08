@@ -136,8 +136,12 @@ it("handles unavailable artwork without requesting recommendations", async () =>
 it("offers owner edit navigation and localizes Arabic", async () => {
   auth.session = { userId: "artist", permissions: ["works.upload"] };
   mount("ar"); await screen.findByRole("heading", { level: 1, name: sample.title });
-  expect(screen.getByRole("link", { name: "تعديل المنشور" }).getAttribute("href")).toBe("/ar/profile?edit=one");
   expect(screen.getByRole("heading", { name: "أعمال فنية ذات صلة" })).toBeTruthy();
+  const menu = screen.getByLabelText("إدارة المنشور");
+  fireEvent.click(menu);
+  expect(menu.closest("details")?.open).toBe(true);
+  fireEvent.click(within(menu.closest("details")!).getByRole("button", { name: "تعديل المنشور" }));
+  await waitFor(() => expect(screen.getByTestId("route").textContent).toBe("/ar/profile?edit=one"));
 });
 
 it("synchronizes cached profile collections without losing unrelated cards", () => {
@@ -172,4 +176,16 @@ it("closes moderator deletion with Escape without deleting artwork", async () =>
   expect(screen.getByRole("dialog")).toBeTruthy();
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("keeps download and assignment visible while grouping edit and delete", async () => {
+  auth.session = { userId: "artist", permissions: ["works.upload", "exhibitions.participate"] };
+  mount();
+  await screen.findByRole("heading", { name: sample.title });
+  expect(screen.getByRole("button", { name: "Download original" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Assign to an exhibition" })).toBeTruthy();
+  const menu = screen.getByLabelText("Manage post").closest("details")!;
+  expect(menu.open).toBe(false);
+  expect(within(menu).getByText("Edit post")).toBeTruthy();
+  expect(within(menu).getByText("Delete post")).toBeTruthy();
 });

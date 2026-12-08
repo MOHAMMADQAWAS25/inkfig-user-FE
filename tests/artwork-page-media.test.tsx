@@ -84,7 +84,7 @@ it("reserves intrinsic image dimensions and drops the loading placeholder once r
   expect(container.querySelector(".artwork-page-media")?.getAttribute("data-ready")).toBe("true");
 });
 
-it.each([[200,300,400,600,false,false],[300,200,400,800/3,true,true],[400,600,400,600,false,false],[100,1000,60,600,true,false],[300,400,450,600,false,false],[200,200,400,400,true,true],[398,200,398,200,true,false],[500,200,400,160,true,false]])("fits %sx%s and fills width only for four-sided gaps",(width,height,expectedWidth,expectedHeight,gaps,fourSideFill)=>{
+it.each([[200,300,400,600,false,false],[300,200,400,800/3,true,true],[400,600,400,600,false,false],[100,1000,60,600,true,false],[300,400,400,1600/3,true,false],[200,200,400,400,true,true],[398,200,398,200,true,false],[500,200,400,160,true,false]])("fits %sx%s and fills width only for four-sided gaps",(width,height,expectedWidth,expectedHeight,gaps,fourSideFill)=>{
   vi.spyOn(HTMLElement.prototype,"clientWidth","get").mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype,"clientHeight","get").mockReturnValue(600);
   const view=render(<ArtworkPageMedia url="/art.png" title="Art" mimeType="image/png" failureLabel="Failed"/>);

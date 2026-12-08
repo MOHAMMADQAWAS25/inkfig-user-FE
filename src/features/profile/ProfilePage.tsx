@@ -1,9 +1,10 @@
+import { OriginalDownloadAction } from "../works/OriginalDownloadAction";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/VideoUploadProvider";
 import { useRouteActivity } from "../../app/RouteActivity";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { likeCountLabel } from "../../lib/likeCount";
-import { Bookmark, Camera, Download, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trophy, Trash2, UserRound, X } from "lucide-react";
+import { Bookmark, Camera, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trophy, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import { ProfilePager } from "./ProfilePager";
@@ -21,7 +22,7 @@ import { artworkNavigationState, artworkPath } from "../works/artworkNavigation"
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ReportDialog } from "../reports/ReportDialog";
 import {
-  deleteWork, getOriginalDownload, getWork, getLikedWorks, getSavedWorks, getUserWorks, getWorkTypes, setWorkLike,
+  deleteWork, getWork, getLikedWorks, getSavedWorks, getUserWorks, getWorkTypes, setWorkLike,
   setWorkSave, updateWork, type FeedWork, type Work, type WorkLink, type WorkPage, type WorkType,
 } from "../works/worksApi";
 import { workTypeTone } from "../works/workTypePresentation";
@@ -35,34 +36,6 @@ import { isValidProfileAvatarSource, PROFILE_AVATAR_ACCEPT, removeProfileAvatar,
 
 type Section = "posts" | "likes" | "saved";
 type PageCursors = Record<Section,string|null>;
-
-function OriginalDownloadAction({ workId, t }: { workId: string; t: (key: TranslationKey) => string }) {
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
-
-  async function download() {
-    setState("loading");
-    try {
-      const url = await getOriginalDownload(workId);
-      const link = document.createElement("a");
-      link.href = url;
-      link.referrerPolicy = "no-referrer";
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setState("idle");
-    } catch {
-      setState("error");
-    }
-  }
-
-  return <>
-    <button type="button" disabled={state === "loading"} onClick={() => void download()}>
-      <Download size={16} aria-hidden="true" />
-      {t(state === "loading" ? "works.preparingDownload" : "works.downloadOriginal")}
-    </button>
-    {state === "error" && <span role="alert">{t("works.downloadFailed")}</span>}
-  </>;
-}
 
 function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, language, onDelete, onEdit, onLike, onSave, onSelect, onAssign, t, works }: {
   canLike:boolean; canManage:boolean; canSave:boolean; empty:string; language:string;
