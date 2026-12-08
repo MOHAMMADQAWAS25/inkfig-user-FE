@@ -1,18 +1,20 @@
 .artwork-owner-menu.opened-artwork-owner-menu {
-  position: relative;
-  inset: auto;
-  flex: 0 0 auto;
+  position: absolute;
+  inset: 12px 12px auto auto;
+  z-index: 9;
 }
 
 .opened-artwork-owner-menu > summary {
   width: 44px;
   height: 44px;
   color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .opened-artwork-owner-menu > div {
   inset-inline: auto 0;
-  inset-block: auto calc(100% + 7px);
+  inset-block: calc(100% + 7px) auto;
   width: max-content;
   max-width: min(65vw, 220px);
 }
@@ -21,4 +23,20 @@
 .artwork-modal .opened-artwork-owner-menu > div > button {
   justify-content: flex-start;
   text-align: start;
+}
+
+.artwork-modal > .opened-artwork-owner-menu { right: 66px; }
+[dir="rtl"] .artwork-modal > .opened-artwork-owner-menu { right: auto; left: 66px; }
+@media (max-width: 780px) {
+  [dir="rtl"] .artwork-modal > .opened-artwork-owner-menu { left: auto; right: 62px; }
+  .artwork-modal > .opened-artwork-owner-menu { top: 10px; right: 62px; }
+}
+@media (min-width: 781px) {
+  .artwork-page-hero:has(> .opened-artwork-owner-menu) .artwork-page-creator { padding-right: 44px; }
+  .artwork-modal:has(> .opened-artwork-owner-menu) .artwork-modal-meta { padding-inline-end: 72px; }
+}
+
+[dir="rtl"] .artwork-page-hero > .opened-artwork-owner-menu > div { left: auto; right: 0; }
+@media (max-width: 780px) {
+  [dir="rtl"] .artwork-modal > .opened-artwork-owner-menu > div { left: auto; right: 0; }
 }

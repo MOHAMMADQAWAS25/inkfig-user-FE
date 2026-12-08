@@ -11,17 +11,16 @@ export function WorkExhibitionBadge({ exhibitions, compact = false, showVotingHi
   const label = t("works.exhibitionBadge");
   if (compact) return <div className="work-exhibition-details work-exhibition-tags" aria-label={t("exhibitions.title")}>
     {entries.map(item => <div className="work-exhibition-tag" key={item.exhibition_id}>
-      <Link className="work-exhibition-badge work-exhibition-compact-link" to={`/${language}/exhibition/${item.exhibition_id}`} aria-label={`${label} ${item.year}: ${item.name}`} title={`${item.name} · ${item.year}`}>
-        <Trophy size={15} aria-hidden="true"/><span className="work-exhibition-tag-name" dir="auto">{item.name || label}</span><small>{item.year}</small>
+      <Link className="work-exhibition-badge work-exhibition-compact-link" to={`/${language}/exhibition/${item.exhibition_id}`} aria-label={`${label}: ${item.name || label}`} title={`${item.name || label}`}>
+        <Trophy size={15} aria-hidden="true"/><span className="work-exhibition-tag-name" dir="auto">{item.name || label}</span>
       </Link><RatingSummary rating={item.rating}/>
     </div>)}
   </div>;
   return <div className="work-exhibition-details" aria-label={t("exhibitions.title")}>
     {entries.map(item => <div className="work-exhibition-entry" key={item.exhibition_id}>
-      <Link className="work-exhibition-badge" to={`/${language}/exhibition/${item.exhibition_id}`} aria-label={`${label} ${item.year}`}>
-        <Trophy size={18} aria-hidden="true"/><span>{label}</span><span className="work-exhibition-year">{item.year}</span>
+      <Link className="work-exhibition-badge" to={`/${language}/exhibition/${item.exhibition_id}`} aria-label={`${label}: ${item.name || label}`}>
+        <Trophy size={18} aria-hidden="true"/><span dir="auto">{item.name || label}</span>
       </Link>
-      {!new RegExp(`^(exhibition|معرض)\\s*[·-]?\\s*${item.year}$`, "iu").test(item.name.trim()) && <span className="work-exhibition-name" dir="auto">{item.name}</span>}
       <RatingSummary rating={item.rating}/>
       {item.rating && showVotingHint && <small className="exhibition-rating-readonly">{t("ratings.galleryOnly")}</small>}
     </div>)}

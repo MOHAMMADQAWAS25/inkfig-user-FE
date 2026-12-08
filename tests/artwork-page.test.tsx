@@ -24,7 +24,7 @@ function Page() { const location = useLocation(); return <ArtworkPage key={locat
 it("shows exhibition membership links below the category on the opened artwork",async()=>{
   vi.mocked(getWork).mockResolvedValue({...sample,exhibitions:[{exhibition_id:"event",name:"Student exhibition",year:2026}]});
   mount();
-  const badge=await screen.findByRole("link",{name:/Exhibition.*2026/});
+  const badge=await screen.findByRole("link",{name:"Exhibition: Student exhibition"});
   expect(badge.getAttribute("href")).toBe("/en/exhibition/event");
   expect(badge.closest(".artwork-page-info")).toBeTruthy();
   expect(badge.closest(".work-exhibition-overlay")).toBeNull();
@@ -185,6 +185,12 @@ it("keeps download and assignment visible while grouping edit and delete", async
   expect(screen.getByRole("button", { name: "Download original" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Assign to an exhibition" })).toBeTruthy();
   const menu = screen.getByLabelText("Manage post").closest("details")!;
+  expect(menu.open).toBe(false);
+  expect(menu.parentElement?.classList.contains("artwork-page-hero")).toBe(true);
+  fireEvent.click(menu.querySelector("summary")!);
+  fireEvent(menu, new Event("toggle"));
+  expect(menu.open).toBe(true);
+  fireEvent.pointerDown(screen.getByRole("heading", { name: sample.title }));
   expect(menu.open).toBe(false);
   expect(within(menu).getByText("Edit post")).toBeTruthy();
   expect(within(menu).getByText("Delete post")).toBeTruthy();

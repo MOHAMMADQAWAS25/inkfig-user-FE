@@ -10,7 +10,7 @@ import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
 import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
-import { OpenedArtworkOwnerActions } from "./OpenedArtworkOwnerActions";
+import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "./OpenedArtworkOwnerActions";
 import { ArtworkPageMedia } from "./ArtworkPageMedia";
 import { ArtworkHeader } from "./ArtworkHeader";
 import { WorkExhibitionBadge } from "./WorkExhibitionBadge";
@@ -109,6 +109,9 @@ export function ArtworkPage() {
   }
   const back = () => location.state?.returnTo && returnTo === location.state.returnTo ? navigate(-1) : navigate(returnTo);
   const featuredContent = work ? <><article className="artwork-page-hero">
+            {own && <OpenedArtworkOwnerMenu t={t} busy={deleting}
+              onEdit={can("works.upload") ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
+              onDelete={can("works.upload") ? () => void remove() : undefined} />}
         <button className="artwork-page-back artwork-page-back-overlay" type="button" aria-label={t("artwork.back")} title={t("artwork.back")} onClick={back}><ArrowLeft size={21} /></button>
         <ArtworkPageMedia exhibitionWatermark={Boolean(work.has_exhibition || work.exhibitions?.length)} url={work.video_url ?? work.image_url} poster={work.video_url ? work.image_url : undefined} title={work.title} mimeType={work.mime_type} pendingLabel={t("artwork.exhibitionMediaPreparing")} failureLabel={t("feed.imageFailed")} dimensions={work.media ?? undefined} imageLabels={{expand:t("artwork.viewOriginal"),close:t("artwork.closeOriginal"),fit:t("artwork.fitImage"),actual:t("artwork.actualSize"),failed:t("feed.imageFailed")}} />
         <section className="artwork-page-info" aria-labelledby="artwork-title">
@@ -124,9 +127,7 @@ export function ArtworkPage() {
           <div className="artwork-page-actions"><button type="button" disabled={!can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => like(work)}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => save(work)}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
           <div className="artwork-page-share"><button type="button" onClick={() => void share(true)}><Copy size={19} />{t("artwork.copyLink")}</button><button type="button" onClick={() => void share()}><Share2 size={19} />{t("artwork.share")}</button></div>
           <div className="artwork-page-manage">
-            {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t} busy={deleting}
-              onEdit={can("works.upload") ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
-              onDelete={can("works.upload") ? () => void remove() : undefined}
+            {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t}
               onAssign={can("exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
             {!own && can("reports.create") && <button type="button" onClick={() => setReporting(true)}><Flag size={16} />{t("reports.reportWork")}</button>}
             {can("works.delete_any") && <button type="button" onClick={() => setModerating(true)}><Trash2 size={16} />{t("works.moderateDelete")}</button>}

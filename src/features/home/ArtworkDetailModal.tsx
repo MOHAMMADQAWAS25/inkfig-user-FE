@@ -9,7 +9,7 @@ import { QueryClientContext } from "@tanstack/react-query";
 import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
-import { OpenedArtworkOwnerActions } from "../works/OpenedArtworkOwnerActions";
+import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "../works/OpenedArtworkOwnerActions";
 import { updateArtworkCache } from "../works/updateArtworkCache";
 import { deleteWork, type Work } from "../works/worksApi";
 import { workTypeTone } from "../works/workTypePresentation";
@@ -171,6 +171,10 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
           const distance = (clientX-start.x) * (language === "ar" ? -1 : 1);
           if (distance > 52 && distance > Math.abs(clientY-start.y)*1.5) requestClose();
         }}>
+            {!readOnly && (own || onEditOwnWork || onDeleteOwnWork) && <OpenedArtworkOwnerMenu t={t} busy={removing}
+              onEdit={onEditOwnWork ? () => requestClose(() => onEditOwnWork(work)) : canManage
+                ? () => requestClose(() => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`, { replace: historyPreview }), !historyPreview) : undefined}
+              onDelete={onDeleteOwnWork ? () => requestClose(() => onDeleteOwnWork(work)) : canManage ? () => void removeOwnWork() : undefined} />}
         <button ref={closeButtonRef} className="artwork-modal-close" type="button" aria-label={t("works.closeDetails")} onClick={()=>requestClose()}>
           <X size={22} />
         </button>
@@ -198,10 +202,7 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canModera
           {!readOnly && <div className="artwork-modal-management">
             {!readOnly && canReport && <button className="artwork-modal-report" type="button" onClick={()=>setReporting(true)}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>}
             {!readOnly && canModerateDelete && <button className="artwork-modal-moderate" type="button" onClick={()=>setModerating(true)}><Trash2 size={19}/><span>{t("works.moderateDelete")}</span></button>}
-            {!readOnly && (own || onEditOwnWork || onDeleteOwnWork) && <OpenedArtworkOwnerActions workId={work.work_id} t={t} busy={removing}
-              onEdit={onEditOwnWork ? () => requestClose(() => onEditOwnWork(work)) : canManage
-                ? () => requestClose(() => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`, { replace: historyPreview }), !historyPreview) : undefined}
-              onDelete={onDeleteOwnWork ? () => requestClose(() => onDeleteOwnWork(work)) : canManage ? () => void removeOwnWork() : undefined}
+            {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t}
               onAssign={own && hasPermission(session?.permissions ?? [], "exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
             <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(language)}>{uploadedAt}</time>
           </div>}

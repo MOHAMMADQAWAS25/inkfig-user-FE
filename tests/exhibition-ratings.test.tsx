@@ -149,7 +149,7 @@ it("read-only summaries and artwork detail badges never render voting controls",
   expect(screen.getByText("No ratings yet")).toBeTruthy();
   expect(screen.getByText("4.3 / 5 · 28 votes")).toBeTruthy();
   expect(screen.queryByRole("radio")).toBeNull();expect(screen.queryByRole("button")).toBeNull();
-  expect(screen.getByRole("link",{name:"Exhibition 2026"}).getAttribute("href")).toBe("/en/exhibition/event");
+  expect(screen.getByRole("link",{name:"Exhibition: Student show"}).getAttribute("href")).toBe("/en/exhibition/event");
 });
 
 it("updates only the matching exhibition and viewer cache while preserving pagination",()=>{

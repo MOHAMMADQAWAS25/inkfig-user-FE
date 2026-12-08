@@ -14276,3 +14276,16 @@ The backend is live and rejects anonymous requests. Frontend source `cf8449a` wa
 - Verification: Production build, 126 Node tests, 475 Vitest tests and diff check passed.
 - Deployment: Standard frontend workflow on main push. Live verification pending.
 - Git: main, commit containing this entry.
+
+## 2026-12-08 - Simplify exhibition tags and move the opened artwork menu
+
+- Request: Remove the separate year from all artwork exhibition tags and place the owner menu in the top-right corner with outside dismissal.
+- Changes: Show exhibition titles without the appended year. Pin the owner menu to the top edge of opened artwork and dismiss it on outside gestures or Escape.
+- Repositories and files: inkfig-user-FE opened artwork page, popup, owner controls, exhibition badge and tests.
+- API: No changes.
+- Database: No migration required.
+- Permissions and scope: Existing artwork owner controls and exhibition membership links.
+- Frontend: Keep existing ratings and the exhibition title as entered.
+- Verification: Production build, 126 Node tests, 475 Vitest tests and diff check passed.
+- Deployment: Standard frontend workflow on main push. Live verification pending.
+- Git: main, commit containing this entry.

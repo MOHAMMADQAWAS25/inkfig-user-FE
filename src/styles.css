@@ -2115,10 +2115,8 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .work-exhibition-badge bdi { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .work-exhibition-details { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-block:4px 8px; }
 .work-exhibition-entry { display:grid; justify-items:start; gap:8px; min-width:0; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
-.work-exhibition-year { border-inline-start:1px solid var(--border); padding-inline-start:10px; margin-inline-start:4px; font-variant-numeric:tabular-nums; }
 .work-exhibition-details a:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .work-exhibition-details a:hover { background:var(--surface-raised); }
-.work-exhibition-name { overflow-wrap:anywhere; color:var(--muted); font-size:.85rem; line-height:1.5; text-align:start; }
 .exhibition-artwork-media { position:relative; }
 .exhibition-card,.exhibition-summary,.exhibition-participation,.exhibition-editor,.exhibition-blocks { border:1px solid rgb(97 125 43 / .2); border-radius:18px; background:#fffdf2; overflow:hidden; }
 .exhibition-card { color:inherit; text-decoration:none; }

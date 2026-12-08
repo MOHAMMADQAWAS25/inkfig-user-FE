@@ -12,6 +12,7 @@ it.each(["en","ar"])("compact viewer tags retain multiple exhibition links/ratin
   const {container}=render(<MemoryRouter initialEntries={[`/${language}`]}><Routes><Route path="/:language" element={<I18nProvider><WorkExhibitionBadge compact exhibitions={[...entries,entries[0]]}/></I18nProvider>}/></Routes></MemoryRouter>);
   const links=screen.getAllByRole("link");expect(links).toHaveLength(2);
   expect(links.map(link=>link.getAttribute("href"))).toEqual([`/${language}/exhibition/first`,`/${language}/exhibition/second`]);
+  expect(links.map(link => link.textContent)).toEqual(["First show", "Second show"]);
   expect(screen.getByText("First show")).toBeTruthy();expect(screen.getByText("Second show")).toBeTruthy();
   expect(container.querySelectorAll(".exhibition-rating-summary")).toHaveLength(2);
   expect(container.querySelectorAll(".work-exhibition-entry,.exhibition-rating-readonly")).toHaveLength(0);
@@ -24,17 +25,18 @@ it("omits badge markup entirely when there is no exhibition",()=>{
   const {container}=mount("en",[]);
   expect(container.querySelector(".work-exhibition-badge")).toBeNull();
 });
-it.each(["en","ar"])("detail badges expose exhibition names/years and localized links in %s",language=>{
+it.each(["en","ar"])("detail badges expose exhibition names without dates and localized links in %s",language=>{
   const {container}=mount(language);
   const links=screen.getAllByRole("link");
   expect(links).toHaveLength(2);
   expect(links[0].getAttribute("href")).toBe(`/${language}/exhibition/one`);
-  expect(links[0].textContent).toContain(language==="ar"?"معرض2026":"Exhibition2026");
+  expect(links[0].textContent).toBe("Annual exhibition");
+  expect(links[0].getAttribute("aria-label")).not.toContain("2026");
   expect(screen.getByText("Annual exhibition")).toBeTruthy();
   expect(container.querySelector(".work-exhibition-overlay")).toBeNull();
 });
 it.each(["en","ar"])("does not repeat a generic Arabic exhibition name inside the %s badge",language=>{
   const {container}=mount(language,[{exhibition_id:"one",name:"معرض 2026",year:2026}]);
   expect(container.querySelector(".work-exhibition-name")).toBeNull();
-  expect(screen.getByRole("link").textContent).toBe(language==="ar"?"معرض2026":"Exhibition2026");
+  expect(screen.getByRole("link").textContent).toBe("معرض 2026");
 });
