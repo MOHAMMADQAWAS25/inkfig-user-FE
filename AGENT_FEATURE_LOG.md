@@ -14377,3 +14377,64 @@ Release the main API before the web frontend. No migration or configuration chan
 ### Notes
 
 Display rounding does not affect the rank.
+
+
+## 2026-12-08 - Include the approved categories in the frontend release
+
+### Request
+
+Deploy the latest frontend and backend changes and apply pending migrations.
+
+### Changes
+
+- Include Photography and AI Art in the shared frontend catalog using the approved order.
+- Use the catalog order for fresh and cached reference data. Update the upload picker skeleton and invalidate the previous reference cache.
+- Retain the separately approved leaderboard score pill in the same frontend release.
+
+### Repositories
+
+- `inkfig-user-FE`: categories, translations, upload picker, cache, and regression tests.
+- `inkfig-main-system`: API ordering, category migrations, and leaderboard scores.
+- `inkfig-user-system`: management avatar response.
+
+### Files
+
+- `src/features/works/workCategories.ts`, `WorkTypePicker.tsx`, `worksApi.ts`, and `workTypesCache.ts`: use the approved category names and order.
+- `src/i18n/resources.ts`: adds both labels in Arabic and English.
+- `tests/`: updates the catalog, skeleton, and cache expectations.
+
+### API
+
+The frontend uses the existing `GET /api/v1/works/types` response and the new `leaderboard_score` on leaderboard entries.
+
+### Database
+
+Main migrations `20261207_027_remove_retired_work_types.sql` and `20261208_028_add_photography_and_ai_art.sql` are prerequisites for this release. No migration required in the frontend repository.
+
+### Permissions and scope
+
+Existing public category and leaderboard reads and backend upload permissions apply.
+
+### Frontend
+
+Photography, Digital Art, Hand Art, AI Art, Video, Animation, and Other appear in the approved order. The leaderboard pill shows the score in the top-left corner.
+
+### Verification
+
+- [passed] `npm test` — 126 Node tests and 476 Vitest tests.
+- [passed] `npm run build`.
+- [passed] `git diff --check`.
+
+### Deployment
+
+Release the frontend after the main and user APIs and the main migrations.
+
+### Git
+
+- Branch: `feature/leaderboard-score-badge`, for release to main.
+- Commit: the commit containing this entry.
+- Push: production publication uses the approved synced revision.
+
+### Notes
+
+The backend companion handoff documents the approved category order and rollout.

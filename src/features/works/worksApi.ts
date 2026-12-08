@@ -1,6 +1,6 @@
 import { ApiError, mainApiBaseUrl, requestJson } from "../../api/httpClient";
 import { validateWorkImageDimensions } from "./workImageDimensions";
-import { isAvailableWorkType } from "./workCategories";
+import { isAvailableWorkType, sortWorkTypes } from "./workCategories";
 import { cacheWorkTypes, readCachedWorkTypes } from "./workTypesCache";
 import type { RatingTotals, WorkRatingSummary } from "../exhibitions/exhibitionRatingTypes";
 import { sendWithUploadProgress } from "./uploadTransport";
@@ -75,7 +75,7 @@ export function getWorkTypes(): Promise<WorkType[]> {
   if (cached) return Promise.resolve(cached);
   if (!pendingWorkTypes) pendingWorkTypes = requestJson<WorkType[]>(mainApiBaseUrl, "GET", "/works/types")
     .then(({ data }) => {
-      const types = data.filter(isAvailableWorkType);
+      const types = sortWorkTypes(data.filter(isAvailableWorkType));
       cacheWorkTypes(types);
       return types;
     })

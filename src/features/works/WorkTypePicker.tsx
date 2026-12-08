@@ -1,9 +1,9 @@
-import { Brush, Clapperboard, Ellipsis, Monitor, Play, Shapes, LayoutGrid } from "lucide-react";
+import { Brush, Camera, Clapperboard, Ellipsis, Monitor, Play, Shapes, LayoutGrid, Sparkles } from "lucide-react";
 import type { WorkType } from "./worksApi";
 import { useI18n } from "../../i18n/I18nProvider";
 import { sortWorkTypes, workCategories } from "./workCategories";
 
-const icons = { "digital-art": Monitor, "hand-art": Brush, video: Play, animation: Clapperboard, other: Ellipsis };
+const icons = { photography: Camera, "digital-art": Monitor, "hand-art": Brush, "ai-art": Sparkles, video: Play, animation: Clapperboard, other: Ellipsis };
 
 export function WorkTypePickerSkeleton() {
   const { t } = useI18n();

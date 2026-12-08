@@ -401,13 +401,13 @@ test("orders profile tabs across the divider with an animated red underline", ()
 test("filters the homepage by all canonical artwork categories", () => {
   const categories = readFileSync(new URL("../src/features/works/workCategories.ts", import.meta.url), "utf8");
   assert.deepEqual([...categories.matchAll(/code: "([^"]+)"/g)].map(match => match[1]),
-    ["digital-art", "hand-art", "video", "animation", "other"]);
+    ["photography", "digital-art", "hand-art", "ai-art", "video", "animation", "other"]);
   assert.match(homePage, /className="gallery-filters"/);
   assert.match(homePage, /aria-pressed/);
   assert.match(homePage, /setActiveCategory/);
   assert.match(worksApi, /query\.set\("type_code", typeCode\)/);
   assert.match(styles, /:root\[data-theme="dark"\] \.gallery-filters button/);
-  for (const key of ["digitalArt", "handArt", "video", "animation", "other"]) {
+  for (const key of ["photography", "digitalArt", "handArt", "aiArt", "video", "animation", "other"]) {
     assert.equal([...resources.matchAll(new RegExp(`"home\\.filter\\.${key}"`, "g"))].length, 2);
   }
 });

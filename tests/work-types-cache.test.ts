@@ -12,7 +12,7 @@ it("reuses official public types across a refresh without a second network reque
   expect(readCachedWorkTypes()).toEqual(types);
   expect(await getWorkTypes()).toEqual(types);
   expect(requestJson).toHaveBeenCalledOnce();
-  expect(sessionStorage.getItem("inkfig.work-types.v1")).not.toMatch(/userId|password|token/);
+  expect(sessionStorage.getItem("inkfig.work-types.v2")).not.toMatch(/userId|password|token/);
 });
 it("deduplicates in-flight reference-data requests and releases failures for retry",async()=>{
   let resolve!:(value:unknown)=>void;
@@ -29,9 +29,9 @@ it("expires after five minutes and rejects future, malformed and duplicate cache
   vi.mocked(Date.now).mockReturnValue(now+300_000);expect(readCachedWorkTypes()).toBeNull();
   vi.mocked(Date.now).mockReturnValue(now-1);expect(readCachedWorkTypes()).toBeNull();
   vi.mocked(Date.now).mockReturnValue(now);
-  sessionStorage.setItem("inkfig.work-types.v1","invalid");expect(readCachedWorkTypes()).toBeNull();
-  sessionStorage.setItem("inkfig.work-types.v1",JSON.stringify({savedAt:now,items:[...types,...types]}));expect(readCachedWorkTypes()).toBeNull();
-  sessionStorage.setItem("inkfig.work-types.v1",JSON.stringify({savedAt:now,items:[{...types[0],type_id:1}]}));expect(readCachedWorkTypes()).toBeNull();
+  sessionStorage.setItem("inkfig.work-types.v2","invalid");expect(readCachedWorkTypes()).toBeNull();
+  sessionStorage.setItem("inkfig.work-types.v2",JSON.stringify({savedAt:now,items:[...types,...types]}));expect(readCachedWorkTypes()).toBeNull();
+  sessionStorage.setItem("inkfig.work-types.v2",JSON.stringify({savedAt:now,items:[{...types[0],type_id:1}]}));expect(readCachedWorkTypes()).toBeNull();
 });
 it("supports empty catalogs and storage-disabled browsers without blocking network results",async()=>{
   cacheWorkTypes([]);expect(readCachedWorkTypes()).toEqual([]);

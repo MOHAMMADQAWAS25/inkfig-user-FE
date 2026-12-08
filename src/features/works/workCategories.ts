@@ -1,6 +1,8 @@
 export const workCategories = [
+  { code: "photography", label: "home.filter.photography" },
   { code: "digital-art", label: "home.filter.digitalArt" },
   { code: "hand-art", label: "home.filter.handArt" },
+  { code: "ai-art", label: "home.filter.aiArt" },
   { code: "video", label: "home.filter.video" },
   { code: "animation", label: "home.filter.animation" },
   { code: "other", label: "home.filter.other" },
