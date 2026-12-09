@@ -15413,3 +15413,64 @@ administrative roles. TypeScript and the production build passed.
 ### Deployment and Git
 
 Frontend-only release from fix/admin-user-management. Task INKFIG-ADMIN-USER-MANAGEMENT-001.
+
+## 2026-12-09 - Reduce unnecessary React renders and idle feed work
+
+### Request
+
+Open the live exhibition page, investigate extra React renders across the web routes, and verify the causes with browser traces.
+
+### Changes
+
+- Keep gallery artwork callbacks stable across same-URL popup changes.
+- Pause countdown work when its card is offscreen or the document is hidden. Resume from the actual deadline.
+- Measure feed ranges when scroll, resize, or layout changes require it instead of polling while idle.
+- Keep the shared sidebar from re-rendering on unrelated parent state changes.
+
+### Repositories
+
+- `inkfig-user-FE`: React render fixes, regression tests and audit report.
+
+### Files
+
+- `src/features/exhibitions/useExhibitionArtworkNavigation.ts`, `ExhibitionCountdown.tsx`: stable popup callbacks and visibility-aware timing.
+- `src/features/feed/Feed.tsx`, `src/features/navigation/AppSidebar.tsx`: event-driven feed measurements and sidebar memoization.
+- `tests/render-churn.test.tsx`, `tests/feed.test.tsx`: preserved popup history, countdown catch-up, focus and scroll restoration.
+- `docs/collaboration/tasks/INKFIG-REACT-RENDER-CHURN-001.md`: measured results and coverage.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Existing backend authorization and WebSocket behavior remain authoritative. The changes apply to the web frontend.
+
+### Frontend
+
+Live Home and exhibition pages were observed read-only. The local browser matrix covered public, signed-in, exhibition, settings and administrative routes with fixture data.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` (126 source checks and 501 Vitest tests)
+- [passed] `npm run build`
+- [passed] `git diff --check`
+- [passed] Chromium before/after component render and idle animation frame traces
+
+### Deployment
+
+Local verification only. No production deployment.
+
+### Git
+
+- Branch: `fix/react-render-churn`
+- Commit: `cfd97a9`
+- Push: successful on feature branch
+
+### Notes
+
+The audit used the React renderer commit hook. It did not collect React DevTools extension flame charts or private live account data.
