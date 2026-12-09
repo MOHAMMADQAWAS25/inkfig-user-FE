@@ -125,6 +125,9 @@ it("updates the desktop Reports badge through websocket messages and reconnect",
   await waitFor(()=>expect(link.querySelector(".notification-badge")?.textContent).toBe("4"));
   await waitFor(()=>expect(Socket.instances).toHaveLength(1));
   expect(getWebSocketTicket).toHaveBeenCalledTimes(1);
+  act(()=>Socket.instances[0].onopen?.());
+  await new Promise(resolve=>setTimeout(resolve,220));
+  expect(getPendingReportCount).toHaveBeenCalledOnce();
   view.rerender(<StrictMode><LiveNotifications/><AppSidebar key="exhibitions"/></StrictMode>);
   await act(async()=>{});
   expect(getWebSocketTicket).toHaveBeenCalledTimes(1);
@@ -133,8 +136,11 @@ it("updates the desktop Reports badge through websocket messages and reconnect",
   act(()=>Socket.instances[0].onmessage?.({data:JSON.stringify({type:"reports.changed"})}));
   await waitFor(()=>expect(nextLink.querySelector(".notification-badge")?.textContent).toBe("7"));
   vi.mocked(getPendingReportCount).mockResolvedValue({pending_count:0});
-  act(()=>Socket.instances[0].onopen?.());
+  act(()=>Socket.instances[0].onclose?.());
+  await waitFor(()=>expect(Socket.instances).toHaveLength(2),{timeout:3500});
+  act(()=>Socket.instances[1].onopen?.());
   await waitFor(()=>expect(nextLink.querySelector(".notification-badge")).toBeNull());
+  expect(getWebSocketTicket).toHaveBeenCalledTimes(2);
   expect(getReports).not.toHaveBeenCalled();
 });
 it("updates the Reports badge without reloading the open queue",async()=>{

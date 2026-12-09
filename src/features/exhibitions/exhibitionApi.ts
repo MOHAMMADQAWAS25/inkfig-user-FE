@@ -44,6 +44,7 @@ export type Block = { user_id: string; full_name: string; reason: string };
 export type Page<T> = { items: T[]; next_cursor: number | null };
 export type ExhibitionCounts={total:number;items:{exhibition_id:string;submissions:number;withdrawals:number}[]};
 export async function getExhibitionCounts(){return (await requestJson<ExhibitionCounts>(mainApiBaseUrl,"GET","/exhibitions/pending-counts")).data;}
+export const exhibitionScheduleChanged = "inkfig:exhibition-schedule-changed";
 export async function getNextExhibitionStart(signal?: AbortSignal): Promise<string | null> {
   const { data } = await requestJson<Page<Exhibition>>(
     mainApiBaseUrl, "GET", "/exhibitions?period=upcoming&limit=1", { signal },
@@ -73,16 +74,17 @@ export async function getExhibition(id: string) {
 }
 export async function deleteExhibition(id: string) {
   await requestJson(mainApiBaseUrl, "DELETE", `/exhibitions/${id}`);
+  window.dispatchEvent(new Event(exhibitionScheduleChanged));
 }
 export async function saveExhibition(data: ExhibitionInput & { logo_object_path?: string }, id?: string) {
-  return (
-    await requestJson<Exhibition>(
-      mainApiBaseUrl,
-      id ? "PUT" : "POST",
-      `/exhibitions${id ? `/${id}` : ""}`,
-      { body: data },
-    )
-  ).data;
+  const { data: exhibition } = await requestJson<Exhibition>(
+    mainApiBaseUrl,
+    id ? "PUT" : "POST",
+    `/exhibitions${id ? `/${id}` : ""}`,
+    { body: data },
+  );
+  window.dispatchEvent(new Event(exhibitionScheduleChanged));
+  return exhibition;
 }
 export async function getEligibleExhibitions(cursor = 0, exhibitionId?: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ cursor: String(cursor) });

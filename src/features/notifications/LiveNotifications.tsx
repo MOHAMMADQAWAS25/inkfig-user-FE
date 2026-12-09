@@ -13,6 +13,7 @@ export function LiveNotifications() {
     let socket: WebSocket | undefined;
     let retry: number | undefined;
     let attempts = 0;
+    let hasOpened = false;
 
     function reconnect() {
       if (!active) return;
@@ -29,6 +30,10 @@ export function LiveNotifications() {
         socket.onopen = () => {
           if (!active) return;
           attempts = 0;
+          if (!hasOpened) {
+            hasOpened = true;
+            return;
+          }
           window.dispatchEvent(new Event("inkfig:notifications-changed"));
           window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed"));
           window.dispatchEvent(new Event("inkfig:reports-changed"));
