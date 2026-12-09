@@ -79,15 +79,15 @@ describe("report reasons and required details", () => {
     fireEvent.click(screen.getByRole("radio", {name:"Other"}));
     expect(textarea.required).toBe(true);
     expect(screen.getByText("Additional details (required)")).toBeTruthy();
-    for (const value of ["", "    ", "short", "a     b"]) {
+    for (const value of ["", "    ", "ab", " a ", "x".repeat(256)]) {
       fireEvent.change(textarea, {target:{value}});
       fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
       expect(createReport).not.toHaveBeenCalled();
-      expect(screen.getByRole("alert").textContent).toContain("at least 10");
+      expect(screen.getByRole("alert").textContent).toContain("3 to 255");
     }
-    fireEvent.change(textarea, {target:{value:"  Please   check this  "}});
+    fireEvent.change(textarea, {target:{value: "a     b" }});
     fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
-    await waitFor(() => expect(createReport).toHaveBeenCalledWith(expect.objectContaining({targetType:target,reasonCode:"other",details:"Please check this"})));
+    await waitFor(() => expect(createReport).toHaveBeenCalledWith(expect.objectContaining({targetType:target,reasonCode:"other",details:"a b"})));
   });
   it("makes details optional again after leaving Other", async () => {
     await dialog("user");
@@ -97,11 +97,24 @@ describe("report reasons and required details", () => {
     fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
     await waitFor(() => expect(createReport).toHaveBeenCalledWith(expect.objectContaining({reasonCode:"spam",details:""})));
   });
+  it("accepts one optional character and limits details to 255", async () => {
+    await dialog("work");
+    const textarea = screen.getByRole<HTMLTextAreaElement>("textbox");
+    expect(textarea.minLength).toBe(-1);
+    expect(textarea.maxLength).toBe(255);
+    const form = screen.getByRole("dialog").querySelector("form")!;
+    fireEvent.change(textarea, {target:{value:"x".repeat(256)}});
+    fireEvent.submit(form);
+    expect(createReport).not.toHaveBeenCalled();
+    fireEvent.change(textarea, {target:{value:"x"}});
+    fireEvent.submit(form);
+    await waitFor(() => expect(createReport).toHaveBeenCalledWith(expect.objectContaining({details:"x"})));
+  });
   it("localizes required details and user reasons in Arabic", async () => {
     await dialog("user", "ar");
     expect(screen.getByRole("radio", {name:resources.ar["reports.userReason.impersonation"]})).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", {name:resources.ar["reports.reason.other"]}));
     expect(screen.getByText(resources.ar["reports.detailsRequired"])).toBeTruthy();
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).maxLength).toBe(2000);
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).maxLength).toBe(255);
   });
 });

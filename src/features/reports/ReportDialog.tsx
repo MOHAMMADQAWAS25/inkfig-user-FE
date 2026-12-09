@@ -29,7 +29,7 @@ export function ReportDialog({targetType,targetUserId,targetWorkId,onClose,t}:{t
  const reasons=targetType==="user"?userReasons:workReasons;
  const detailsRequired=reason==="other";
  function reasonLabel(item:ReportReason){if(targetType==="user"&&item==="impersonation")return t("reports.userReason.impersonation");if(targetType==="user"&&item==="spam")return t("reports.userReason.spam");return t(`reports.reason.${item}` as TranslationKey);}
- async function submit(event:React.FormEvent){event.preventDefault();if(busy||eligibility!=="allowed")return;const normalizedDetails=details.trim().replace(/\s+/gu," ");if((detailsRequired&&!normalizedDetails)||(normalizedDetails&&Array.from(normalizedDetails).length<10)){setError(t("reports.detailsInvalid"));return;}setBusy(true);setError("");try{await createReport({targetType,targetUserId,targetWorkId,reasonCode:reason,details:normalizedDetails});setSent(true);}catch(error){if(error instanceof Error&&error.message.includes("reporting privileges")){setEligibility("blocked");}else{setError(error instanceof Error&&error.message.includes("already")?t("reports.duplicate"):t("reports.failed"));}}finally{setBusy(false)}}
+ async function submit(event:React.FormEvent){event.preventDefault();if(busy||eligibility!=="allowed")return;const normalizedDetails=details.trim().replace(/\s+/gu," ");if(Array.from(details).length>255||(detailsRequired&&Array.from(normalizedDetails).length<3)){setError(t("reports.detailsInvalid"));return;}setBusy(true);setError("");try{await createReport({targetType,targetUserId,targetWorkId,reasonCode:reason,details:normalizedDetails});setSent(true);}catch(error){if(error instanceof Error&&error.message.includes("reporting privileges")){setEligibility("blocked");}else{setError(error instanceof Error&&error.message.includes("already")?t("reports.duplicate"):t("reports.failed"));}}finally{setBusy(false)}}
  if(eligibility!=="allowed")return <ReportModal titleId="report-access-title" busy={busy} onClose={onClose}><section className="report-dialog"><h2 id="report-access-title">{t(eligibility==="blocked"?"reports.reportingBlocked":eligibility==="error"?"reports.failed":"reports.checkingAccess")}</h2>{eligibility==="error"&&<button type="button" onClick={()=>setAttempt(value=>value+1)}>{t("admin.refresh")}</button>}<button type="button" onClick={onClose}>{t("reports.cancel")}</button></section></ReportModal>;
  return <ReportModal titleId="report-dialog-title" busy={busy} onClose={onClose}>
   <form className="report-dialog" onSubmit={submit}>
@@ -42,7 +42,7 @@ export function ReportDialog({targetType,targetUserId,targetWorkId,onClose,t}:{t
      <input type="radio" name="report-reason" checked={reason===item} onChange={()=>{setReason(item);setError("");}}/><span>{reasonLabel(item)}</span>
     </label>)}</fieldset>
     <label>{t(detailsRequired?"reports.detailsRequired":"reports.details")}
-     <textarea required={detailsRequired} minLength={10} maxLength={2000} disabled={busy} value={details}
+     <textarea required={detailsRequired} minLength={detailsRequired ? 3 : undefined} maxLength={255} disabled={busy} value={details}
       aria-describedby="report-details-hint" placeholder={t("reports.detailsPlaceholder")}
       onChange={event=>{setDetails(event.target.value);setError("");}}/>
      <small id="report-details-hint">{t("reports.detailsHint")}</small>
