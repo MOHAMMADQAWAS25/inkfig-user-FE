@@ -673,3 +673,32 @@ it("shows the combined pending count only on its matching exhibition card", asyn
   expect(badge.closest("a")?.getAttribute("href")).toBe("/en/exhibition/event");
   expect(container.querySelector('a[href="/en/exhibition/no-requests"] .exhibition-card-pending-count')).toBeNull();
 });
+
+it("shows deletion history privately and opens an archived record even after the work is resubmitted", async () => {
+  const common = { work_id: "work", user_id: "me", artist_name: "Me", title: "Painting", image_url: "/art.jpg", rejection_reason: null, created_at: "2026-10-18T12:00:00Z" };
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [
+    { ...common, submission_id: "archived", status: "deleted", withdrawal_reason: "Archived request reason" },
+    { ...common, submission_id: "new", status: "approved", withdrawal_status: "pending", withdrawal_reason: "Pending request reason" },
+    { ...common, submission_id: "declined", status: "approved", withdrawal_status: "rejected", withdrawal_review_reason: "Private decision reason", withdrawal_reason: "Private request reason" },
+  ], next_cursor: null });
+
+  const { container } = personalView();
+  await screen.findByText("Deleted");
+  const [deleted, pending, declined] = container.querySelectorAll<HTMLElement>(".exhibition-submission-record");
+  expect(within(deleted).getByText("Archived request reason")).toBeTruthy();
+  expect(within(pending).getByText("Deletion pending")).toBeTruthy();
+  expect(within(pending).getByText("Pending request reason")).toBeTruthy();
+  expect(within(declined).getByText("Approved")).toBeTruthy();
+  expect(within(declined).queryByText("Private decision reason")).toBeNull();
+
+  fireEvent.click(declined);
+  const dialog = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(dialog).getByText("Private decision reason")).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close artwork details" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  fireEvent.click(deleted);
+  const archived = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(archived).getByText("Deleted on")).toBeTruthy();
+  expect(getWork).toHaveBeenLastCalledWith("work", undefined, undefined);
+});

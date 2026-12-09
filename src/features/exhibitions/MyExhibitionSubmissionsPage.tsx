@@ -41,7 +41,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", manage, filter]));
-  const selected = items.find(item => item.work_id === artworkPopup.workId) ?? null;
+  const selected = items.find(item => item.submission_id === artworkPopup.workId) ?? null;
   const [work, setWork] = useState<Work | null>(null);
   const [workLoading, setWorkLoading] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
@@ -113,9 +113,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     setWork(null);
     if (!selected) return;
     let active = true; setWorkLoading(true);
-    getWork(selected.work_id, undefined, exhibitionId).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
+    getWork(selected.work_id, undefined, selected.status === "deleted" ? undefined : exhibitionId).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
     return () => { active = false; };
-  }, [exhibitionId, selected?.submission_id]);
+  }, [exhibitionId, selected?.submission_id, selected?.status]);
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
@@ -175,7 +175,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         const control = event.target.closest("button, a");
         if (control && control !== trigger) return;
         trigger?.focus({ preventScroll: true });
-        artworkPopup.open(item.work_id);
+        artworkPopup.open(item.submission_id);
         setError("");
       }}>
         <div className="exhibition-record-summary">
@@ -197,6 +197,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               <strong>{t("exhibitions.rejectionReason")}</strong>
               <p>{item.rejection_reason}</p>
             </div>}
+            {(item.status === "deleted" || item.withdrawal_status === "pending") && item.withdrawal_reason && <div className="submission-record-reason">
+              <strong>{t("exhibitions.deletionReason")}</strong>
+              <p>{item.withdrawal_reason}</p>
+            </div>}
             {item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
             {item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
           </>}
@@ -213,7 +217,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={
           <section className="exhibition-submission-context">
             {manage ? <span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span> : personalStatus(selected)}
-            {!manage && <div className="submission-popup-date"><strong>{t("exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
+            {!manage && <div className="submission-popup-date"><strong>{t(selected.status === "deleted" ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
             {selected.rejection_reason && <div className="submission-decision-reason">
               <h3>{t("exhibitions.rejectionReason")}</h3>
               {manage ? <p>{selected.rejection_reason}</p> : <ArtworkDisclosure kind="description"><p>{selected.rejection_reason}</p></ArtworkDisclosure>}

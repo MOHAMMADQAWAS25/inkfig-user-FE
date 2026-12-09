@@ -15743,3 +15743,33 @@ Cloudflare Worker `inkfig-user-fe` runs version `90760ed3-3a45-476f-ae00-5ee392a
 ### Notes
 
 Local tests use simulated data for private routes. Cloudflare and AWS were deployed directly.
+
+## 2026-12-09 - Release the My submissions rows and deletion history UI
+
+### Request
+
+Apply the reviewed My submissions design, including deletion reasons on Deleted and Deletion pending rows.
+
+### Changes
+
+Shared review-style clickable rows with fixed responsive columns, submission dates, and status badges. Long reasons show a two-line preview where applicable and expand inside the artwork details. Rejected deletion decisions are visible in details. Personal submission popups omit reactions.
+
+### Repositories and files
+
+inkfig-user-FE submission page, row styles, shared artwork modal, translations and regression tests. inkfig-main-system supplies the owner-only history.
+
+### API, database, permissions and scope
+
+Uses the existing owner-only submissions API. No migration required. Approved removals are read from the existing withdrawal audit.
+
+### Frontend
+
+English and Arabic layouts. The participant's existing removal and deletion-request actions remain available for eligible submissions.
+
+### Verification
+
+Production build, 126 Node checks, 508 Vitest checks, and the updated 46-test exhibition suite passed. Browser preview verified the status labels, reason placement, details and Arabic phone layout.
+
+### Deployment and Git
+
+Standard frontend workflow after the backend source push. Branch main, commits containing this entry and the approved layout. Live verification pending.
