@@ -20,6 +20,10 @@ it("invalidates artwork caches and removes profile snapshots on exhibition chang
   const view = render(<QueryClientProvider client={client}><ArtworkVisibilityRefresh /></QueryClientProvider>);
   try {
     window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed", { detail: { exhibition_id: "show" } }));
+    await new Promise(resolve => setTimeout(resolve, 250));
+    expect(refresh).not.toHaveBeenCalled();
+    expect(client.getQueryState(feed)?.isInvalidated).toBe(false);
+    window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed"));
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
     expect(client.getQueryState(feed)?.isInvalidated).toBe(true);
     expect(client.getQueryData(profile)).toBeUndefined();

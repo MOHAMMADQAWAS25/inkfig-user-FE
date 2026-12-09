@@ -593,8 +593,8 @@ test("receives live notification invalidations over an authenticated websocket",
   assert.match(liveNotifications, /new WebSocket/);
   assert.match(liveNotifications, /reports\.changed/);
   assert.match(liveNotifications, /inkfig:reports-changed/);
-  assert.match(adminReportsPage, /useReportsLive/);
-  assert.match(readFileSync(new URL("../src/features/reports/useReportsLive.ts", import.meta.url), "utf8"), /addEventListener\("inkfig:reports-changed"/);
+  assert.doesNotMatch(adminReportsPage, /useReportsLive/);
+  assert.match(readFileSync(new URL("../src/features/reports/useReportCount.ts", import.meta.url), "utf8"), /addEventListener\("inkfig:reports-changed"/);
   assert.match(liveNotifications, /notifications\.changed/);
   assert.match(liveNotifications, /encodeURIComponent\(access\.ticket\)/);
   assert.match(liveNotifications, /Math\.min\(30000/);

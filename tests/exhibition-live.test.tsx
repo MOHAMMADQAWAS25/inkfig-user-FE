@@ -3,7 +3,6 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useNotificationInbox } from "../src/features/notifications/useNotificationInbox";
-import { useExhibitionLive } from "../src/features/exhibitions/useExhibitionLive";
 import { useExhibitionCounts } from "../src/features/exhibitions/useExhibitionCounts";
 import { getNotifications, getUnreadNotificationCount, markNotificationsRead, notificationTarget, type NotificationItem } from "../src/features/notifications/notificationApi";
 import { getExhibitionCounts } from "../src/features/exhibitions/exhibitionApi";
@@ -30,18 +29,19 @@ it("closed notification panels fetch only unread counts, even on live events",as
   await waitFor(()=>expect(getUnreadNotificationCount).toHaveBeenCalledTimes(2));
   expect(getNotifications).not.toHaveBeenCalled();expect(markNotificationsRead).not.toHaveBeenCalled();
 });
-it("open panels fetch their list, mark it read, and refresh live without closed background lists",async()=>{
+it("open panels fetch their list, mark it read, and refresh only the badge on realtime messages",async()=>{
   vi.mocked(getNotifications).mockResolvedValue({items:[],unread_count:2,next_cursor:null});
   const hook=renderHook(({open})=>useNotificationInbox("student",open),{initialProps:{open:false}});
   await waitFor(()=>expect(hook.result.current.unread).toBe(3));
   hook.rerender({open:true});
   await waitFor(()=>expect(markNotificationsRead).toHaveBeenCalledOnce());
   act(()=>window.dispatchEvent(new Event("inkfig:notifications-changed")));
-  await waitFor(()=>expect(getNotifications).toHaveBeenCalledTimes(2));
+  await waitFor(()=>expect(getUnreadNotificationCount).toHaveBeenCalledTimes(2));
   hook.rerender({open:false});
   act(()=>window.dispatchEvent(new Event("inkfig:notifications-changed")));
-  await waitFor(()=>expect(getUnreadNotificationCount).toHaveBeenCalledTimes(3));
-  expect(getNotifications).toHaveBeenCalledTimes(2);
+  await waitFor(()=>expect(getUnreadNotificationCount).toHaveBeenCalledTimes(4));
+  expect(getNotifications).toHaveBeenCalledOnce();
+  expect(markNotificationsRead).toHaveBeenCalledOnce();
 });
 it("discards delayed list responses after closing or switching account",async()=>{
   let resolve!:(value:Awaited<ReturnType<typeof getNotifications>>)=>void;
@@ -51,21 +51,6 @@ it("discards delayed list responses after closing or switching account",async()=
   await act(async()=>resolve({items:[{notification_id:"old"} as NotificationItem],unread_count:50,next_cursor:null}));
   await waitFor(()=>expect(hook.result.current.unread).toBe(3));
   expect(hook.result.current.items).toEqual([]);expect(markNotificationsRead).not.toHaveBeenCalled();
-});
-it("refreshes only an open matching submission list and coalesces event bursts",async()=>{
-  const refresh=vi.fn();const view=renderHook(({enabled})=>useExhibitionLive("event",refresh,enabled),{initialProps:{enabled:true}});
-  act(()=>signal("another"));await new Promise(resolve=>setTimeout(resolve,250));expect(refresh).not.toHaveBeenCalled();
-  act(()=>{signal("event");signal("event");signal("event");});
-  await waitFor(()=>expect(refresh).toHaveBeenCalledOnce());
-  view.rerender({enabled:false});act(()=>signal("event"));await new Promise(resolve=>setTimeout(resolve,250));expect(refresh).toHaveBeenCalledOnce();
-});
-it("defers hidden submission updates and refreshes once when visible",async()=>{
-  vi.spyOn(document,"hidden","get").mockReturnValue(true);
-  const refresh=vi.fn();renderHook(()=>useExhibitionLive("event",refresh));
-  act(()=>signal("event"));await new Promise(resolve=>setTimeout(resolve,250));expect(refresh).not.toHaveBeenCalled();
-  vi.spyOn(document,"hidden","get").mockReturnValue(false);
-  act(()=>document.dispatchEvent(new Event("visibilitychange")));
-  await waitFor(()=>expect(refresh).toHaveBeenCalledOnce());
 });
 it("shares lightweight manager counters and invalidates on live updates",async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:false}}});

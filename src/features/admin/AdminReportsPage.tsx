@@ -16,7 +16,6 @@ import type { TranslationKey } from "../../i18n/resources";
 import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
-import { useReportsLive } from "../reports/useReportsLive";
 import { ReportDetailsDialog } from "../reports/ReportDetailsDialog";
 import { reportFilterReasons } from "../reports/reportReasons";
 import { getReports, reviewReport, setReporterRestriction, type ReportItem, type ReportStatus } from "../reports/reportsApi";
@@ -75,27 +74,21 @@ export function AdminReportsPage(){
   return()=>{active=false;};
  },[selectedWorkId,selectedProfileId]);
  const generation=useRef(0);
- async function load(append=false,live=false){
+ async function load(append=false){
   const next=append?cursor:undefined;if(append&&next===null)return;
   const request=++generation.current;
-  setLoadingMore(append);if(!live)setLoading(!append);setError("");
+  setLoadingMore(append);setLoading(!append);setError("");
   try{
-   const pages=live?Math.max(1,Math.ceil(items.length/25)):1;
-   const fetched:ReportItem[]=[];let offset=next??0;let nextCursor:number|null=null;
-   for(let index=0;index<pages;index++){
-    const page=await getReports(filter==="all"?undefined:filter,offset,{targetType:type==="all"?undefined:type,reasonCode:reason==="all"?undefined:reason,sort:oldest?"oldest":"newest"});
-    if(request!==generation.current)return;
-    fetched.push(...page.items);nextCursor=page.next_cursor;
-    if(nextCursor!==null&&nextCursor<=offset)nextCursor=null;
-    setTotal(page.total??0);if(page.type_counts)setTypeCounts(page.type_counts);
-    if(nextCursor===null)break;offset=nextCursor;
-   }
-   setItems(current=>Array.from(new Map([...(append?current:[]),...fetched].map(item=>[item.report_id,item])).values()));setCursor(nextCursor);
+   const offset=next??0;
+   const page=await getReports(filter==="all"?undefined:filter,offset,{targetType:type==="all"?undefined:type,reasonCode:reason==="all"?undefined:reason,sort:oldest?"oldest":"newest"});
+   if(request!==generation.current)return;
+   setTotal(page.total??0);if(page.type_counts)setTypeCounts(page.type_counts);
+   setItems(current=>Array.from(new Map([...(append?current:[]),...page.items].map(item=>[item.report_id,item])).values()));
+   setCursor(page.next_cursor!==null&&page.next_cursor>offset?page.next_cursor:null);
   }catch{if(request===generation.current)setError(t("reports.loadFailed"));}
   finally{if(request===generation.current){setLoading(false);setLoadingMore(false);}}
  }
  useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);setTypeCounts({all:0,work:0,user:0});if(canManage)void load();return()=>{generation.current++;};},[canManage,filter,type,reason,oldest,session?.userId]);
- useReportsLive(()=>void load(false,true),canManage);
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canManage)return <Navigate replace to={`/${language}`}/>;
  async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t("reports.updated"));}catch(cause){setError(describeActionError(cause,t,t("reports.actionFailed")));}finally{setBusy(null)}}
  function removeWork(item: ReportItem) {

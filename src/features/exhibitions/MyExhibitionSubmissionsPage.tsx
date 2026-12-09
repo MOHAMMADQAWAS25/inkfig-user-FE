@@ -20,7 +20,6 @@ import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
 import { numberLocale } from "../../i18n/numberLocale";
 import "./mySubmissionRows.css";
 import { useExhibitionArtworkNavigation } from "./useExhibitionArtworkNavigation";
-import { useExhibitionLive } from "./useExhibitionLive";
 import { SubmissionArtist, SubmissionThumbnail } from "./SubmissionIdentity";
 import "./mySubmissionPopup.css";
 import { getExhibition, getSubmissionArtwork, getSubmissions, reviewSubmission, withdrawSubmission, reviewWithdrawal, blockParticipant, getBlocks, unblockParticipant, type Block, type Exhibition, type Submission } from "./exhibitionApi";
@@ -55,13 +54,12 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action });
   const scope = manage ? "manage" : "mine";
   const requiredReason = action && ["withdraw", "reject", "block", "rejectWithdrawal"].includes(action.kind);
-  const [liveRevision,setLiveRevision]=useState(0);
-  useExhibitionLive(exhibitionId,()=>setLiveRevision(value=>value+1),authorized);
+  const [uploadRevision,setUploadRevision]=useState(0);
   useEffect(() => {
     if (!authorized) return;
     const refresh = (event: Event) => {
       if ((event as CustomEvent<VideoArtworkPublished>).detail.exhibitionId === exhibitionId) {
-        setLiveRevision(value => value + 1);
+        setUploadRevision(value => value + 1);
       }
     };
     window.addEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
@@ -86,8 +84,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     if (!authorized) return;
     let active = true;
     generation.current += 1;
-    if(liveRevision===0){setLoading(true);setItems([]);setCursor(null);} setError("");
-    const pages=liveRevision?Math.max(1,Math.ceil(items.length/20)):1;
+    if(uploadRevision===0){setLoading(true);setItems([]);setCursor(null);} setError("");
+    const pages=uploadRevision?Math.max(1,Math.ceil(items.length/20)):1;
     const load=async()=>{
       let next:number|null=0;const loaded:Submission[]=[];
       for(let index=0;index<pages&&next!==null;index++){
@@ -102,7 +100,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       if (active) { setItems(page.items); setCursor(page.next_cursor); }
     }).catch(cause => { if (active) setError(message(cause)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; generation.current += 1; };
-  }, [exhibitionId, scope, filter, revision, authorized, language, liveRevision]);
+  }, [exhibitionId, scope, filter, revision, authorized, language, uploadRevision]);
   useEffect(() => {
     if (!manage || !authorized) return;
     let active = true;
@@ -123,7 +121,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
-    try { await task(); setAction(null); setReason(""); setRevision(value => value + 1); window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed", { detail: { exhibition_id: exhibitionId, local: true } })); showActionSuccess(t("confirmation.submissionUpdated")); }
+    try { await task(); setAction(null); setReason(""); setRevision(value => value + 1); window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed")); showActionSuccess(t("confirmation.submissionUpdated")); }
     catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }

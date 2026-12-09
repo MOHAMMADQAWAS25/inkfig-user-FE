@@ -16,7 +16,6 @@ const auth=vi.hoisted(()=>({permissions:["works.like","works.save","reports.crea
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"user",permissions:auth.permissions}})}));
 vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
-vi.mock("../src/features/exhibitions/useExhibitionLive",()=>({useExhibitionLive:()=>undefined}));
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn()}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({
   getExhibition:vi.fn().mockResolvedValue({exhibition_id:"event",name:"Student show",creator_user_id:"organizer",description:"Exhibition",event_at:"2020-01-01T00:00:00Z",event_ends_at:"2040-01-01T00:00:00Z",participation_opens_at:"2019-01-01T00:00:00Z",participation_closes_at:"2019-12-01T00:00:00Z",participation_open:false,created_at:"2019-01-01T00:00:00Z",banner_url:null}),

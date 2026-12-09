@@ -30,11 +30,11 @@ export function ArtworkVisibilityRefresh() {
       }, 200);
     };
     const visible = () => { if (!document.hidden) update(); };
-    window.addEventListener("inkfig:exhibitions-changed", update);
+    window.addEventListener("inkfig:exhibition-artwork-changed", update);
     document.addEventListener("visibilitychange", visible);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("inkfig:exhibitions-changed", update);
+      window.removeEventListener("inkfig:exhibition-artwork-changed", update);
       document.removeEventListener("visibilitychange", visible);
     };
   }, [client, refreshArtwork]);

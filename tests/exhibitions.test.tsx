@@ -126,12 +126,14 @@ it.each(["supervisor", "admin", "system_administrator"])("retains review without
   expect(screen.queryByText("Participate")).toBeNull();
   expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
 });
-it("updates the mounted student list live and stops fetching after unmount",async()=>{
+it("does not reload My Submissions on a badge update",async()=>{
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[record],next_cursor:null});
   const rendered=render(<MemoryRouter initialEntries={["/en/exhibition/event/submissions"]}><Routes><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter>);await screen.findByText("Painting");
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,status:"approved"}],next_cursor:null});
   window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:"event"}}));
-  await waitFor(()=>expect(rendered.container.querySelector(".exhibition-submission-record[data-personal=true] .exhibition-status.approved")).toBeTruthy());
+  await new Promise(resolve=>setTimeout(resolve,250));
+  expect(api.getSubmissions).toHaveBeenCalledOnce();
+  expect(rendered.container.querySelector(".exhibition-submission-record[data-personal=true] .exhibition-status.approved")).toBeNull();
   rendered.unmount();vi.mocked(api.getSubmissions).mockClear();
   window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:"event"}}));
   await new Promise(resolve=>setTimeout(resolve,250));expect(api.getSubmissions).not.toHaveBeenCalled();
@@ -382,13 +384,14 @@ it("opens a current exhibition as a titled split-card wall without its banner", 
   expect(container.querySelector('[src="/banner.jpg"]')).toBeNull();
 });
 
-it("opens past exhibitions at the top without resetting scroll during live updates",async()=>{
+it("opens past exhibitions at the top without reloading or resetting scroll on a badge update",async()=>{
   vi.mocked(api.getExhibition).mockResolvedValue({...exhibition,event_at:"2020-01-01T00:00:00Z",event_ends_at:"2020-01-02T00:00:00Z"});
   view();await screen.findByRole("heading",{name:exhibition.name});
   expect(window.scrollTo).toHaveBeenCalledWith({top:0,behavior:"instant"});
   vi.mocked(window.scrollTo).mockClear();vi.mocked(api.getSubmissions).mockClear();
   act(()=>window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:"event"}})));
-  await waitFor(()=>expect(api.getSubmissions).toHaveBeenCalled());
+  await new Promise(resolve=>setTimeout(resolve,250));
+  expect(api.getSubmissions).not.toHaveBeenCalled();
   expect(window.scrollTo).not.toHaveBeenCalled();
 });
 
@@ -406,22 +409,17 @@ it("keeps one loading screen until the initial exhibition wall is ready",async()
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-it("does not unmount visible cards while a live background update is pending",async()=>{
+it("keeps the exhibition cards mounted without another request on a badge update",async()=>{
   vi.mocked(api.getExhibition).mockResolvedValue({...exhibition,event_at:"2020-01-01T00:00:00Z"});
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[record],next_cursor:null});
   view();
   const card=await screen.findByRole("button",{name:"View artwork details: Painting"});
   const image=card.querySelector("img");
-  let resolve!:(page:api.Page<api.Submission>)=>void;
-  vi.mocked(api.getSubmissions).mockImplementationOnce(()=>new Promise(done=>{resolve=done;}));
   act(()=>window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:"event"}})));
-  await waitFor(()=>expect(api.getSubmissions).toHaveBeenCalledTimes(2));
+  await new Promise(resolve=>setTimeout(resolve,250));
+  expect(api.getSubmissions).toHaveBeenCalledOnce();
   expect(card.isConnected).toBe(true);
-  expect(screen.queryByRole("status")).toBeNull();
-  await act(async()=>resolve({items:[{...record,title:"Updated painting"}],next_cursor:null}));
-  const updated=await screen.findByRole("button",{name:"View artwork details: Updated painting"});
-  expect(updated).toBe(card);
-  expect(updated.querySelector("img")).toBe(image);
+  expect(card.querySelector("img")).toBe(image);
 });
 
 it("keeps the backend period and ordering even when the browser clock disagrees",async()=>{
