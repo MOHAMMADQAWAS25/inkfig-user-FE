@@ -8,7 +8,9 @@ export function useExhibitionLive(id:string|undefined,refresh:()=>void,enabled=t
     if(!enabled||!id)return;
     let timer=0;let dirty=false;
     const update=(event:Event)=>{
-      const changed=(event as CustomEvent<{exhibition_id?:string}>).detail?.exhibition_id;
+      const detail=(event as CustomEvent<{exhibition_id?:string;local?:boolean}>).detail;
+      if(detail?.local)return;
+      const changed=detail?.exhibition_id;
       if(changed&&changed!==id)return;
       dirty=true;window.clearTimeout(timer);
       if(!document.hidden)timer=window.setTimeout(()=>{dirty=false;latest.current();},200);

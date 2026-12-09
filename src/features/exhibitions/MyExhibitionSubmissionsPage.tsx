@@ -23,7 +23,7 @@ import { useExhibitionArtworkNavigation } from "./useExhibitionArtworkNavigation
 import { useExhibitionLive } from "./useExhibitionLive";
 import { SubmissionArtist, SubmissionThumbnail } from "./SubmissionIdentity";
 import "./mySubmissionPopup.css";
-import { getExhibition, getSubmissions, reviewSubmission, withdrawSubmission, reviewWithdrawal, blockParticipant, getBlocks, unblockParticipant, type Block, type Exhibition, type Submission } from "./exhibitionApi";
+import { getExhibition, getSubmissionArtwork, getSubmissions, reviewSubmission, withdrawSubmission, reviewWithdrawal, blockParticipant, getBlocks, unblockParticipant, type Block, type Exhibition, type Submission } from "./exhibitionApi";
 
 type Status = "all" | "approved" | "pending" | "rejected";
 type Action = { item: Submission; kind: "withdraw" | "pendingWithdraw" | "reject" | "block" | "approveWithdrawal" | "rejectWithdrawal" };
@@ -111,15 +111,19 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   }, [exhibitionId, manage, authorized, revision]);
   useEffect(() => {
     setWork(null);
-    if (!selected) return;
+    if (!selected || selected.artwork_available === false) { setWorkLoading(false); return; }
+    const controller = new AbortController();
     let active = true; setWorkLoading(true);
-    getWork(selected.work_id, undefined, selected.status === "deleted" ? undefined : exhibitionId).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
-    return () => { active = false; };
-  }, [exhibitionId, selected?.submission_id, selected?.status]);
+    const request = selected.status === "deleted"
+      ? getWork(selected.work_id, controller.signal)
+      : getSubmissionArtwork(exhibitionId, selected.submission_id, scope, controller.signal);
+    request.then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
+    return () => { active = false; controller.abort(); };
+  }, [exhibitionId, selected?.submission_id, selected?.status, selected?.artwork_available, scope]);
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
-    try { await task(); setAction(null); setReason(""); setRevision(value => value + 1); showActionSuccess(t("confirmation.submissionUpdated")); }
+    try { await task(); setAction(null); setReason(""); setRevision(value => value + 1); window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed", { detail: { exhibition_id: exhibitionId, local: true } })); showActionSuccess(t("confirmation.submissionUpdated")); }
     catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
@@ -170,7 +174,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className="exhibition-record-list" aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
       {!items.length && <p className="exhibition-section-empty">{t("exhibitions.noSubmissions")}</p>}
       {items.map(item => <article className="exhibition-submission-record" data-review={manage} data-personal={!manage} key={item.submission_id} onClick={event => {
-        if (event.defaultPrevented || !(event.target instanceof Element)) return;
+        if (item.artwork_available === false || event.defaultPrevented || !(event.target instanceof Element)) return;
         const trigger = event.currentTarget.querySelector<HTMLButtonElement>(".exhibition-record-open");
         const control = event.target.closest("button, a");
         if (control && control !== trigger) return;
@@ -179,7 +183,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         setError("");
       }}>
         <div className="exhibition-record-summary">
-          <button className="exhibition-record-open" type="button" aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
+          <button className="exhibition-record-open" type="button" disabled={item.artwork_available === false} aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
           {manage ? <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div> : <>
             <strong className="submission-row-title" title={item.title}>{item.title}</strong>
             <div className="submission-row-timestamp">{submittedAt(item)}</div>
@@ -210,7 +214,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     </section>}
     {manage && <section className="exhibition-blocks"><h2>{t("exhibitions.blocked")}</h2>{blocks.map(item => <div key={item.user_id}><Link to={`/${language}/profile/${item.user_id}`}>{item.full_name}</Link><p>{item.reason}</p><button disabled={busy} onClick={() => void run(() => unblockParticipant(exhibitionId,item.user_id))}>{t("exhibitions.unblock")}</button></div>)}{!blocks.length && <p>{t("exhibitions.noBlocks")}</p>}{blockCursor !== null && <button disabled={busy} onClick={() => void moreBlocks()}>{t("exhibitions.more")}</button>}</section>}
     {workLoading && <p role="status">{t("exhibitions.loading")}</p>}
-    {selected && work && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
+    {selected && selected.artwork_available !== false && work && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
       <ArtworkDetailModal containedInDialog historyPreview readOnly={manage} showReactions={false}
         language={language} work={work} canLike={hasPermission(session.permissions,"works.like")}
         canSave={hasPermission(session.permissions,"works.save")} onClose={artworkPopup.close}
@@ -243,7 +247,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     </ExhibitionArtworkDialog>}
     {action && <ConfirmationDialog
       title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
-      subject={action.item.title} description={["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t("exhibitions.membershipOnly") : undefined}
+      subject={action.item.title} description={["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
       danger={action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t("exhibitions.confirm")}
       confirmDisabled={Boolean(requiredReason && !reason.trim())} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
       {action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}

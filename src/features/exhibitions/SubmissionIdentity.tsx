@@ -9,7 +9,7 @@ export function SubmissionThumbnail({ url, videoUrl }: { url: string; videoUrl?:
   const [failed, setFailed] = useState<string | null>(null);
   return <span className="exhibition-record-thumbnail" aria-hidden="true">
     {failed !== url && loaded?.url === url && loaded.gaps && <img {...artworkImageProtection} className="record-thumbnail-blur" src={url} alt="" draggable={false}/>}
-    {failed === url ? <ImageOff size={24}/> : <img {...artworkImageProtection} className="record-thumbnail-original" src={url} alt="" loading="lazy" decoding="async" onLoad={event => {
+    {!url || failed === url ? <ImageOff size={24}/> : <img {...artworkImageProtection} className="record-thumbnail-original" src={url} alt="" loading="lazy" decoding="async" onLoad={event => {
       const image = event.currentTarget;
       setLoaded({ url, gaps: image.naturalWidth > 0 && image.naturalHeight > 0 && Math.abs(image.naturalWidth - image.naturalHeight) > 1 });
     }} onError={() => setFailed(url)}/>}

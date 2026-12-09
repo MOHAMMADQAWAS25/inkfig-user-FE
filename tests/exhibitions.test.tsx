@@ -50,6 +50,7 @@ vi.mock("../src/features/exhibitions/exhibitionApi", () => ({
   saveExhibition: vi.fn(),
   deleteExhibition: vi.fn(),
   getSubmissions: vi.fn(),
+  getSubmissionArtwork: vi.fn(),
   reviewSubmission: vi.fn(),
   withdrawSubmission: vi.fn(), reviewWithdrawal: vi.fn(),
   blockParticipant: vi.fn(),
@@ -90,7 +91,9 @@ beforeEach(() => {
   state.withdrawals = 0;
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); } });
   Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute("open"); } });
-  vi.mocked(getWork).mockResolvedValue({ work_id: "work", title: "Painting", owner_user_id: "me", artist_name: "Me", description: "Artwork detail", image_url: "/art.jpg", mime_type: "image/jpeg", links: [], created_at: "2026-10-18T12:00:00Z", like_count: 0, liked_by_me: false, saved_by_me: false, type_id: "art", type_name_en: "Art", type_name_ar: "Art", exhibitions: [{ exhibition_id: "other-event", name: "Prior exhibition", year: 2026 }] });
+  const preview = { work_id: "work", title: "Painting", owner_user_id: "me", artist_name: "Me", description: "Artwork detail", image_url: "/art.jpg", mime_type: "image/jpeg", links: [], created_at: "2026-10-18T12:00:00Z", like_count: 0, liked_by_me: false, saved_by_me: false, type_id: "art", type_name_en: "Art", type_name_ar: "Art", exhibitions: [{ exhibition_id: "other-event", name: "Prior exhibition", year: 2026 }] };
+  vi.mocked(getWork).mockResolvedValue(preview);
+  vi.mocked(api.getSubmissionArtwork).mockResolvedValue(preview);
   vi.mocked(api.withdrawSubmission).mockResolvedValue(undefined);
   vi.mocked(api.reviewWithdrawal).mockResolvedValue(undefined);
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
@@ -557,7 +560,7 @@ it.each([false, true])("shares the review row layout and shows artist navigation
     expect(row.querySelector(".submission-row-timestamp time")?.getAttribute("datetime")).toBe("2026-10-18T12:00:00Z");
   }
   fireEvent.click(artwork);
-  await waitFor(() => expect(getWork).toHaveBeenCalledWith("work", undefined, "event"));
+  await waitFor(() => expect(api.getSubmissionArtwork).toHaveBeenCalledWith("event", "submission", manage ? "manage" : "mine", expect.any(AbortSignal)));
   const dialog = await screen.findByRole("dialog", { name: "Painting" });
   expect(within(dialog).queryByRole("searchbox")).toBeNull();
   expect(dialog.querySelector(".artwork-modal-like, .artwork-modal-save")).toBeNull();
@@ -682,5 +685,5 @@ it("shows deletion history privately and opens an archived record even after the
   fireEvent.click(deleted);
   const archived = await screen.findByRole("dialog", { name: "Painting" });
   expect(within(archived).getByText("Deleted on")).toBeTruthy();
-  expect(getWork).toHaveBeenLastCalledWith("work", undefined, undefined);
+  expect(getWork).toHaveBeenLastCalledWith("work", expect.any(AbortSignal));
 });

@@ -18,6 +18,7 @@ import { FeaturePlaceholderPage } from "../features/navigation/FeaturePlaceholde
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { SiteFooter } from "../features/layout/SiteFooter";
 import { PageMetadata } from "../seo/PageMetadata";
+import { ArtworkVisibilityRefresh } from "../features/exhibitions/ArtworkVisibilityRefresh";
 import { ExhibitionsPage } from "../features/exhibitions/ExhibitionsPage";
 import { ExhibitionLeaderboardPage } from "../features/exhibitions/ExhibitionLeaderboardPage";
 import { MyExhibitionSubmissionsPage, ReviewExhibitionSubmissionsPage } from "../features/exhibitions/MyExhibitionSubmissionsPage";
@@ -44,7 +45,7 @@ export function AppRouter() {
     previousBackground.current = background;
   }, [background, location.key, location.pathname]);
   return (
-    <><PageMetadata /><RouteActivity.Provider value={!background}><div key={pageKey} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}><Routes location={background?.location ?? location}>
+    <><PageMetadata />{/^\/(?:en|ar)(?:\/?$|\/(?:profile|artwork|exhibition)(?:\/|$))/.test(location.pathname) && <ArtworkVisibilityRefresh />}<RouteActivity.Provider value={!background}><div key={pageKey} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}><Routes location={background?.location ?? location}>
       <Route path="/:language" element={<HomePage />} />
       <Route path="/:language/artwork/:workId" element={<ArtworkPage />} />
       <Route path="/:language/login" element={<LoginPage />} />

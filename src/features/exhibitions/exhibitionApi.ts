@@ -1,4 +1,5 @@
 import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
+import type { FeedWork } from "../works/worksApi";
 import type { RatingState } from "./exhibitionRatingTypes";
 
 export type ExhibitionInput = {
@@ -18,6 +19,8 @@ export type Exhibition = ExhibitionInput & {
   created_at: string;
 };
 export type Submission = {
+  artwork_available?: boolean;
+  exhibition_upload?: boolean;
   rating?: RatingState;
   submission_id: string;
   work_id: string;
@@ -41,6 +44,16 @@ export type Block = { user_id: string; full_name: string; reason: string };
 export type Page<T> = { items: T[]; next_cursor: number | null };
 export type ExhibitionCounts={total:number;items:{exhibition_id:string;submissions:number;withdrawals:number}[]};
 export async function getExhibitionCounts(){return (await requestJson<ExhibitionCounts>(mainApiBaseUrl,"GET","/exhibitions/pending-counts")).data;}
+export async function getNextExhibitionStart(signal?: AbortSignal): Promise<string | null> {
+  const { data } = await requestJson<Page<Exhibition>>(
+    mainApiBaseUrl, "GET", "/exhibitions?period=upcoming&limit=1", { signal },
+  );
+  return data.items[0]?.event_at ?? null;
+}
+export async function getSubmissionArtwork(exhibitionId: string, submissionId: string, scope: "mine" | "manage", signal?: AbortSignal): Promise<FeedWork> {
+  const path = "/exhibitions/" + encodeURIComponent(exhibitionId) + "/submissions/" + encodeURIComponent(submissionId) + "/artwork?scope=" + scope;
+  return (await requestJson<FeedWork>(mainApiBaseUrl, "GET", path, { signal })).data;
+}
 export async function listExhibitions(
   cursor = 0,
   period: "all" | "current" | "upcoming" | "past" = "all",

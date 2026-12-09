@@ -128,6 +128,13 @@ export function ProfilePage() {
   const [reportingUser,setReportingUser]=useState(false);
   const avatarInputRef=useRef<HTMLInputElement>(null);
 
+  const [visibilityRevision, setVisibilityRevision] = useState(0);
+  useEffect(() => {
+    const refresh = () => setVisibilityRevision(value => value + 1);
+    window.addEventListener("inkfig:artwork-visibility-changed", refresh);
+    return () => window.removeEventListener("inkfig:artwork-visibility-changed", refresh);
+  }, []);
+
   useLayoutEffect(()=>{
     if(!routeActive||!session||!canReadProfile)return;
     const cached=client.getQueryData<ProfileSnapshot>(["profile-gallery",session.userId,profileUserId]);
@@ -160,7 +167,7 @@ export function ProfilePage() {
       setCursors({posts:String(postsPage.next_cursor??"")||null,likes:String(likesPage.next_cursor??"")||null,saved:String(savedPage.next_cursor??"")||null});
     }).catch(()=>{if(active)setFailed(true);}).finally(()=>{if(active)setLoading(false);});
     return () => { active=false; };
-  },[ownProfile,profileUserId,session?.userId,routeActive,canReadProfile]);
+  },[ownProfile,profileUserId,session?.userId,routeActive,canReadProfile,visibilityRevision]);
   useEffect(()=>{
     if (!routeActive || !session || !profileUserId || !canReadProfile) return;
     let active = true;

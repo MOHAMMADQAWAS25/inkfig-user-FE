@@ -7,6 +7,7 @@ import { artworkNavigationState, mobileArtworkBackground } from "../src/features
 import { useRouteActivity } from "../src/app/RouteActivity";
 
 const state=vi.hoisted(()=>({mounts:0,unmounts:0}));
+vi.mock("../src/features/exhibitions/ArtworkVisibilityRefresh",()=>({ArtworkVisibilityRefresh:()=>null}));
 vi.mock("../src/seo/PageMetadata",()=>({PageMetadata:()=>null}));
 vi.mock("../src/features/layout/SiteFooter",()=>({SiteFooter:()=>null}));
 function Gallery(){
