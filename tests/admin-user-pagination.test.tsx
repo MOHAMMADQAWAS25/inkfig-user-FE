@@ -7,8 +7,8 @@ import { AdminUsersPage } from "../src/features/admin/AdminUsersPage";
 import { getManagedUsersPage, setManagedUserStatus, type ManagedUserPage } from "../src/features/admin/administrationApi";
 import { translations } from "../src/i18n/resources";
 
-const auth=vi.hoisted(()=>({permissions:["users.read","users.status.manage"]}));
-vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"manager",role:"system_administrator",permissions:auth.permissions}})}));
+const auth=vi.hoisted(()=>({role:"system_administrator",permissions:["users.read","users.status.manage"]}));
+vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"manager",role:auth.role,permissions:auth.permissions}})}));
 vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:"en",t:(key:keyof typeof translations.en)=>translations.en[key]})}));
 vi.mock("../src/features/admin/administrationApi",()=>({getManagedUsersPage:vi.fn(),setManagedUserRole:vi.fn(),setManagedUserStatus:vi.fn()}));
@@ -16,7 +16,7 @@ const clients:QueryClient[]=[];
 const user={user_id:"artist",email:"artist@example.com",full_name:"Remote match",role:"user" as const,is_active:true};
 const page:ManagedUserPage={items:[user],total:31,next_cursor:10,summary:{total:1000,active:800,administrators:5}};
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});clients.push(client);return render(<QueryClientProvider client={client}><MemoryRouter><AdminUsersPage/></MemoryRouter></QueryClientProvider>);}
-beforeEach(()=>{vi.resetAllMocks();auth.permissions=["users.read","users.status.manage"];vi.mocked(getManagedUsersPage).mockResolvedValue(page);});
+beforeEach(()=>{vi.resetAllMocks();auth.role="system_administrator";auth.permissions=["users.read","users.status.manage"];vi.mocked(getManagedUsersPage).mockResolvedValue(page);});
 afterEach(()=>{cleanup();clients.forEach(client=>client.clear());clients.length=0;});
 
 it("requests only the selected server page and uses server totals for page numbers and overview",async()=>{
@@ -80,4 +80,27 @@ it("shows a fetch error rather than claiming a failed filtered request has no re
   vi.mocked(getManagedUsersPage).mockRejectedValue(new Error("Offline"));
   mount();await screen.findByRole("alert");
   expect(screen.queryByText(translations.en["admin.noUsers"])).toBeNull();
+});
+
+it.each(["admin", "system_administrator"])("applies the backend management limits for %s", async (role) => {
+  auth.role = role;
+  auth.permissions.push("users.role.manage");
+  vi.mocked(getManagedUsersPage).mockResolvedValue({
+    ...page,
+    items: [
+      user,
+      {...user, user_id:"manager", full_name:"Own account", role:role === "admin" ? "admin" : "system_administrator"},
+      {...user, user_id:"admin", full_name:"Other admin", role:"admin"},
+      {...user, user_id:"system", full_name:"Other system administrator", role:"system_administrator"},
+    ],
+  });
+  mount();
+  await screen.findByText("Remote match");
+  const selectors = screen.getAllByRole<HTMLSelectElement>("combobox", {name:/^Role:/});
+  expect(selectors.map(select => select.disabled)).toEqual([false, true, role === "admin", role === "admin"]);
+  expect(Array.from(selectors[0].options, option => option.value)).toEqual(
+    role === "admin" ? ["viewer", "user", "supervisor"] : ["viewer", "user", "supervisor", "admin", "system_administrator"],
+  );
+  expect(screen.getAllByRole<HTMLButtonElement>("button", {name:translations.en["admin.suspend"]}).map(button => button.disabled))
+    .toEqual([false, true, role === "admin", role === "admin"]);
 });

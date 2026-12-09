@@ -15388,3 +15388,28 @@ Cloudflare Worker `inkfig-user-fe` activated version `dc134120-77d0-4262-bef6-8d
 ### Notes
 
 Existing posts with more than five links can remove links before saving edits. API clients retain their current contract.
+
+## 2026-12-09 - Enable User Management for Admins
+
+### Request and changes
+
+Expose the existing User Management page and navigation to users with users.read.
+Limit Admin role and status controls to Viewer, User and Supervisor accounts.
+
+### Repositories and files
+
+inkfig-user-FE. AdminUsersPage, AppSidebar, directory regression tests and task handoff.
+
+### API, database and permissions
+
+Uses existing backend authorization, including the role ceiling and self-management restriction.
+No migration required.
+
+### Frontend and verification
+
+Desktop and mobile navigation use the same permission. Directory regression tests cover both
+administrative roles. TypeScript and the production build passed.
+
+### Deployment and Git
+
+Frontend-only release from fix/admin-user-management. Task INKFIG-ADMIN-USER-MANAGEMENT-001.

@@ -82,12 +82,10 @@ test("provides a permission-gated paginated administration report queue", () => 
   assert.match(adminReportsPage, /cursor/);
 });
 
-test("provides a permission-driven system administrator workspace", () => {
+test("provides a permission-driven user management workspace", () => {
   assert.match(router, /\/:language\/admin\/users/);
-  assert.match(appSidebar, /session\?\.role==="system_administrator"/);
-  assert.match(appSidebar, /hasPermission\(session\.permissions,"users\.read"\)/);
+  assert.match(appSidebar, /hasPermission\(session\.permissions,\s*"users\.read"\)/);
   assert.match(appSidebar, /nav\.administration/);
-  assert.match(adminUsersPage, /session\.role==="system_administrator"/);
   assert.match(adminUsersPage, /users\.role\.manage/);
   assert.match(adminUsersPage, /users\.status\.manage/);
   assert.match(adminUsersPage, /admin-stats/);
