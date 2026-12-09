@@ -15435,3 +15435,65 @@ TypeScript checks, production build and 126 source checks passed. Added Supervis
 ### Deployment and Git
 
 Branch fix/restrict-exhibition-editing. Task INKFIG-SUPERVISOR-EXHIBITION-EDITING-001. Production publication pending.
+
+## 2026-12-09 - Prevent the web theme flash on reload
+
+### Request
+
+Fix the exhibition reload flash shown in the recording and prevent it across all web routes.
+
+### Changes
+
+- Apply the current theme, background, browser theme color and text direction before React runs at every viewport width.
+- Keep the exhibition loading layout visible with accessible loading feedback.
+- Preserve the existing exhibition query, pagination, permissions and artwork rendering.
+
+### Repositories
+
+- `inkfig-user-FE`: Shared first-paint theme and exhibition loading UI.
+
+### Files
+
+- `index.html`: Apply theme and locale direction during document startup.
+- `src/theme/ThemeProvider.tsx`: Keep browser theme color synchronized and tolerate disabled storage.
+- `src/features/exhibitions/ExhibitionsPage.tsx`: Add decorative placeholders for initial loading.
+- `src/styles.css`: Style responsive placeholders with existing theme tokens.
+- `docs/collaboration/tasks/INKFIG-RELOAD-APPEARANCE-001.md`: Record the diagnosis, validation and release state.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- The shared shell applies to every web visitor. Existing route permissions remain backend validated.
+
+### Frontend
+
+- Public and protected routes use the same early theme setup in Arabic and English. Exhibition loading uses responsive, accessible placeholders.
+
+### Verification
+
+- [passed] npm test -- --maxWorkers=4 (626 checks)
+- [passed] TypeScript checks, Vite production build and SEO generation
+- [passed] Chrome first-paint test (108 checks across 18 routes and three viewport widths in both themes)
+- [passed] Chrome exhibition load, scroll and reload with a delayed fixture on desktop and phone
+- [passed] git diff --check
+
+### Deployment
+
+No special deployment steps
+
+### Git
+
+- Branch: `fix/app-reload-flash`
+- Commit: `1f1e256`
+- Push: successful
+
+### Notes
+
+- The fix was verified locally. Production deployment was outside the requested local scope.
