@@ -11,3 +11,11 @@ Implementation: the app-level provider handles photo preparation, upload progres
 Verification: interaction tests exercise homepage navigation, route changes during upload, progress, success, exhibition retry and image resolution errors. Existing background video tests cover the video path.
 
 Branch: feat/background-photo-uploads. Checkpoint: verify the full frontend suite and publish the verified commit. No database migration or manual deployment required.
+
+## Recovery fixes
+
+The photo job supplies an owner-scoped key and remembers an acknowledged draft. Lost storage responses reconcile against the same draft. A confirmed transfer retries publish directly. Unrecoverable errors release the queue and offer a contextual action. Image decode abort revokes the preview-check URL. The exhibition form performs the single client-side eligibility check for photos.
+
+Verification: 521 Vitest tests, 126 Node tests, both TypeScript checks, Vite and SEO build. Local Edge with mock services verified the expected request order on success and on lost prepare, transfer and publish responses, as well as expired signed transfers, navigation during a delayed transfer, successful exhibition submission, closed-exhibition handling and recovery from an undersized photo. Production and physical-device performance remain unverified.
+
+Local branch feat/background-photo-uploads. Release order after separate approval: apply Main System migration 20261209_033_add_photo_upload_key.sql, deploy and verify Main System, then deploy the frontend. No production action taken.

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import type { ChangeEvent, FormEvent } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CloudUpload, FileText, ImagePlus, Link2, Plus, Trash2, Type, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -178,6 +178,20 @@ export function UploadWorkPage() {
      frameWorker.current=null;coverTarget.current=null;worker.terminate();
    };
  },[file,isVideo]);
+ const takePhotoDraft = videoUpload?.takePhotoDraft;
+ const { key: locationKey } = useLocation();
+ useEffect(() => {
+   const draft = takePhotoDraft?.(exhibitionId ?? undefined);
+   if (!draft) return;
+   setFile(null);
+   setPreviewFile(null);
+   setError("");
+   if (fileInputRef.current) fileInputRef.current.value = "";
+   setTypeId(draft.typeId);
+   setTitle(draft.title);
+   setDescription(draft.description);
+   setLinks(draft.links.length ? draft.links : [{label:"",url:""}]);
+ }, [exhibitionId, locationKey, takePhotoDraft]);
  const [typesStatus,setTypesStatus]=useState<"loading"|"ready"|"error">(()=>readCachedWorkTypes() ? "ready" : "loading");
  const [typesRequest,setTypesRequest]=useState(0);
  useEffect(()=>{

@@ -472,10 +472,10 @@ describe("upload preview and card reset",()=>{
     expect(uploadWork).toHaveBeenCalledTimes(1);
     expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ exhibitionId: "event" }));
     fireEvent.click(screen.getByRole("button", {name:translations.en["feed.retry"]}));
-    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work", expect.any(AbortSignal)));
+    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work", expect.any(AbortSignal), true));
     await screen.findByText(translations.en["exhibitions.submitted"]);
     expect(uploadWork).toHaveBeenCalledTimes(1);
-    expect(getEligibleExhibitions).toHaveBeenCalledWith(0,"event");
+    expect(getEligibleExhibitions).toHaveBeenCalledExactlyOnceWith(0,"event");
   });
   it.each(["/en/upload", "/en/upload?exhibition=event"])("shows the minimum-resolution error without submitting a work in %s", async route => {
     vi.mocked(uploadWork).mockRejectedValueOnce(new WorkImageDimensionsError("too-small"));
@@ -490,7 +490,10 @@ describe("upload preview and card reset",()=>{
     await screen.findByText(translations.en["works.imageTooSmall"]);
     expect(screen.getByTestId("route").textContent).toBe("/en");
     expect(publishUploadedWork).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", {name:translations.en["feed.retry"]})).toBeTruthy();
+    expect(screen.queryByRole("button", {name:translations.en["feed.retry"]})).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name:translations.en["works.chooseAnotherFile"]}));
+    expect(screen.getByRole<HTMLInputElement>("textbox", {name:translations.en["works.title"]}).value).toBe("Small artwork");
+    expect(screen.queryByRole("img", {name:"small.png"})).toBeNull();
   });
   it("previews an image and revokes its object URL on unmount",async()=>{
     const view=render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);

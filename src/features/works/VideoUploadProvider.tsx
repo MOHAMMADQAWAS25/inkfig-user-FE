@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { ApiError } from "../../api/httpClient";
 import { describeActionError } from "../../api/describeActionError";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,23 +22,27 @@ const phaseLabel = {
   uploading: "works.backgroundUploading", publishing: "works.backgroundPublishing",
   success: "works.backgroundSuccess", error: "works.backgroundFailed",
 } as const;
-type ArtworkUploadInput = Omit<VideoUploadInput, "poster" | "width" | "height" | "duration" | "trim"> | VideoUploadInput;
+type PhotoUploadInput = Omit<VideoUploadInput, "poster" | "width" | "height" | "duration" | "trim">;
+type PhotoDraft = Omit<PhotoUploadInput, "file">;
+type ArtworkUploadInput = PhotoUploadInput | VideoUploadInput;
+type Recovery = "retry" | "photo" | "exhibition" | "login" | "dismiss";
 const photoLabels = {
   ...phaseLabel, preparing: "works.photoPreparing", uploading: "works.photoUploading", error: "works.photoFailed",
 } as const;
-type Toast = { phase: Phase; photo?: boolean; progress?: number | null; error?: string; exhibition?: boolean };
+type Toast = { phase: Phase; photo?: boolean; recovery?: Recovery; progress?: number | null; error?: string; exhibition?: boolean };
 type Job = {
   ownerId: string;
   key: string;
   input: ArtworkUploadInput;
   prepared?: File;
   draftId?: string;
+  photoReconcile?: boolean;
   publishedId?: string;
   controller?: AbortController;
 };
 
 const localReview = import.meta.env.DEV && import.meta.env.MODE === "video-review";
-const VideoUploadContext = createContext<{ locked: boolean; start: (input: ArtworkUploadInput) => boolean } | null>(null);
+const VideoUploadContext = createContext<{ locked: boolean; start: (input: ArtworkUploadInput) => boolean; takePhotoDraft: (exhibitionId?: string) => PhotoDraft | undefined } | null>(null);
 
 export function useVideoUpload() {
   return useContext(VideoUploadContext);
@@ -44,10 +50,13 @@ export function useVideoUpload() {
 
 export function VideoUploadProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
-  const { t } = useI18n();
+  const { language, t } = useI18n();
+  const navigate = useNavigate();
   const client = useQueryClient();
   const ownerId = session?.userId;
   const current = useRef<Job | null>(null);
+  const photoDraft = useRef<{ ownerId: string; draft: PhotoDraft } | null>(null);
+  const recoveryDraft = useRef<PhotoDraft | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const [toast, setToast] = useState<Toast | null>(null);
 
@@ -56,6 +65,8 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       current.current.controller?.abort();
       current.current = null;
     }
+    photoDraft.current = null;
+    recoveryDraft.current = null;
     window.clearTimeout(timer.current);
     setToast(null);
   }, [ownerId]);
@@ -75,13 +86,13 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       value = { ...value, photo: !videoInput };
       if (current.current !== job || signal.aborted) return;
       setToast(previous => previous?.phase === value.phase && previous.progress === value.progress &&
-        previous.photo === value.photo && previous.error === value.error && previous.exhibition === value.exhibition ? previous : value);
+        previous.photo === value.photo && previous.recovery === value.recovery && previous.error === value.error && previous.exhibition === value.exhibition ? previous : value);
     };
     show({ phase: "preparing" });
     try {
       await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       signal.throwIfAborted();
-      if (job.input.exhibitionId && !job.draftId) {
+      if (videoInput?.exhibitionId && !job.draftId) {
         const eligible = await getEligibleExhibitions(0, job.input.exhibitionId, signal);
         if (!eligible.items.length) throw new Error(t("exhibitions.notAvailable"));
       }
@@ -101,17 +112,25 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       signal.throwIfAborted();
       const onProgress = (progress: number | null) => show({ phase: "uploading", progress });
       if (!job.publishedId) {
-        if (job.draftId) {
+        if (job.draftId && (videoInput || !job.photoReconcile)) {
           show({ phase: "publishing" });
-          const existing = job.input.exhibitionId ? null : await getWork(job.draftId, signal).catch(() => null);
-          signal.throwIfAborted();
-          job.publishedId = existing && (!videoInput || existing.video_url) ? existing.work_id : await publishUploadedWork(job.draftId, signal);
+          if (!videoInput) {
+            job.publishedId = await publishUploadedWork(job.draftId, signal, true);
+          } else {
+            const existing = job.input.exhibitionId ? null : await getWork(job.draftId, signal).catch(() => null);
+            signal.throwIfAborted();
+            job.publishedId = existing?.video_url ? existing.work_id : await publishUploadedWork(job.draftId, signal);
+          }
         } else {
           show({ phase: "uploading", progress: null });
           job.publishedId = videoInput && localReview && !job.input.exhibitionId
             ? await sendLocalVideo(videoInput, job.prepared, job.key, signal, onProgress, () => show({ phase: "publishing" }))
-            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, onUploaded: id => {
+            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, photoUploadKey: videoInput ? undefined : job.key, photoDraftId: videoInput ? undefined : job.draftId, onPhotoPrepared: id => {
                 job.draftId = id;
+                job.photoReconcile = true;
+              }, onUploaded: id => {
+                job.draftId = id;
+                job.photoReconcile = false;
                 show({ phase: "publishing" });
               } });
         }
@@ -131,11 +150,32 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       timer.current = window.setTimeout(() => setToast(null), 3000);
     } catch (error) {
       if (!signal.aborted && current.current === job) {
-        show({ phase: "error", error: navigator.onLine
-          ? error instanceof WorkImageDimensionsError
-            ? t(error.issue === "too-small" ? "works.imageTooSmall" : "works.invalidImage")
-            : describeActionError(error, t, error instanceof Error ? error.message : t(videoInput ? "works.backgroundFailed" : "works.photoFailed"))
-          : t("works.backgroundOffline") });
+        let recovery: Recovery = "retry";
+        let message = describeActionError(error, t, error instanceof Error ? error.message :
+          t(videoInput ? "works.backgroundFailed" : "works.photoFailed"));
+        if (!videoInput) {
+          if (error instanceof WorkImageDimensionsError) {
+            recovery = "photo";
+            message = t(error.issue === "too-small" ? "works.imageTooSmall" : "works.invalidImage");
+          } else if (error instanceof ApiError) {
+            if (error.status === 401) recovery = "login";
+            else if (job.input.exhibitionId && ([403, 409].includes(error.status) ||
+              (error.status === 404 && error.message === "Exhibition not found."))) {
+              recovery = "exhibition";
+              message = t("exhibitions.notAvailable");
+            } else if (error.status === 403) recovery = "dismiss";
+            else if ([400, 413, 415, 422].includes(error.status)) recovery = "photo";
+            else if (error.status === 404 && job.draftId && !job.photoReconcile) job.photoReconcile = true;
+            else if (error.status === 404) recovery = job.input.exhibitionId ? "exhibition" : "photo";
+          }
+          if (recovery === "photo" || recovery === "exhibition") {
+            const { title, description, typeId, links, exhibitionId } = job.input;
+            recoveryDraft.current = { title, description, typeId, links, exhibitionId };
+          }
+        }
+        show({ phase: "error", recovery, error: recovery === "retry" && !navigator.onLine
+          ? t("works.backgroundOffline") : message });
+        if (recovery !== "retry") current.current = null;
       }
       controller.abort();
     } finally {
@@ -146,6 +186,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
   function start(input: ArtworkUploadInput) {
     if (!ownerId || current.current) return false;
     window.clearTimeout(timer.current);
+    recoveryDraft.current = null;
     const job = { ownerId, key: crypto.randomUUID(), input };
     current.current = job;
     void run(job);
@@ -155,11 +196,37 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
   function dismiss() {
     window.clearTimeout(timer.current);
     current.current = null;
+    recoveryDraft.current = null;
     setToast(null);
   }
 
-  const locked = Boolean(toast && toast.phase !== "success");
-  const context = useMemo(() => ({ locked, start }), [locked, ownerId]);
+  function takePhotoDraft(exhibitionId?: string) {
+    const saved = photoDraft.current;
+    if (!saved || saved.ownerId !== ownerId || saved.draft.exhibitionId !== exhibitionId) return;
+    photoDraft.current = null;
+    return saved.draft;
+  }
+
+  function recover(action: Recovery) {
+    if (action === "retry") {
+      if (current.current) void run(current.current);
+      return;
+    }
+    const draft = recoveryDraft.current;
+    dismiss();
+    if (action === "photo" && draft && ownerId) {
+      photoDraft.current = { ownerId, draft };
+      const query = draft.exhibitionId ? "?exhibition=" + encodeURIComponent(draft.exhibitionId) : "";
+      navigate("/" + language + "/upload" + query);
+    } else if (action === "exhibition" && draft?.exhibitionId) {
+      navigate("/" + language + "/exhibition/" + draft.exhibitionId);
+    } else if (action === "login") navigate("/" + language + "/login");
+  }
+
+  const locked = Boolean(toast && (toast.phase === "error" ? toast.recovery === "retry" : toast.phase !== "success"));
+  const context = useMemo(() => ({ locked, start, takePhotoDraft }), [locked, ownerId, t]);
+  const recovery = toast?.recovery;
+  const recoveryLabel = { retry: "feed.retry", photo: "works.chooseAnotherFile", exhibition: "exhibitions.backToExhibition", login: "auth.signIn" } as const;
   const labels = toast?.photo ? photoLabels : phaseLabel;
   const title = toast && t(toast.phase === "success" && toast.exhibition ? "exhibitions.submitted" : labels[toast.phase]);
 
@@ -181,9 +248,8 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
             <progress max={100} value={toast.progress ?? undefined} aria-label={t(labels.uploading)}/>
             {toast.progress != null && <span>{toast.progress}%</span>}
           </div>}
-          {toast.phase === "error" && <button type="button" className="text-button" onClick={() => {
-            if (current.current) void run(current.current);
-          }}>{t("feed.retry")}</button>}
+          {toast.phase === "error" && recovery && recovery !== "dismiss" &&
+            <button type="button" className="text-button" onClick={() => recover(recovery)}>{t(recoveryLabel[recovery])}</button>}
         </div>
         {(toast.phase === "success" || toast.phase === "error") && <button type="button" className="icon-button"
           aria-label={t("works.backgroundDismiss")} onClick={dismiss}><X size={17}/></button>}

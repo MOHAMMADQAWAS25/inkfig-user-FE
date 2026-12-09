@@ -16059,3 +16059,14 @@ inkfig-user-FE only. No API, database, storage, permission or notification chang
 ### Verification and deployment
 
 See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for interaction and regression checks. Branch feat/background-photo-uploads. The frontend main workflow handles deployment after publication.
+
+
+## 2026-12-09 - Harden background photo upload retry
+
+### Request and changes
+
+Recover photo drafts with a stable key, skip reupload when storage received the bytes, and retry publication directly after an acknowledged transfer. Provide contextual recovery with form metadata preserved. Remove the redundant photo exhibition check and abort image decoding on cancellation. Existing video tests were rerun.
+
+### Verification and deployment
+
+See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for local verification and release order. Local branch feat/background-photo-uploads. Release order after separate approval: apply Main System migration 20261209_033_add_photo_upload_key.sql, deploy and verify Main System, then deploy the frontend. No production action taken.
