@@ -509,7 +509,7 @@ test("builds a searchable icon-first homepage header", () => {
   assert.match(homePage, /<AppSidebar \/>/);
   assert.match(homePage, /className="gallery-profile-menu"/);
   assert.match(homePage, /className="gallery-profile-popover"/);
-  assert.match(homePage, /session\.fullName\.trim\(\)\.charAt\(0\)/);
+  assert.match(homePage, /<ProfileAvatar name=\{session\.fullName\}/);
   assert.match(homePage, /onClick=\{signOut\}/);
   assert.match(styles, /\.gallery-profile-popover/);
   assert.match(styles, /\.gallery-search:focus-within/);

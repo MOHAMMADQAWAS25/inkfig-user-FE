@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
+import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
 import { ExhibitionDeleteNotificationDetails } from "./ExhibitionDeleteNotificationDetails";
 import { getNotifications, notificationTarget, type NotificationItem } from "./notificationApi";
@@ -101,9 +102,7 @@ export function LiveNotificationToasts() {
     <section className="live-notification-stack" aria-live="polite" aria-label={t("nav.notifications")}>
       {toasts.map(item => <article className="live-notification-toast" key={item.notification_id}>
         <Link className="notification-avatar" to={`/${language}/profile/${item.actor_user_id}`} aria-label={item.actor_name} onClick={() => dismiss(item.notification_id)}>
-          {item.actor_avatar_url
-            ? <img src={item.actor_avatar_url} alt=""/>
-            : item.actor_name.trim().charAt(0).toLocaleUpperCase(language)}
+          <ProfileAvatar name={item.actor_name} url={item.actor_avatar_url} language={language} className=""/>
         </Link>
         <ArtworkDisclosure kind="notification" className="live-notification-content" onExpandedChange={expanded => {
           const id = item.notification_id;

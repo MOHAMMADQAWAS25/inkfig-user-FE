@@ -109,9 +109,16 @@ export function UploadWorkPage() {
    }
  }
  const fileInputRef=useRef<HTMLInputElement>(null);
- const [previewFile,setPreviewFile]=useState<File|null>(null); const [previewUrl,setPreviewUrl]=useState("");
+ const [previewFile,setPreviewFile]=useState<File|null>(null);
+ const [preview,setPreview]=useState<{ file:File; url:string }|null>(null);
+ const previewUrl=preview?.file===previewFile ? preview?.url ?? "" : "";
  const [dragging,setDragging]=useState(false);
- useEffect(()=>{if(!previewFile){setPreviewUrl("");return;}const url=URL.createObjectURL(previewFile);setPreviewUrl(url);return()=>URL.revokeObjectURL(url);},[previewFile]);
+ useEffect(()=>{
+   if(!previewFile){setPreview(null);return;}
+   const url=URL.createObjectURL(previewFile);
+   setPreview({file:previewFile,url});
+   return()=>URL.revokeObjectURL(url);
+ },[previewFile]);
  const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeId,setTypeId]=useState(""); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
  const isVideo = Boolean(file && (file.type.startsWith("video/") || isMovSource(file)));
  const validVideoSelection = Boolean(!coverPending && poster && videoDuration > 0 &&
@@ -212,6 +219,12 @@ export function UploadWorkPage() {
    setPreviewFile(selected);
    return true;
  }
+ function rejectImagePreview(){
+   setError(t("works.invalidImage"));
+   setFile(null);
+   setPreviewFile(null);
+   if(fileInputRef.current)fileInputRef.current.value="";
+ }
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
  async function submit(event: FormEvent) {
    event.preventDefault();
@@ -302,7 +315,7 @@ export function UploadWorkPage() {
              onError={nativeFallback ? ()=>setError(t(file&&isMovSource(file)?"works.movProcessingFailed":"works.unsupportedFile")) : undefined}
              onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} />
            {frame&&<img className="upload-video-still" src={frame} alt={language==="ar"?"معاينة الفيديو":"Video preview frame"}/>}
-           </span>:<img src={previewUrl} alt={previewFile?.name??""}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
+           </span>:<img key={previewUrl} src={previewUrl} alt={previewFile?.name??""} onError={rejectImagePreview}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
            {previewFile&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
          <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" disabled={busy} accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mov" type="file" onChange={handleFileChange}/>

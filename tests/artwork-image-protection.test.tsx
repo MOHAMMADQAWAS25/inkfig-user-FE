@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LazyImage } from "../src/features/feed/LazyImage";
+import { ArtworkThumbnail } from "../src/features/works/ArtworkThumbnail";
 import { ArtworkMedia } from "../src/features/home/ArtworkMedia";
 import { SubmissionArtist, SubmissionThumbnail } from "../src/features/exhibitions/SubmissionIdentity";
 import type { FeedWork } from "../src/features/works/worksApi";
@@ -49,9 +50,12 @@ it("protects exhibition artwork thumbnails and their blur layers, not creator av
 it("covers profile, exhibition and moderation artwork while excluding local upload previews", () => {
   const source = (path: string) => readFileSync(`src/features/${path}`, "utf8");
   const profile = source("profile/ProfilePage.tsx");
-  expect(profile).toContain('<img {...artworkImageProtection} className="artwork-image"');
-  expect(profile).toContain('<img {...artworkImageProtection} src={editing.image_url}');
-  expect(source("exhibitions/ExhibitionArtworkCard.tsx")).toContain('<img {...artworkImageProtection}');
+  expect(profile).toContain('<ArtworkThumbnail className="artwork-image"');
+  expect(profile).toContain('<ArtworkThumbnail src={editing.image_url}');
+  expect(source("exhibitions/ExhibitionArtworkCard.tsx")).toContain('<ArtworkThumbnail');
+  expect(source("exhibitions/ExhibitionLeaderboardPage.tsx")).toContain('<ArtworkThumbnail');
+  const { container } = render(<ArtworkThumbnail src="/art.png" title="Artwork" failureLabel="Failed" backdropClassName="blur" />);
+  for (const image of container.querySelectorAll("img")) expectProtected(image);
   const admin = source("admin/AdminReportsPage.tsx");
   expect(admin).toContain('item.target_type === "work" ? artworkImageProtection : {}');
   expect(admin).toContain("<OpenedArtworkMedia work={workPreview} t={t} readOnly");

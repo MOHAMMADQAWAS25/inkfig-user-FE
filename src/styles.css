@@ -2375,6 +2375,29 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .exhibition-artwork-artist > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .profile-avatar-image { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; object-fit: cover; }
 .profile-avatar-initial { display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); font-weight: 750; }
+.artwork-thumbnail-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  place-items: center;
+  background: var(--surface);
+  color: var(--muted);
+}
+.profile-artwork-grid .artwork-thumbnail-placeholder,
+.work-edit-dialog .artwork-thumbnail-placeholder {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: inherit;
+}
+.notification-avatar .profile-avatar-initial,
+.profile-intro .profile-avatar > .profile-avatar-initial {
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+}
+.moderation-profile-preview.profile-avatar-initial { margin-inline: auto; }
+.work-edit-dialog .artwork-thumbnail-placeholder { max-height: 220px; border-radius: 14px; }
 .exhibition-artwork-details p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--muted); line-height: 1.6; font-size: .88rem; }
 .exhibition-artwork-details time { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .75rem; }
 .exhibition-artwork-open { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); color: var(--primary); font-size: .8rem; font-weight: 700; }
