@@ -145,7 +145,8 @@ export function ArtworkPage() {
         confirmLabel={t("works.confirmModerateDelete")} confirmDisabled={reason.trim().length < 10}
         onConfirm={() => void removeAsModerator()} onCancel={() => setModerating(false)} error={moderationError}>
         <label>{t("works.deletionReason")}<textarea data-confirm-focus required minLength={10} maxLength={1000}
-          value={reason} disabled={deleting} onChange={event => setReason(event.target.value)} /></label>
+          value={reason} disabled={deleting} onChange={event => setReason(event.target.value)} />
+          <small>{t("works.deletionReasonRecipient")}</small></label>
       </ConfirmationDialog>}
     </>}
   </div></main>;

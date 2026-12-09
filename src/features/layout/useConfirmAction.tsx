@@ -5,7 +5,8 @@ import { describeActionError } from "../../api/describeActionError";
 import { showActionError, showActionSuccess } from "./ActionSuccessFeedback";
 
 type Action = Pick<ComponentProps<typeof ConfirmationDialog>, "title" | "description" | "subject" | "confirmLabel" | "danger"> & {
-  run: () => Promise<void>;
+  run: (reason: string) => Promise<void>;
+  requireDeletionReason?: boolean;
   failure: string | ((error: unknown) => string);
   success: string;
   dismissOnFailure?: (error: unknown) => boolean;
@@ -16,21 +17,24 @@ export function useConfirmAction() {
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reason, setReason] = useState("");
   const inFlight = useRef(false);
+  const reasonMissing = Boolean(action?.requireDeletionReason && reason.trim().length < 10);
 
   function request(actionToConfirm: Action) {
     if (inFlight.current) return;
     setError("");
+    setReason("");
     setAction(actionToConfirm);
   }
 
   async function confirm() {
-    if (!action || inFlight.current) return;
+    if (!action || inFlight.current || reasonMissing) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
     try {
-      await action.run();
+      await action.run(reason.trim());
       setAction(null);
       showActionSuccess(action.success);
     } catch (cause) {
@@ -48,6 +52,14 @@ export function useConfirmAction() {
 
   const dialog = action && <ConfirmationDialog title={action.title} description={action.description}
     subject={action.subject} confirmLabel={action.confirmLabel} danger={action.danger}
-    busy={busy} error={error} onConfirm={() => void confirm()} onCancel={() => setAction(null)} />;
+    busy={busy} error={error} confirmDisabled={reasonMissing}
+    onConfirm={() => void confirm()} onCancel={() => setAction(null)}>
+    {action.requireDeletionReason && <label>
+      {t("works.deletionReason")}
+      <textarea data-confirm-focus required minLength={10} maxLength={1000}
+        value={reason} disabled={busy} onChange={event => setReason(event.target.value)} />
+      <small>{t("works.deletionReasonRecipient")}</small>
+    </label>}
+  </ConfirmationDialog>;
   return { request, dialog, busy };
 }

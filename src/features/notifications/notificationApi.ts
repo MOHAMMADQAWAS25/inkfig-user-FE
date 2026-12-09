@@ -1,6 +1,6 @@
 import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 
-export type NotificationItem={notification_id:string;event_type:"follow"|"like"|"save"|"submission_approved"|"submission_rejected"|"withdrawal_approved"|"withdrawal_rejected";actor_user_id:string;actor_name:string;actor_avatar_url:string|null;work_id:string|null;work_title:string|null;created_at:string;read:boolean;exhibition_id?:string|null;submission_id?:string|null;exhibition_name?:string|null;decision_reason?:string|null};
+export type NotificationItem={notification_id:string;event_type:"follow"|"like"|"save"|"submission_approved"|"submission_rejected"|"withdrawal_approved"|"withdrawal_rejected"|"work_deleted";actor_user_id:string;actor_name:string;actor_avatar_url:string|null;work_id:string|null;work_title:string|null;created_at:string;read:boolean;exhibition_id?:string|null;submission_id?:string|null;exhibition_name?:string|null;decision_reason?:string|null};
 export type NotificationFeed={items:NotificationItem[];unread_count:number;next_cursor:number|null};
 export type WebSocketTicket={ticket:string;websocket_url:string;expires_in:number};
 

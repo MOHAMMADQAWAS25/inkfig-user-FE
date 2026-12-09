@@ -105,10 +105,10 @@ export function AdminReportsPage(){
   confirmation.request({
    title: t("reports.deleteWork"), subject: item.target_work_title ?? undefined, description: t("reports.confirmDeleteWork"),
    confirmLabel: t("reports.deleteWork"), danger: true, failure: t("reports.actionFailed"), success: t("reports.workDeleted"),
-   run: async () => {
+   requireDeletionReason: true,
+   run: async reason => {
     if (!workRemoved) {
-     const reason = t(`reports.reason.${item.reason_code}` as TranslationKey);
-     await deleteWorkAsModerator(workId, item.details ? `${reason}: ${item.details}` : reason);
+     await deleteWorkAsModerator(workId, reason);
      workRemoved = true;
     }
     await reviewReport(item.report_id, "actioned");

@@ -11,7 +11,7 @@ import { AppSidebar } from "../src/features/navigation/AppSidebar";
 import { AdminReportsPage } from "../src/features/admin/AdminReportsPage";
 import { getPendingReportCount, getReports, reviewReport, setReporterRestriction, type ReportItem } from "../src/features/reports/reportsApi";
 import { translations } from "../src/i18n/resources";
-import { getWork } from "../src/features/works/worksApi";
+import { deleteWorkAsModerator, getWork } from "../src/features/works/worksApi";
 import { getPublicProfile } from "../src/features/profile/profileApi";
 
 const state=vi.hoisted(()=>({permissions:["reports.manage"] as string[],language:"en" as "en"|"ar"}));
@@ -339,4 +339,27 @@ it("keeps a deleted artwork report reviewable without requesting missing artwork
   expect(within(dialog).queryByRole("link",{name:translations.en["reports.viewPost"]})).toBeNull();
   expect(within(dialog).queryByRole("button",{name:translations.en["reports.deleteWork"]})).toBeNull();
   expect(within(dialog).getByRole("button",{name:translations.en["reports.markReviewed"]})).toBeTruthy();
+});
+
+it("requires a moderator-written deletion reason instead of forwarding private report text", async () => {
+  state.permissions.push("works.delete_any");
+  vi.mocked(getReports).mockResolvedValue({
+    items: [{
+      ...report, target_type: "work", target_work_id: "work", target_work_title: "Forest study",
+      details: "Private message from the reporter.",
+    }],
+    next_cursor: null,
+  });
+  const { container } = render(<AdminReportsPage/>, {wrapper});
+  await screen.findByText("Forest study");
+  fireEvent.click(container.querySelector(".moderation-target")!);
+  const label = translations.en["reports.deleteWork"];
+  fireEvent.click(await screen.findByRole("button", {name: label}));
+  const dialog = within(screen.getByRole("dialog", {name: label}));
+  const confirm = dialog.getByRole<HTMLButtonElement>("button", {name: label});
+  expect(confirm.disabled).toBe(true);
+  fireEvent.change(dialog.getByRole("textbox"), {target: {value: "  Copyright violation confirmed.  "}});
+  fireEvent.click(confirm);
+  await waitFor(() => expect(deleteWorkAsModerator).toHaveBeenCalledWith("work", "Copyright violation confirmed."));
+  expect(reviewReport).toHaveBeenCalledWith("report", "actioned");
 });

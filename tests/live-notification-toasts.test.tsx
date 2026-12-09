@@ -47,3 +47,28 @@ it("shows new notifications once, coalesces events and dismisses automatically",
   await act(async () => { await vi.advanceTimersByTimeAsync(1); });
   expect(screen.queryByText("New artwork")).toBeNull();
 });
+
+it("shows the deleted title and moderation reason after a live notification event", async () => {
+  vi.useFakeTimers();
+  const item: NotificationItem = {
+    notification_id: "deleted", event_type: "work_deleted", actor_user_id: "moderator",
+    actor_name: "Moderator", actor_avatar_url: null, work_id: null,
+    work_title: "Forest study", decision_reason: "The image violated the exhibition rules.",
+    created_at: "2026-12-09T20:00:00Z", read: false,
+  };
+  vi.mocked(getNotifications)
+    .mockResolvedValueOnce({ items: [], unread_count: 0, next_cursor: null })
+    .mockResolvedValue({ items: [item], unread_count: 1, next_cursor: null });
+  const { container } = render(<MemoryRouter initialEntries={["/en"]}><I18nProvider><LiveNotificationToasts/></I18nProvider></MemoryRouter>);
+
+  await act(async () => { window.dispatchEvent(new Event(notificationSocketReady)); });
+  await act(async () => {
+    window.dispatchEvent(new Event(notificationReceived));
+    await vi.advanceTimersByTimeAsync(150);
+  });
+
+  expect(screen.getByText("Your artwork was deleted by a moderator.")).toBeTruthy();
+  expect(screen.getByText("Forest study").closest("a")).toBeNull();
+  expect(screen.getByText("The image violated the exhibition rules.")).toBeTruthy();
+  expect(container.querySelector("a[href*='/artwork/']")).toBeNull();
+});
