@@ -172,12 +172,16 @@ describe("precomputed masonry", () => {
     const props={items:[work(1),work(2)],cacheKey:"retained-mobile",loading:false,loadingMore:false,error:null,hasNextPage:false,loadMore:vi.fn(),retry:vi.fn(),emptyMessage:"Empty",renderItem:(item:FeedWork)=><p>{item.title}</p>};
     const tree=(active:boolean)=><MemoryRouter initialEntries={["/en"]}><I18nProvider><RouteActivity.Provider value={active}><Feed {...props}/></RouteActivity.Provider></I18nProvider></MemoryRouter>;
     const view=render(tree(true));
+    expect(frame).not.toHaveBeenCalled();
+    fireEvent.scroll(window);
     expect(frame).toHaveBeenCalled();
     view.rerender(tree(false));expect(cancel).toHaveBeenCalledWith(42);
     frame.mockClear();vi.stubGlobal("scrollY",0);
     fireEvent(document,new Event("visibilitychange"));expect(frame).not.toHaveBeenCalled();
     view.rerender(tree(true));
     expect(window.scrollTo).toHaveBeenLastCalledWith({top:1600,behavior:"instant"});
+    expect(frame).not.toHaveBeenCalled();
+    fireEvent.scroll(window);
     expect(frame).toHaveBeenCalled();
   });
   it("reserves creator rows without moving existing cards on page append",()=>{
@@ -305,12 +309,15 @@ describe("sentinel and media", () => {
     const view = render(<Feed {...props}/>, {wrapper:Wrapper});
     function scroll(top:number) {
       Object.defineProperty(window,"scrollY",{configurable:true,value:top});
+      fireEvent.scroll(window);
       act(()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(callback=>callback(0));});
     }
+    expect(frames.size).toBe(0);
     renderItem.mockClear();
     for (let y=1;y<=100;y++) scroll(y);
     expect(renderItem).not.toHaveBeenCalled();
     scroll(800); expect(renderItem).toHaveBeenCalled();
+    expect(frames.size).toBe(0);
     const focused = view.container.querySelector<HTMLButtonElement>("button")!;
     act(()=>focused.focus());
     scroll(20_000);
@@ -340,6 +347,7 @@ describe("sentinel and media", () => {
     const Wrapper = ({ children }: { children: ReactNode }) => <React.StrictMode><MemoryRouter initialEntries={["/en"]}><I18nProvider>{children}</I18nProvider></MemoryRouter></React.StrictMode>;
     const first = render(<Feed {...props} />, {wrapper:Wrapper});
     Object.defineProperty(window, "scrollY", { configurable:true, value:1200 });
+    fireEvent.scroll(window);
     await act(async () => { await new Promise(resolve=>requestAnimationFrame(()=>resolve(undefined))); });
     first.unmount();
     Object.defineProperty(window, "scrollY", { configurable:true, value:0 });

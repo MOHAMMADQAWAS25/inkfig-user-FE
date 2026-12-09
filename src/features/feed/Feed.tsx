@@ -18,7 +18,7 @@ type FeedProps = {
   label?: string;
 };
 
-/** Window-scroll virtualization without scroll event listeners or per-card observers. */
+/** Window-scroll virtualization with one frame-coalesced measurement per scroll burst. */
 export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", listMaxWidth = 470, loading, loadingMore, error, hasNextPage, loadMore, retry, emptyMessage, renderItem, restoreScroll = true, featured, label }: FeedProps) {
   const { language, t } = useI18n();
   const active = useRouteActivity();
@@ -114,8 +114,11 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
 
   useLayoutEffect(() => {
     if (!active) return;
-    let frame = 0, measuredBucket = NaN, lastHeight = 0;
+    let frame: number | undefined;
+    let measuredBucket = NaN, lastHeight = 0;
     const measure = () => {
+      frame = undefined;
+      if (document.hidden) return;
       const scroll = window.scrollY;
       if (restored.current) lastScroll.current = scroll;
       const step = Math.max(128, Math.floor(window.innerHeight / 2));
@@ -130,12 +133,22 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
         setRange(current => current.top === start - buffer && current.bottom === start + step + lastHeight + buffer
           ? current : { top: start - buffer, bottom: start + step + lastHeight + buffer });
       }
-      if (!document.hidden) frame = requestAnimationFrame(measure);
     };
-    const resume = () => { cancelAnimationFrame(frame); measuredBucket = NaN; measure(); };
+    const schedule = () => {
+      if (restored.current) lastScroll.current = window.scrollY;
+      if (frame === undefined && !document.hidden) frame = requestAnimationFrame(measure);
+    };
+    const resume = () => { measuredBucket = NaN; schedule(); };
     measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", resume);
     document.addEventListener("visibilitychange", resume);
-    return () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", resume); };
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [width, cacheKey, positions, active]);
 
   const visible = visiblePositions(positions, range.top, range.bottom);
