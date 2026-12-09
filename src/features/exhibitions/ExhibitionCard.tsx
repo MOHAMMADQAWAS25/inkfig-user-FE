@@ -1,6 +1,6 @@
 import { numberLocale } from "../../i18n/numberLocale";
 import { Link } from "react-router-dom";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowUpRight, CalendarDays, Trophy } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ExhibitionCountdown } from "./ExhibitionCountdown";
@@ -23,14 +23,16 @@ export function ExhibitionCard({
   children?: ReactNode;
 }) {
   const { language, t } = useI18n();
+  const [failedBanner, setFailedBanner] = useState<string>();
+  const banner = exhibition.banner_url;
   const Heading = detail ? "h1" : "h3";
   const content = (
     <>
       <div className="exhibition-card-media">
-        {exhibition.banner_url ? (
+        {banner && failedBanner !== banner ? (
           <>
-            <img className="exhibition-banner-blur" src={exhibition.banner_url} alt="" aria-hidden="true" loading="lazy" />
-            <img className="exhibition-banner-original" src={exhibition.banner_url} alt="" loading="lazy" />
+            <img className="exhibition-banner-blur" src={banner} alt="" aria-hidden="true" loading="lazy" />
+            <img className="exhibition-banner-original" src={banner} alt="" loading={detail ? "eager" : "lazy"} onError={() => setFailedBanner(banner)} />
           </>
         ) : (
           <div className="exhibition-banner-fallback">

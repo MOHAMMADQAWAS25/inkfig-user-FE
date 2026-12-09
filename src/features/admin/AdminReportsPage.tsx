@@ -3,6 +3,7 @@ import { useConfirmAction } from "../layout/useConfirmAction";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { numberLocale } from "../../i18n/numberLocale";
 import { OpenedArtworkDetails } from "../works/OpenedArtworkDetails";
+import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { OpenedArtworkMedia } from "../works/OpenedArtworkMedia";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { VideoCardPreview } from "../works/VideoCardPreview";
@@ -158,7 +159,7 @@ export function AdminReportsPage(){
  <div className="moderation-detail-columns"><div className="moderation-detail-media" dir={language==="ar"?"rtl":"ltr"}>
  {previewLoading ? <p role="status">{t("reports.previewLoading")}</p>
    : workPreview ? <OpenedArtworkMedia work={workPreview} t={t} readOnly />
-   : profilePreview?.avatar_url ? <img className="moderation-profile-preview" src={profilePreview.avatar_url} alt={selected.target_user_name}/>
+   : profilePreview?.avatar_url ? <ProfileAvatar className="moderation-profile-preview" name={selected.target_user_name} url={profilePreview.avatar_url} language={language} alt={selected.target_user_name}/>
    : <div className="moderation-preview-placeholder">{selected.target_type==="work"?<FileImage size={44}/>:<UserRound size={44}/>}</div>}
  </div><div className="moderation-detail-content" dir={language==="ar"?"rtl":"ltr"}>
  {error&&<p className="admin-error" role="alert">{error}</p>}

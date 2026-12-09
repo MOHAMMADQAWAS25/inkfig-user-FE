@@ -373,7 +373,12 @@ describe("sentinel and media", () => {
     expect(image.getAttribute("width")).toBe("400"); expect(image.getAttribute("height")).toBe("600");
     expect(image.getAttribute("fetchpriority")).toBe("high"); expect(image.getAttribute("loading")).toBe("eager");
     expect(image.getAttribute("srcset")).toContain("236w");
-    fireEvent.error(image); expect(screen.getByLabelText("Art 1: Unavailable")).toBeTruthy();
+    fireEvent.error(image);
+    const original = screen.getByAltText("Art 1");
+    expect(original.getAttribute("src")).toBe(work(1).image_url);
+    expect(original.getAttribute("srcset")).toBeNull();
+    fireEvent.error(original);
+    expect(screen.getByLabelText("Art 1: Unavailable")).toBeTruthy();
   });
   it("uses lazy decoding and lower quality on Save-Data", () => {
     Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true } });
