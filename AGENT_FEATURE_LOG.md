@@ -16044,3 +16044,64 @@ Migration 20261209_026_adjust_report_detail_limits.sql validates new details and
 ### Verification and deployment
 
 Isolated PostgreSQL checks passed, including review of a historical report. See INKFIG-REPORT-DETAIL-LIMITS-001 for suite results. The migration and publication are pending approval.
+
+
+## 2026-12-09 - Remove redundant WebSocket startup and exhibition tab requests
+
+### Request
+
+Fetch shared badges once on initial page load and stop resending exhibition artwork and schedule requests on routine tab switches.
+
+### Changes
+
+- The first successful WebSocket connection uses the existing initial count requests. Reconnects still refresh badges.
+- The exhibition schedule refresh checks the known start timestamp and handles it once. The gallery uses its own clock to enable its query when the exhibition opens.
+- Explicit exhibition edits recheck the schedule. Existing artwork actions, live badge messages, and queued notification toasts keep their normal behavior.
+
+### Repositories
+
+- `inkfig-user-FE` changes WebSocket lifecycle and exhibition cache refresh behavior.
+
+### Files
+
+- `src/features/notifications/LiveNotifications.tsx` skips the badge refresh on the first connection.
+- `src/features/exhibitions/ArtworkVisibilityRefresh.tsx` gates automatic refresh on the known exhibition start.
+- `src/features/exhibitions/exhibitionApi.ts` signals changes to the schedule after a successful edit, creation, or deletion.
+- `tests/artwork-visibility-refresh.test.tsx` and `tests/report-live.test.tsx` cover ordinary tab switches, start-time catch-up, schedule edits, and socket reconnect.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- Existing backend permissions still control all counter and exhibition reads. This change applies to the web frontend across accounts.
+
+### Frontend
+
+No routine artwork-list or schedule refetch on tab return. A known exhibition start and queued notifications still update the relevant data.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` ? 126 Node checks and 518 Vitest checks.
+- [passed] `npm run build` ? TypeScript, Vite, and SEO build.
+- [passed] Local Chrome trace with mocked HTTP and WebSocket ? one startup request per counter, zero requests on ordinary tab return, correct queued notification reads, and one catch-up request per counter after reconnect.
+- [not run] Production smoke test ? deployment pending.
+
+### Deployment
+
+Deploy the frontend Worker only. No configuration changes or migrations.
+
+### Git
+
+- Branch: `fix/websocket-tab-refresh`
+- Commit: `d661230`
+- Push: automatic approval review requires specific authorization before private source can be sent to the existing GitHub remote.
+
+### Notes
+
+See `docs/collaboration/tasks/INKFIG-WEBSOCKET-TAB-REFRESH-001.md` for verification details. A routine tab return uses the known exhibition schedule rather than discovering schedule changes made from another browser.
