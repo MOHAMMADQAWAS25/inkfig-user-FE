@@ -15496,3 +15496,250 @@ No special deployment steps. Verified locally and published to a feature branch 
 ### Notes
 
 React renderer commit counts are documented in the audit report. React DevTools Profiler extension recordings were unavailable.
+
+## 2026-12-09 - Recover unavailable photos and defer hidden profile media
+
+### Request
+
+Fix the photo failures and offscreen image downloads reproduced in the web rendering audit. Provide a local preview.
+
+### Changes
+
+- Feed cards retry the approved artwork URL once when a responsive thumbnail fails. If both fail, the card displays its localized error.
+- Profile, exhibition, leaderboard and edit cards keep a visible placeholder after image failures. Exhibition banners use the existing trophy fallback. Affected avatar views show initials when an image fails.
+- On mobile, Posts, Saved and Likes retain their swipe layout. Artwork and video preview assets for a tab start loading when that tab first opens.
+- Corrupt image previews show a localized error in upload and avatar crop flows. A valid replacement can be selected from the upload form.
+
+### Repositories
+
+- `inkfig-user-FE`: web photo rendering, profile loading behavior, tests and handoff.
+
+### Files
+
+- `src/features/feed/LazyImage.tsx`, `src/features/works/ArtworkThumbnail.tsx`: responsive-image retry and shared thumbnail placeholder.
+- `src/features/profile/{ProfilePage,ProfilePager,ProfileAvatar,ProfileAvatarCropDialog}.tsx`: deferred profile media, avatar fallback, and crop error handling.
+- `src/features/exhibitions/`, `src/features/admin/AdminReportsPage.tsx`, `src/features/notifications/LiveNotificationToasts.tsx`, `src/features/navigation/AppSidebar.tsx`, `src/features/home/HomePage.tsx`: fallbacks on audited surfaces.
+- `src/features/works/UploadWorkPage.tsx`, `src/styles.css`, `tests/photo-recovery.test.tsx`: corrupt preview handling, styles and regression coverage.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+The frontend uses the image URL supplied by the API, including approved watermarked URLs. Existing backend authorization remains authoritative.
+
+### Frontend
+
+The preview exercises the same built web application with local fixtures. Existing artwork layout and profile tab navigation continue to apply. Offscreen profile tab metadata remains available for tab counts and swipe navigation.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` (126 source checks and 503 Vitest tests)
+- [passed] `npm run build`
+- [passed] `git diff --check`
+- [passed] Chromium replay for 13 image recovery and upload checks and a mobile network trace confirming that Saved and Likes photos load after their tabs open.
+
+### Deployment
+
+Local preview only. No production deployment.
+
+### Git
+
+- Branch: `fix/photo-rendering-recovery`
+- Commit: `f06c403`
+- Push: successful on feature branch
+
+### Notes
+
+The preview uses sample data. The branch is based on current main `29ceffd`.
+
+## 2026-12-09 - Reduce unnecessary React renders and idle feed work
+
+### Request
+
+Open the live exhibition page, investigate extra React renders across the web routes, and verify the causes with browser traces.
+
+### Changes
+
+- Keep gallery artwork callbacks stable across same-URL popup changes.
+- Pause countdown work when its card is offscreen or the document is hidden. Resume from the actual deadline.
+- Measure feed ranges when scroll, resize, or layout changes require it instead of polling while idle.
+- Keep the shared sidebar from re-rendering on unrelated parent state changes.
+
+### Repositories
+
+- `inkfig-user-FE`: React render fixes, regression tests and audit report.
+
+### Files
+
+- `src/features/exhibitions/useExhibitionArtworkNavigation.ts`, `ExhibitionCountdown.tsx`: stable popup callbacks and visibility-aware timing.
+- `src/features/feed/Feed.tsx`, `src/features/navigation/AppSidebar.tsx`: event-driven feed measurements and sidebar memoization.
+- `tests/render-churn.test.tsx`, `tests/feed.test.tsx`: preserved popup history, countdown catch-up, focus and scroll restoration.
+- `docs/collaboration/tasks/INKFIG-REACT-RENDER-CHURN-001.md`: measured results and coverage.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Existing backend authorization and WebSocket behavior remain authoritative. The changes apply to the web frontend.
+
+### Frontend
+
+Live Home and exhibition pages were observed read-only. The local browser matrix covered public, signed-in, exhibition, settings and administrative routes with fixture data.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` (126 source checks and 501 Vitest tests)
+- [passed] `npm run build`
+- [passed] `git diff --check`
+- [passed] Chromium before/after component render and idle animation frame traces
+
+### Deployment
+
+Local verification only. No production deployment.
+
+### Git
+
+- Branch: `fix/react-render-churn`
+- Commit: `cfd97a9`
+- Push: successful on feature branch
+
+### Notes
+
+The audit used the React renderer commit hook. It did not collect React DevTools extension flame charts or private live account data.
+
+## 2026-12-09 - Prevent the web theme flash on reload
+
+### Request
+
+Fix the exhibition reload flash shown in the recording and prevent it across all web routes.
+
+### Changes
+
+- Apply the current theme, background, browser theme color and text direction before React runs at every viewport width.
+- Keep the exhibition loading layout visible with accessible loading feedback.
+- Preserve the existing exhibition query, pagination, permissions and artwork rendering.
+
+### Repositories
+
+- `inkfig-user-FE`: Shared first-paint theme and exhibition loading UI.
+
+### Files
+
+- `index.html`: Apply theme and locale direction during document startup.
+- `src/theme/ThemeProvider.tsx`: Keep browser theme color synchronized and tolerate disabled storage.
+- `src/features/exhibitions/ExhibitionsPage.tsx`: Add decorative placeholders for initial loading.
+- `src/styles.css`: Style responsive placeholders with existing theme tokens.
+- `docs/collaboration/tasks/INKFIG-RELOAD-APPEARANCE-001.md`: Record the diagnosis, validation and release state.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- The shared shell applies to every web visitor. Existing route permissions remain backend validated.
+
+### Frontend
+
+- Public and protected routes use the same early theme setup in Arabic and English. Exhibition loading uses responsive, accessible placeholders.
+
+### Verification
+
+- [passed] npm test -- --maxWorkers=4 (626 checks)
+- [passed] TypeScript checks, Vite production build and SEO generation
+- [passed] Chrome first-paint test (108 checks across 18 routes and three viewport widths in both themes)
+- [passed] Chrome exhibition load, scroll and reload with a delayed fixture on desktop and phone
+- [passed] git diff --check
+
+### Deployment
+
+No special deployment steps
+
+### Git
+
+- Branch: `fix/app-reload-flash`
+- Commit: `1f1e256`
+- Push: successful
+
+### Notes
+
+- The fix was verified locally. Production deployment was outside the requested local scope.
+
+## 2026-12-09 - Release pending web reliability fixes
+
+### Request
+
+Deploy the local web reliability changes to production.
+
+### Changes
+
+- Centralize live notification handling and prevent duplicate profile requests.
+- Recover failed photos, show fallbacks and defer inactive mobile profile media.
+- Reduce repeated gallery and sidebar renders and idle feed work.
+- Apply the theme before the first paint and show exhibition loading placeholders.
+- Preserve admin navigation, supervisor review access and existing user data.
+
+### Repositories
+
+- `inkfig-user-FE`: Integrate and release the four web fixes.
+- `inkfig-main-system`: Activate the synchronized exhibition authorization update.
+
+### Files
+
+- `docs/collaboration/tasks/INKFIG-WEB-RELIABILITY-RELEASE-001.md`: Release handoff and production version.
+- `index.html` and `src/features/`: Combined theme, request, media and gallery changes.
+
+### API
+
+Existing routes and response formats are retained. The main API limits exhibition creation, editing, deletion and media management to administrative roles.
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Backend authorization preserves supervisor submission review and reserves exhibition administration for Admin and System Administrator.
+
+### Frontend
+
+The fixes cover shared web routes and exhibition loading in English and Arabic.
+
+### Verification
+
+- [passed] npm test -- --maxWorkers=4 (634 checks)
+- [passed] npm run build
+- [passed] Browser first paint for 18 routes across three viewport widths and two themes
+- [passed] Exhibition gallery load, scroll and reload on desktop and phone
+- [passed] Production AWS health and public exhibitions
+- [passed] Production Chromium first-paint checks and 11 unique exhibition cards before and after scrolling and reloading
+
+### Deployment
+
+Cloudflare Worker `inkfig-user-fe` runs version `90760ed3-3a45-476f-ae00-5ee392a3e00a`. Main API runs `217ce5b`. No migration or configuration change required.
+
+### Git
+
+- Branch: `main`
+- Commit: `b901010`
+- Push: successful with the direct production release checkpoint
+
+### Notes
+
+Local tests use simulated data for private routes. Cloudflare and AWS were deployed directly.

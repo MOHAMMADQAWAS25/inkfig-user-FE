@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-09: [Web reliability release](../collaboration/tasks/INKFIG-WEB-RELIABILITY-RELEASE-001.md) is live. It includes request deduplication, photo recovery, render optimizations and the reload fix.
+
 2026-12-08: [Live notification toasts](../collaboration/tasks/INKFIG-LIVE-TOASTS-001.md) use the existing socket and bounded recent-item requests.
 
 2026-12-07: [Mobile leaderboard cards](../collaboration/tasks/INKFIG-MOBILE-LEADERBOARD-CARD-001.md) use a portrait thumbnail, stacked details and a visible vote count.
