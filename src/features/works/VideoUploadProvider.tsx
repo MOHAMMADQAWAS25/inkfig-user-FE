@@ -8,6 +8,7 @@ import { getEligibleExhibitions } from "../exhibitions/exhibitionApi";
 import { encodeVideo, needsVideoEncoding, sendLocalVideo, type VideoUploadInput } from "./backgroundVideoUpload";
 import { getWork, publishUploadedWork, uploadWork } from "./worksApi";
 import { isMovSource } from "./videoSource";
+import { WorkImageDimensionsError } from "./workImageDimensions";
 import "./videoUploadToast.css";
 
 export const VIDEO_ARTWORK_PUBLISHED = "inkfig:video-artwork-published";
@@ -19,11 +20,15 @@ const phaseLabel = {
   uploading: "works.backgroundUploading", publishing: "works.backgroundPublishing",
   success: "works.backgroundSuccess", error: "works.backgroundFailed",
 } as const;
-type Toast = { phase: Phase; progress?: number | null; error?: string; exhibition?: boolean };
+type ArtworkUploadInput = Omit<VideoUploadInput, "poster" | "width" | "height" | "duration" | "trim"> | VideoUploadInput;
+const photoLabels = {
+  ...phaseLabel, preparing: "works.photoPreparing", uploading: "works.photoUploading", error: "works.photoFailed",
+} as const;
+type Toast = { phase: Phase; photo?: boolean; progress?: number | null; error?: string; exhibition?: boolean };
 type Job = {
   ownerId: string;
   key: string;
-  input: VideoUploadInput;
+  input: ArtworkUploadInput;
   prepared?: File;
   draftId?: string;
   publishedId?: string;
@@ -31,7 +36,7 @@ type Job = {
 };
 
 const localReview = import.meta.env.DEV && import.meta.env.MODE === "video-review";
-const VideoUploadContext = createContext<{ locked: boolean; start: (input: VideoUploadInput) => boolean } | null>(null);
+const VideoUploadContext = createContext<{ locked: boolean; start: (input: ArtworkUploadInput) => boolean } | null>(null);
 
 export function useVideoUpload() {
   return useContext(VideoUploadContext);
@@ -65,10 +70,12 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     job.controller = controller;
     const { signal } = controller;
+    const videoInput = "poster" in job.input ? job.input : null;
     const show = (value: Toast) => {
+      value = { ...value, photo: !videoInput };
       if (current.current !== job || signal.aborted) return;
       setToast(previous => previous?.phase === value.phase && previous.progress === value.progress &&
-        previous.error === value.error && previous.exhibition === value.exhibition ? previous : value);
+        previous.photo === value.photo && previous.error === value.error && previous.exhibition === value.exhibition ? previous : value);
     };
     show({ phase: "preparing" });
     try {
@@ -79,10 +86,10 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         if (!eligible.items.length) throw new Error(t("exhibitions.notAvailable"));
       }
       if (!job.prepared) {
-        if (needsVideoEncoding(job.input)) {
+        if (videoInput && needsVideoEncoding(videoInput)) {
           show({ phase: "compressing" });
           try {
-            job.prepared = await encodeVideo(job.input, signal);
+            job.prepared = await encodeVideo(videoInput, signal);
           } catch (error) {
             if (isMovSource(job.input.file) && !signal.aborted) throw new Error(t("works.movProcessingFailed"));
             throw error;
@@ -98,11 +105,11 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           show({ phase: "publishing" });
           const existing = job.input.exhibitionId ? null : await getWork(job.draftId, signal).catch(() => null);
           signal.throwIfAborted();
-          job.publishedId = existing?.video_url ? existing.work_id : await publishUploadedWork(job.draftId, signal);
+          job.publishedId = existing && (!videoInput || existing.video_url) ? existing.work_id : await publishUploadedWork(job.draftId, signal);
         } else {
           show({ phase: "uploading", progress: null });
-          job.publishedId = localReview && !job.input.exhibitionId
-            ? await sendLocalVideo(job.input, job.prepared, job.key, signal, onProgress, () => show({ phase: "publishing" }))
+          job.publishedId = videoInput && localReview && !job.input.exhibitionId
+            ? await sendLocalVideo(videoInput, job.prepared, job.key, signal, onProgress, () => show({ phase: "publishing" }))
             : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, onUploaded: id => {
                 job.draftId = id;
                 show({ phase: "publishing" });
@@ -125,7 +132,9 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (!signal.aborted && current.current === job) {
         show({ phase: "error", error: navigator.onLine
-          ? describeActionError(error, t, error instanceof Error ? error.message : t("works.backgroundFailed"))
+          ? error instanceof WorkImageDimensionsError
+            ? t(error.issue === "too-small" ? "works.imageTooSmall" : "works.invalidImage")
+            : describeActionError(error, t, error instanceof Error ? error.message : t(videoInput ? "works.backgroundFailed" : "works.photoFailed"))
           : t("works.backgroundOffline") });
       }
       controller.abort();
@@ -134,7 +143,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  function start(input: VideoUploadInput) {
+  function start(input: ArtworkUploadInput) {
     if (!ownerId || current.current) return false;
     window.clearTimeout(timer.current);
     const job = { ownerId, key: crypto.randomUUID(), input };
@@ -151,12 +160,13 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
 
   const locked = Boolean(toast && toast.phase !== "success");
   const context = useMemo(() => ({ locked, start }), [locked, ownerId]);
-  const title = toast && t(toast.phase === "success" && toast.exhibition ? "exhibitions.submitted" : phaseLabel[toast.phase]);
+  const labels = toast?.photo ? photoLabels : phaseLabel;
+  const title = toast && t(toast.phase === "success" && toast.exhibition ? "exhibitions.submitted" : labels[toast.phase]);
 
   return <VideoUploadContext.Provider value={context}>
     {children}
     {toast && <div className="video-upload-toast-layer">
-      <aside className="video-upload-toast" data-phase={toast.phase} aria-label={t("works.backgroundUploading")}>
+      <aside className="video-upload-toast" data-phase={toast.phase} aria-label={t(labels.uploading)}>
         <span className="video-upload-toast-icon" aria-hidden="true">
           {toast.phase === "success" ? <Check size={20}/> : toast.phase === "error" ? <CircleAlert size={20}/> :
             toast.phase === "uploading" ? <CloudUpload size={20}/> : <LoaderCircle size={20}/>}
@@ -164,11 +174,11 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         <div className="video-upload-toast-content">
           <div role={toast.phase === "error" ? "alert" : "status"}>
             <strong>{title}</strong>
-            {toast.phase === "success" && !toast.exhibition && <p>{t("works.backgroundLive")}</p>}
+            {toast.phase === "success" && !toast.exhibition && <p>{t(toast.photo ? "works.photoLive" : "works.backgroundLive")}</p>}
             {toast.phase === "error" && toast.error && <p>{toast.error}</p>}
           </div>
           {toast.phase === "uploading" && <div className="video-upload-toast-progress">
-            <progress max={100} value={toast.progress ?? undefined} aria-label={t("works.backgroundUploading")}/>
+            <progress max={100} value={toast.progress ?? undefined} aria-label={t(labels.uploading)}/>
             {toast.progress != null && <span>{toast.progress}%</span>}
           </div>}
           {toast.phase === "error" && <button type="button" className="text-button" onClick={() => {

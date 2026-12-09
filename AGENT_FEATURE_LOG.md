@@ -16044,3 +16044,18 @@ Migration 20261209_026_adjust_report_detail_limits.sql validates new details and
 ### Verification and deployment
 
 Isolated PostgreSQL checks passed, including review of a historical report. See INKFIG-REPORT-DETAIL-LIMITS-001 for suite results. The migration and publication are pending approval.
+
+
+## 2026-12-09 - Publish photos in the background
+
+### Request and changes
+
+Reuse the application-level artwork upload queue so photo and exhibition-photo uploads continue while users browse after submitting. Show transferred-byte progress, localized success or retry feedback, and refresh gallery data after publication. Keep the existing video conversion path.
+
+### Repositories and contracts
+
+inkfig-user-FE only. No API, database, storage, permission or notification changes.
+
+### Verification and deployment
+
+See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for interaction and regression checks. Branch feat/background-photo-uploads. The frontend main workflow handles deployment after publication.

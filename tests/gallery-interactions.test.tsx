@@ -1,6 +1,8 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { VideoUploadProvider } from "../src/features/works/VideoUploadProvider";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translations } from "../src/i18n/resources";
 import { relativeTime } from "../src/lib/relativeTime";
@@ -384,6 +386,12 @@ describe("home and panel interactions",()=>{
   });
 });
 
+function GalleryNavigation(){const navigate=useNavigate();return <button onClick={()=>navigate("/en/settings")}>Go to settings</button>;}
+function renderBackgroundUpload(route: string) {
+  const client = new QueryClient();
+  return render(<MemoryRouter initialEntries={[route]}><QueryClientProvider client={client}><VideoUploadProvider><Routes><Route path="/en/upload" element={<UploadWorkPage/>}/></Routes><RouteProbe/><GalleryNavigation/></VideoUploadProvider></QueryClientProvider></MemoryRouter>);
+}
+
 describe("upload preview and card reset",()=>{
   it("accepts dropped images, rejects unsupported replacements and keeps the selected file",async()=>{
     const {container}=render(<MemoryRouter initialEntries={["/en/upload"]}><UploadWorkPage/></MemoryRouter>);
@@ -417,13 +425,37 @@ describe("upload preview and card reset",()=>{
     expect(screen.getByRole("button", { name: "Add another link" })).toBeTruthy();
   });
 
+  it("shows photo transfer progress and publishes after leaving the upload page", async () => {
+    let finishUpload!: () => void;
+    vi.mocked(uploadWork).mockImplementationOnce(input => new Promise(resolve => {
+      input.onProgress?.(47);
+      finishUpload = () => {
+        input.onUploaded?.("photo");
+        resolve("photo");
+      };
+    }));
+    const { container } = renderBackgroundUpload("/en/upload");
+    await screen.findByRole("radio", {name:"Digital art"});
+    fireEvent.change(screen.getByLabelText("Artwork file"), {target:{files:[new File(["image"],"photo.png",{type:"image/png"})]}});
+    fireEvent.change(screen.getByRole("textbox", {name:translations.en["works.title"]}), {target:{value:"My photo"}});
+    fireEvent.click(screen.getByRole("radio", {name:"Digital art"}));
+    fireEvent.submit(container.querySelector("form")!);
+    expect(screen.getByTestId("route").textContent).toBe("/en");
+    await screen.findByText("47%");
+    expect(screen.getByRole<HTMLProgressElement>("progressbar").value).toBe(47);
+    fireEvent.click(screen.getByRole("button", {name:"Go to settings"}));
+    expect(screen.getByText("47%")).toBeTruthy();
+    act(() => finishUpload());
+    await screen.findByText(translations.en["works.photoLive"]);
+    expect(screen.getByTestId("route").textContent).toBe("/en/settings");
+  });
   it("binds the exhibition to one upload and retries the same draft",async()=>{
     vi.mocked(uploadWork).mockImplementationOnce(async input => {
       input.onUploaded?.("new-work");
       throw new Error("Try completing the upload again");
     });
     vi.mocked(publishUploadedWork).mockResolvedValue("new-work");
-    const {container}=render(<MemoryRouter initialEntries={["/en/upload?exhibition=event"]}><UploadWorkPage/></MemoryRouter>);
+    const {container}=renderBackgroundUpload("/en/upload?exhibition=event");
     await screen.findByText("Spring exhibition");
     const context = container.querySelector(".exhibition-upload-context")!;
     expect(context.parentElement?.classList.contains("upload-details-column")).toBe(true);
@@ -433,18 +465,21 @@ describe("upload preview and card reset",()=>{
     fireEvent.change(screen.getByRole("textbox",{name:translations.en["works.title"]}),{target:{value:"My painting"}});
     fireEvent.click(screen.getByRole("radio",{name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
+    expect(screen.getByTestId("route").textContent).toBe("/en");
+    fireEvent.click(screen.getByRole("button", {name:"Go to settings"}));
+    expect(screen.getByTestId("route").textContent).toBe("/en/settings");
     await screen.findByText("Try completing the upload again");
     expect(uploadWork).toHaveBeenCalledTimes(1);
     expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ exhibitionId: "event" }));
-    fireEvent.submit(container.querySelector("form")!);
-    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work"));
+    fireEvent.click(screen.getByRole("button", {name:translations.en["feed.retry"]}));
+    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work", expect.any(AbortSignal)));
+    await screen.findByText(translations.en["exhibitions.submitted"]);
     expect(uploadWork).toHaveBeenCalledTimes(1);
     expect(getEligibleExhibitions).toHaveBeenCalledWith(0,"event");
-    expect(container.querySelector('input[type="file"]')?.hasAttribute("multiple")).toBe(false);
   });
   it.each(["/en/upload", "/en/upload?exhibition=event"])("shows the minimum-resolution error without submitting a work in %s", async route => {
     vi.mocked(uploadWork).mockRejectedValueOnce(new WorkImageDimensionsError("too-small"));
-    const { container } = render(<MemoryRouter initialEntries={[route]}><UploadWorkPage/></MemoryRouter>);
+    const { container } = renderBackgroundUpload(route);
     await screen.findByRole("radio", { name:"Digital art" });
     if (route.includes("exhibition")) await screen.findByText("Spring exhibition");
     expect(screen.getByText(translations.en["works.minimumDimensions"])).toBeTruthy();
@@ -452,9 +487,10 @@ describe("upload preview and card reset",()=>{
     fireEvent.change(screen.getByRole("textbox", { name:translations.en["works.title"] }), { target:{ value:"Small artwork" } });
     fireEvent.click(screen.getByRole("radio", { name:"Digital art" }));
     fireEvent.submit(container.querySelector("form")!);
-    expect((await screen.findByRole("alert")).textContent).toBe(translations.en["works.imageTooSmall"]);
+    await screen.findByText(translations.en["works.imageTooSmall"]);
+    expect(screen.getByTestId("route").textContent).toBe("/en");
     expect(publishUploadedWork).not.toHaveBeenCalled();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name:translations.en[route.includes("exhibition") ? "exhibitions.submit" : "works.publish"] }).disabled).toBe(false);
+    expect(screen.getByRole("button", {name:translations.en["feed.retry"]})).toBeTruthy();
   });
   it("previews an image and revokes its object URL on unmount",async()=>{
     const view=render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);
