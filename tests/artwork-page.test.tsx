@@ -139,6 +139,7 @@ it("handles unavailable artwork without requesting recommendations", async () =>
 it("offers owner edit navigation and localizes Arabic", async () => {
   auth.session = { userId: "artist", permissions: ["works.upload"] };
   mount("ar"); await screen.findByRole("heading", { level: 1, name: sample.title });
+  expect(getPublicProfile).toHaveBeenCalledExactlyOnceWith("artist", "artist");
   expect(screen.getByRole("heading", { name: "أعمال فنية ذات صلة" })).toBeTruthy();
   const menu = screen.getByLabelText("إدارة المنشور");
   fireEvent.click(menu);

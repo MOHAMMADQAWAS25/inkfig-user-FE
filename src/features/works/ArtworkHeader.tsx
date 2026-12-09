@@ -21,7 +21,7 @@ export function ArtworkHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   useDismissOnly(menuOpen, target => Boolean(menu.current?.contains(target)), () => menu.current?.removeAttribute("open"));
-  const profile = useQuery({ queryKey: ["artwork-header-profile", session?.userId], enabled: Boolean(session), queryFn: () => getPublicProfile(session!.userId), staleTime: 60_000 });
+  const profile = useQuery({ queryKey: ["artwork-header-profile", session?.userId], enabled: Boolean(session), queryFn: () => getPublicProfile(session!.userId, session!.userId), staleTime: 60_000 });
   useEffect(() => {
     setAccounts([]);
     if (!focused || !query.trim().startsWith("@") || query.trim().length < 2) return;

@@ -5,6 +5,7 @@ import { AuthProvider } from "../features/auth/AuthContext";
 import { I18nProvider } from "../i18n/I18nProvider";
 import { ThemeProvider } from "../theme/ThemeProvider";
 import { VideoUploadProvider } from "../features/works/VideoUploadProvider";
+import { LiveNotifications } from "../features/notifications/LiveNotifications";
 import { ActionSuccessFeedback } from "../features/layout/ActionSuccessFeedback";
 
 interface AppProvidersProps {
@@ -17,7 +18,10 @@ export function AppProviders({ children }: AppProvidersProps) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nProvider>
-          <AuthProvider><VideoUploadProvider>{children}</VideoUploadProvider></AuthProvider>
+          <AuthProvider>
+            <VideoUploadProvider>{children}</VideoUploadProvider>
+            <LiveNotifications />
+          </AuthProvider>
           <ActionSuccessFeedback />
         </I18nProvider>
       </ThemeProvider>

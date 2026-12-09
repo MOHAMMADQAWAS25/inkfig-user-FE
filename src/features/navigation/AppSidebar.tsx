@@ -9,11 +9,10 @@ import inkfigLogo from "../../assets/inkfig-logo.svg";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
-import { getWebSocketTicket, notificationTarget } from "../notifications/notificationApi";
+import { notificationTarget } from "../notifications/notificationApi";
 import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
 import { ExhibitionDeleteNotificationDetails } from "../notifications/ExhibitionDeleteNotificationDetails";
 import { useNotificationInbox } from "../notifications/useNotificationInbox";
-import { LiveNotificationToasts, notificationReceived, notificationSocketReady } from "../notifications/LiveNotificationToasts";
 import { useExhibitionCounts } from "../exhibitions/useExhibitionCounts";
 import { useReportCount } from "../reports/useReportCount";
 import { searchProfilesPage } from "../profile/profileApi";
@@ -124,31 +123,8 @@ export function AppSidebar() {
   useEffect(()=>()=>{if(navigationTimerRef.current!==undefined)window.clearTimeout(navigationTimerRef.current);},[]);
   function setAccountsOpen(value:SetStateAction<boolean>){transitionPanel("accounts",value);}
   function setNotificationsOpen(value:SetStateAction<boolean>){transitionPanel("notifications",value);}
-  useEffect(()=>{
-    if(!session||!routeActive)return;
-    let active=true;let socket:WebSocket|null=null;let retry:number|undefined;let attempts=0;
-    const changed=()=>{window.dispatchEvent(new Event("inkfig:notifications-changed"));window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed"));window.dispatchEvent(new Event("inkfig:reports-changed"));};
-    const connect=async()=>{
-      try{
-        const access=await getWebSocketTicket();if(!active)return;
-        socket=new WebSocket(`${access.websocket_url}?ticket=${encodeURIComponent(access.ticket)}`);
-        socket.onopen=()=>{if(active){attempts=0;changed();window.dispatchEvent(new Event(notificationSocketReady));}};
-        socket.onmessage=event=>{
-          if(!active)return;
-          try{
-            const data=JSON.parse(String(event.data));
-            if(data.type==="notifications.changed"){window.dispatchEvent(new Event("inkfig:notifications-changed"));window.dispatchEvent(new Event(notificationReceived));}
-            else if(data.type==="reports.changed")window.dispatchEvent(new Event("inkfig:reports-changed"));
-            else if(data.type==="exhibitions.changed"&&typeof data.exhibition_id==="string")window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:data.exhibition_id}}));
-          }catch{/* Ignore malformed signals. */}
-        };
-        socket.onclose=()=>{if(active){attempts++;retry=window.setTimeout(()=>void connect(),Math.min(30000,1000*2**Math.min(attempts,5)));}};
-      }catch{if(active){attempts++;retry=window.setTimeout(()=>void connect(),Math.min(30000,1000*2**Math.min(attempts,5)));}}
-    };
-    void connect();return()=>{active=false;if(retry!==undefined)window.clearTimeout(retry);socket?.close();};
-  },[session?.userId,routeActive]);
   useEffect(()=>{if(!accountsOpen){return;}window.setTimeout(()=>searchInputRef.current?.focus(),0);},[accountsOpen]);
-  useEffect(()=>{accountSearchGeneration.current+=1;setLoadingMore(false);if(!accountsOpen||normalizedQuery.length<1){setAccounts([]);setNextCursor(null);setLoading(false);setSearchFailed(false);return;}let active=true;setAccounts([]);setNextCursor(null);setLoading(true);setSearchFailed(false);const timer=window.setTimeout(()=>{searchProfilesPage(normalizedQuery).then(page=>{if(active){setAccounts(page.items);setNextCursor(page.next_cursor)}}).catch(()=>{if(active){setAccounts([]);setNextCursor(null);setSearchFailed(true)}}).finally(()=>{if(active)setLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;accountSearchGeneration.current+=1;window.clearTimeout(timer)};},[accountsOpen,normalizedQuery,accountQuery]);
+  useEffect(()=>{accountSearchGeneration.current+=1;setLoadingMore(false);if(!accountsOpen||normalizedQuery.length<1){setAccounts([]);setNextCursor(null);setLoading(false);setSearchFailed(false);return;}let active=true;setAccounts([]);setNextCursor(null);setLoading(true);setSearchFailed(false);const timer=window.setTimeout(()=>{searchProfilesPage(normalizedQuery).then(page=>{if(active){setAccounts(page.items);setNextCursor(page.next_cursor)}}).catch(()=>{if(active){setAccounts([]);setNextCursor(null);setSearchFailed(true)}}).finally(()=>{if(active)setLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;accountSearchGeneration.current+=1;window.clearTimeout(timer)};},[accountsOpen,normalizedQuery]);
   useEffect(()=>{setAccountsOpen(false);setNotificationsOpen(false);},[location.pathname,location.search]);
   useEffect(()=>{if(!accountsOpen&&!notificationsOpen)return;const close=(event:KeyboardEvent)=>{if(event.key==="Escape"&&!document.querySelector('dialog[open]')){if(accountsOpen)closeAccounts();if(notificationsOpen)closeNotifications();}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[accountsOpen,notificationsOpen]);
   function closeAccounts(){setAccountsOpen(false);}
@@ -161,7 +137,7 @@ export function AppSidebar() {
   async function loadMoreAccounts(){if(nextCursor===null||loading||loadingMore)return;const generation=accountSearchGeneration.current;setLoadingMore(true);setSearchFailed(false);try{const page=await searchProfilesPage(normalizedQuery,nextCursor);if(generation!==accountSearchGeneration.current)return;setAccounts(current=>{const known=new Set(current.map(account=>account.user_id));return [...current,...page.items.filter(account=>!known.has(account.user_id))];});setNextCursor(page.next_cursor);}catch{if(generation===accountSearchGeneration.current)setSearchFailed(true);}finally{if(generation===accountSearchGeneration.current)setLoadingMore(false)}}
 
 
-  return <>{session && routeActive && <LiveNotificationToasts key={session.userId}/>}{mobile ? <MobileNavigation unreadCount={unreadCount} notificationsOpen={notificationsOpen} onNotifications={()=>{setAccountsOpen(false);setNotificationsOpen(open=>!open);}} onAccounts={()=>{setNotificationsOpen(false);setAccountsOpen(true);}} administration={showUserManagement} reports={showReportAdministration} exhibitionCount={exhibitionCounts?.total??0} reportCount={reportCount??0} onNavigateCapture={navigateAfterClosing}/> : <aside className="app-sidebar" onClickCapture={navigateAfterClosing} aria-label={t("nav.primary")}>
+  return <>{mobile ? <MobileNavigation unreadCount={unreadCount} notificationsOpen={notificationsOpen} onNotifications={()=>{setAccountsOpen(false);setNotificationsOpen(open=>!open);}} onAccounts={()=>{setNotificationsOpen(false);setAccountsOpen(true);}} administration={showUserManagement} reports={showReportAdministration} exhibitionCount={exhibitionCounts?.total??0} reportCount={reportCount??0} onNavigateCapture={navigateAfterClosing}/> : <aside className="app-sidebar" onClickCapture={navigateAfterClosing} aria-label={t("nav.primary")}>
     <Link className="app-sidebar-logo" to={`/${language}`} state={{resetHome:true}} aria-label={t("app.name")}><img src={inkfigLogo} alt="" /></Link>
     <nav className="app-sidebar-nav">
       {items.map(({to,label,icon:Icon,className,end})=><NavLink className={className} key={to} to={to} state={end?{resetHome:true}:undefined} end={end} aria-label={label} data-tooltip={label}><Icon aria-hidden="true" size={24}/>{className==="mobile-nav-exhibition"&&(exhibitionCounts?.total??0)>0&&<span className="notification-badge">{exhibitionCounts!.total>99?"99+":exhibitionCounts!.total}</span>}</NavLink>)}

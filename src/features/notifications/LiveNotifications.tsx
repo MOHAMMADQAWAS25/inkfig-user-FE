@@ -1,0 +1,69 @@
+import { useEffect } from "react";
+import { useAuth } from "../auth/AuthContext";
+import { getWebSocketTicket } from "./notificationApi";
+import { LiveNotificationToasts, notificationReceived, notificationSocketReady } from "./LiveNotificationToasts";
+
+export function LiveNotifications() {
+  const { session } = useAuth();
+  const userId = session?.userId;
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    let socket: WebSocket | undefined;
+    let retry: number | undefined;
+    let attempts = 0;
+
+    function reconnect() {
+      if (!active) return;
+      attempts += 1;
+      retry = window.setTimeout(() => void connect(), Math.min(30000, 1000 * 2 ** Math.min(attempts, 5)));
+    }
+
+    async function connect() {
+      if (!active) return;
+      try {
+        const access = await getWebSocketTicket();
+        if (!active) return;
+        socket = new WebSocket(`${access.websocket_url}?ticket=${encodeURIComponent(access.ticket)}`);
+        socket.onopen = () => {
+          if (!active) return;
+          attempts = 0;
+          window.dispatchEvent(new Event("inkfig:notifications-changed"));
+          window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed"));
+          window.dispatchEvent(new Event("inkfig:reports-changed"));
+          window.dispatchEvent(new Event(notificationSocketReady));
+        };
+        socket.onmessage = event => {
+          if (!active) return;
+          try {
+            const data = JSON.parse(String(event.data));
+            if (data.type === "notifications.changed") {
+              window.dispatchEvent(new Event("inkfig:notifications-changed"));
+              window.dispatchEvent(new Event(notificationReceived));
+            } else if (data.type === "reports.changed") {
+              window.dispatchEvent(new Event("inkfig:reports-changed"));
+            } else if (data.type === "exhibitions.changed" && typeof data.exhibition_id === "string") {
+              window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed", { detail: { exhibition_id: data.exhibition_id } }));
+            }
+          } catch {
+            // Ignore malformed signals.
+          }
+        };
+        socket.onclose = reconnect;
+      } catch {
+        reconnect();
+      }
+    }
+
+    // Skip ticket requests from an effect cleaned up before its initial connection.
+    queueMicrotask(() => void connect());
+    return () => {
+      active = false;
+      window.clearTimeout(retry);
+      socket?.close();
+    };
+  }, [userId]);
+
+  return userId ? <LiveNotificationToasts key={userId} /> : null;
+}

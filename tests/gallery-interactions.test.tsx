@@ -179,6 +179,9 @@ describe("home and panel interactions",()=>{
       expect(searchProfilesPage).not.toHaveBeenCalled();
       await act(async()=>{await vi.advanceTimersByTimeAsync(1);});
       expect(searchProfilesPage).toHaveBeenCalledExactlyOnceWith("ahmad");
+      fireEvent.change(input,{target:{value:"ahmad "}});
+      await act(async()=>{await vi.advanceTimersByTimeAsync(500);});
+      expect(searchProfilesPage).toHaveBeenCalledExactlyOnceWith("ahmad");
       fireEvent.change(input,{target:{value:"another"}});
       unmount();
       await act(async()=>{await vi.advanceTimersByTimeAsync(500);});

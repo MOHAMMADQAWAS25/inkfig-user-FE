@@ -86,9 +86,10 @@ export function ProfilePage() {
   const restoreY = useRef<number | null>(null);
   const routeActive = useRouteActivity();
   const {session,signOut}=useAuth();
+  const canReadProfile=Boolean(session&&hasPermission(session.permissions,"profile.read_own"));
   const profileSurface = useRef<HTMLElement>(null);
   const confirmation = useConfirmAction();
-  useWheelGlide(profileSurface, { enabled: Boolean(session && hasPermission(session.permissions, "profile.read_own")) });
+  useWheelGlide(profileSurface, { enabled: canReadProfile });
   const {language,t}=useI18n();
   const {userId}=useParams();
   const [searchParams,setSearchParams]=useSearchParams();
@@ -128,16 +129,16 @@ export function ProfilePage() {
   const avatarInputRef=useRef<HTMLInputElement>(null);
 
   useLayoutEffect(()=>{
-    if(!routeActive||!session)return;
+    if(!routeActive||!session||!canReadProfile)return;
     const cached=client.getQueryData<ProfileSnapshot>(["profile-gallery",session.userId,profileUserId]);
     if(cached){
       setProfile(cached.profile);setPosts(cached.posts);setLikes(cached.likes);setSaved(cached.saved);
       setCursors(cached.cursors);setSection(cached.section);
     }
-  },[routeActive,profileUserId,session?.userId,client]);
+  },[routeActive,profileUserId,session?.userId,client,canReadProfile]);
 
   useEffect(()=>{
-    if(!routeActive||!session||!profileUserId)return;
+    if(!routeActive||!session||!profileUserId||!canReadProfile)return;
     let active = true;
     restoreY.current = null;
     setFailed(false);
@@ -145,11 +146,11 @@ export function ProfilePage() {
     if (cached) {
       setProfile(cached.profile); setPosts(cached.posts); setLikes(cached.likes); setSaved(cached.saved);
       setCursors(cached.cursors); setSection(cached.section); restoreY.current = cached.y; setLoading(false);
-      void getPublicProfile(profileUserId).then(value=>{if(active)setProfile(value);}).catch(()=>undefined);
+      void getPublicProfile(profileUserId,session.userId).then(value=>{if(active)setProfile(value);}).catch(()=>undefined);
       return () => { active=false; };
     }
     setLoading(true);setFailed(false);
-    const requests:Promise<unknown>[]=[getPublicProfile(profileUserId),getUserWorks(profileUserId)];
+    const requests:Promise<unknown>[]=[getPublicProfile(profileUserId,session.userId),getUserWorks(profileUserId)];
     if(ownProfile)requests.push(getLikedWorks(),getSavedWorks());
     Promise.all(requests).then(([details,works,liked={items:[],next_cursor:null},savedWorks={items:[],next_cursor:null}])=>{
       if(!active)return;
@@ -159,9 +160,9 @@ export function ProfilePage() {
       setCursors({posts:String(postsPage.next_cursor??"")||null,likes:String(likesPage.next_cursor??"")||null,saved:String(savedPage.next_cursor??"")||null});
     }).catch(()=>{if(active)setFailed(true);}).finally(()=>{if(active)setLoading(false);});
     return () => { active=false; };
-  },[ownProfile,profileUserId,session?.userId,routeActive]);
+  },[ownProfile,profileUserId,session?.userId,routeActive,canReadProfile]);
   useEffect(()=>{
-    if (!routeActive || !session || !profileUserId) return;
+    if (!routeActive || !session || !profileUserId || !canReadProfile) return;
     let active = true;
     const refresh = (event: Event) => {
       if ((event as CustomEvent<VideoArtworkPublished>).detail.ownerId !== profileUserId) return;
@@ -173,10 +174,10 @@ export function ProfilePage() {
     };
     window.addEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
     return () => { active = false; window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh); };
-  },[profileUserId,session?.userId,routeActive]);
+  },[profileUserId,session?.userId,routeActive,canReadProfile]);
   useEffect(()=>{const value=searchParams.get("section");if(ownProfile&&(value==="posts"||value==="likes"||value==="saved"))setSection(value);if(!ownProfile)setSection("posts");},[ownProfile,searchParams]);
   useEffect(()=>{setAvatarError(false);setAvatarUploadError(false);},[profileUserId]);
-  useEffect(()=>{if(ownProfile)void getWorkTypes().then(setWorkTypes).catch(()=>setWorkTypes([]));},[ownProfile]);
+  useEffect(()=>{if(ownProfile&&canReadProfile)void getWorkTypes().then(setWorkTypes).catch(()=>setWorkTypes([]));},[ownProfile,canReadProfile]);
   useEffect(()=>{
     const dismissMenus=(event:PointerEvent)=>{
       if(!(event.target instanceof Node))return;
@@ -192,7 +193,7 @@ export function ProfilePage() {
   }, [loading]);
   useEffect(() => {
     const id = searchParams.get("edit");
-    if (!id || !ownProfile || !session || !hasPermission(session.permissions,"works.upload")) return;
+    if (!id || !ownProfile || !session || !canReadProfile || !hasPermission(session.permissions,"works.upload")) return;
     let cancelled = false;
     getWork(id).then(work => {
       if (!cancelled && work.owner_user_id === session.userId) {
@@ -202,9 +203,9 @@ export function ProfilePage() {
       }
     }).catch(()=>{ if(!cancelled)setMutationError(t("works.changeFailed")); });
     return () => { cancelled = true; };
-  }, [searchParams, ownProfile, session?.userId]);
+  }, [searchParams, ownProfile, session?.userId, canReadProfile]);
   if(!session)return <Navigate replace to={`/${language}/login`}/>;
-  if(!hasPermission(session.permissions,"profile.read_own"))return <Navigate replace to={`/${language}`}/>;
+  if(!canReadProfile)return <Navigate replace to={`/${language}`}/>;
 
   function openArtwork(work: Work, page: Section) {
     if (profile) client.setQueryData(["profile-gallery", session!.userId, profileUserId], { profile, posts, likes, saved, cursors, y: window.scrollY, section } satisfies ProfileSnapshot);
