@@ -18,7 +18,7 @@ import { readCachedWorkTypes } from "./workTypesCache";
 import { WorkImageDimensionsError } from "./workImageDimensions";
 import { VideoTrimEditor } from "./VideoTrimEditor";
 import { useVideoUpload } from "./VideoUploadProvider";
-import { MAX_VIDEO_SECONDS, validTrim, type TrimRange } from "./videoTrim";
+import { MAX_VIDEO_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
 import { isMovSource } from "./videoSource";
 import type { VideoEditFrameMessage } from "./videoEditFrames.worker";
 
@@ -123,7 +123,7 @@ export function UploadWorkPage() {
  },[previewFile]);
  const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeId,setTypeId]=useState(""); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
  const isVideo = Boolean(file && (file.type.startsWith("video/") || isMovSource(file)));
- const validVideoSelection = Boolean(!coverPending && poster && videoDuration > 0 &&
+ const validVideoSelection = Boolean(!coverPending && poster && videoDuration >= MIN_TRIM_SECONDS &&
    (trimRange ? validTrim(trimRange, videoDuration) && coverTime !== null &&
      coverTime >= trimRange.start && coverTime <= Math.max(trimRange.start, trimRange.end - 0.1)
    : videoDuration <= MAX_VIDEO_SECONDS));
@@ -157,6 +157,7 @@ export function UploadWorkPage() {
      if(data.kind==="ready"){
        setVideoDuration(data.duration);
        setDimensions({width:data.width,height:data.height});
+       if (data.duration < MIN_TRIM_SECONDS) setError(t("works.videoDurationAndPoster"));
        setTrimRange(data.duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);
        setPoster(data.image);setFrame(data.image);setCoverTime(data.time);
        setPreparing(false);
@@ -230,7 +231,8 @@ export function UploadWorkPage() {
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
  async function submit(event: FormEvent) {
    event.preventDefault();
-   if (busy || !typeId || !title.trim() || (exhibitionId && !exhibitionReady)) return;
+   if (busy || !typeId || (exhibitionId && !exhibitionReady)) return;
+   if (title.trim().length < 3 || title.trim().length > 60 || description.length > 1000) { setError(t("validation.artworkText")); return; }
    const used = links.filter(link => link.url.trim() || link.label.trim());
    const linkIssue = validateWorkLinks(used);
    if (linkIssue) {
@@ -282,7 +284,7 @@ export function UploadWorkPage() {
    } finally { setBusy(false); }
  }
  const relatedLinks = (<fieldset className="work-links-field" disabled={busy}><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
-         {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={120} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>setLinks(current=>current.filter((_,i)=>i!==index))}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
+         {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={20} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>setLinks(current=>current.filter((_,i)=>i!==index))}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
          {links.length >= MAX_WEB_WORK_LINKS && <small role="status">{t("works.linkLimit")}</small>}
          {links.length<MAX_WEB_WORK_LINKS&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
        </fieldset>);
@@ -290,11 +292,11 @@ export function UploadWorkPage() {
    <form className="upload-workspace form-stack" onSubmit={submit} aria-labelledby="upload-title">
      <div className="upload-details-column"><section className="upload-card upload-details">
        <header className="upload-heading"><span className="upload-heading-icon"><ImagePlus size={34} aria-hidden="true"/></span><div><h1 id="upload-title">{t("works.uploadTitle")}</h1><p>{t("works.uploadDescription")}</p></div></header>
-       <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input required maxLength={160} value={title} disabled={busy} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/160</small></label>
+       <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input required minLength={3} maxLength={60} value={title} disabled={busy} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/60</small></label>
        {typesStatus==="ready"&&(types.length ? <WorkTypePicker types={types} value={typeId} onChange={setTypeId} disabled={busy}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
        {typesStatus==="loading"&&<WorkTypePickerSkeleton/>}
        {typesStatus==="error"&&<div className="form-message error-message" role="alert"><p>{t("works.loadFailed")}</p><button type="button" className="text-button" disabled={busy} onClick={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}>{t("feed.retry")}</button></div>}
-       <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={2000} value={description} disabled={busy} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/2000</small></label>
+       <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={1000} value={description} disabled={busy} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/1000</small></label>
        {mobile&&relatedLinks}
        {isVideo&&videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
@@ -311,7 +313,7 @@ export function UploadWorkPage() {
              preload={nativeFallback ? "auto" : "metadata"} aria-label={previewFile?.name}
              onLoadedMetadata={nativeFallback ? event=>{
                const duration=event.currentTarget.duration;
-               if(!Number.isFinite(duration)||duration<=0){setError(t("works.videoDurationAndPoster"));return;}
+               if(!Number.isFinite(duration)||duration<MIN_TRIM_SECONDS){setError(t("works.videoDurationAndPoster"));return;}
                setVideoDuration(duration);
                setTrimRange(duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);
              } : undefined}
@@ -333,7 +335,7 @@ export function UploadWorkPage() {
          if(nativeFallback){if(videoRef.current)videoRef.current.currentTime=time;}
          else requestFrame(time,false);
        }} onCover={time=>nativeFallback ? captureFrame(true) : requestFrame(time,true)}/>}
-       {isVideo&&!trimRange&&videoDuration>0&&videoDuration<=MAX_VIDEO_SECONDS&&<fieldset className="work-links-field" disabled={busy}>
+       {isVideo&&!trimRange&&videoDuration>=MIN_TRIM_SECONDS&&videoDuration<=MAX_VIDEO_SECONDS&&<fieldset className="work-links-field" disabled={busy}>
          <legend>{language==="ar"?"صورة الفيديو المصغرة":"Video thumbnail"}</legend>
          <label>{language==="ar"?"اختر إطارًا":"Choose a frame"} <input type="range" min="0" max={Math.max(0,videoDuration-.05)} defaultValue="0" step=".05" onChange={event=>{const time=Number(event.target.value);if(nativeFallback){if(videoRef.current)videoRef.current.currentTime=time;}else requestFrame(time,true);}}/></label>
          {poster&&<img src={poster} alt={language==="ar"?"معاينة الصورة المصغرة":"Thumbnail preview"} style={{maxWidth:180,maxHeight:130,objectFit:"contain"}}/>}

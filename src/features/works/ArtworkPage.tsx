@@ -96,7 +96,7 @@ export function ArtworkPage() {
     });
   }
   async function removeAsModerator() {
-    if (!work || deleting || reason.trim().length < 10) return;
+    if (!work || deleting || reason.trim().replace(/\s+/g, " ").length < 3) return;
     setDeleting(true); setModerationError("");
     try {
       await deleteWorkAsModerator(work.work_id, reason.trim());
@@ -142,9 +142,9 @@ export function ArtworkPage() {
       {reporting && <ReportDialog targetType="work" targetUserId={work.owner_user_id} targetWorkId={work.work_id} onClose={() => setReporting(false)} t={t} />}
       {deleteConfirmation.dialog}
       {moderating && <ConfirmationDialog title={t("works.moderateDelete")} subject={work.title} danger busy={deleting}
-        confirmLabel={t("works.confirmModerateDelete")} confirmDisabled={reason.trim().length < 10}
+        confirmLabel={t("works.confirmModerateDelete")} confirmDisabled={reason.trim().replace(/\s+/g, " ").length < 3}
         onConfirm={() => void removeAsModerator()} onCancel={() => setModerating(false)} error={moderationError}>
-        <label>{t("works.deletionReason")}<textarea data-confirm-focus required minLength={10} maxLength={1000}
+        <label>{t("works.deletionReason")}<textarea data-confirm-focus required minLength={3} maxLength={255}
           value={reason} disabled={deleting} onChange={event => setReason(event.target.value)} />
           <small>{t("works.deletionReasonRecipient")}</small></label>
       </ConfirmationDialog>}

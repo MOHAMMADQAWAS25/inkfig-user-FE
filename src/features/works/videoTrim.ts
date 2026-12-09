@@ -1,5 +1,5 @@
 export const MAX_VIDEO_SECONDS = 20;
-export const MIN_TRIM_SECONDS = 0.1;
+export const MIN_TRIM_SECONDS = 1;
 export type TrimRange = { start: number; end: number };
 export type TrimHandle = "start" | "end" | "window";
 

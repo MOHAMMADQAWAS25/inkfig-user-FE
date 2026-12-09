@@ -25,5 +25,5 @@ export function useSearchHistory(userId:string|undefined){
   }).catch(()=>{if(owner.current===currentOwner){setError(true);void refresh();}});
   queue.current=operation;
  }
- return {items,loading,error,refresh,record:(query:string,artist?:{user_id:string;full_name:string}|null)=>{const trimmed=query.trim();if(trimmed&&trimmed.length<=500)mutate("record",trimmed,artist);},remove:(id:string)=>mutate("remove",id),clear:()=>mutate("clear")};
+ return {items,loading,error,refresh,record:(query:string,artist?:{user_id:string;full_name:string}|null)=>{const trimmed=query.trim();if(trimmed.length>=3&&trimmed.length<=60)mutate("record",trimmed,artist);},remove:(id:string)=>mutate("remove",id),clear:()=>mutate("clear")};
 }

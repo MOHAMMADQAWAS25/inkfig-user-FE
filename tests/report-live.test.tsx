@@ -363,3 +363,26 @@ it("requires a moderator-written deletion reason instead of forwarding private r
   await waitFor(() => expect(deleteWorkAsModerator).toHaveBeenCalledWith("work", "Copyright violation confirmed."));
   expect(reviewReport).toHaveBeenCalledWith("report", "actioned");
 });
+
+it("requires a reason of 3 to 255 characters for deletion from Reports", async () => {
+  state.permissions.push("works.delete_any");
+  vi.mocked(getReports).mockResolvedValue({
+    items: [{...report, target_type:"work", target_work_id:"work", target_work_title:"Forest study"}],
+    next_cursor:null,
+  });
+  const {container} = render(<AdminReportsPage/>, {wrapper});
+  await screen.findByText("Forest study");
+  fireEvent.click(container.querySelector(".moderation-target")!);
+  const label = translations.en["reports.deleteWork"];
+  fireEvent.click(await screen.findByRole("button", {name:label}));
+  const dialog = within(screen.getByRole("dialog", {name:label}));
+  const reason = dialog.getByRole<HTMLTextAreaElement>("textbox");
+  const confirm = dialog.getByRole<HTMLButtonElement>("button", {name:label});
+  expect(reason.maxLength).toBe(255);
+  fireEvent.change(reason, {target:{value:"ab"}});
+  expect(confirm.disabled).toBe(true);
+  fireEvent.change(reason, {target:{value:"abc"}});
+  expect(confirm.disabled).toBe(false);
+  fireEvent.click(confirm);
+  await waitFor(() => expect(deleteWorkAsModerator).toHaveBeenCalledWith("work", "abc"));
+});

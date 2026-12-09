@@ -183,6 +183,12 @@ export function ExhibitionsPage() {
   async function save(event: FormEvent) {
     event.preventDefault();
     setEditorError("");
+    const nameLength = form.name.trim().length;
+    const descriptionLength = form.description.trim().length;
+    if (nameLength < 3 || nameLength > 80 || descriptionLength < 3 || descriptionLength > 1000) {
+      setEditorError(t("validation.exhibitionText"));
+      return;
+    }
     const starts = new Date(form.event_at);
     const ends = new Date(form.event_ends_at || "");
     const opens = new Date(form.participation_opens_at);
@@ -463,7 +469,8 @@ export function ExhibitionsPage() {
                 <span>{t("exhibitions.name")} <span className="exhibition-editor-required" aria-hidden="true">*</span></span>
                 <input
                   required
-                  maxLength={160}
+                  minLength={3}
+                  maxLength={80}
                   value={form.name}
                   onChange={(event) =>
                     setForm({ ...form, name: event.target.value })
@@ -475,13 +482,14 @@ export function ExhibitionsPage() {
                 <textarea
                   aria-label={t("exhibitions.description")}
                   required
-                  maxLength={5000}
+                  minLength={3}
+                  maxLength={1000}
                   value={form.description}
                   onChange={(event) =>
                     setForm({ ...form, description: event.target.value })
                   }
                 />
-                <small className="exhibition-editor-counter">{new Intl.NumberFormat(numberLocale(language)).format(form.description.length)} / {new Intl.NumberFormat(numberLocale(language)).format(5000)}</small>
+                <small className="exhibition-editor-counter">{new Intl.NumberFormat(numberLocale(language)).format(form.description.length)} / {new Intl.NumberFormat(numberLocale(language)).format(1000)}</small>
               </label>
               <div className="exhibition-editor-dates">
               {(

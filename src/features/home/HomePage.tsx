@@ -68,7 +68,7 @@ export function HomePage() {
   const normalizedSearch=submittedSearch.trim();
   function artworkQuery(value:string, account:ProfileSearchResult|null){return account?value.replace(`@${account.full_name}`," ").replace(/\s+/g," ").trim():value.trim();}
   const normalizedArtworkSearch=artworkQuery(normalizedSearch,submittedAccount);
-  useWheelGlide(galleryFeedRef, { enabled: !submittedAccount && normalizedArtworkSearch.length < 2 });
+  useWheelGlide(galleryFeedRef, { enabled: !submittedAccount && normalizedArtworkSearch.length < 3 });
   const displayedSearch=selectedAccount?searchQuery.replace(`@${selectedAccount.full_name}`,"").replace(/^\s+/,""):searchQuery;
   useEffect(()=>{
     if(!selectedAccount||selectedAccount.avatar_url)return;
@@ -80,7 +80,7 @@ export function HomePage() {
   function removeSelectedUser(){setSearchQuery(displayedSearch);setSelectedAccount(null);setMentionQuery(null);setAccountSuggestions([]);setHistoryOpen(false);document.getElementById("gallery-search-input")?.focus();}
   const feed = useInfiniteFeed({
     category: activeCategory === "all" ? undefined : activeCategory,
-    search: normalizedArtworkSearch.length >= 2 ? normalizedArtworkSearch : undefined,
+    search: normalizedArtworkSearch.length >= 3 && normalizedArtworkSearch.length <= 60 ? normalizedArtworkSearch : undefined,
     ownerId: submittedAccount?.user_id,
     viewer: session ? `${session.userId}:${session.role}:${session.permissions.join(",")}` : "guest",
   });
@@ -100,7 +100,7 @@ export function HomePage() {
     if(category==="all")next.delete("category");else next.set("category",category);
     setSearchParams(next);
   }
-  useEffect(()=>{if(mentionQuery===null||mentionQuery.length<1){setAccountSuggestions([]);setAccountSearchLoading(false);return;}let active=true;setAccountSuggestions([]);setAccountSearchLoading(true);const timer=window.setTimeout(()=>{searchProfiles(mentionQuery).then(items=>{if(active){setAccountSuggestions(items);setActiveSuggestion(0)}}).catch(()=>{if(active)setAccountSuggestions([])}).finally(()=>{if(active)setAccountSearchLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;window.clearTimeout(timer)};},[mentionQuery]);
+  useEffect(()=>{if(mentionQuery===null||mentionQuery.trim().length<3 || mentionQuery.trim().length>60){setAccountSuggestions([]);setAccountSearchLoading(false);return;}let active=true;setAccountSuggestions([]);setAccountSearchLoading(true);const timer=window.setTimeout(()=>{searchProfiles(mentionQuery.trim()).then(items=>{if(active){setAccountSuggestions(items);setActiveSuggestion(0)}}).catch(()=>{if(active)setAccountSuggestions([])}).finally(()=>{if(active)setAccountSearchLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;window.clearTimeout(timer)};},[mentionQuery]);
   useDismissOnly(historyOpen || mentionQuery !== null, target => Boolean(searchRef.current?.contains(target)), () => { setMentionQuery(null); setHistoryOpen(false); searchRef.current?.querySelector<HTMLInputElement>("input")?.blur(); });
   useEffect(()=>{function closeProfileMenu(event:PointerEvent){const menu=profileMenuRef.current;if(menu?.open&&event.target instanceof Node&&!menu.contains(event.target))menu.removeAttribute("open");}document.addEventListener("pointerdown",closeProfileMenu);return()=>document.removeEventListener("pointerdown",closeProfileMenu);},[]);
   useEffect(()=>{let active=true;if(!session){setProfileAvatar(null);return;}getPublicProfile(session.userId, session.userId).then(profile=>{if(active)setProfileAvatar(profile.avatar_url)}).catch(()=>{if(active)setProfileAvatar(null)});return()=>{active=false};},[session]);
@@ -119,6 +119,8 @@ export function HomePage() {
     executeSearch(searchQuery,selectedAccount);
   }
   function executeSearch(value:string,account:ProfileSearchResult|null){
+    const keywords = artworkQuery(value, account);
+    if (keywords && (keywords.length < 3 || keywords.length > 60)) return;
     blurMobileSearch();
     const query=value.trim();const next=new URLSearchParams(searchParams);
     history.record(query,account);setHistoryOpen(false);setHistoryIndex(-1);setSearchQuery(query);
@@ -180,7 +182,7 @@ export function HomePage() {
           <label className="sr-only" htmlFor="gallery-search-input">{t("home.searchPlaceholder")}</label>
           {selectedAccount&&<span className="search-user-badge"><Link className="search-user-profile" to={`/${language}/profile/${encodeURIComponent(selectedAccount.user_id)}`} aria-label={selectedAccount.full_name}><ProfileAvatar name={selectedAccount.full_name} url={selectedAccount.avatar_url} language={language} className="search-user-initial"/><strong>{selectedAccount.full_name}</strong></Link><button className="search-user-remove" type="button" aria-label={t("home.removeSelectedUser")} title={t("home.removeSelectedUser")} onClick={removeSelectedUser}><X size={14} aria-hidden="true"/></button></span>}
           <span className="gallery-search-field">
-            <input id="gallery-search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded={mentionQuery!==null||showHistory} aria-controls={showHistory?"recent-searches":"account-search-suggestions"} aria-activedescendant={showHistory&&historyIndex>=0?`recent-search-${historyIndex}`:undefined} value={displayedSearch} placeholder={t("home.searchPlaceholder")} onFocus={openHistory} onClick={()=>{if(!historyOpen)openHistory();}} onBlur={event=>{if(!event.currentTarget.form?.contains(event.relatedTarget as Node|null)){setHistoryOpen(false);if(window.matchMedia?.("(max-width: 720px)").matches)setMentionQuery(null);}}} onChange={updateSearch} onKeyDown={handleSearchKeyDown} />
+            <input id="gallery-search-input" type="search" maxLength={!selectedAccount && searchQuery.startsWith("@") ? 61 : 60} role="combobox" aria-autocomplete="list" aria-expanded={mentionQuery!==null||showHistory} aria-controls={showHistory?"recent-searches":"account-search-suggestions"} aria-activedescendant={showHistory&&historyIndex>=0?`recent-search-${historyIndex}`:undefined} value={displayedSearch} placeholder={t("home.searchPlaceholder")} onFocus={openHistory} onClick={()=>{if(!historyOpen)openHistory();}} onBlur={event=>{if(!event.currentTarget.form?.contains(event.relatedTarget as Node|null)){setHistoryOpen(false);if(window.matchMedia?.("(max-width: 720px)").matches)setMentionQuery(null);}}} onChange={updateSearch} onKeyDown={handleSearchKeyDown} />
             <SearchHints visible={!displayedSearch} artistSelected={selectedAccount!==null}/>
           </span>
           {(selectedAccount||searchQuery)&&<button className="search-clear-selection" type="button" aria-label={t("home.clearSearch")} title={t("home.clearSearch")} onClick={clearSearch}><X size={19} aria-hidden="true"/></button>}
@@ -199,7 +201,7 @@ export function HomePage() {
         </div>
         <Feed key={feed.cacheKey} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
           error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
-          emptyMessage={normalizedArtworkSearch.length>=2||submittedAccount?t("home.noSearchResults"):t("works.empty")}
+          emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
           renderItem={renderCard} />
 
       </section>

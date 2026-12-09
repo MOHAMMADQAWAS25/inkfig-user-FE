@@ -19,7 +19,8 @@ export function useConfirmAction() {
   const [error, setError] = useState("");
   const [reason, setReason] = useState("");
   const inFlight = useRef(false);
-  const reasonMissing = Boolean(action?.requireDeletionReason && reason.trim().length < 10);
+  const normalizedReason = reason.trim().replace(/\s+/g, " ");
+  const reasonMissing = Boolean(action?.requireDeletionReason && (normalizedReason.length < 3 || normalizedReason.length > 255));
 
   function request(actionToConfirm: Action) {
     if (inFlight.current) return;
@@ -34,7 +35,7 @@ export function useConfirmAction() {
     setBusy(true);
     setError("");
     try {
-      await action.run(reason.trim());
+      await action.run(normalizedReason);
       setAction(null);
       showActionSuccess(action.success);
     } catch (cause) {
@@ -56,9 +57,9 @@ export function useConfirmAction() {
     onConfirm={() => void confirm()} onCancel={() => setAction(null)}>
     {action.requireDeletionReason && <label>
       {t("works.deletionReason")}
-      <textarea data-confirm-focus required minLength={10} maxLength={1000}
+      <textarea data-confirm-focus required minLength={3} maxLength={255}
         value={reason} disabled={busy} onChange={event => setReason(event.target.value)} />
-      <small>{t("works.deletionReasonRecipient")}</small>
+      <small>{t("works.deletionReasonHint")} {t("works.deletionReasonRecipient")}</small>
     </label>}
   </ConfirmationDialog>;
   return { request, dialog, busy };

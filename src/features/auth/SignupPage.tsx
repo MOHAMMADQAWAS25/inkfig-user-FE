@@ -8,7 +8,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
 import { ThemeToggle } from "../../theme/ThemeToggle";
 import { useAuth } from "./AuthContext";
-import { DateOfBirthField } from "./DateOfBirthField";
+import { DateOfBirthField, latestBirthDate } from "./DateOfBirthField";
 import { PasswordField } from "./PasswordField";
 import { registerUser } from "./registrationApi";
 import type { Gender, RegistrationRequest } from "./registrationApi";
@@ -61,6 +61,11 @@ export function SignupPage() {
       return;
     }
 
+    const nameLength = form.full_name.trim().replace(/\s+/g, " ").length;
+    if (nameLength < 3 || nameLength > 60 || !form.date_of_birth || form.date_of_birth > latestBirthDate()) {
+      setError(t("validation.nameOrBirthDate"));
+      return;
+    }
     setIsSubmitting(true);
     try {
       const response = await registerUser({ ...form, email });
@@ -115,7 +120,7 @@ export function SignupPage() {
               <div className="signup-section-fields signup-personal-fields">
                 <label className="signup-wide-field">
                   <span>{t("auth.fullName")}</span>
-                  <input required autoComplete="name" name="full_name" type="text" minLength={2} maxLength={120} value={form.full_name} onChange={(event) => updateField("full_name", event.target.value)} />
+                  <input required autoComplete="name" name="full_name" type="text" minLength={3} maxLength={60} value={form.full_name} onChange={(event) => updateField("full_name", event.target.value)} />
                 </label>
                 <label className="signup-wide-field">
                   <span>{t("auth.phoneNumber")}</span>

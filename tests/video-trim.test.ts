@@ -15,3 +15,10 @@ it("clamps either handle to the 20-second limit and rejects invalid exports", ()
   expect(validTrim({ start: 20, end: 20 }, 38)).toBe(false);
   expect(validTrim({ start: 20, end: 39 }, 38)).toBe(false);
 });
+
+it("keeps trim selections at least one second long", () => {
+  expect(moveTrim({ start: 2, end: 5 }, "start", 10, 30)).toEqual({ start: 4, end: 5 });
+  expect(moveTrim({ start: 2, end: 5 }, "end", -10, 30)).toEqual({ start: 2, end: 3 });
+  expect(validTrim({ start: 2, end: 3 }, 30)).toBe(true);
+  expect(validTrim({ start: 2, end: 2.99 }, 30)).toBe(false);
+});

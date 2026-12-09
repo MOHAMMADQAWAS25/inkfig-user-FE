@@ -24,20 +24,25 @@ export function ArtworkHeader() {
   const profile = useQuery({ queryKey: ["artwork-header-profile", session?.userId], enabled: Boolean(session), queryFn: () => getPublicProfile(session!.userId, session!.userId), staleTime: 60_000 });
   useEffect(() => {
     setAccounts([]);
-    if (!focused || !query.trim().startsWith("@") || query.trim().length < 2) return;
+    const name = query.trim().slice(1).trim();
+    if (!focused || !query.trim().startsWith("@") || name.length < 3 || name.length > 60) return;
     let active = true;
-    const timer = window.setTimeout(() => { void searchProfiles(query.trim().slice(1)).then(items => { if (active) setAccounts(items); }).catch(() => undefined); }, SEARCH_DEBOUNCE_MS);
+    const timer = window.setTimeout(() => { void searchProfiles(name).then(items => { if (active) setAccounts(items); }).catch(() => undefined); }, SEARCH_DEBOUNCE_MS);
     return () => { active = false; window.clearTimeout(timer); };
   }, [query, focused]);
   function search(account?: ProfileSearchResult) {
     const params = new URLSearchParams();
     if (account) { params.set("artist", account.user_id); params.set("artistName", account.full_name); params.set("q", `@${account.full_name}`); }
-    else if (query.trim()) params.set("q", query.trim());
+    else if (query.trim()) {
+      const keywords = query.trim();
+      if (keywords.length < 3 || keywords.length > 60) return;
+      params.set("q", keywords);
+    }
     navigate(`/${language}${params.size ? `?${params}` : ""}`);
   }
   return <header className="artwork-header">
     <form className="gallery-search" role="search" onSubmit={event => { event.preventDefault(); search(); }} onClick={event => { if (event.target instanceof Element && !event.target.closest("input,button,a")) event.currentTarget.querySelector("input")?.focus(); }}>
-      <Search size={20} aria-hidden="true"/><input type="search" aria-label={t("home.searchPlaceholder")} placeholder={t("home.searchPlaceholder")} value={query} onChange={event => setQuery(event.target.value)} onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.form?.contains(event.relatedTarget)) setFocused(false); }} onKeyDown={event => { if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); } }}/>
+      <Search size={20} aria-hidden="true"/><input type="search" maxLength={query.startsWith("@") ? 61 : 60} aria-label={t("home.searchPlaceholder")} placeholder={t("home.searchPlaceholder")} value={query} onChange={event => setQuery(event.target.value)} onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.form?.contains(event.relatedTarget)) setFocused(false); }} onKeyDown={event => { if (event.key === "Escape") { setFocused(false); event.currentTarget.blur(); } }}/>
       {focused && accounts.length > 0 && <div className="account-search-suggestions">{accounts.map(account => <button key={account.user_id} type="button" onClick={() => search(account)}><ProfileAvatar name={account.full_name} url={account.avatar_url} language={language}/><strong>{account.full_name}</strong></button>)}</div>}
     </form>
     {session ? <SmoothDetails className="gallery-profile-menu artwork-header-menu" ref={menu} onToggle={event => setMenuOpen(event.currentTarget.open)}>

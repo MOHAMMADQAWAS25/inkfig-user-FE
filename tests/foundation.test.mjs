@@ -108,8 +108,8 @@ test("provides a permission-driven user management workspace", () => {
 test("lets authorized administrators delete artwork with a required audited reason", () => {
   assert.match(artworkPage, /works\.delete_any/);
   assert.match(artworkPage, /deleteWorkAsModerator/);
-  assert.match(artworkPage, /minLength=\{10\}/);
-  assert.match(artworkPage, /maxLength=\{1000\}/);
+  assert.match(artworkPage, /minLength=\{3\}/);
+  assert.match(artworkPage, /maxLength=\{255\}/);
   assert.match(artworkPage, /deleteWorkAsModerator\(work.work_id, reason.trim\(\)\)/);
   assert.match(worksApi, /DELETE",`\/works\/\$\{id\}\/moderation`/);
   assert.match(worksApi, /body:\{reason:reason\.trim\(\)\}/);
@@ -477,7 +477,7 @@ test("builds a searchable icon-first homepage header", () => {
   assert.doesNotMatch(homePage, /gallery-nav|gallery-language/);
   assert.match(homePage, /<LanguageToggle\/>/);
   assert.match(homePage, /className="gallery-search"/);
-  assert.match(homePage, /searchProfiles\(mentionQuery\)/);
+  assert.match(homePage, /searchProfiles\(mentionQuery\.trim\(\)\)/);
   assert.match(homePage, /role="combobox"/);
   assert.match(homePage, /submittedAccount\?\.user_id/);
   assert.match(styles, /\.account-search-suggestions/);

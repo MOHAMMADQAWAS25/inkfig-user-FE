@@ -100,7 +100,7 @@ describe("mobile profile controls",()=>{
   it("preserves owner editing through the artwork page's edit deep link",async()=>{
     const {container}=renderProfile("/en/profile?edit=work");
     await waitFor(()=>expect(container.querySelector(".work-edit-dialog")).toBeTruthy());
-    expect((container.querySelector('.work-edit-dialog input[maxlength="160"]') as HTMLInputElement).value).toBe("My artwork");
+    expect((container.querySelector('.work-edit-dialog input[minlength="3"][maxlength="60"]') as HTMLInputElement).value).toBe("My artwork");
     expect((await screen.findByRole("link",{name:`${translations.en["works.viewDetails"]}: My artwork`})).getAttribute("href")).toBe("/en/artwork/work");
   });
 });

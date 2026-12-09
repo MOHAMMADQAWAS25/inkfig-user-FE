@@ -9,7 +9,7 @@ import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { useAuth } from "../auth/AuthContext";
-import { DateOfBirthField } from "../auth/DateOfBirthField";
+import { DateOfBirthField, latestBirthDate } from "../auth/DateOfBirthField";
 import { PasswordField } from "../auth/PasswordField";
 import { BackupEmailSettings } from "./BackupEmailSettings";
 import { ResetDestinationFields } from "../auth/ResetDestinationFields";
@@ -72,6 +72,8 @@ export function SettingsPage() {
 
   async function submitProfile(event: FormEvent) {
     event.preventDefault();
+    const nameLength = profile.full_name.trim().replace(/\s+/g, " ").length;
+    if (nameLength < 3 || nameLength > 60 || !profile.date_of_birth || profile.date_of_birth > latestBirthDate()) return fail(t("validation.nameOrBirthDate"));
     if (!/^\d{10}$/.test(profile.phone_number)) return fail(t("auth.invalidPhoneNumber"));
     setBusy(true);
     try {
@@ -214,7 +216,7 @@ export function SettingsPage() {
       {section==="security"&&(profileLoaded?<BackupEmailSettings profile={profile} onSaved={setProfile}/>:<p role="status">{t("backup.loading")}</p>)}
       {section==="profile"&&<form onSubmit={submitProfile}><h2>{t("settings.editProfile")}</h2><p>{t("settings.profileDescription")}</p>
         <label><span>{t("auth.email")}</span><input disabled dir="ltr" value={profile.email}/><small>{t("settings.emailLocked")}</small></label>
-        <label><span>{t("auth.fullName")}</span><input required maxLength={120} minLength={2} value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label>
+        <label><span>{t("auth.fullName")}</span><input required minLength={3} maxLength={60} value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label>
         <label><span>{t("auth.phoneNumber")}</span><input required dir="ltr" inputMode="numeric" maxLength={10} minLength={10} pattern="[0-9]{10}" value={profile.phone_number} onChange={e=>setProfile({...profile,phone_number:e.target.value.replace(/\D/g,"")})}/></label>
         <label><span>{t("auth.gender")}</span><select value={profile.gender} onChange={e=>setProfile({...profile,gender:e.target.value as ProfileSettings["gender"]})}><option value="female">{t("auth.genderFemale")}</option><option value="male">{t("auth.genderMale")}</option></select></label>
         <DateOfBirthField label={t("auth.dateOfBirth")} value={profile.date_of_birth} onChange={date_of_birth=>setProfile({...profile,date_of_birth})}/>

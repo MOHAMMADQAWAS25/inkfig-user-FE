@@ -8,6 +8,7 @@ export function validateWorkLinks(
 ): TranslationKey | null {
   const used = links.filter(link => link.url.trim() || link.label?.trim());
   if (used.length > MAX_WEB_WORK_LINKS) return "works.linkLimit";
+  if (used.some(link => (link.label?.trim().length ?? 0) > 20)) return "validation.linkLabel";
   const urls = used.map(link => link.url.trim());
   if (urls.some(url => !url)) return "works.missingLinkUrl";
   if (urls.some(url => !isValidWorkUrl(url))) return "works.invalidLink";

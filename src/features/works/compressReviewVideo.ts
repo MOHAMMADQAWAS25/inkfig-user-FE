@@ -1,14 +1,14 @@
 import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output, WebMOutputFormat } from "mediabunny";
-import { MAX_VIDEO_SECONDS, validTrim, type TrimRange } from "./videoTrim";
+import { MAX_VIDEO_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
 import { isMovSource } from "./videoSource";
 
 export async function compressReviewVideo(file: File, trim?: TrimRange): Promise<Blob> {
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
   try {
     const duration = await input.computeDuration();
-    if (!Number.isFinite(duration) || duration <= 0 ||
+    if (!Number.isFinite(duration) || duration < MIN_TRIM_SECONDS ||
         (trim ? !validTrim(trim, duration) : duration > MAX_VIDEO_SECONDS)) {
-      throw new Error("Choose a video no longer than 20 seconds.");
+      throw new Error("Choose a video or trim a clip to 1?20 seconds.");
     }
     const audio = await input.getPrimaryAudioTrack();
     const hasAudio = Boolean(audio);
@@ -41,7 +41,7 @@ async function outputFitsDuration(blob: Blob): Promise<boolean> {
   const output = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });
   try {
     const duration = await output.computeDuration();
-    return duration > 0 && duration <= MAX_VIDEO_SECONDS;
+    return duration >= MIN_TRIM_SECONDS && duration <= MAX_VIDEO_SECONDS;
   } finally {
     output.dispose();
   }

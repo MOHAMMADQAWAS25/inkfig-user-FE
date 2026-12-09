@@ -249,9 +249,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
       subject={action.item.title} description={["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
       danger={action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t("exhibitions.confirm")}
-      confirmDisabled={Boolean(requiredReason && !reason.trim())} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
+      confirmDisabled={Boolean(requiredReason && (reason.trim().length < 3 || reason.trim().length > 255))} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
       {action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}
-      {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required maxLength={2000} value={reason}
+      {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required minLength={3} maxLength={255} value={reason}
         disabled={busy} onChange={event => setReason(event.target.value)} /></label>}
     </ConfirmationDialog>}
   </div></main>;
