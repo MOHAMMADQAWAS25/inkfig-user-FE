@@ -16162,3 +16162,64 @@ Deployed directly to Cloudflare. The prior Worker version is `5d1f1e54-0d07-4ea9
 ### Notes
 
 None
+
+
+## 2026-12-09 - Complete the tab refresh fix across the web app
+
+### Request
+
+Verify startup counter and tab return behavior across the site and fix any remaining duplicate or unnecessary requests.
+
+### Changes
+
+- Disabled React Query refetch on focus by default in the shared web QueryClient and in the Reports badge.
+- The verified frontend is live on Cloudflare Worker version `4f11db0e-dc72-4425-ba80-c8efc47a90ff` at 100% traffic.
+- Initial loads, explicit actions, genuine socket updates and reconnects, and exhibition-start refresh retain their existing behavior.
+
+### Repositories
+
+- `inkfig-user-FE` changed and deployed.
+
+### Files
+
+- `src/app/AppProviders.tsx` sets the shared focus behavior.
+- `src/features/reports/useReportCount.ts` removes the Reports focus refetch.
+- `tests/report-live.test.tsx` covers tab return after the Reports badge becomes stale and subsequent refresh from a real signal.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- Existing roles and permissions still gate counter endpoints on the backend. This applies to all current web routes in both languages.
+
+### Frontend
+
+A routine tab return leaves the current view and count caches in place, even when a query is stale.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` ? 126 Node and 519 Vitest checks.
+- [passed] `npm run build` with production API URLs.
+- [passed] Chrome verified 20 route and tab cases in both English desktop and Arabic mobile against live bundle `index-nOhL2e1K.js`. Data and socket events were mocked. No startup badge request was duplicated, and ordinary tab return caused zero API requests.
+- [passed] Both production API health endpoints.
+- [not run] Physical mobile devices and real signed-in production notification delivery.
+
+### Deployment
+
+Deployed directly to the existing frontend Worker. No backend, configuration, or database rollout.
+
+### Git
+
+- Branch: `fix/websocket-tab-refresh`
+- Commit: `b5a7d54`
+- Push: pending because earlier automatic approval review required separate authorization to publish private frontend source to GitHub.
+
+### Notes
+
+The prior Worker version `1bd5e61a-e2ad-45e8-bf27-f47014277f8c` can be restored if needed.
