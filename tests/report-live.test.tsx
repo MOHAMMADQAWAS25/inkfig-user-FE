@@ -1,10 +1,12 @@
-import React from "react";
+import React, { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useReportCount } from "../src/features/reports/useReportCount";
 import { useReportsLive } from "../src/features/reports/useReportsLive";
+import { LiveNotifications } from "../src/features/notifications/LiveNotifications";
+import { getWebSocketTicket } from "../src/features/notifications/notificationApi";
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
 import { AdminReportsPage } from "../src/features/admin/AdminReportsPage";
 import { getPendingReportCount, getReports, reviewReport, setReporterRestriction, type ReportItem } from "../src/features/reports/reportsApi";
@@ -17,7 +19,7 @@ vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:state.language,t:(key:keyof typeof translations.en)=>translations[state.language][key]})}));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/notifications/useNotificationInbox",()=>({useNotificationInbox:()=>({items:[],unread:0,loading:false,cursor:null,loadingMore:false})}));
-vi.mock("../src/features/notifications/notificationApi",()=>({getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
+vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[]}),getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
 vi.mock("../src/features/reports/reportsApi",()=>({getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),setReporterRestriction:vi.fn()}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfilesPage:vi.fn()}));
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn(),deleteWorkAsModerator:vi.fn()}));
@@ -119,16 +121,21 @@ it("does not lose a signal arriving during the first count request",async()=>{
   expect(view.result.current).toBe(9);
 });
 it("updates the desktop Reports badge through websocket messages and reconnect",async()=>{
-  render(<AppSidebar/>,{wrapper});
+  const view=render(<StrictMode><LiveNotifications/><AppSidebar key="home"/></StrictMode>,{wrapper});
   const link=screen.getByRole("link",{name:translations.en["nav.reports"]});
   await waitFor(()=>expect(link.querySelector(".notification-badge")?.textContent).toBe("4"));
   await waitFor(()=>expect(Socket.instances).toHaveLength(1));
+  expect(getWebSocketTicket).toHaveBeenCalledTimes(1);
+  view.rerender(<StrictMode><LiveNotifications/><AppSidebar key="exhibitions"/></StrictMode>);
+  await act(async()=>{});
+  expect(getWebSocketTicket).toHaveBeenCalledTimes(1);
+  const nextLink=screen.getByRole("link",{name:translations.en["nav.reports"]});
   vi.mocked(getPendingReportCount).mockResolvedValue({pending_count:7});
   act(()=>Socket.instances[0].onmessage?.({data:JSON.stringify({type:"reports.changed"})}));
-  await waitFor(()=>expect(link.querySelector(".notification-badge")?.textContent).toBe("7"));
+  await waitFor(()=>expect(nextLink.querySelector(".notification-badge")?.textContent).toBe("7"));
   vi.mocked(getPendingReportCount).mockResolvedValue({pending_count:0});
   act(()=>Socket.instances[0].onopen?.());
-  await waitFor(()=>expect(link.querySelector(".notification-badge")).toBeNull());
+  await waitFor(()=>expect(nextLink.querySelector(".notification-badge")).toBeNull());
   expect(getReports).not.toHaveBeenCalled();
 });
 it("refreshes report lists only while open and mounted",async()=>{

@@ -15388,3 +15388,64 @@ Cloudflare Worker `inkfig-user-fe` activated version `dc134120-77d0-4262-bef6-8d
 ### Notes
 
 Existing posts with more than five links can remove links before saving edits. API clients retain their current contract.
+
+## 2026-12-09 - Audit web rendering and duplicate requests
+
+### Request
+
+Inspect the InkFig web routes for extra renders and requests, distinguish Strict Mode behavior, fix reproduced issues, and report their locations and evidence.
+
+### Changes
+
+- Keep notification socket and recent-toast state mounted across route changes, scoped to the authenticated user. Preserve reconnect behavior and live update signals.
+- Avoid repeated Find users searches when raw input changes without changing the normalized query.
+- Skip the unnecessary Follow-state profile request on own artwork and share concurrent own-profile reads between page content and navigation.
+- Gate profile gallery and edit effects by the existing profile permission before routing away.
+
+### Repositories
+
+- `inkfig-user-FE`: frontend performance fixes, tests and audit report.
+
+### Files
+
+- `src/features/notifications/LiveNotifications.tsx`, `src/app/AppProviders.tsx`, `src/features/navigation/AppSidebar.tsx`: persistent connection and normalized search.
+- `src/features/profile/profileApi.ts`, `ProfilePage.tsx`, `src/features/navigation/MobileNavigation.tsx`, `src/features/home/HomePage.tsx`, `src/features/works/ArtworkHeader.tsx`, `ArtworkPage.tsx`: request scoping and deduplication.
+- `docs/collaboration/tasks/INKFIG-REACT-PERFORMANCE-AUDIT-001.md`: findings, verification and coverage.
+- `tests/`: regression checks for connection lifetime, normalized search, own-profile reads and denied profile access.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+The frontend uses the existing `profile.read_own` permission before starting profile effects. Backend authorization remains authoritative.
+
+### Frontend
+
+Applies to signed-in notification connections, Find users, artwork details, profile and edit routes, and mobile avatar reads. Strict Mode remains enabled.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` (126 source checks and 499 Vitest tests)
+- [passed] `npm run build` with production API URLs
+- [passed] `git diff --check`
+- [passed] English desktop and Arabic mobile Chromium route matrix with simulated accounts and API responses
+
+### Deployment
+
+No special deployment steps. Verified locally and published to a feature branch for review.
+
+### Git
+
+- Branch: `fix/react-performance-audit`
+- Commit: audit implementation and verification checkpoint
+- Push: successful on feature branch
+
+### Notes
+
+React renderer commit counts are documented in the audit report. React DevTools Profiler extension recordings were unavailable.

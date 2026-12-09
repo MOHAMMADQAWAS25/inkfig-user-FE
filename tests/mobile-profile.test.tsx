@@ -7,7 +7,8 @@ import { ProfilePage } from "../src/features/profile/ProfilePage";
 import { translations } from "../src/i18n/resources";
 import { removeProfileAvatar } from "../src/features/profile/profileAvatarUpload";
 import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
-import { getOriginalDownload } from "../src/features/works/worksApi";
+import { getPublicProfile } from "../src/features/profile/profileApi";
+import { getOriginalDownload, getUserWorks, getWork } from "../src/features/works/worksApi";
 
 const { session, signOut, artwork } = vi.hoisted(()=>({
   session:{userId:"viewer",fullName:"Viewer",permissions:["profile.read_own","works.upload","works.like","works.save","exhibitions.participate"]},
@@ -33,6 +34,22 @@ function renderProfile(path = "/en/profile") {
 }
 
 describe("mobile profile controls",()=>{
+  it("redirects users without profile permission before making profile or edit requests", async () => {
+    const permissions = session.permissions;
+    session.permissions = ["works.upload"];
+    try {
+      render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={["/en/profile?edit=work"]}><Routes>
+        <Route path="/:language/profile" element={<ProfilePage />} />
+        <Route path="/en" element={<h1>Home</h1>} />
+      </Routes></MemoryRouter></QueryClientProvider>);
+      await screen.findByRole("heading", { name: "Home" });
+      expect(getPublicProfile).not.toHaveBeenCalled();
+      expect(getUserWorks).not.toHaveBeenCalled();
+      expect(getWork).not.toHaveBeenCalled();
+    } finally {
+      session.permissions = permissions;
+    }
+  });
   it("requests the original only when the owner selects Download original", async () => {
     vi.mocked(getOriginalDownload).mockResolvedValue("https://storage.test/signed-original");
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {

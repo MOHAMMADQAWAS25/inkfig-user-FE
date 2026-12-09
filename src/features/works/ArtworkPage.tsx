@@ -37,7 +37,7 @@ export function ArtworkPage() {
   const source = profileArtworkSource(location.state, viewer);
   const related = useRelatedArtworks(workId, viewer, Boolean(work), source);
   const relatedLabel = t(source?.section === "posts" ? "artwork.profilePosts" : source?.section === "likes" ? "profile.likes" : source?.section === "saved" ? "profile.saved" : "artwork.related");
-  const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session && work),
+  const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session && work && session.userId !== work.owner_user_id),
     queryFn: () => getPublicProfile(work!.owner_user_id), retry: false });
   const [error, setError] = useState(""); const [notice, setNotice] = useState("");
   const [reporting, setReporting] = useState(false); const [moderating, setModerating] = useState(false);

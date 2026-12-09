@@ -38,6 +38,7 @@ const worksApi = readFileSync(new URL("../src/features/works/worksApi.ts", impor
 const uploadWorkPage = readFileSync(new URL("../src/features/works/UploadWorkPage.tsx", import.meta.url), "utf8");
 const profilePage = readFileSync(new URL("../src/features/profile/ProfilePage.tsx", import.meta.url), "utf8");
 const profileApi = readFileSync(new URL("../src/features/profile/profileApi.ts", import.meta.url), "utf8");
+const liveNotifications = readFileSync(new URL("../src/features/notifications/LiveNotifications.tsx", import.meta.url), "utf8");
 const appSidebar = readFileSync(new URL("../src/features/navigation/AppSidebar.tsx", import.meta.url), "utf8");
 const profileAvatarUpload = readFileSync(new URL("../src/features/profile/profileAvatarUpload.ts", import.meta.url), "utf8");
 const profileAvatarCropDialog = readFileSync(new URL("../src/features/profile/ProfileAvatarCropDialog.tsx", import.meta.url), "utf8");
@@ -591,22 +592,23 @@ test("paginates notifications, profile connections, and administration results",
 
 test("receives live notification invalidations over an authenticated websocket", () => {
   assert.match(notificationApi, /\/notifications\/socket-ticket/);
-  assert.match(appSidebar, /new WebSocket/);
-  assert.match(appSidebar, /reports\.changed/);
-  assert.match(appSidebar, /inkfig:reports-changed/);
+  assert.match(liveNotifications, /new WebSocket/);
+  assert.match(liveNotifications, /reports\.changed/);
+  assert.match(liveNotifications, /inkfig:reports-changed/);
   assert.match(adminReportsPage, /useReportsLive/);
   assert.match(readFileSync(new URL("../src/features/reports/useReportsLive.ts", import.meta.url), "utf8"), /addEventListener\("inkfig:reports-changed"/);
-  assert.match(appSidebar, /notifications\.changed/);
-  assert.match(appSidebar, /encodeURIComponent\(access\.ticket\)/);
-  assert.match(appSidebar, /Math\.min\(30000/);
+  assert.match(liveNotifications, /notifications\.changed/);
+  assert.match(liveNotifications, /encodeURIComponent\(access\.ticket\)/);
+  assert.match(liveNotifications, /Math\.min\(30000/);
 });
 
 test("refreshes notification counters without fetching a closed list", () => {
   assert.match(appSidebar, /useNotificationInbox/);
   assert.match(notificationApi, /\/notifications\/unread-count/);
-  assert.match(appSidebar, /inkfig:notifications-changed/);
+  assert.match(liveNotifications, /inkfig:notifications-changed/);
   assert.doesNotMatch(appSidebar, /refreshNotifications\(true\)/);
-  assert.match(appSidebar, /<LiveNotificationToasts/);
+  assert.match(appProviders, /<LiveNotifications/);
+  assert.match(liveNotifications, /<LiveNotificationToasts/);
 });
 
 test("links like notifications to the exact work and keeps actor avatars linked to profiles", () => {

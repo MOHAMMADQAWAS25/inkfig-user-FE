@@ -24,3 +24,20 @@ it("ignores delayed profile responses after switching accounts",async()=>{
   expect(screen.queryByRole("heading",{name:"Previous Artist"})).toBeNull();
   expect(getPublicProfile).toHaveBeenCalledTimes(2);
 });
+
+it("shares overlapping own-profile requests and releases each completed request", async () => {
+  const { getPublicProfile: loadProfile } = await vi.importActual<typeof import("../src/features/profile/profileApi")>("../src/features/profile/profileApi");
+  const answer = () => new Response(JSON.stringify({ user_id: "viewer", avatar_url: null }));
+  const fetch = vi.fn().mockImplementation(async () => answer());
+  vi.stubGlobal("fetch", fetch);
+  try {
+    await Promise.all([loadProfile("viewer", "viewer"), loadProfile("viewer", "viewer")]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await loadProfile("viewer", "viewer");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await Promise.all([loadProfile("viewer", "other"), loadProfile("viewer", "other")]);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

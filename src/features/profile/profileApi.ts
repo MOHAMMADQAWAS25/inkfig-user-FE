@@ -50,8 +50,17 @@ export async function searchProfiles(query: string): Promise<ProfileSearchResult
   return (await searchProfilesPage(query, undefined, 8)).items;
 }
 
-export async function getPublicProfile(userId: string): Promise<PublicProfile> {
-  return (await requestJson<PublicProfile>(userApiBaseUrl, "GET", `/profiles/${userId}`)).data;
+const pendingOwnProfiles = new Map<string, Promise<PublicProfile>>();
+
+export function getPublicProfile(userId: string, viewerId?: string): Promise<PublicProfile> {
+  const load = () => requestJson<PublicProfile>(userApiBaseUrl, "GET", `/profiles/${userId}`).then(result => result.data);
+  if (userId !== viewerId) return load();
+
+  const pending = pendingOwnProfiles.get(viewerId);
+  if (pending) return pending;
+  const request = load().finally(() => pendingOwnProfiles.delete(viewerId));
+  pendingOwnProfiles.set(viewerId, request);
+  return request;
 }
 
 export async function getProfileConnections(

@@ -52,7 +52,7 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
   useEffect(() => {
     let active = true;
     setAvatar(null);
-    if (session) void getPublicProfile(session.userId).then(profile => { if (active) setAvatar(profile.avatar_url); }).catch(() => undefined);
+    if (session) void getPublicProfile(session.userId, session.userId).then(profile => { if (active) setAvatar(profile.avatar_url); }).catch(() => undefined);
     return () => { active = false; };
   }, [session?.userId]);
   usePageScrollLock(drawer);
