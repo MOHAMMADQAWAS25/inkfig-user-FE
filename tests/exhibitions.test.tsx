@@ -120,7 +120,7 @@ it("updates the mounted student list live and stops fetching after unmount",asyn
   const rendered=render(<MemoryRouter initialEntries={["/en/exhibition/event/submissions"]}><Routes><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter>);await screen.findByText("Painting");
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,status:"approved"}],next_cursor:null});
   window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:"event"}}));
-  await waitFor(()=>expect(rendered.container.querySelector(".exhibition-personal-submission .exhibition-status.approved")).toBeTruthy());
+  await waitFor(()=>expect(rendered.container.querySelector(".exhibition-submission-record[data-personal=true] .exhibition-status.approved")).toBeTruthy());
   rendered.unmount();vi.mocked(api.getSubmissions).mockClear();
   window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:"event"}}));
   await new Promise(resolve=>setTimeout(resolve,250));expect(api.getSubmissions).not.toHaveBeenCalled();
@@ -542,25 +542,25 @@ it("keeps a failed exhibition deletion open with retry and cancel", async () => 
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(trigger);
 });
-it.each([false, true])("keeps artist navigation separate and uses the gallery card only for personal submissions (manage=%s)", async manage => {
+it.each([false, true])("shares the review row layout and shows artist navigation only in review (manage=%s)", async manage => {
   state.role = manage ? "admin" : "user";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ submission_id: "submission", work_id: "work", user_id: "student", artist_name: "Student", artist_avatar_url: "/avatar.png", title: "Painting", image_url: "/art.jpg", status: "pending", rejection_reason: null, created_at: "2026-10-18T12:00:00Z" }], next_cursor: null });
   const { container } = manage ? view("/en/exhibition/event/review") : personalView();
   const artwork = await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` });
-  const row = container.querySelector(manage ? ".exhibition-submission-record" : ".exhibition-personal-submission")!;
-  if(!manage){
-    expect(row.classList.contains("exhibition-artwork-card")).toBe(true);
-    expect(row.querySelector(".exhibition-artwork-media .exhibition-artwork-original")).toBeTruthy();
-    expect(row.querySelector(".exhibition-rating-controls")).toBeNull();
-    expect(row.closest(".exhibition-artwork-grid")).toBeTruthy();
+  const row = container.querySelector<HTMLElement>(".exhibition-submission-record")!;
+  expect(row.querySelector(".exhibition-record-thumbnail .record-thumbnail-original")).toBeTruthy();
+  if (manage) {
+    expect(within(row).getByRole("link", {name:"Student"}).getAttribute("href")).toBe("/en/profile/student");
+    expect(row.querySelector(".submission-profile-preview img")?.getAttribute("src")).toBe("/avatar.png");
+  } else {
+    expect(within(row).queryByRole("link", {name:"Student"})).toBeNull();
+    expect(row.querySelector(".submission-row-timestamp time")?.getAttribute("datetime")).toBe("2026-10-18T12:00:00Z");
   }
-  const artist = within(row as HTMLElement).getByRole("link", {name:"Student"});
-  expect(artist.getAttribute("href")).toBe("/en/profile/student");
-  expect(artwork.contains(artist)).toBe(false);
-  expect((manage?container.querySelector(".submission-profile-preview img"):row.querySelector(".exhibition-artwork-artist img"))?.getAttribute("src")).toBe("/avatar.png");
   fireEvent.click(artwork);
   await waitFor(() => expect(getWork).toHaveBeenCalledWith("work", undefined, "event"));
-  expect(within(await screen.findByRole("dialog", { name: "Painting" })).queryByRole("searchbox")).toBeNull();
+  const dialog = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(dialog).queryByRole("searchbox")).toBeNull();
+  expect(dialog.querySelector(".artwork-modal-like, .artwork-modal-save")).toBeNull();
 });
 it("keeps Supervisor review access and hides exhibition editing", async () => {
   state.role = "supervisor";
@@ -654,4 +654,33 @@ it("shows the combined pending count only on its matching exhibition card", asyn
   expect(badge.textContent).toBe("5");
   expect(badge.closest("a")?.getAttribute("href")).toBe("/en/exhibition/event");
   expect(container.querySelector('a[href="/en/exhibition/no-requests"] .exhibition-card-pending-count')).toBeNull();
+});
+
+it("shows deletion history privately and opens an archived record even after the work is resubmitted", async () => {
+  const common = { work_id: "work", user_id: "me", artist_name: "Me", title: "Painting", image_url: "/art.jpg", rejection_reason: null, created_at: "2026-10-18T12:00:00Z" };
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [
+    { ...common, submission_id: "archived", status: "deleted", withdrawal_reason: "Archived request reason" },
+    { ...common, submission_id: "new", status: "approved", withdrawal_status: "pending", withdrawal_reason: "Pending request reason" },
+    { ...common, submission_id: "declined", status: "approved", withdrawal_status: "rejected", withdrawal_review_reason: "Private decision reason", withdrawal_reason: "Private request reason" },
+  ], next_cursor: null });
+
+  const { container } = personalView();
+  await screen.findByText("Deleted");
+  const [deleted, pending, declined] = container.querySelectorAll<HTMLElement>(".exhibition-submission-record");
+  expect(within(deleted).getByText("Archived request reason")).toBeTruthy();
+  expect(within(pending).getByText("Deletion pending")).toBeTruthy();
+  expect(within(pending).getByText("Pending request reason")).toBeTruthy();
+  expect(within(declined).getByText("Approved")).toBeTruthy();
+  expect(within(declined).queryByText("Private decision reason")).toBeNull();
+
+  fireEvent.click(declined);
+  const dialog = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(dialog).getByText("Private decision reason")).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close artwork details" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  fireEvent.click(deleted);
+  const archived = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(archived).getByText("Deleted on")).toBeTruthy();
+  expect(getWork).toHaveBeenLastCalledWith("work", undefined, undefined);
 });

@@ -18,11 +18,12 @@ test("footer is opaque and theme-relative, with one dark grey divider",()=>{
   assert.match(css,/\.site-footer \{[^}]*border-top:1px solid #4b4d46; background:var\(--bg\)/);
   assert.match(css,/\.site-footer::before \{ display:none/);
 });
-test("profile galleries omit creator hover overlays and personal submissions reuse the browsing card",()=>{
+test("profile galleries omit creator hover overlays and personal submissions use compact rows",()=>{
   const profile=readFileSync("src/features/profile/ProfilePage.tsx","utf8");
   assert.doesNotMatch(profile,/className="artwork-artist-link"/);
   const submissions=readFileSync("src/features/exhibitions/MyExhibitionSubmissionsPage.tsx","utf8");
-  assert.match(submissions,/<ExhibitionArtworkCard[^>]*showRating=\{false\}/);
-  assert.match(submissions,/className="exhibition-personal-submission"/);
-  assert.match(css,/\.exhibition-personal-submissions \.exhibition-record-actions \{ flex:0 0 auto/);
+  assert.match(submissions,/data-personal=\{!manage\}/);
+  const rows=readFileSync("src/features/exhibitions/mySubmissionRows.css","utf8");
+  assert.match(rows,/grid-template-areas: "media title date status action"/);
+  assert.match(rows,/-webkit-line-clamp: 2/);
 });

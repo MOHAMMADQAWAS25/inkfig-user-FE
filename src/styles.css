@@ -2582,8 +2582,6 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .artwork-modal-actions .artwork-modal-like:hover:not(:disabled),:root .artwork-modal-actions .artwork-modal-like:not(.liked):hover:not(:disabled) svg { color:#e53935; }
 }
 .feed-post-card .feed-card-footer .feed-creator:hover { color:var(--primary); background:transparent; transform:none; }
-.exhibition-personal-submissions .exhibition-record-actions { flex:0 0 auto; justify-content:flex-start; width:100%; }
-.exhibition-personal-submissions > :is(.pagination-load-more,.exhibition-section-empty) { grid-column:1 / -1; }
 .profile-page .profile-actions .profile-report-button,.profile-page .profile-intro .profile-logout { flex:0 0 44px; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; gap:0; justify-content:center; border-radius:12px; transform:none; transition:background-color 160ms ease,color 160ms ease,box-shadow 160ms ease; }
 .profile-page .profile-actions .profile-report-button:is(:hover,:focus-visible),.profile-page .profile-intro .profile-logout:is(:hover,:focus-visible) { width:44px; padding:0; gap:0; background:var(--danger); border-color:var(--danger); color:var(--bg); transform:none; box-shadow:0 4px 14px color-mix(in srgb,var(--danger) 18%,transparent); }
 .profile-page .profile-actions .profile-report-button span,.profile-page .profile-intro .profile-logout > span { display:none; }

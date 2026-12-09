@@ -1,0 +1,100 @@
+.exhibition-submission-record[data-personal="true"] {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.45fr);
+  grid-template-areas: "media title date status action";
+  grid-template-rows: 88px;
+  cursor: pointer;
+}
+
+.exhibition-submission-record[data-personal="true"] .exhibition-record-summary { display: contents; }
+.exhibition-submission-record[data-personal="true"] .exhibition-record-open { grid-area: media; }
+.submission-row-title { grid-area: title; }
+.submission-row-timestamp { grid-area: date; }
+.submission-row-status { grid-area: status; min-inline-size: 0; }
+.exhibition-submission-record[data-personal="true"] .exhibition-record-actions { grid-area: action; justify-content: flex-start; }
+.exhibition-submission-record[data-personal="true"] .exhibition-record-actions > button { max-inline-size: 100%; }
+.exhibition-submission-record[data-personal="true"] .exhibition-record-actions > button > svg { flex-shrink: 0; }
+
+.submission-row-title,
+.submission-row-timestamp > time,
+.submission-record-reason > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.submission-record-date {
+  display: block;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+.submission-record-reason { min-inline-size: 0; color: var(--muted); font-size: .86rem; line-height: 1.4; }
+.submission-record-reason > strong { color: var(--text); }
+.submission-record-reason > p { margin: 3px 0 0; }
+.submission-popup-date { margin-block-start: 12px; }
+
+@media (max-width: 980px) {
+  .exhibition-submission-record[data-personal="true"] {
+    grid-template-columns: 68px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "media title title" "media date status" "action action action";
+    grid-template-rows: 32px 34px 58px;
+    gap: 6px 12px;
+    padding: 12px;
+  }
+
+  .exhibition-submission-record[data-personal="true"] .exhibition-record-thumbnail {
+    inline-size: 68px;
+    block-size: 68px;
+  }
+
+  .exhibition-submission-record[data-personal="true"] .exhibition-record-actions {
+    align-self: stretch;
+    align-items: center;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .exhibition-submission-record[data-personal="true"] .exhibition-record-actions > button { flex: 0 1 auto; }
+  .submission-row-title { font-size: .875rem; line-height: 1.1; }
+}
+
+@media (max-width: 380px) {
+  .exhibition-submission-record[data-personal="true"] { grid-template-columns: 56px minmax(0, 1fr) minmax(0, .9fr); }
+  .exhibition-submission-record[data-personal="true"] .exhibition-record-thumbnail { inline-size: 56px; block-size: 56px; }
+}
+
+.exhibition-status.deleted {
+  color: var(--muted);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+}
+
+.exhibition-status.deletion-pending {
+  color: #79530c;
+  background: #f5e7bc;
+}
+
+:root[data-theme="dark"] .exhibition-status.deletion-pending {
+  color: #ffda80;
+  background: #473a1e;
+}
+
+.submission-row-status .exhibition-status {
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  line-height: 1.15;
+}
+
+.exhibition-submission-context > .submission-decision-reason {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 12px;
+}
+
+.submission-decision-reason h3 { font-size: .98rem; }
+.submission-withdrawal-decision { color: var(--danger); font-weight: 650; }
+.submission-reason-copy { display: grid; gap: 4px; margin-block-start: 4px; }
+.submission-reason-copy > strong { font-size: .82rem; color: var(--muted); }

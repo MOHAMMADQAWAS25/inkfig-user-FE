@@ -16,7 +16,9 @@ import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/Vi
 import { getWork, setWorkLike, setWorkSave, type Work } from "../works/worksApi";
 import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionNavbar } from "./ExhibitionNavbar";
-import { ExhibitionArtworkCard } from "./ExhibitionArtworkCard";
+import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
+import { numberLocale } from "../../i18n/numberLocale";
+import "./mySubmissionRows.css";
 import { useExhibitionArtworkNavigation } from "./useExhibitionArtworkNavigation";
 import { useExhibitionLive } from "./useExhibitionLive";
 import { SubmissionArtist, SubmissionThumbnail } from "./SubmissionIdentity";
@@ -39,7 +41,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", manage, filter]));
-  const selected = items.find(item => item.work_id === artworkPopup.workId) ?? null;
+  const selected = items.find(item => item.submission_id === artworkPopup.workId) ?? null;
   const [work, setWork] = useState<Work | null>(null);
   const [workLoading, setWorkLoading] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
@@ -66,6 +68,13 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     return () => window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
   }, [exhibitionId, authorized]);
   const label = (status: string) => t(status === "approved" ? "exhibitions.status.approved" : status === "rejected" ? "exhibitions.status.rejected" : "exhibitions.status.pending");
+  const personalStatus = (item: Submission) => {
+    const tone = item.status === "deleted" ? "deleted" : item.withdrawal_status === "pending" ? "deletion-pending" : item.status;
+    const text = tone === "deleted" ? t("exhibitions.status.deleted") : tone === "deletion-pending" ? t("exhibitions.status.deletionPending") : label(item.status);
+    return <span className={`exhibition-status ${tone}`}>{text}</span>;
+  };
+  const submissionDate = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium", timeStyle: "short" });
+  const submittedAt = (item: Submission) => <time className="submission-record-date" dateTime={item.created_at}>{submissionDate.format(new Date(item.created_at))}</time>;
   const message = (cause: unknown) => describeActionError(cause, t, t("exhibitions.failed"));
   useEffect(() => {
     if (!authorized) return;
@@ -104,9 +113,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     setWork(null);
     if (!selected) return;
     let active = true; setWorkLoading(true);
-    getWork(selected.work_id, undefined, exhibitionId).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
+    getWork(selected.work_id, undefined, selected.status === "deleted" ? undefined : exhibitionId).then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
     return () => { active = false; };
-  }, [exhibitionId, selected?.submission_id]);
+  }, [exhibitionId, selected?.submission_id, selected?.status]);
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
@@ -158,43 +167,80 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong></ExhibitionNavbar>
     <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p>{exhibition.name}</p>}</div><ThemedSelect label={t("exhibitions.filterStatus")} value={filter} disabled={busy} onChange={value => { setFilter(value as Status); artworkPopup.close(); }} options={(["all","approved","rejected","pending"] as const).map(status => ({ value: status, label: status === "all" ? t("exhibitions.allStatuses") : label(status) }))}/></header>
     {error && !action && <p className="error-message" role="alert">{error}</p>}
-    {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className={`exhibition-record-list${manage ? "" : " exhibition-artwork-grid exhibition-personal-submissions"}`} aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
+    {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className="exhibition-record-list" aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
       {!items.length && <p className="exhibition-section-empty">{t("exhibitions.noSubmissions")}</p>}
-      {items.map(item => !manage ? <ExhibitionArtworkCard key={item.submission_id} item={item} exhibitionId={exhibitionId} showRating={false} className="exhibition-personal-submission" onOpen={() => { artworkPopup.open(item.work_id); setError(""); }} details={<>
-        <span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>
-        {item.rejection_reason && <p className="exhibition-submission-feedback"><strong>{t("exhibitions.rejectionReason")}: </strong>{item.rejection_reason}</p>}
-        {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}
-        <div className="exhibition-record-actions">
-          {item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
-          {item.status === "approved" && <button disabled={busy || item.withdrawal_status === "pending"} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
-        </div>
-      </>}/> : <article className="exhibition-submission-record" data-review={manage} key={item.submission_id} onClick={event => {
+      {items.map(item => <article className="exhibition-submission-record" data-review={manage} data-personal={!manage} key={item.submission_id} onClick={event => {
         if (event.defaultPrevented || !(event.target instanceof Element)) return;
         const trigger = event.currentTarget.querySelector<HTMLButtonElement>(".exhibition-record-open");
         const control = event.target.closest("button, a");
         if (control && control !== trigger) return;
         trigger?.focus({ preventScroll: true });
-        artworkPopup.open(item.work_id);
+        artworkPopup.open(item.submission_id);
         setError("");
       }}>
         <div className="exhibition-record-summary">
           <button className="exhibition-record-open" type="button" aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
-          <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div>
+          {manage ? <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div> : <>
+            <strong className="submission-row-title" title={item.title}>{item.title}</strong>
+            <div className="submission-row-timestamp">{submittedAt(item)}</div>
+            <div className="submission-row-status">{personalStatus(item)}</div>
+          </>}
         </div>
         <div className="exhibition-record-actions">
-          <>
+          {manage ? <>
             {item.status !== "approved" && <button className="review-approve" disabled={busy} onClick={() => void run(() => reviewSubmission(exhibitionId,item.submission_id,"approved"))}><Check size={16}/>{t("exhibitions.approve")}</button>}
             {item.status !== "rejected" && <button className="review-reject" disabled={busy} onClick={() => ask(item,"reject")}><X size={16}/>{t("exhibitions.reject")}</button>}
             <button className="review-block" disabled={busy} onClick={() => ask(item,"block")}><Ban size={16}/>{t("exhibitions.block")}</button>
             {item.withdrawal_status === "pending" && <><button className="danger" disabled={busy} onClick={() => ask(item,"approveWithdrawal")}><Trash2 size={16}/>{t("exhibitions.approveDeletion")}</button><button disabled={busy} onClick={() => ask(item,"rejectWithdrawal")}>{t("exhibitions.rejectDeletion")}</button></>}
-          </>
+          </> : <>
+            {item.status === "rejected" && item.rejection_reason && <div className="submission-record-reason">
+              <strong>{t("exhibitions.rejectionReason")}</strong>
+              <p>{item.rejection_reason}</p>
+            </div>}
+            {(item.status === "deleted" || item.withdrawal_status === "pending") && item.withdrawal_reason && <div className="submission-record-reason">
+              <strong>{t("exhibitions.deletionReason")}</strong>
+              <p>{item.withdrawal_reason}</p>
+            </div>}
+            {item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
+            {item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
+          </>}
         </div>
       </article>)}
       {cursor !== null && <button className="pagination-load-more" disabled={busy} onClick={() => void more()}>{t("exhibitions.more")}</button>}
     </section>}
     {manage && <section className="exhibition-blocks"><h2>{t("exhibitions.blocked")}</h2>{blocks.map(item => <div key={item.user_id}><Link to={`/${language}/profile/${item.user_id}`}>{item.full_name}</Link><p>{item.reason}</p><button disabled={busy} onClick={() => void run(() => unblockParticipant(exhibitionId,item.user_id))}>{t("exhibitions.unblock")}</button></div>)}{!blocks.length && <p>{t("exhibitions.noBlocks")}</p>}{blockCursor !== null && <button disabled={busy} onClick={() => void moreBlocks()}>{t("exhibitions.more")}</button>}</section>}
     {workLoading && <p role="status">{t("exhibitions.loading")}</p>}
-    {selected && work && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}><ArtworkDetailModal containedInDialog historyPreview readOnly={manage} language={language} work={work} canLike={hasPermission(session.permissions,"works.like")} canSave={hasPermission(session.permissions,"works.save")} onClose={() => artworkPopup.close()} onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={<section className="exhibition-submission-context"><span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>{selected.rejection_reason && <div><h3>{t("exhibitions.rejectionReason")}</h3><p>{selected.rejection_reason}</p></div>}{selected.withdrawal_reason && <div><h3>{t("exhibitions.deletionReason")}</h3><p>{selected.withdrawal_reason}</p><p>{t(selected.withdrawal_status === "pending" ? "exhibitions.deletionPending" : "exhibitions.deletionRejected")}</p>{selected.withdrawal_review_reason && <p>{selected.withdrawal_review_reason}</p>}</div>}</section>}/></ExhibitionArtworkDialog>}
+    {selected && work && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
+      <ArtworkDetailModal containedInDialog historyPreview readOnly={manage} showReactions={false}
+        language={language} work={work} canLike={hasPermission(session.permissions,"works.like")}
+        canSave={hasPermission(session.permissions,"works.save")} onClose={artworkPopup.close}
+        onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={
+          <section className="exhibition-submission-context">
+            {manage ? <span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span> : personalStatus(selected)}
+            {!manage && <div className="submission-popup-date"><strong>{t(selected.status === "deleted" ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
+            {selected.rejection_reason && <div className="submission-decision-reason">
+              <h3>{t("exhibitions.rejectionReason")}</h3>
+              {manage ? <p>{selected.rejection_reason}</p> : <ArtworkDisclosure kind="description"><p>{selected.rejection_reason}</p></ArtworkDisclosure>}
+            </div>}
+            {(selected.withdrawal_reason || selected.status === "deleted") && <div className="submission-decision-reason">
+              <h3>{t("exhibitions.withdrawalDetails")}</h3>
+              {selected.status === "deleted" && <p>{t("exhibitions.withdrawalApprovedDetails")}</p>}
+              {selected.withdrawal_status === "rejected" && <>
+                <p className="submission-withdrawal-decision">{t("exhibitions.deletionRejected")}</p>
+                <p>{t("exhibitions.withdrawalRejectedDetails")}</p>
+              </>}
+              {selected.withdrawal_reason && <div className="submission-reason-copy">
+                <strong>{t("exhibitions.deletionReason")}</strong>
+                <ArtworkDisclosure kind="description"><p>{selected.withdrawal_reason}</p></ArtworkDisclosure>
+              </div>}
+              {selected.withdrawal_review_reason && <div className="submission-reason-copy">
+                <strong>{t("exhibitions.withdrawalDecisionReason")}</strong>
+                <ArtworkDisclosure kind="description"><p>{selected.withdrawal_review_reason}</p></ArtworkDisclosure>
+              </div>}
+            </div>}
+          </section>
+        } />
+    </ExhibitionArtworkDialog>}
     {action && <ConfirmationDialog
       title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
       subject={action.item.title} description={["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t("exhibitions.membershipOnly") : undefined}
