@@ -61,7 +61,7 @@ export function ExhibitionsPage() {
   const openArtwork = artworkPopup.open;
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
-  const canDelete = Boolean(session && ["admin", "system_administrator"].includes(session.role));
+  const canAdminister = Boolean(session && ["admin", "system_administrator"].includes(session.role));
   const manage = Boolean(
     session &&
     ["supervisor", "admin", "system_administrator"].includes(session.role),
@@ -289,15 +289,15 @@ export function ExhibitionsPage() {
             <Trophy aria-hidden="true" />
             <h1>{t("exhibitions.title")}</h1>
           </div>
-          {manage && !exhibitionId && (
+          {canAdminister && !exhibitionId && (
             <button className="primary-button exhibition-create-button" disabled={busy} onClick={edit}>
               <Plus size={20} aria-hidden="true" />
               <span>{t(selected ? "exhibitions.edit" : "exhibitions.create")}</span>
             </button>
           )}
         </header>}
-        {selected && <ExhibitionToolbar id={selected.exhibition_id} manage={manage} signedIn={Boolean(session)} available={available && selected.participation_open} busy={busy} onEdit={edit} onDelete={canDelete ? () => setDeleting(true) : undefined}/>}
-        {deleting && selected && canDelete && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
+        {selected && <ExhibitionToolbar id={selected.exhibition_id} manage={manage} signedIn={Boolean(session)} available={available && selected.participation_open} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
+        {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
         {(error || gallery.error) && (
           <p className="form-message error-message" role="alert">
             {error || gallery.error?.message}
@@ -411,7 +411,7 @@ export function ExhibitionsPage() {
           )
         )}
         {artworkPopup.workId && <ExhibitionArtworkPopup key={`${popupScope}:${artworkPopup.workId}`} workId={artworkPopup.workId} origin={artworkPopup.origin} exhibitionId={exhibitionId} rating={submissions.find(item => item.work_id === artworkPopup.workId)?.rating} votingOpen={Boolean(selected && exhibitionPeriod(selected, now) === "current")} onClose={artworkPopup.close}/>}
-        {editing && (
+        {editing && canAdminister && (
           <section className="exhibition-editor">
             <header className="exhibition-editor-heading"><span><CalendarDays size={28} aria-hidden="true"/></span><div>
               <h2>{t(selected ? "exhibitions.edit" : "exhibitions.create")}</h2>

@@ -15413,3 +15413,25 @@ administrative roles. TypeScript and the production build passed.
 ### Deployment and Git
 
 Frontend-only release from fix/admin-user-management. Task INKFIG-ADMIN-USER-MANAGEMENT-001.
+
+## 2026-12-09 - Restrict exhibition administration to administrator roles
+
+### Request and changes
+
+Supervisors retain submission review access. Only Admins and System Administrators can create, edit or delete exhibitions. The backend applies the same role check to banner and logo changes.
+
+### Repositories and files
+
+inkfig-main-system exhibition service and authorization tests. inkfig-user-FE exhibition page and regression tests.
+
+### API, database and permissions
+
+Uses the existing administrator role check and exhibitions.manage. No migration required.
+
+### Verification
+
+TypeScript checks, production build and 126 source checks passed. Added Supervisor UI and review regressions.
+
+### Deployment and Git
+
+Branch fix/restrict-exhibition-editing. Task INKFIG-SUPERVISOR-EXHIBITION-EDITING-001. Production publication pending.

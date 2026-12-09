@@ -466,24 +466,26 @@ it("keeps exhibition details in the shared card and participation below it witho
   expect(card.querySelector(".exhibition-card-link")).toBeNull();
   expect(container.querySelector(".exhibition-hero-banner")).toBeNull();
 });
-it("keeps the manager edit action without a plus in the blurred toolbar", async () => {
-  state.role = "supervisor";
+it("keeps the administrator edit action without a plus in the blurred toolbar", async () => {
+  state.role = "admin";
   const { container } = view();
-  const edit = await screen.findByRole("button", { name: "Edit exhibition" });
+  fireEvent.click(await screen.findByRole("button", { name: "Exhibition options" }));
+  const edit = screen.getByRole("menuitem", { name: "Edit exhibition" });
   expect(edit.closest(".exhibition-card-content")).toBeNull();
   expect(edit.closest(".exhibition-toolbar")).toBeTruthy();
   expect(edit.querySelector(".lucide-plus")).toBeNull();
   expect(container.querySelectorAll(".exhibition-detail-card")).toHaveLength(1);
 });
 it("shows the existing editor banner, previews a replacement and revokes it on cancel",async()=>{
-  state.role="supervisor";
+  state.role="admin";
   vi.mocked(api.getExhibition).mockResolvedValue({...exhibition,banner_url:"/banner.jpg"});
   const create=vi.fn(()=>"blob:replacement");const revoke=vi.fn();
   const oldCreate=URL.createObjectURL,oldRevoke=URL.revokeObjectURL;
   URL.createObjectURL=create;URL.revokeObjectURL=revoke;
   try {
     const {container}=view();
-    fireEvent.click(await screen.findByRole("button",{name:"Edit exhibition"}));
+    fireEvent.click(await screen.findByRole("button",{name:"Exhibition options"}));
+    fireEvent.click(screen.getByRole("menuitem",{name:"Edit exhibition"}));
     expect(screen.getByRole("img",{name:"Exhibition banner preview"}).getAttribute("src")).toBe("/banner.jpg");
     const description=screen.getByRole<HTMLTextAreaElement>("textbox",{name:"Description"});
     expect(description.maxLength).toBe(5000);
@@ -578,15 +580,18 @@ it.each([false, true])("keeps artist navigation separate and uses the gallery ca
   await waitFor(() => expect(getWork).toHaveBeenCalledWith("work", undefined, "event"));
   expect(within(await screen.findByRole("dialog", { name: "Painting" })).queryByRole("searchbox")).toBeNull();
 });
-it("gives supervisors controls for an exhibition created by someone else", async () => {
+it("keeps Supervisor review access and hides exhibition editing", async () => {
   state.role = "supervisor";
   view();
-  expect(
-    await screen.findByRole("button", { name: "Edit exhibition" }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole("link", { name: "Review submissions" }),
-  ).toBeTruthy();
+  expect(await screen.findByRole("link", {name: "Review submissions"})).toBeTruthy();
+  expect(screen.queryByRole("button", {name: "Edit exhibition"})).toBeNull();
+  expect(screen.queryByRole("button", {name: "Exhibition options"})).toBeNull();
+});
+it("hides exhibition creation from Supervisors", async () => {
+  state.role = "supervisor";
+  view("/en/exhibition");
+  await screen.findByRole("heading", {name: "Exhibitions"});
+  expect(screen.queryByRole("button", {name: "Create exhibition"})).toBeNull();
 });
 it("hides manager controls from students", async () => {
   view();
