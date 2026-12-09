@@ -25,6 +25,7 @@ const resources = readFileSync(new URL("../src/i18n/resources.ts", import.meta.u
 const i18nProvider = readFileSync(new URL("../src/i18n/I18nProvider.tsx", import.meta.url), "utf8");
 const languageToggle = readFileSync(new URL("../src/i18n/LanguageToggle.tsx", import.meta.url), "utf8");
 const homePage = readFileSync(new URL("../src/features/home/HomePage.tsx", import.meta.url), "utf8");
+const gallerySearch = readFileSync(new URL("../src/features/home/GallerySearch.tsx", import.meta.url), "utf8");
 const feed = readFileSync(new URL("../src/features/feed/Feed.tsx", import.meta.url), "utf8");
 const postCard = readFileSync(new URL("../src/features/feed/PostCard.tsx", import.meta.url), "utf8");
 const feedQuery = readFileSync(new URL("../src/features/feed/useInfiniteFeed.ts", import.meta.url), "utf8");
@@ -407,7 +408,7 @@ test("filters the homepage by all canonical artwork categories", () => {
     ["photography", "digital-art", "hand-art", "ai-art", "video", "animation", "other"]);
   assert.match(homePage, /className="gallery-filters"/);
   assert.match(homePage, /aria-pressed/);
-  assert.match(homePage, /setActiveCategory/);
+  assert.match(homePage, /searchParams.get\("category"\)/);
   assert.match(worksApi, /query\.set\("type_code", typeCode\)/);
   assert.match(styles, /:root\[data-theme="dark"\] \.gallery-filters button/);
   for (const key of ["photography", "digitalArt", "handArt", "aiArt", "video", "animation", "other"]) {
@@ -474,19 +475,20 @@ test("starts the homepage directly with filters and artwork cards", () => {
   assert.match(styles, /\.gallery-feed > \.gallery-filters \{ margin-top: 0/);
 });
 test("builds a searchable icon-first homepage header", () => {
+  assert.match(homePage, /<GallerySearch inFeed \/>/);
   assert.doesNotMatch(homePage, /gallery-nav|gallery-language/);
   assert.match(homePage, /<LanguageToggle\/>/);
-  assert.match(homePage, /className="gallery-search"/);
-  assert.match(homePage, /searchProfiles\(mentionQuery\.trim\(\)\)/);
-  assert.match(homePage, /role="combobox"/);
-  assert.match(homePage, /submittedAccount\?\.user_id/);
+  assert.match(gallerySearch, /className="gallery-search"/);
+  assert.match(gallerySearch, /searchProfiles\(mentionQuery\.trim\(\)\)/);
+  assert.match(gallerySearch, /role="combobox"/);
+  assert.match(homePage, /ownerId: artistId/);
   assert.match(styles, /\.account-search-suggestions/);
-  assert.match(homePage, /setSearchQuery/);
+  assert.match(gallerySearch, /setSearchQuery/);
   assert.match(feedQuery, /searchWorks\(scope.search, scope.category/);
-  assert.match(homePage, /const \[submittedSearch, setSubmittedSearch\] = useState\(searchParams.get\("q"\)/);
-  assert.match(homePage, /onSubmit=\{submitSearch\}/);
-  assert.match(homePage, /const query=value\.trim\(\)/);
-  assert.match(homePage, /window\.setTimeout/);
+  assert.match(homePage, /artworkQuery\(searchParams.get\("q"\)/);
+  assert.match(gallerySearch, /onSubmit=\{submitSearch\}/);
+  assert.match(gallerySearch, /const query=value\.trim\(\)/);
+  assert.match(gallerySearch, /window\.setTimeout/);
   assert.match(feedLayout, /heights.indexOf\(Math.min\(\.\.\.heights\)\)/);
   assert.match(worksApi, /\/works\/search\?\$\{query\.toString\(\)\}/);
   assert.match(worksApi, /search_rank\?: number \| null/);
@@ -711,7 +713,7 @@ test("keeps signup avatar-free while preserving existing profile avatar support"
   assert.match(registrationApi, /avatar_object_path:avatarObjectPath/);
   assert.match(profilePage, /profile\.avatar_url/);
   assert.match(homePage, /profile\.avatar_url/);
-  assert.match(homePage, /account\.avatar_url/);
+  assert.match(gallerySearch, /account\.avatar_url/);
   for (const key of ["profilePictureOptional", "profilePictureFallback"]) {
     assert.equal([...resources.matchAll(new RegExp(`"auth\\.${key}"`, "g"))].length, 2);
   }
