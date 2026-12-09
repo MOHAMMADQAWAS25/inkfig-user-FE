@@ -1,6 +1,6 @@
 import React, { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useReportCount } from "../src/features/reports/useReportCount";
@@ -98,6 +98,26 @@ it("loads only a summary with the reports page closed and coalesces signals",asy
 it("does not fetch counts without management permission",()=>{
   state.permissions=[];const view=renderHook(()=>useReportCount(),{wrapper});
   expect(view.result.current).toBeUndefined();expect(getPendingReportCount).not.toHaveBeenCalled();
+});
+it("keeps a stale report count on tab return until an update arrives", async () => {
+  const client = clients[clients.length - 1];
+  const view = renderHook(() => useReportCount(), { wrapper });
+  await waitFor(() => expect(view.result.current).toBe(4));
+  try {
+    act(() => {
+      focusManager.setFocused(false);
+      client.setQueryData(["report-count", "manager"], { pending_count: 4 }, { updatedAt: Date.now() - 31_000 });
+      focusManager.setFocused(true);
+    });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(getPendingReportCount).toHaveBeenCalledOnce();
+    vi.mocked(getPendingReportCount).mockResolvedValue({ pending_count: 7 });
+    act(() => signal());
+    await waitFor(() => expect(view.result.current).toBe(7));
+    expect(getPendingReportCount).toHaveBeenCalledTimes(2);
+  } finally {
+    focusManager.setFocused(undefined);
+  }
 });
 it("defers hidden-tab updates and stops listening after unmount",async()=>{
   const view=renderHook(()=>useReportCount(),{wrapper});
