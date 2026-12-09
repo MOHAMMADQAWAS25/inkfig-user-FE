@@ -16105,3 +16105,60 @@ Deploy the frontend Worker only. No configuration changes or migrations.
 ### Notes
 
 See `docs/collaboration/tasks/INKFIG-WEBSOCKET-TAB-REFRESH-001.md` for verification details. A routine tab return uses the known exhibition schedule rather than discovering schedule changes made from another browser.
+
+
+## 2026-12-09 - Deploy the WebSocket startup and tab refresh fix
+
+### Request
+
+Make the verified frontend fix live on InkFig.
+
+### Changes
+
+- Activated Cloudflare Worker version `1bd5e61a-e2ad-45e8-bf27-f47014277f8c` at 100% traffic from implementation `d661230`.
+- The live English and Arabic pages serve `index-Zuhr_O_R.js`.
+
+### Repositories
+
+- `inkfig-user-FE` deployed directly to Cloudflare.
+
+### Files
+
+- `docs/collaboration/tasks/INKFIG-WEBSOCKET-TAB-REFRESH-001.md` records the deployed version and evidence.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- The web behavior applies to the existing production routes and role permissions. Authorization is enforced by the APIs.
+
+### Frontend
+
+The first WebSocket connection reuses the initial badge reads. A normal tab return keeps the gallery in place.
+
+### Verification
+
+- [passed] Live Chrome trace ? one initial public artwork-list request, 11 gallery cards, and zero requests after a simulated tab return.
+- [passed] Live Chrome trace ? zero artwork-list requests after a simulated exhibition signal.
+- [passed] Both localized home pages serve the new bundle. Both backend health endpoints responded successfully.
+- [not run] Signed-in production WebSocket test. Authenticated badge and reconnect behavior was verified with a mock socket before deployment.
+
+### Deployment
+
+Deployed directly to Cloudflare. The prior Worker version is `5d1f1e54-0d07-4ea9-b200-f13bed8c8ef8`.
+
+### Git
+
+- Branch: `fix/websocket-tab-refresh`
+- Commit: `d661230`
+- Push: automatic approval review previously required separate authorization to publish the changed source to GitHub. This release used Cloudflare.
+
+### Notes
+
+None

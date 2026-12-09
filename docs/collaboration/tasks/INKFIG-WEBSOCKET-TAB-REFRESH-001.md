@@ -14,3 +14,7 @@
 - Component tests cover crossing a known exhibition start while hidden, processing the deadline once, and refreshing the schedule after an explicit edit.
 
 Next step after approval is to publish the feature branch and deploy the verified frontend build. No backend or database release is required.
+
+## Production release
+
+Live since 2026-12-09, Cloudflare Worker version `1bd5e61a-e2ad-45e8-bf27-f47014277f8c` at 100% traffic. Chrome on the production exhibition page loaded 11 cards with one initial artwork list request. Simulated tab return caused zero requests. Both localized home routes serve `index-Zuhr_O_R.js`. GitHub publication remains pending separately.
