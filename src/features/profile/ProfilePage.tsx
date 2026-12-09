@@ -9,7 +9,7 @@ import { useWheelGlide } from "../layout/useWheelGlide";
 import { ArtworkThumbnail } from "../works/ArtworkThumbnail";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { likeCountLabel } from "../../lib/likeCount";
-import { Bookmark, Camera, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trophy, Trash2, UserRound, X } from "lucide-react";
+import { Bookmark, Camera, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import { ProfilePager } from "./ProfilePager";
@@ -31,7 +31,6 @@ import {
   setWorkSave, updateWork, type FeedWork, type Work, type WorkLink, type WorkPage, type WorkType,
 } from "../works/worksApi";
 import { workTypeTone } from "../works/workTypePresentation";
-import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
 import { ProfileAvatarCropDialog } from "./ProfileAvatarCropDialog";
 import {
   getProfileConnections, getPublicProfile, setProfileFollow,
@@ -42,11 +41,11 @@ import { isValidProfileAvatarSource, PROFILE_AVATAR_ACCEPT, removeProfileAvatar,
 type Section = "posts" | "likes" | "saved";
 type PageCursors = Record<Section,string|null>;
 
-function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, language, loadMedia, onDelete, onEdit, onLike, onSave, onSelect, onAssign, t, works }: {
+function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, language, loadMedia, onDelete, onEdit, onLike, onSave, onSelect, t, works }: {
   canLike:boolean; canManage:boolean; canSave:boolean; empty:string; language:string;
   downloadOwnerId?: string;
   loadMedia: boolean;
-  onDelete:(work:Work)=>void; onEdit:(work:Work)=>void; onAssign?: (work:Work)=>void;
+  onDelete:(work:Work)=>void; onEdit:(work:Work)=>void;
   onLike:(work:Work)=>void; onSave:(work:Work)=>void; onSelect:(work:Work)=>void;
   t:(key:TranslationKey)=>string; works:FeedWork[];
 }) {
@@ -73,7 +72,6 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
         <div>
           {canDownload && <OriginalDownloadAction workId={work.work_id} t={t}/>}
           {canManage && <>
-            {onAssign && <button type="button" onClick={() => onAssign(work)}><Trophy size={16}/>{t("exhibitions.assign")}</button>}
             <button type="button" onClick={() => onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button>
             <button className="danger" type="button" onClick={() => onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button>
           </>}
@@ -121,7 +119,6 @@ export function ProfilePage() {
   const [avatarCropFile,setAvatarCropFile]=useState<File|null>(null);
   const [workTypes,setWorkTypes]=useState<WorkType[]>([]);
   const [editing,setEditing]=useState<Work|null>(null);
-  const [assigning,setAssigning]=useState<Work|null>(null);
   const [editTitle,setEditTitle]=useState("");
   const [editDescription,setEditDescription]=useState("");
   const [editTypeId,setEditTypeId]=useState("");
@@ -297,10 +294,9 @@ export function ProfilePage() {
         <button role="tab" type="button" aria-selected={section==="saved"} className={section==="saved"?"active":""} aria-label={t("profile.saved")} title={t("profile.saved")} onClick={()=>selectSection("saved")}><Bookmark aria-hidden="true" size={28}/><span>{saved.length}</span></button>
         <button role="tab" type="button" aria-selected={section==="likes"} className={section==="likes"?"active":""} aria-label={t("profile.likes")} title={t("profile.likes")} onClick={()=>selectSection("likes")}><Heart aria-hidden="true" size={28}/><span>{likes.length}</span></button>
       </nav>}
-      <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{(page, loadMedia)=><><ArtworkGrid loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onAssign={ownProfile&&page==="posts"&&hasPermission(session.permissions,"exhibitions.participate")?setAssigning:undefined} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
+      <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{(page, loadMedia)=><><ArtworkGrid loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
     </>}
     <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsCursor!==null&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
-    {assigning&&<AssignExhibitionDialog workId={assigning.work_id} onClose={()=>setAssigning(null)}/>}
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(reportingUser&&profile)}>{reportingUser&&profile&&<ReportDialog targetType="user" targetUserId={profile.user_id} onClose={()=>setReportingUser(false)} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(editing)}>{editing&&<div className="work-edit-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!mutationBusy&&setEditing(null)}><form className="work-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="work-edit-title" onSubmit={saveEdit}><header><h2 id="work-edit-title">{t("works.editPost")}</h2><button type="button" aria-label={t("works.closeEdit")} disabled={mutationBusy} onClick={()=>setEditing(null)}><X size={20}/></button></header><ArtworkThumbnail src={editing.image_url} title={editing.title} failureLabel={t("feed.imageFailed")}/><p className="work-edit-image-note">{t("works.imageCannotChange")}</p><label>{t("works.title")}<input required maxLength={160} value={editTitle} onChange={event=>setEditTitle(event.target.value)}/></label><label>{t("works.type")}<select required value={editTypeId} onChange={event=>setEditTypeId(event.target.value)}>{workTypes.map(type=><option key={type.type_id} value={type.type_id}>{language==="ar"?type.name_ar:type.name_en}</option>)}</select></label><label>{t("works.description")}<textarea maxLength={2000} value={editDescription} onChange={event=>setEditDescription(event.target.value)}/></label><fieldset><legend>{t("works.links")}</legend>{editLinks.map((link,index)=><div className="work-edit-link" key={index}><input type="text" maxLength={120} placeholder={t("works.linkLabel")} value={link.label??""} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/><input type="url" placeholder={t("works.linkUrl")} value={link.url} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,url:event.target.value}:item))}/><button type="button" aria-label={t("works.removeLink")} onClick={()=>setEditLinks(items=>items.filter((_,itemIndex)=>itemIndex!==index))}><X size={17}/></button></div>)}{editLinks.length>=MAX_WEB_WORK_LINKS&&<small role="status">{t("works.linkLimit")}</small>}{editLinks.length<MAX_WEB_WORK_LINKS&&<button className="work-edit-add-link" type="button" onClick={()=>setEditLinks(items=>[...items,{url:"",label:null}])}>{t("works.addLink")}</button>}</fieldset>{mutationError&&<p className="error-message" role="alert">{mutationError}</p>}<button className="work-edit-save" type="submit" disabled={mutationBusy||!editTitle.trim()}>{t(mutationBusy?"works.savingChanges":"works.saveChanges")}</button></form></div>}</AnimatedPresence>

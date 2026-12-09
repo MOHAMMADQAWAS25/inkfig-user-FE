@@ -13,12 +13,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ExhibitionsPage } from "../src/features/exhibitions/ExhibitionsPage";
-import { AssignExhibitionDialog } from "../src/features/exhibitions/AssignExhibitionDialog";
 import { MyExhibitionSubmissionsPage, ReviewExhibitionSubmissionsPage } from "../src/features/exhibitions/MyExhibitionSubmissionsPage";
 import { ExhibitionCard } from "../src/features/exhibitions/ExhibitionCard";
 import { ExhibitionNavbar } from "../src/features/exhibitions/ExhibitionNavbar";
 import { getWork } from "../src/features/works/worksApi";
-import { ActionSuccessFeedback } from "../src/features/layout/ActionSuccessFeedback";
 import * as api from "../src/features/exhibitions/exhibitionApi";
 import { translations, type TranslationKey } from "../src/i18n/resources";
 
@@ -52,7 +50,6 @@ vi.mock("../src/features/exhibitions/exhibitionApi", () => ({
   saveExhibition: vi.fn(),
   deleteExhibition: vi.fn(),
   getSubmissions: vi.fn(),
-  submitWork: vi.fn(),
   reviewSubmission: vi.fn(),
   withdrawSubmission: vi.fn(), reviewWithdrawal: vi.fn(),
   blockParticipant: vi.fn(),
@@ -108,7 +105,6 @@ beforeEach(() => {
     next_cursor: null,
   });
   vi.mocked(api.getBlocks).mockResolvedValue({ items: [], next_cursor: null });
-  vi.mocked(api.submitWork).mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 afterEach(() => vi.restoreAllMocks());
@@ -240,20 +236,6 @@ it("uses an accessible arrow back control and one main exhibition title inside t
   expect(back.textContent).toBe("Exhibitions");
   expect(back.querySelector("svg")).toBeTruthy();
   expect(back.getAttribute("title")).toBe("Exhibitions");
-});
-it("assigns one profile work to an eligible exhibition and shows pending confirmation", async () => {
-  render(<MemoryRouter><AssignExhibitionDialog workId="mine" onClose={vi.fn()}/><ActionSuccessFeedback /></MemoryRouter>);
-  fireEvent.click(await screen.findByRole("radio"));
-  fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
-  await waitFor(() => expect(api.submitWork).toHaveBeenCalledWith("event", "mine"));
-  expect(api.getEligibleExhibitions).toHaveBeenCalledWith(0, "mine");
-  expect(await screen.findByText("Your work was submitted and is pending review.")).toBeTruthy();
-});
-it("shows an empty eligible list and disables assignment", async () => {
-  vi.mocked(api.getEligibleExhibitions).mockResolvedValue({ items: [], next_cursor: null });
-  render(<MemoryRouter><AssignExhibitionDialog workId="mine" onClose={vi.fn()}/></MemoryRouter>);
-  await screen.findByText(translations.en["exhibitions.noEligible"]);
-  expect((screen.getByRole("button", { name: "Submit for approval" }) as HTMLButtonElement).disabled).toBe(true);
 });
 it("does not allow blocked or full exhibitions to offer an upload link", async () => {
   vi.mocked(api.getEligibleExhibitions).mockResolvedValue({ items: [], next_cursor: null });

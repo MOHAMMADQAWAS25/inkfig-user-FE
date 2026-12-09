@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfilePage } from "../src/features/profile/ProfilePage";
 import { translations } from "../src/i18n/resources";
 import { removeProfileAvatar } from "../src/features/profile/profileAvatarUpload";
-import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
 import { getPublicProfile } from "../src/features/profile/profileApi";
 import { getOriginalDownload, getUserWorks, getWork } from "../src/features/works/worksApi";
 
@@ -21,7 +20,6 @@ vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({user_id:"viewer",full_name:"Viewer",avatar_url:"/avatar.png",follower_count:12,following_count:7,like_count:4,is_self:true}),getProfileConnections:vi.fn(),setProfileFollow:vi.fn()}));
 vi.mock("../src/features/profile/profileAvatarUpload",()=>({PROFILE_AVATAR_ACCEPT:"image/*",isValidProfileAvatarSource:()=>true,removeProfileAvatar:vi.fn().mockResolvedValue(undefined),uploadProfileAvatar:vi.fn()}));
 vi.mock("../src/features/profile/ProfileAvatarCropDialog",()=>({ProfileAvatarCropDialog:()=>null}));
-vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getEligibleExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),submitWork:vi.fn()}));
 vi.mock("../src/features/works/worksApi",()=>({getOriginalDownload:vi.fn(),getWork:vi.fn().mockResolvedValue(artwork),getUserWorks:vi.fn().mockResolvedValue({items:[artwork],next_cursor:null}),getLikedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getSavedWorks:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getWorkTypes:vi.fn().mockResolvedValue([]),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWork:vi.fn(),deleteWorkAsModerator:vi.fn(),updateWork:vi.fn()}));
 beforeEach(()=>{vi.clearAllMocks();});
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
@@ -63,15 +61,14 @@ describe("mobile profile controls",()=>{
     expect(getOriginalDownload).toHaveBeenCalledWith("work");
   });
 
-  it("opens exhibition assignment from the owner's three-dot menu",async()=>{
+  it("keeps the owner menu without exhibition assignment",async()=>{
     vi.spyOn(window,"scrollTo").mockImplementation(()=>undefined);
     const {container}=renderProfile();
     await screen.findByRole("heading",{name:"Viewer"});
     const menu=container.querySelector<HTMLDetailsElement>(".artwork-owner-menu")!;
     fireEvent.click(menu.querySelector("summary")!);
-    fireEvent.click(screen.getByRole("button",{name:"Assign to an exhibition"}));
-    expect(await screen.findByRole("dialog",{name:"Assign to an exhibition"})).toBeTruthy();
-    await waitFor(()=>expect(getEligibleExhibitions).toHaveBeenCalledWith(0,"work"));
+    expect(screen.queryByRole("button", { name: "Assign to an exhibition" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete post" })).toBeTruthy();
   });
   it("keeps the download action off another user's profile", async () => {
     renderProfile("/en/profile/another-user");

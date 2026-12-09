@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, CircleAlert, CloudUpload, LoaderCircle, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
-import { getEligibleExhibitions, submitWork } from "../exhibitions/exhibitionApi";
+import { getEligibleExhibitions } from "../exhibitions/exhibitionApi";
 import { encodeVideo, needsVideoEncoding, sendLocalVideo, type VideoUploadInput } from "./backgroundVideoUpload";
 import { getWork, publishUploadedWork, uploadWork } from "./worksApi";
 import { isMovSource } from "./videoSource";
@@ -19,7 +19,7 @@ const phaseLabel = {
   uploading: "works.backgroundUploading", publishing: "works.backgroundPublishing",
   success: "works.backgroundSuccess", error: "works.backgroundFailed",
 } as const;
-type Toast = { phase: Phase; progress?: number | null; error?: string };
+type Toast = { phase: Phase; progress?: number | null; error?: string; exhibition?: boolean };
 type Job = {
   ownerId: string;
   key: string;
@@ -68,14 +68,14 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     const show = (value: Toast) => {
       if (current.current !== job || signal.aborted) return;
       setToast(previous => previous?.phase === value.phase && previous.progress === value.progress &&
-        previous.error === value.error ? previous : value);
+        previous.error === value.error && previous.exhibition === value.exhibition ? previous : value);
     };
     show({ phase: "preparing" });
     try {
       await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       signal.throwIfAborted();
-      if (job.input.exhibitionId && !job.publishedId) {
-        const eligible = await getEligibleExhibitions(0, undefined, job.input.exhibitionId, signal);
+      if (job.input.exhibitionId && !job.draftId) {
+        const eligible = await getEligibleExhibitions(0, job.input.exhibitionId, signal);
         if (!eligible.items.length) throw new Error(t("exhibitions.notAvailable"));
       }
       if (!job.prepared) {
@@ -96,12 +96,12 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       if (!job.publishedId) {
         if (job.draftId) {
           show({ phase: "publishing" });
-          const existing = await getWork(job.draftId, signal).catch(() => null);
+          const existing = job.input.exhibitionId ? null : await getWork(job.draftId, signal).catch(() => null);
           signal.throwIfAborted();
           job.publishedId = existing?.video_url ? existing.work_id : await publishUploadedWork(job.draftId, signal);
         } else {
           show({ phase: "uploading", progress: null });
-          job.publishedId = localReview
+          job.publishedId = localReview && !job.input.exhibitionId
             ? await sendLocalVideo(job.input, job.prepared, job.key, signal, onProgress, () => show({ phase: "publishing" }))
             : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, onUploaded: id => {
                 job.draftId = id;
@@ -110,11 +110,6 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         }
       }
       signal.throwIfAborted();
-      if (job.input.exhibitionId) {
-        show({ phase: "publishing" });
-        await submitWork(job.input.exhibitionId, job.publishedId, signal);
-        signal.throwIfAborted();
-      }
       void client.invalidateQueries({ queryKey: ["artwork-feed"] });
       void client.invalidateQueries({ queryKey: ["related-artworks"] });
       client.removeQueries({ queryKey: ["profile-gallery", job.ownerId, job.ownerId], exact: true });
@@ -124,7 +119,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       window.dispatchEvent(new CustomEvent<VideoArtworkPublished>(VIDEO_ARTWORK_PUBLISHED, {
         detail: { ownerId: job.ownerId, workId: job.publishedId, exhibitionId: job.input.exhibitionId },
       }));
-      show({ phase: "success" });
+      show({ phase: "success", exhibition: Boolean(job.input.exhibitionId) });
       current.current = null;
       timer.current = window.setTimeout(() => setToast(null), 3000);
     } catch (error) {
@@ -156,7 +151,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
 
   const locked = Boolean(toast && toast.phase !== "success");
   const context = useMemo(() => ({ locked, start }), [locked, ownerId]);
-  const title = toast && t(phaseLabel[toast.phase]);
+  const title = toast && t(toast.phase === "success" && toast.exhibition ? "exhibitions.submitted" : phaseLabel[toast.phase]);
 
   return <VideoUploadContext.Provider value={context}>
     {children}
@@ -169,7 +164,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         <div className="video-upload-toast-content">
           <div role={toast.phase === "error" ? "alert" : "status"}>
             <strong>{title}</strong>
-            {toast.phase === "success" && <p>{t("works.backgroundLive")}</p>}
+            {toast.phase === "success" && !toast.exhibition && <p>{t("works.backgroundLive")}</p>}
             {toast.phase === "error" && toast.error && <p>{toast.error}</p>}
           </div>
           {toast.phase === "uploading" && <div className="video-upload-toast-progress">

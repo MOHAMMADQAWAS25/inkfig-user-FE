@@ -11,8 +11,8 @@ import { HomePage } from "../src/features/home/HomePage";
 import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
-import { getWorkTypes, uploadWork, type FeedWork } from "../src/features/works/worksApi";
-import { getEligibleExhibitions, submitWork } from "../src/features/exhibitions/exhibitionApi";
+import { getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
+import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
 import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { requestJson } from "../src/api/httpClient";
 import { searchProfiles, searchProfilesPage } from "../src/features/profile/profileApi";
@@ -27,10 +27,10 @@ vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCou
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[],unread_count:0,next_cursor:null}),getUnreadNotificationCount:vi.fn().mockResolvedValue({unread_count:0}),notificationTarget:()=>"/en/exhibition",getWebSocketTicket:vi.fn().mockRejectedValue(new Error("offline")),markNotificationsRead:vi.fn()}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfiles:vi.fn().mockResolvedValue([]),searchProfilesPage:vi.fn().mockResolvedValue({items:[],next_cursor:null})}));
-vi.mock("../src/features/works/worksApi",()=>({getWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
+vi.mock("../src/features/works/worksApi",()=>({getWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
 vi.mock("../src/features/feed/useInfiniteFeed",()=>({useInfiniteFeed:vi.fn()}));
 vi.mock("../src/features/feed/Feed",()=>({Feed:()=>null}));
-vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getEligibleExhibitions:vi.fn().mockResolvedValue({items:[{name:"Spring exhibition"}],next_cursor:null}),submitWork:vi.fn().mockResolvedValue(undefined)}));
+vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getEligibleExhibitions:vi.fn().mockResolvedValue({items:[{name:"Spring exhibition"}],next_cursor:null})}));
 vi.mock("../src/features/feed/LazyImage",()=>({LazyImage:()=> <img alt="Artwork"/>}));
 vi.mock("../src/i18n/LanguageToggle",()=>({LanguageToggle:()=>null}));
 vi.mock("../src/theme/ThemeToggle",()=>({ThemeToggle:()=>null}));
@@ -417,9 +417,12 @@ describe("upload preview and card reset",()=>{
     expect(screen.getByRole("button", { name: "Add another link" })).toBeTruthy();
   });
 
-  it("uploads one work for an exhibition and retries membership without republishing",async()=>{
-    vi.mocked(uploadWork).mockResolvedValue("new-work");
-    vi.mocked(submitWork).mockRejectedValueOnce(new Error("Try membership again")).mockResolvedValueOnce(undefined);
+  it("binds the exhibition to one upload and retries the same draft",async()=>{
+    vi.mocked(uploadWork).mockImplementationOnce(async input => {
+      input.onUploaded?.("new-work");
+      throw new Error("Try completing the upload again");
+    });
+    vi.mocked(publishUploadedWork).mockResolvedValue("new-work");
     const {container}=render(<MemoryRouter initialEntries={["/en/upload?exhibition=event"]}><UploadWorkPage/></MemoryRouter>);
     await screen.findByText("Spring exhibition");
     const context = container.querySelector(".exhibition-upload-context")!;
@@ -430,13 +433,13 @@ describe("upload preview and card reset",()=>{
     fireEvent.change(screen.getByRole("textbox",{name:translations.en["works.title"]}),{target:{value:"My painting"}});
     fireEvent.click(screen.getByRole("radio",{name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
-    await screen.findByText("Try membership again");
+    await screen.findByText("Try completing the upload again");
     expect(uploadWork).toHaveBeenCalledTimes(1);
-    expect(submitWork).toHaveBeenCalledWith("event","new-work");
+    expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ exhibitionId: "event" }));
     fireEvent.submit(container.querySelector("form")!);
-    await waitFor(()=>expect(submitWork).toHaveBeenCalledTimes(2));
+    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work"));
     expect(uploadWork).toHaveBeenCalledTimes(1);
-    expect(getEligibleExhibitions).toHaveBeenCalledWith(0,undefined,"event");
+    expect(getEligibleExhibitions).toHaveBeenCalledWith(0,"event");
     expect(container.querySelector('input[type="file"]')?.hasAttribute("multiple")).toBe(false);
   });
   it.each(["/en/upload", "/en/upload?exhibition=event"])("shows the minimum-resolution error without submitting a work in %s", async route => {
@@ -450,7 +453,7 @@ describe("upload preview and card reset",()=>{
     fireEvent.click(screen.getByRole("radio", { name:"Digital art" }));
     fireEvent.submit(container.querySelector("form")!);
     expect((await screen.findByRole("alert")).textContent).toBe(translations.en["works.imageTooSmall"]);
-    expect(submitWork).not.toHaveBeenCalled();
+    expect(publishUploadedWork).not.toHaveBeenCalled();
     expect(screen.getByRole<HTMLButtonElement>("button", { name:translations.en[route.includes("exhibition") ? "exhibitions.submit" : "works.publish"] }).disabled).toBe(false);
   });
   it("previews an image and revokes its object URL on unmount",async()=>{

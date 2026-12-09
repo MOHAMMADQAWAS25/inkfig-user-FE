@@ -5,13 +5,14 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { CloudUpload, FileText, ImagePlus, Link2, Plus, Trash2, Type, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
-import { getWorkTypes, uploadWork, validateWorkFile } from "./worksApi";
+import { getWorkTypes, publishUploadedWork, uploadWork, validateWorkFile } from "./worksApi";
 import { describeActionError } from "../../api/describeActionError";
 import { MAX_WEB_WORK_LINKS, validateWorkLinks } from "./workLinkValidation";
 import type { WorkType } from "./worksApi";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
-import { getEligibleExhibitions, submitWork } from "../exhibitions/exhibitionApi";
+import { getEligibleExhibitions } from "../exhibitions/exhibitionApi";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { WorkTypePicker, WorkTypePickerSkeleton } from "./WorkTypePicker";
 import { readCachedWorkTypes } from "./workTypesCache";
 import { WorkImageDimensionsError } from "./workImageDimensions";
@@ -24,7 +25,8 @@ import type { VideoEditFrameMessage } from "./videoEditFrames.worker";
 export function UploadWorkPage() {
  const mobile = useMobileViewport();
  const {session}=useAuth(); const {language,t}=useI18n(); const navigate=useNavigate();
- const [searchParams]=useSearchParams();const exhibitionId=searchParams.get('exhibition');const [publishedId,setPublishedId]=useState<string|null>(null);
+ const [searchParams]=useSearchParams();const exhibitionId=searchParams.get('exhibition');
+ const uploadedDraft = useRef<{ id: string; key: string; file: File } | null>(null);
  useLayoutEffect(()=>{
    if(mobile)window.scrollTo({top:0,left:0,behavior:"instant"});
  },[mobile,exhibitionId]);
@@ -188,7 +190,7 @@ export function UploadWorkPage() {
  },[typesRequest]);
  const [exhibitionName,setExhibitionName]=useState("");
  const [exhibitionReady,setExhibitionReady]=useState(false);
- useEffect(()=>{setPublishedId(null);setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,undefined,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language]);
+ useEffect(()=>{setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language]);
  if(!session) return <Navigate replace to={`/${language}/login`} />;
  if(!hasPermission(session.permissions,"works.upload")) return <Navigate replace to={`/${language}`} />;
  function fileErrorMessage(selectedFile:File){const issue=validateWorkFile(selectedFile);if(issue==="empty")return t("works.emptyFile");if(issue==="too-large")return t("works.fileTooLarge");if(issue==="unsupported")return t("works.unsupportedFile");return null;}
@@ -260,14 +262,17 @@ export function UploadWorkPage() {
    setBusy(true);
    setError("");
    try {
-     if (exhibitionId) {
-       const eligible = await getEligibleExhibitions(0, undefined, exhibitionId);
-       if (!eligible.items.length) throw new Error(t("exhibitions.notAvailable"));
+     const key = JSON.stringify([session?.userId, exhibitionId, typeId, title, description, used]);
+     const draft = uploadedDraft.current;
+     if (exhibitionId && draft?.key === key && draft.file === file) {
+       await publishUploadedWork(draft.id);
+     } else {
+       await uploadWork({ typeId, title, description, links: used, file, exhibitionId: exhibitionId ?? undefined,
+         onUploaded: exhibitionId ? id => { uploadedDraft.current = { id, key, file }; } : undefined });
      }
-     const id = publishedId ?? await uploadWork({ typeId, title, description, links: used, file });
-     setPublishedId(id);
+     uploadedDraft.current = null;
      if (exhibitionId) {
-       await submitWork(exhibitionId, id);
+       showActionSuccess(t("exhibitions.submitted"));
        navigate(`/${language}/exhibition/${exhibitionId}`);
      } else navigate(`/${language}`);
    } catch (cause) {

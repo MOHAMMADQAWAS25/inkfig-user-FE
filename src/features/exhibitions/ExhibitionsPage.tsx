@@ -159,7 +159,7 @@ export function ExhibitionsPage() {
     setAvailable(false);
     if (!session || !exhibitionId || !selected) return;
     let active = true;
-    getEligibleExhibitions(0, undefined, exhibitionId).then(page => {
+    getEligibleExhibitions(0, exhibitionId).then(page => {
       if (active) setAvailable(page.items.length > 0);
     }).catch(cause => { if (active) failure(cause); });
     return () => { active = false; };

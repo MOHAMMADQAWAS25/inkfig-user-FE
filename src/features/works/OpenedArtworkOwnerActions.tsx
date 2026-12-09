@@ -1,14 +1,13 @@
 import { useId, useRef, useState } from "react";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { useDismissOnly } from "../layout/useDismissOnly";
-import { MoreHorizontal, Pencil, Trash2, Trophy } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { TranslationKey } from "../../i18n/resources";
 import { OriginalDownloadAction } from "./OriginalDownloadAction";
 import "./openedArtworkOwnerActions.css";
 
 type ActionsProps = {
   workId: string;
-  onAssign?: () => void;
   t: (key: TranslationKey) => string;
 };
 
@@ -20,10 +19,9 @@ type MenuProps = {
   t: (key: TranslationKey) => string;
 };
 
-export function OpenedArtworkOwnerActions({ workId, onAssign, t }: ActionsProps) {
-  return <div className={onAssign ? "opened-artwork-owner-actions has-assignment" : "opened-artwork-owner-actions"}>
+export function OpenedArtworkOwnerActions({ workId, t }: ActionsProps) {
+  return <div className="opened-artwork-owner-actions">
     <OriginalDownloadAction key={workId} workId={workId} t={t} />
-    {onAssign && <button type="button" onClick={onAssign}><Trophy size={16} aria-hidden="true" />{t("exhibitions.assign")}</button>}
   </div>;
 }
 

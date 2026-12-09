@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { VideoUploadProvider, useVideoUpload } from "../src/features/works/VideoUploadProvider";
+import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
 import { encodeVideo } from "../src/features/works/backgroundVideoUpload";
 import { getWork, publishUploadedWork, uploadWork } from "../src/features/works/worksApi";
 
@@ -16,16 +17,18 @@ vi.mock("../src/features/works/backgroundVideoUpload", async importOriginal => (
   encodeVideo: vi.fn(), sendLocalVideo: vi.fn(),
 }));
 
+vi.mock("../src/features/exhibitions/exhibitionApi", () => ({ getEligibleExhibitions: vi.fn() }));
+
 afterEach(() => vi.clearAllMocks());
 const clip = new File(["clip"], "source.mp4", { type: "video/mp4" });
 const mov = new File(["mov"], "iphone.MOV");
 
-function Form() {
+function Form({ exhibitionId }: { exhibitionId?: string }) {
   const manager = useVideoUpload()!;
   const navigate = useNavigate();
   return <button onClick={() => {
     if (manager.start({ file: mov, poster: new Blob(["poster"]), duration: 10, width: 320,
-      height: 180, title: "Clip", description: "", links: [], typeId: "video" })) navigate("/");
+      height: 180, title: "Clip", description: "", links: [], typeId: "video", exhibitionId })) navigate("/");
   }}>Publish clip</button>;
 }
 
@@ -74,5 +77,33 @@ it("reports a device-incompatible MOV without uploading it", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Publish clip" }));
   expect((await screen.findByRole("alert")).textContent).toContain("H.264 MP4");
   expect(uploadWork).not.toHaveBeenCalled();
+  unmount();
+});
+
+it("sends the exhibition with a new video and retries the same upload", async () => {
+  vi.mocked(encodeVideo).mockResolvedValueOnce(clip);
+  vi.mocked(getEligibleExhibitions).mockResolvedValueOnce({
+    items: [{ exhibition_id: "event" } as Awaited<ReturnType<typeof getEligibleExhibitions>>["items"][number]],
+    next_cursor: null,
+  });
+  vi.mocked(uploadWork).mockImplementationOnce(async input => {
+    input.onUploaded?.("exhibition-draft");
+    throw new Error("Connection lost");
+  });
+  vi.mocked(publishUploadedWork).mockResolvedValueOnce("exhibition-draft");
+  const client = new QueryClient();
+  const { unmount } = render(<MemoryRouter><QueryClientProvider client={client}>
+    <I18nProvider><VideoUploadProvider><Form exhibitionId="event" /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Publish clip" }));
+  await screen.findByRole("alert");
+  expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ exhibitionId: "event", file: clip }));
+  fireEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
+  expect(await screen.findByText("Your work was submitted and is pending review.")).toBeTruthy();
+  expect(screen.queryByText("Your video is now live.")).toBeNull();
+  expect(getEligibleExhibitions).toHaveBeenCalledTimes(1);
+  expect(uploadWork).toHaveBeenCalledTimes(1);
+  expect(getWork).not.toHaveBeenCalled();
+  expect(publishUploadedWork).toHaveBeenCalledWith("exhibition-draft", expect.any(AbortSignal));
   unmount();
 });

@@ -11,7 +11,6 @@ import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { describeActionError, isExhibitionDeletionBlocked } from "../../api/describeActionError";
 import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
-import { AssignExhibitionDialog } from "../exhibitions/AssignExhibitionDialog";
 import { OpenedArtworkOwnerActions, OpenedArtworkOwnerMenu } from "./OpenedArtworkOwnerActions";
 import { OpenedArtworkMedia } from "./OpenedArtworkMedia";
 import { OpenedArtworkDetails } from "./OpenedArtworkDetails";
@@ -48,7 +47,6 @@ export function ArtworkPage() {
   const [moderationError, setModerationError] = useState("");
   useEffect(() => { setNotice(""); setError(""); setModerating(false); setReporting(false); }, [workId]);
   const can = (permission: string) => Boolean(session && hasPermission(session.permissions, permission));
-  const [assigningWork, setAssigningWork] = useState<string>();
   const own = Boolean(work && session?.userId === work.owner_user_id);
   const returnTo = safeArtworkReturn(location.state?.returnTo, `/${language}`);
   useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [workId]);
@@ -128,8 +126,7 @@ export function ArtworkPage() {
           <div className="artwork-page-actions"><button type="button" disabled={!can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => like(work)}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => save(work)}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
           <div className={own ? "opened-artwork-action-grid has-owner-actions" : "opened-artwork-action-grid"}>
           <div className="artwork-page-share"><button type="button" onClick={() => void share(true)}><Copy size={19} />{t("artwork.copyLink")}</button><button type="button" onClick={() => void share()}><Share2 size={19} />{t("artwork.share")}</button></div>
-            {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t}
-              onAssign={can("exhibitions.participate") ? () => setAssigningWork(work.work_id) : undefined} />}
+            {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t} />}
           </div>
           <div className="artwork-page-manage">
             {!own && can("reports.create") && <button type="button" onClick={() => setReporting(true)}><Flag size={16} />{t("reports.reportWork")}</button>}
@@ -142,7 +139,6 @@ export function ArtworkPage() {
       <section className="artwork-page-related" aria-labelledby="related-artworks-title">
         <Feed key={workId} label={relatedLabel} featured={{ key: workId, content: featuredContent }} cacheKey={`related:${viewer}:${workId}:${source?.section ?? "similar"}:${source?.userId ?? ""}`} restoreScroll={false} items={related.items} loading={related.isPending} loadingMore={related.isFetchingNextPage} error={related.error} hasNextPage={Boolean(related.hasNextPage)} loadMore={loadMore} retry={() => { if (related.items.length) loadMore(); else void related.refetch(); }} emptyMessage={t(source ? "artwork.noProfileSuggestions" : "artwork.noRelated")} renderItem={renderCard} />
       </section>
-      {own && assigningWork === work.work_id && <AssignExhibitionDialog workId={work.work_id} onClose={() => setAssigningWork(undefined)} />}
       {reporting && <ReportDialog targetType="work" targetUserId={work.owner_user_id} targetWorkId={work.work_id} onClose={() => setReporting(false)} t={t} />}
       {deleteConfirmation.dialog}
       {moderating && <ConfirmationDialog title={t("works.moderateDelete")} subject={work.title} danger busy={deleting}

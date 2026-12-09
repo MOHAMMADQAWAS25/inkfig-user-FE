@@ -183,16 +183,16 @@ it("closes moderator deletion with Escape without deleting artwork", async () =>
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("keeps download and assignment visible while grouping edit and delete", async () => {
+it("keeps download visible while grouping edit and delete", async () => {
   auth.session = { userId: "artist", permissions: ["works.upload", "exhibitions.participate"] };
   mount();
   await screen.findByRole("heading", { name: sample.title });
   expect(screen.getByRole("button", { name: "Download original" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Assign to an exhibition" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Assign to an exhibition" })).toBeNull();
   const actions = screen.getByRole("button", { name: "Copy link" }).closest(".opened-artwork-action-grid");
   expect(actions?.classList.contains("has-owner-actions")).toBe(true);
   expect(Array.from(actions!.querySelectorAll("button")).map(button => button.textContent))
-    .toEqual(["Copy link", "Share", "Download original", "Assign to an exhibition"]);
+    .toEqual(["Copy link", "Share", "Download original"]);
   const trigger = screen.getByRole("button", { name: "Manage post" });
   const menu = trigger.closest(".opened-artwork-owner-menu")!;
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
