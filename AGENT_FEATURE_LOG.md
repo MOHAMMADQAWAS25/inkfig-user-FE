@@ -16223,3 +16223,65 @@ Deployed directly to the existing frontend Worker. No backend, configuration, or
 ### Notes
 
 The prior Worker version `1bd5e61a-e2ad-45e8-bf27-f47014277f8c` can be restored if needed.
+
+
+## 2026-12-09 - Reuse feed search on opened artworks
+
+### Request
+
+Use the feed search bar after opening a work from the feed.
+
+### Changes
+
+- Shared the feed search component between the home feed and artwork header.
+- Opening a work from search results keeps the current search, selected artist, and category. Submitting from the artwork page returns to the filtered feed.
+- Retained the existing artwork profile menu and gallery navigation.
+
+### Repositories
+
+- `inkfig-user-FE` shares the search component across both routes.
+
+### Files
+
+- `src/features/home/GallerySearch.tsx` contains keyword and @artist search, keyboard selection, recent searches, and the existing hint and clear controls.
+- `src/features/home/HomePage.tsx` derives the feed filter from the URL and renders the shared search.
+- `src/features/works/ArtworkHeader.tsx` uses the shared search.
+- `src/features/home/RecentSearches.tsx` assigns per-instance IDs so a mobile artwork overlay and its background can coexist.
+- `tests/artwork-header.test.tsx` and `tests/foundation.test.mjs` verify the shared search and navigation.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- The web search reuses existing search and history endpoints. Backend authorization remains authoritative. Guest history stays in local browser storage.
+
+### Frontend
+
+Text search, recent searches, and the artist selector use the same UI in the feed and opened artwork. Both languages are supported.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` ? 126 Node checks and 520 Vitest checks.
+- [passed] `npm run build`.
+- [passed] Local Chrome with mocked data verified feed-to-artwork navigation, retention of the query, distinct IDs, and new search submission in English desktop and Arabic mobile layouts.
+- [not run] Production smoke test ? local implementation only.
+
+### Deployment
+
+Frontend Worker only. No special deployment steps, migration, or configuration changes.
+
+### Git
+
+- Branch: `fix/shared-gallery-search`
+- Commit: `458ebf4`
+- Push: pending authorization to publish the local frontend changes. The branch includes previously unpublished rollout work.
+
+### Notes
+
+None
