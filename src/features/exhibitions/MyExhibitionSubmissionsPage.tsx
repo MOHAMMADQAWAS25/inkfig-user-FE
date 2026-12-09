@@ -50,7 +50,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [blockCursor, setBlockCursor] = useState<number | null>(null);
   const generation = useRef(0);
   const canManage = Boolean(session && ["supervisor", "admin", "system_administrator"].includes(session.role));
-  const authorized = Boolean(session && (!manage || canManage));
+  const authorized = Boolean(session && (manage ? canManage : hasPermission(session.permissions, "exhibitions.participate")));
   const submissionsSurface = useRef<HTMLElement>(null);
   useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action });
   const scope = manage ? "manage" : "mine";

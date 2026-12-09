@@ -15974,3 +15974,11 @@ Database-backed visibility applies to works with a recorded origin. Older works 
 - API, database and permissions: No changes. No migration required.
 - Verification: 8.56:1 contrast, 126 source checks, 35 Reports tests, TypeScript and production build passed.
 - Deployment and Git: fix/reviewed-report-contrast. See INKFIG-REVIEWED-REPORT-CONTRAST-001.
+
+## 2026-12-09 - Reflect the exhibition participation grant in the UI
+
+- Request and changes: Respect exhibitions.participate in exhibition toolbar, eligibility checks and the My submissions route.
+- Repository and files: inkfig-user-FE exhibition page, toolbar, submissions and regression tests.
+- API, database and permissions: Existing grant. Main-system migration 20261209_031 must run for the revocation to take effect. Review controls use separate authorization.
+- Verification: 126 source checks, 512 Vitest tests, TypeScript and the production build passed.
+- Deployment and Git: fix/restrict-exhibition-participation-rollout. See INKFIG-EXHIBITION-PARTICIPATION-ROLE-001.

@@ -24,7 +24,7 @@ const state = vi.hoisted(() => ({ role: "user" as string, pending:0, withdrawals
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
-    session: { userId: "me", role: state.role, permissions: [] },
+    session: { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate"] : [] },
   }),
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({
@@ -117,6 +117,14 @@ it("shows pending requests only on the manager review control, not My submission
   const review=await screen.findByRole("link",{name:"Review submissions5"});
   expect(review.querySelector(".exhibition-count")?.textContent).toBe("5");
   expect(rendered.container.querySelector('a[href="/en/exhibition/event/submissions"] .exhibition-count')).toBeNull();
+});
+it.each(["supervisor", "admin", "system_administrator"])("retains review without offering participation to %s", async role => {
+  state.role = role;
+  view();
+  expect(await screen.findByRole("link", {name:"Review submissions"})).toBeTruthy();
+  expect(screen.queryByRole("link", {name:"My submissions"})).toBeNull();
+  expect(screen.queryByText("Participate")).toBeNull();
+  expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
 });
 it("updates the mounted student list live and stops fetching after unmount",async()=>{
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[record],next_cursor:null});
@@ -489,7 +497,7 @@ it("groups admin actions in a trailing options menu with keyboard and outside di
   view();
   const trigger=await screen.findByRole("button",{name:"Exhibition options"});
   const links=Array.from(trigger.closest(".exhibition-toolbar")!.querySelectorAll(':scope > a, :scope > button')).map(node=>node.textContent);
-  expect(links).toEqual(["Exhibitions","Leaderboard","Review submissions","My submissions","Participate"]);
+  expect(links).toEqual(["Exhibitions","Leaderboard","Review submissions"]);
   expect(screen.queryByRole("button",{name:"Edit exhibition"})).toBeNull();
   expect(screen.queryByRole("menu")).toBeNull();
   expect(trigger.closest(".exhibition-toolbar-options")?.parentElement?.lastElementChild).toBe(trigger.closest(".exhibition-toolbar-options"));

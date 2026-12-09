@@ -8,8 +8,8 @@ import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionNavbar } from "./ExhibitionNavbar";
 import { useExhibitionCounts } from "./useExhibitionCounts";
 
-export function ExhibitionToolbar({ id, manage, signedIn, available, busy, onEdit, onDelete, backToGallery = false }: {
-  id: string; manage: boolean; signedIn: boolean; available: boolean;
+export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, available, busy, onEdit, onDelete, backToGallery = false }: {
+  id: string; manage: boolean; signedIn: boolean; canParticipate?: boolean; available: boolean;
   busy?: boolean; onEdit?: () => void; onDelete?: () => void; backToGallery?: boolean;
 }) {
   const { language, t } = useI18n();
@@ -28,8 +28,10 @@ export function ExhibitionToolbar({ id, manage, signedIn, available, busy, onEdi
     <Link className="exhibition-leaderboard-link" to={`/${language}/exhibition/${id}/leaderboard`}><Trophy size={17} aria-hidden="true"/>{language === "ar" ? "لوحة الترتيب" : "Leaderboard"}</Link>
     {!backToGallery && <>
     {manage && <Link to={`/${language}/exhibition/${id}/review`}>{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
+    {(!signedIn || canParticipate) && <>
     <Link to={signedIn ? `/${language}/exhibition/${id}/submissions` : `/${language}/login`}><Images size={17} aria-hidden="true"/>{t("exhibitions.mySubmissions")}</Link>
     {signedIn ? (available ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link> : <button disabled><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</button>) : <Link to={`/${language}/login`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link>}
+    </>}
     {!onDelete && manage && onEdit && <button className="primary-button" disabled={busy} onClick={onEdit}><Pencil size={17} aria-hidden="true"/>{t("exhibitions.edit")}</button>}
     {onDelete && <div ref={root} className="exhibition-toolbar-options" onKeyDown={event=>{
       if(event.key==='Escape' && open){event.preventDefault();event.stopPropagation();setOpen(false);trigger.current?.focus();}

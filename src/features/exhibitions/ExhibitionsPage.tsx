@@ -72,6 +72,7 @@ export function ExhibitionsPage() {
   const [cursor, setCursor] = useState<number | null>(null);
   const [pastCursor, setPastCursor] = useState<number | null>(null);
   const [currentCursor, setCurrentCursor] = useState<number | null>(null);
+  const canParticipate = Boolean(session?.permissions.includes("exhibitions.participate"));
   const [available, setAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -157,13 +158,13 @@ export function ExhibitionsPage() {
   }, [exhibitionId]);
   useEffect(() => {
     setAvailable(false);
-    if (!session || !exhibitionId || !selected) return;
+    if (!canParticipate || !exhibitionId || !selected) return;
     let active = true;
     getEligibleExhibitions(0, exhibitionId).then(page => {
       if (active) setAvailable(page.items.length > 0);
     }).catch(cause => { if (active) failure(cause); });
     return () => { active = false; };
-  }, [session?.userId, session?.role, exhibitionId, selected?.participation_open]);
+  }, [session?.userId, canParticipate, exhibitionId, selected?.participation_open]);
   async function run(task: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -296,7 +297,7 @@ export function ExhibitionsPage() {
             </button>
           )}
         </header>}
-        {selected && <ExhibitionToolbar id={selected.exhibition_id} manage={manage} signedIn={Boolean(session)} available={available && selected.participation_open} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
+        {selected && <ExhibitionToolbar id={selected.exhibition_id} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} available={available && selected.participation_open} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
         {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
         {(error || gallery.error) && (
           <p className="form-message error-message" role="alert">
