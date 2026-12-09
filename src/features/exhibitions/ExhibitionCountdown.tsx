@@ -1,30 +1,42 @@
 import { numberLocale } from "../../i18n/numberLocale";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Timer } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
 
 export function ExhibitionCountdown({ eventAt }: { eventAt: string }) {
   const { language, t } = useI18n();
   const target = new Date(eventAt).getTime();
-  const [now, setNow] = useState(() => Date.now());
+  const element = useRef<HTMLDivElement>(null);
+  const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((target - Date.now()) / 1000)));
   useEffect(() => {
-    setNow(Date.now());
-    if (!Number.isFinite(target) || target <= Date.now()) return;
-    const tick = () => {
-      const current = Date.now();
-      setNow(current);
-      if (current >= target) window.clearInterval(timer);
+    if (!Number.isFinite(target)) return;
+    let timer = 0;
+    let inView = typeof IntersectionObserver === "undefined";
+    let active = true;
+    const update = () => {
+      window.clearTimeout(timer);
+      if (!active || document.hidden || !inView) return;
+      const remaining = target - Date.now();
+      const next = Math.max(0, Math.ceil(remaining / 1000));
+      setSeconds(next);
+      if (next > 0) timer = window.setTimeout(update, remaining - (next - 1) * 1000);
     };
-    const timer = window.setInterval(tick, 1000);
-    document.addEventListener("visibilitychange", tick);
+    const observer = !inView && element.current ? new IntersectionObserver(([entry]) => {
+      inView = Boolean(entry?.isIntersecting);
+      update();
+    }) : undefined;
+    if (observer && element.current) observer.observe(element.current);
+    update();
+    document.addEventListener("visibilitychange", update);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", tick);
+      active = false;
+      window.clearTimeout(timer);
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", update);
     };
   }, [target]);
+  const number = useMemo(() => new Intl.NumberFormat(numberLocale(language), { minimumIntegerDigits: 2 }), [language]);
   if (!Number.isFinite(target)) return null;
-  const seconds = Math.max(0, Math.ceil((target - now) / 1000));
-  const number = new Intl.NumberFormat(numberLocale(language), { minimumIntegerDigits: 2 });
   const units = [
     [Math.floor(seconds / 86400), "exhibitions.days"],
     [Math.floor(seconds / 3600) % 24, "exhibitions.hours"],
@@ -32,7 +44,7 @@ export function ExhibitionCountdown({ eventAt }: { eventAt: string }) {
     [seconds % 60, "exhibitions.seconds"],
   ] as const;
   return (
-    <div className="exhibition-countdown" role="timer" aria-live="off">
+    <div ref={element} className="exhibition-countdown" role="timer" aria-live="off">
       <span className="exhibition-countdown-label"><Timer size={16} aria-hidden="true" />{t(seconds === 0 ? "exhibitions.started" : "exhibitions.startsIn")}</span>
       {seconds > 0 && <div className="exhibition-countdown-units">{units.map(([value, label]) => <span key={label}><strong>{number.format(value)}</strong><small>{t(label)}</small></span>)}</div>}
     </div>
