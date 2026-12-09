@@ -16285,3 +16285,59 @@ Frontend Worker only. No special deployment steps, migration, or configuration c
 ### Notes
 
 None
+
+
+## 2026-12-10 - Deploy the shared artwork search bar
+
+### Request
+
+Release the shared search bar and make production deployment the default for future InkFig changes unless the owner asks for a local preview.
+
+### Changes
+
+- Deployed frontend implementation `458ebf4` to Cloudflare Worker version `1c2c8187-2856-4a42-bda5-e161f318a6a4` at 100 percent traffic.
+- Recorded the owner's release preference in the workspace and web project handoff.
+
+### Repositories
+
+- `inkfig-user-FE` direct production release.
+
+### Files
+
+- `docs/collaboration/tasks/INKFIG-SHARED-GALLERY-SEARCH-001.md` records live evidence.
+- `docs/agent/PROJECT_STATE.md` records the owner's production default.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- The web frontend uses existing backend authorization and authentication scopes.
+
+### Frontend
+
+The live artwork page uses the feed search bar and retains the previous search when opened from results.
+
+### Verification
+
+- [passed] Both live language routes serve `index-DQ30TFzU.js`.
+- [passed] Chrome using mock API data on the live build verified the feed-card-to-artwork search and new submission on English desktop and Arabic mobile.
+
+### Deployment
+
+Direct frontend Worker release. Previous version `4f11db0e-dc72-4425-ba80-c8efc47a90ff` is available for rollback.
+
+### Git
+
+- Branch: `fix/shared-gallery-search`
+- Commit: `458ebf4`
+- Push: production deployed directly. GitHub publication is tracked separately.
+
+### Notes
+
+None
