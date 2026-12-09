@@ -15413,3 +15413,64 @@ administrative roles. TypeScript and the production build passed.
 ### Deployment and Git
 
 Frontend-only release from fix/admin-user-management. Task INKFIG-ADMIN-USER-MANAGEMENT-001.
+
+## 2026-12-09 - Recover unavailable photos and defer hidden profile media
+
+### Request
+
+Fix the photo failures and offscreen image downloads reproduced in the web rendering audit. Provide a local preview.
+
+### Changes
+
+- Feed cards retry the approved artwork URL once when a responsive thumbnail fails. If both fail, the card displays its localized error.
+- Profile, exhibition, leaderboard and edit cards keep a visible placeholder after image failures. Exhibition banners use the existing trophy fallback. Affected avatar views show initials when an image fails.
+- On mobile, Posts, Saved and Likes retain their swipe layout. Artwork and video preview assets for a tab start loading when that tab first opens.
+- Corrupt image previews show a localized error in upload and avatar crop flows. A valid replacement can be selected from the upload form.
+
+### Repositories
+
+- `inkfig-user-FE`: web photo rendering, profile loading behavior, tests and handoff.
+
+### Files
+
+- `src/features/feed/LazyImage.tsx`, `src/features/works/ArtworkThumbnail.tsx`: responsive-image retry and shared thumbnail placeholder.
+- `src/features/profile/{ProfilePage,ProfilePager,ProfileAvatar,ProfileAvatarCropDialog}.tsx`: deferred profile media, avatar fallback, and crop error handling.
+- `src/features/exhibitions/`, `src/features/admin/AdminReportsPage.tsx`, `src/features/notifications/LiveNotificationToasts.tsx`, `src/features/navigation/AppSidebar.tsx`, `src/features/home/HomePage.tsx`: fallbacks on audited surfaces.
+- `src/features/works/UploadWorkPage.tsx`, `src/styles.css`, `tests/photo-recovery.test.tsx`: corrupt preview handling, styles and regression coverage.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+The frontend uses the image URL supplied by the API, including approved watermarked URLs. Existing backend authorization remains authoritative.
+
+### Frontend
+
+The preview exercises the same built web application with local fixtures. Existing artwork layout and profile tab navigation continue to apply. Offscreen profile tab metadata remains available for tab counts and swipe navigation.
+
+### Verification
+
+- [passed] `npm test -- --maxWorkers=4` (126 source checks and 503 Vitest tests)
+- [passed] `npm run build`
+- [passed] `git diff --check`
+- [passed] Chromium replay for 13 image recovery and upload checks and a mobile network trace confirming that Saved and Likes photos load after their tabs open.
+
+### Deployment
+
+Local preview only. No production deployment.
+
+### Git
+
+- Branch: `fix/photo-rendering-recovery`
+- Commit: `f06c403`
+- Push: successful on feature branch
+
+### Notes
+
+The preview uses sample data. The branch is based on current main `29ceffd`.
