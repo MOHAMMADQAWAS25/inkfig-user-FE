@@ -15966,3 +15966,11 @@ Both Lambda APIs and the Cloudflare web application are active. Migrations ran b
 ### Notes
 
 Database-backed visibility applies to works with a recorded origin. Older works without a recorded origin retain their previous behavior.
+
+## 2026-12-09 - Improve Reviewed report status contrast
+
+- Request and change: Set a dark olive text color for the Reviewed report status.
+- Repository and file: inkfig-user-FE, src/styles.css.
+- API, database and permissions: No changes. No migration required.
+- Verification: 8.56:1 contrast, 126 source checks, 35 Reports tests, TypeScript and production build passed.
+- Deployment and Git: fix/reviewed-report-contrast. See INKFIG-REVIEWED-REPORT-CONTRAST-001.
