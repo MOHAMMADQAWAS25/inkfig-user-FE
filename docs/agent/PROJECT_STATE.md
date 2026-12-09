@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-09: [Exhibition upload-only and public visibility release](../collaboration/tasks/INKFIG-EXHIBITION-VISIBILITY-RELEASE-001.md) verified live. Main migrations 029 and 030 applied.
+
 2026-12-09: [Web reliability release](../collaboration/tasks/INKFIG-WEB-RELIABILITY-RELEASE-001.md) is live. It includes request deduplication, photo recovery, render optimizations and the reload fix.
 
 2026-12-08: [Live notification toasts](../collaboration/tasks/INKFIG-LIVE-TOASTS-001.md) use the existing socket and bounded recent-item requests.
