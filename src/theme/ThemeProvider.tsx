@@ -36,7 +36,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setThemeState(([currentTheme]) => {
           const next = currentTheme === "dark" ? "light" : "dark";
           applyTheme(next);
-          localStorage.setItem(THEME_KEY, next);
+          try { localStorage.setItem(THEME_KEY, next); } catch { /* The active theme still works without storage. */ }
           return [next, false];
         });
       },
@@ -56,7 +56,8 @@ export function useTheme(): ThemeContextValue {
 }
 
 function loadTheme(): [Theme, boolean] {
-  const storedTheme = localStorage.getItem(THEME_KEY);
+  let storedTheme: string | null = null;
+  try { storedTheme = localStorage.getItem(THEME_KEY); } catch { /* Use the time-based theme. */ }
   const theme: Theme = storedTheme === "light" || storedTheme === "dark"
     ? storedTheme
     : getPalestineTimeTheme();
@@ -79,4 +80,5 @@ export function getPalestineTimeTheme(now = new Date()): Theme {
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#10140c" : "#f7f3d9");
 }

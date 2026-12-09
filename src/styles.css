@@ -2365,6 +2365,13 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .exhibition-overview-card:not(.exhibition-detail-card), .exhibition-artwork-card { box-shadow: 0 6px 28px color-mix(in srgb,var(--primary) 16%,transparent), 0 0 18px color-mix(in srgb,var(--primary) 10%,transparent); }
 .exhibition-gallery-heading h1 { margin: 14px 0 0; font-size: clamp(2rem,4vw,3.5rem); line-height: 1.15; overflow-wrap: anywhere; }
 .exhibition-artwork-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.exhibition-loading-heading { width: min(55%, 260px); height: 28px; margin-block: 16px 18px; border-radius: 7px; background: var(--surface-soft); }
+.exhibition-loading-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 330px; gap: 14px; padding: 8px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.exhibition-loading-card > span { border-radius: 10px; background: var(--surface-soft); }
+.exhibition-loading-card > span:last-child { width: 65%; height: 14px; margin-block-start: 12px; }
+@media (max-width: 480px) {
+  .exhibition-loading-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 260px auto; }
+}
 .exhibition-artwork-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-width: 0; min-height: 330px; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); text-decoration: none; cursor:pointer; transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease; }
 .exhibition-artwork-media { min-width: 0; min-height: 300px; display: grid; place-items: center; overflow: hidden; background: var(--surface-raised); }
 .exhibition-artwork-media img { width: 100%; height: 100%; max-height: 440px; object-fit: contain; transition: transform 240ms ease, filter 200ms ease; }

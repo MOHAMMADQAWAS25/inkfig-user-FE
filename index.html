@@ -3,24 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#11100f" />
+    <meta name="theme-color" content="#f7f3d9" />
     <style>
-      @media (max-width: 720px) {
-        html { background-color: #f7f3d9; }
-        html[data-theme="dark"] { background-color: #10140c; }
-      }
+      html { background-color: #f7f3d9; color-scheme: light; }
+      html[data-theme="dark"] { background-color: #10140c; color-scheme: dark; }
     </style>
     <script>
-      if (matchMedia("(max-width: 720px)").matches) {
-        try {
-          const saved = localStorage.getItem("inkfig.theme");
+      (() => {
+        const root = document.documentElement;
+        const arabic = location.pathname === "/ar" || location.pathname.startsWith("/ar/");
+        root.lang = arabic ? "ar" : "en";
+        root.dir = arabic ? "rtl" : "ltr";
+        let theme;
+        try { theme = localStorage.getItem("inkfig.theme"); } catch {}
+        if (theme !== "light" && theme !== "dark") {
           const hour = Number(new Intl.DateTimeFormat("en-GB", {
             timeZone: "Asia/Hebron", hour: "2-digit", hourCycle: "h23"
           }).format(new Date()));
-          document.documentElement.dataset.theme = saved === "light" || saved === "dark"
-            ? saved : hour >= 6 && hour < 18 ? "light" : "dark";
-        } catch {}
-      }
+          theme = hour >= 6 && hour < 18 ? "light" : "dark";
+        }
+        root.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#10140c" : "#f7f3d9";
+      })();
     </script>
     <!-- seo:start -->
     <meta data-seo name="description" content="Discover original artwork, student portfolios and creative exhibitions on InkFig, the Hebron University art community." />
