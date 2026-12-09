@@ -306,7 +306,15 @@ export function ExhibitionsPage() {
         {notice && <p role="status">{notice}</p>}
         {gallery.error && !gallery.selected && <button className="pagination-load-more" disabled={gallery.loading} onClick={() => void run(gallery.refresh)}>{t("feed.retry")}</button>}
         {(exhibitionId ? gallery.loading : loading) ? (
-          <p role="status">{t("exhibitions.loading")}</p>
+          <div className="exhibition-loading" role="status">
+            <span className="sr-only">{t("exhibitions.loading")}</span>
+            <div className="exhibition-loading-heading" aria-hidden="true" />
+            <div className="exhibition-artwork-grid" aria-hidden="true">
+              {[0, 1, 2, 3].map(slot => <div className="exhibition-loading-card" key={slot}>
+                <span /><span />
+              </div>)}
+            </div>
+          </div>
         ) : !selected && !exhibitionId ? (
           <div className="exhibitions-list">
             <p>{t("exhibitions.intro")}</p>
