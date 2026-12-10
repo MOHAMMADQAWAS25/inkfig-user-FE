@@ -143,3 +143,23 @@ it("reuses a validated photo after a lost preparation response", async () => {
   expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
   expect(requestJson).toHaveBeenCalledTimes(2);
 });
+
+
+it("reconciles the same video draft without retransferring the stored clip", async () => {
+  const clip = new File(["clip"], "clip.mp4", { type: "video/mp4" });
+  const poster = new Blob(["poster"], { type: "image/jpeg" });
+  const send = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal("fetch", send);
+  vi.mocked(requestJson)
+    .mockResolvedValueOnce({status:201,data:{work_id:"same", upload_url:"",
+      poster_upload_url:"https://r2.test/missing-cover",upload_format:"raw"}})
+    .mockResolvedValueOnce({status:204,data:null});
+  const onVideoPrepared = vi.fn();
+  await expect(uploadWork({typeId:"type",title:"Video",description:"",links:[],file:clip,poster,
+    videoUploadKey:"stable",onVideoPrepared})).resolves.toBe("same");
+  expect(onVideoPrepared).toHaveBeenCalledExactlyOnceWith("same");
+  expect(send).toHaveBeenCalledExactlyOnceWith("https://r2.test/missing-cover",{
+    method:"PUT",headers:{"Content-Type":"image/jpeg"},body:poster,
+  });
+  expect(requestJson).toHaveBeenCalledTimes(2);
+});

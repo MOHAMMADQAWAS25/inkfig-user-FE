@@ -7,8 +7,8 @@ import { Check, CircleAlert, CloudUpload, LoaderCircle, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { getEligibleExhibitions } from "../exhibitions/exhibitionApi";
-import { encodeVideo, needsVideoEncoding, sendLocalVideo, type VideoUploadInput } from "./backgroundVideoUpload";
-import { getWork, publishUploadedWork, uploadWork } from "./worksApi";
+import { encodeVideo, needsVideoEncoding, sendLocalVideo, VideoPreparationError, type VideoUploadInput } from "./backgroundVideoUpload";
+import { publishUploadedWork, uploadWork } from "./worksApi";
 import { isMovSource } from "./videoSource";
 import { WorkImageDimensionsError } from "./workImageDimensions";
 import "./videoUploadToast.css";
@@ -37,6 +37,8 @@ type Job = {
   prepared?: File;
   draftId?: string;
   photoReconcile?: boolean;
+  videoReconcile?: boolean;
+  videoEligibilityChecked?: boolean;
   publishedId?: string;
   controller?: AbortController;
 };
@@ -92,17 +94,19 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     try {
       await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       signal.throwIfAborted();
-      if (videoInput?.exhibitionId && !job.draftId) {
+      if (videoInput?.exhibitionId && !job.draftId && !job.videoEligibilityChecked) {
         const eligible = await getEligibleExhibitions(0, job.input.exhibitionId, signal);
         if (!eligible.items.length) throw new Error(t("exhibitions.notAvailable"));
+        job.videoEligibilityChecked = true;
       }
       if (!job.prepared) {
-        if (videoInput && needsVideoEncoding(videoInput)) {
-          show({ phase: "compressing" });
+        if (videoInput) {
+          if (needsVideoEncoding(videoInput)) show({ phase: "compressing" });
+          if (videoInput.poster.size > 512 * 1024) throw new VideoPreparationError(t("works.videoCoverTooLarge"));
           try {
             job.prepared = await encodeVideo(videoInput, signal);
           } catch (error) {
-            if (isMovSource(job.input.file) && !signal.aborted) throw new Error(t("works.movProcessingFailed"));
+            if (isMovSource(job.input.file) && !signal.aborted) throw new VideoPreparationError(t("works.movProcessingFailed"));
             throw error;
           }
         } else {
@@ -112,25 +116,27 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       signal.throwIfAborted();
       const onProgress = (progress: number | null) => show({ phase: "uploading", progress });
       if (!job.publishedId) {
-        if (job.draftId && (videoInput || !job.photoReconcile)) {
+        if (job.draftId && (videoInput ? !job.videoReconcile : !job.photoReconcile)) {
           show({ phase: "publishing" });
           if (!videoInput) {
             job.publishedId = await publishUploadedWork(job.draftId, signal, true);
           } else {
-            const existing = job.input.exhibitionId ? null : await getWork(job.draftId, signal).catch(() => null);
-            signal.throwIfAborted();
-            job.publishedId = existing?.video_url ? existing.work_id : await publishUploadedWork(job.draftId, signal);
+            job.publishedId = await publishUploadedWork(job.draftId, signal, "video");
           }
         } else {
           show({ phase: "uploading", progress: null });
           job.publishedId = videoInput && localReview && !job.input.exhibitionId
             ? await sendLocalVideo(videoInput, job.prepared, job.key, signal, onProgress, () => show({ phase: "publishing" }))
-            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, photoUploadKey: videoInput ? undefined : job.key, photoDraftId: videoInput ? undefined : job.draftId, onPhotoPrepared: id => {
+            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, videoUploadKey: videoInput ? job.key : undefined, onVideoPrepared: id => {
+                job.draftId = id;
+                job.videoReconcile = true;
+              }, photoUploadKey: videoInput ? undefined : job.key, photoDraftId: videoInput ? undefined : job.draftId, onPhotoPrepared: id => {
                 job.draftId = id;
                 job.photoReconcile = true;
               }, onUploaded: id => {
                 job.draftId = id;
                 job.photoReconcile = false;
+                job.videoReconcile = false;
                 show({ phase: "publishing" });
               } });
         }
@@ -172,6 +178,18 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           if (recovery === "photo" || recovery === "exhibition") {
             const { title, description, typeId, links, exhibitionId } = job.input;
             recoveryDraft.current = { title, description, typeId, links, exhibitionId };
+          }
+        }
+        if (videoInput) {
+          if (error instanceof VideoPreparationError || (error instanceof ApiError && [413, 415, 422].includes(error.status))) {
+            recovery = "photo";
+            const { title, description, typeId, links, exhibitionId } = job.input;
+            recoveryDraft.current = { title, description, typeId, links, exhibitionId };
+          } else if (error instanceof ApiError && error.status === 401) {
+            recovery = "login";
+          } else if (error instanceof ApiError && job.draftId && error.status === 404 &&
+              error.message === "Work not found.") {
+            job.videoReconcile = true;
           }
         }
         show({ phase: "error", recovery, error: recovery === "retry" && !navigator.onLine

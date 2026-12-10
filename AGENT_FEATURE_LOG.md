@@ -16077,3 +16077,10 @@ See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for local verification and release order.
 The photo client reuses a successful dimension check for the same File and waits with bounded, abortable backoff only when the same draft is already being published. Normal transfer and publication still use three application requests. Same-tab recovery retains the file only while the job is actionable. Refresh recovery and automated cleanup are deferred. Relevant frontend tests, type checks and Vite/SEO build passed. The full suite still has the nine dated exhibition failures reproduced on the unchanged baseline.
 
 See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for verification and release order. Branch feat/background-photo-uploads. Local only.
+
+
+## 2026-12-10 - Harden background video upload
+
+Video retry keeps the encoded file and upload key, and skips uploads already accepted by storage. Worker validates passthrough and final output. The existing compression settings and thumbnail design remain. Tests cover cover-only retry, exhibition retry, MOV conversion and photo regressions. Local Edge worker runs compared the same fixtures with the original implementation. The full frontend suite retains the same nine baseline exhibition failures. The existing local photo candidate is the frontend parent.
+
+See INKFIG-VIDEO-UPLOAD-RECOVERY-001. Changes remain on local feat/video-upload-recovery. Release requires the prior pending Main System migrations and migration 035, followed by the backend and the matching frontend. Browser-reopen recovery and storage cleanup are deferred.
