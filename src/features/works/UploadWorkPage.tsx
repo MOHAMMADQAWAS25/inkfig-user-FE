@@ -256,7 +256,7 @@ export function UploadWorkPage() {
        return;
      }
      video?.pause();
-     navigate(`/${language}`);
+     navigate(exhibitionId ? `/${language}/exhibition/${exhibitionId}` : `/${language}`);
      return;
    }
    const message = fileErrorMessage(file);

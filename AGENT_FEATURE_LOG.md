@@ -16044,3 +16044,8 @@ Migration 20261209_026_adjust_report_detail_limits.sql validates new details and
 ### Verification and deployment
 
 Isolated PostgreSQL checks passed, including review of a historical report. See INKFIG-REPORT-DETAIL-LIMITS-001 for suite results. The migration and publication are pending approval.
+
+
+## 2026-12-11 - Return exhibition uploads to their exhibition
+
+Accepted background uploads started through Participate navigate to the selected exhibition in the current language. Regular uploads retain the homepage destination. Covers video on main. The existing synchronous photo flow already returns to the exhibition after publication. Verified through localized submission route tests. No API or database changes.
