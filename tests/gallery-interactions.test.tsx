@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translations } from "../src/i18n/resources";
 import { relativeTime } from "../src/lib/relativeTime";
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
+import * as uploadQueue from "../src/features/works/VideoUploadProvider";
 import { UploadWorkPage } from "../src/features/works/UploadWorkPage";
 import { WorkImageDimensionsError } from "../src/features/works/workImageDimensions";
 import { HomePage } from "../src/features/home/HomePage";
@@ -23,7 +24,8 @@ vi.mock("../src/api/httpClient", async importOriginal => ({
   userApiBaseUrl: "api", requestJson: vi.fn(),
 }));
 
-vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:"en",t:(key:keyof typeof translations.en)=>translations.en[key]})}));
+const locale = vi.hoisted(() => ({ current: "en" }));
+vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:locale.current,t:(key:keyof typeof translations.en)=>translations.en[key]})}));
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"student",permissions:["works.upload","works.like","works.save"],fullName:"Viewer",email:"viewer@example.com"},signOut:vi.fn()})}));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
@@ -45,7 +47,7 @@ beforeEach(()=>{
   vi.mocked(getWorkTypes).mockResolvedValue([{type_id:"art",code:"digital-art",name_en:"Digital art",name_ar:"فن رقمي"}]);
   vi.mocked(useInfiniteFeed).mockReturnValue({items:[],setItems:vi.fn(),cacheKey:"test",loading:false,loadingMore:false,error:null,hasNextPage:false,loadMore:vi.fn(),retry:vi.fn()} as unknown as ReturnType<typeof useInfiniteFeed>);
 });
-afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();locale.current="en";});
 function RouteProbe(){const location=useLocation();return <output data-testid="route">{location.pathname}</output>;}
 
 describe("home and panel interactions",()=>{
@@ -465,7 +467,7 @@ describe("upload preview and card reset",()=>{
     fireEvent.change(screen.getByRole("textbox",{name:translations.en["works.title"]}),{target:{value:"My painting"}});
     fireEvent.click(screen.getByRole("radio",{name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
-    expect(screen.getByTestId("route").textContent).toBe("/en");
+    expect(screen.getByTestId("route").textContent).toBe("/en/exhibition/event");
     fireEvent.click(screen.getByRole("button", {name:"Go to settings"}));
     expect(screen.getByTestId("route").textContent).toBe("/en/settings");
     await screen.findByText("Try completing the upload again");
@@ -488,7 +490,7 @@ describe("upload preview and card reset",()=>{
     fireEvent.click(screen.getByRole("radio", { name:"Digital art" }));
     fireEvent.submit(container.querySelector("form")!);
     await screen.findByText(translations.en["works.imageTooSmall"]);
-    expect(screen.getByTestId("route").textContent).toBe("/en");
+    expect(screen.getByTestId("route").textContent).toBe(route.includes("exhibition") ? "/en/exhibition/event" : "/en");
     expect(publishUploadedWork).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", {name:translations.en["feed.retry"]})).toBeNull();
     fireEvent.click(screen.getByRole("button", {name:translations.en["works.chooseAnotherFile"]}));
@@ -646,4 +648,37 @@ describe("relative publication dates",()=>{
     expect(relativeTime(new Date(now-10800000).toISOString(),"ar",now)).toBe(new Intl.RelativeTimeFormat("ar-u-nu-latn",{numeric:"always"}).format(-3,"hour"));
     expect(relativeTime("invalid","en",now)).toBe("");
   });
+});
+
+
+it.each(["video", "photo"].flatMap(media =>
+  ["en", "ar"].flatMap(language => [false, true].map(exhibition => ({media, language, exhibition})))))
+("redirects a queued $media in $language with exhibition=$exhibition", async ({media, language, exhibition}) => {
+  locale.current = language;
+  const start = vi.fn().mockReturnValue(true);
+  const queue = vi.spyOn(uploadQueue, "useVideoUpload").mockReturnValue({locked:false,start,takePhotoDraft:()=>undefined});
+  const worker = {onmessage:null as ((event:MessageEvent) => void) | null, postMessage:vi.fn(), terminate:vi.fn()};
+  vi.stubGlobal("Worker", function () { return worker; });
+  vi.stubGlobal("VideoDecoder", function () {});
+  vi.stubGlobal("OffscreenCanvas", function () {});
+  try {
+    const route = "/" + language + "/upload" + (exhibition ? "?exhibition=event" : "");
+    const {container} = render(<MemoryRouter initialEntries={[route]}><UploadWorkPage/><RouteProbe/></MemoryRouter>);
+    const category = await screen.findByRole("radio");
+    if(exhibition) await screen.findByText("Spring exhibition");
+    const file = media === "video" ? new File(["video"], "clip.mp4", {type:"video/mp4"}) :
+      new File(["photo"], "photo.png", {type:"image/png"});
+    fireEvent.change(screen.getByLabelText("Artwork file"), {target:{files:[file]}});
+    if(media === "video") {
+      await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+      act(() => worker.onmessage?.(new MessageEvent("message", {data:{
+        kind:"ready", duration:3, width:640, height:360, time:0, image:"data:image/jpeg;base64,AA==",
+      }})));
+    }
+    fireEvent.change(screen.getByRole("textbox", {name:translations.en["works.title"]}), {target:{value:"My artwork"}});
+    fireEvent.click(category);
+    fireEvent.submit(container.querySelector("form")!);
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({file, exhibitionId:exhibition ? "event" : undefined}));
+    expect(screen.getByTestId("route").textContent).toBe("/" + language + (exhibition ? "/exhibition/event" : ""));
+  } finally { queue.mockRestore(); }
 });

@@ -16084,3 +16084,8 @@ See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for verification and release order. Branc
 Video retry keeps the encoded file and upload key, and skips uploads already accepted by storage. Worker validates passthrough and final output. The existing compression settings and thumbnail design remain. Tests cover cover-only retry, exhibition retry, MOV conversion and photo regressions. Local Edge worker runs compared the same fixtures with the original implementation. The full frontend suite retains the same nine baseline exhibition failures. The existing local photo candidate is the frontend parent.
 
 See INKFIG-VIDEO-UPLOAD-RECOVERY-001. Changes remain on local feat/video-upload-recovery. Release requires the prior pending Main System migrations and migration 035, followed by the backend and the matching frontend. Browser-reopen recovery and storage cleanup are deferred.
+
+
+## 2026-12-11 - Return exhibition uploads to their exhibition
+
+Accepted background uploads started through Participate navigate to the selected exhibition in the current language. Regular uploads retain the homepage destination. Covers both queued images and videos in the pending background upload candidate. Verified through localized submission route tests. No API or database changes.

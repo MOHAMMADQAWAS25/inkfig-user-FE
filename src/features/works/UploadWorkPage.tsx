@@ -266,7 +266,7 @@ export function UploadWorkPage() {
        return;
      }
      video?.pause();
-     navigate(`/${language}`);
+     navigate(exhibitionId ? `/${language}/exhibition/${exhibitionId}` : `/${language}`);
      return;
    }
    const message = fileErrorMessage(file);
@@ -275,7 +275,7 @@ export function UploadWorkPage() {
      setError(t("works.backgroundBusy"));
      return;
    }
-   navigate(`/${language}`);
+   navigate(exhibitionId ? `/${language}/exhibition/${exhibitionId}` : `/${language}`);
  }
  const relatedLinks = (<fieldset className="work-links-field"><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
          {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={20} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>setLinks(current=>current.filter((_,i)=>i!==index))}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
