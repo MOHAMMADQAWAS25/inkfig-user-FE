@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { validateWorkImageDimensions, WorkImageDimensionsError } from "../src/features/works/workImageDimensions";
-import { uploadWork } from "../src/features/works/worksApi";
-import { requestJson } from "../src/api/httpClient";
+import { publishUploadedWork, uploadWork } from "../src/features/works/worksApi";
+import { ApiError, requestJson } from "../src/api/httpClient";
 
-vi.mock("../src/api/httpClient", () => ({ mainApiBaseUrl: "/api", requestJson: vi.fn() }));
+vi.mock("../src/api/httpClient", async importOriginal => ({ ...await importOriginal<typeof import("../src/api/httpClient")>(), mainApiBaseUrl: "/api", requestJson: vi.fn() }));
 let current: HTMLImageElement;
 beforeEach(() => {
   vi.stubGlobal("Image", class {
@@ -101,4 +101,45 @@ it.each(["uploaded", "published"] as const)("recovers a photo already %s without
   expect(onPhotoPrepared).toHaveBeenCalledExactlyOnceWith("same");
   expect(send).not.toHaveBeenCalled();
   expect(requestJson).toHaveBeenCalledTimes(state === "uploaded" ? 2 : 1);
+});
+
+
+it("waits for overlapping photo publication, then retries only the publish call", async () => {
+  vi.useFakeTimers();
+  vi.mocked(requestJson)
+    .mockRejectedValueOnce(new ApiError(409, "Photo publication is in progress."))
+    .mockResolvedValueOnce({status:204, data:null});
+  const result = publishUploadedWork("photo", undefined, true);
+  await vi.advanceTimersByTimeAsync(1000);
+  await expect(result).resolves.toBe("photo");
+  expect(requestJson).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(requestJson).mock.calls.every(([, method, path]) =>
+    method === "POST" && path === "/works/photo/publish")).toBe(true);
+});
+
+it("cancels a pending publication check without another request", async () => {
+  vi.useFakeTimers();
+  const controller = new AbortController();
+  vi.mocked(requestJson).mockRejectedValueOnce(new ApiError(409, "Photo publication is in progress."));
+  const result = publishUploadedWork("photo", controller.signal, true);
+  const aborted = expect(result).rejects.toMatchObject({name:"AbortError"});
+  await vi.advanceTimersByTimeAsync(1);
+  controller.abort();
+  await aborted;
+  expect(requestJson).toHaveBeenCalledTimes(1);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+
+it("reuses a validated photo after a lost preparation response", async () => {
+  vi.mocked(requestJson)
+    .mockRejectedValueOnce(new ApiError(0, ""))
+    .mockResolvedValueOnce({status:201, data:{work_id:"same", photo_state:"published"}});
+  const input = {typeId:"type", title:"Test", description:"", links:[], file:file(), photoUploadKey:"stable"};
+  const original = uploadWork(input);
+  current.onload?.(new Event("load"));
+  await expect(original).rejects.toMatchObject({status:0});
+  await expect(uploadWork(input)).resolves.toBe("same");
+  expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+  expect(requestJson).toHaveBeenCalledTimes(2);
 });

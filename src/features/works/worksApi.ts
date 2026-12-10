@@ -89,6 +89,8 @@ export async function getOriginalDownload(workId: string): Promise<string> {
   return result.data.download_url;
 }
 
+const validatedPhotos = new WeakSet<File>();
+
 export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
   if (input.poster) {
     if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {
@@ -96,7 +98,10 @@ export async function uploadWork(input: {typeId:string; title:string; descriptio
     }
   } else {
     if (validateWorkFile(input.file) !== null) throw new Error("Invalid work file");
-    await validateWorkImageDimensions(input.file, input.signal);
+    if (!input.photoUploadKey || !validatedPhotos.has(input.file)) {
+      await validateWorkImageDimensions(input.file, input.signal);
+      if (input.photoUploadKey) validatedPhotos.add(input.file);
+    }
   }
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
@@ -150,16 +155,44 @@ async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipa
 
 export async function publishUploadedWork(id:string, signal?:AbortSignal, recoverPhoto = false):Promise<string> {
   const path = `/works/${encodeURIComponent(id)}/publish`;
+  if (recoverPhoto) {
+    // Only overlapping photo publications use extra requests.
+    for (const delay of [1000, 2000, 4000, 8000, 0]) {
+      try {
+        await requestJson<null>(mainApiBaseUrl, "POST", path, {signal});
+        return id;
+      } catch (error) {
+        if (!delay || !(error instanceof ApiError) || error.status !== 409 ||
+            error.message !== "Photo publication is in progress.") throw error;
+        await waitForPhotoPublication(delay, signal);
+      }
+    }
+  }
   try {
     if (signal) await requestJson<null>(mainApiBaseUrl, "POST", path, {signal});
     else await requestJson<null>(mainApiBaseUrl, "POST", path);
   } catch (error) {
-    if (recoverPhoto || !(error instanceof ApiError) || error.status !== 404) throw error;
+    if (!(error instanceof ApiError) || error.status !== 404) throw error;
     const published = await getWork(id, signal).catch(() => null);
     if (!published?.video_url) throw error;
   }
   return id;
 }
+function waitForPhotoPublication(delay: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const abort = () => {
+      window.clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, delay);
+    signal?.addEventListener("abort", abort, {once:true});
+  });
+}
+
 export async function setWorkLike(id:string, liked:boolean):Promise<void> { await requestJson<null>(mainApiBaseUrl, liked ? "PUT" : "DELETE", `/works/${id}/like`); }
 export async function setWorkSave(id:string, saved:boolean):Promise<void> { await requestJson<null>(mainApiBaseUrl, saved ? "PUT" : "DELETE", `/works/${id}/save`); }
 export async function updateWork(id:string,input:{typeId:string;title:string;description:string;links:WorkLink[]}):Promise<void>{

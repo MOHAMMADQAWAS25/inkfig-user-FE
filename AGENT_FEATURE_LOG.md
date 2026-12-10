@@ -16070,3 +16070,10 @@ Recover photo drafts with a stable key, skip reupload when storage received the 
 ### Verification and deployment
 
 See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for local verification and release order. Local branch feat/background-photo-uploads. Release order after separate approval: apply Main System migration 20261209_033_add_photo_upload_key.sql, deploy and verify Main System, then deploy the frontend. No production action taken.
+
+
+## 2026-12-10 - Harden photo processing and same-tab retry
+
+The photo client reuses a successful dimension check for the same File and waits with bounded, abortable backoff only when the same draft is already being published. Normal transfer and publication still use three application requests. Same-tab recovery retains the file only while the job is actionable. Refresh recovery and automated cleanup are deferred. Relevant frontend tests, type checks and Vite/SEO build passed. The full suite still has the nine dated exhibition failures reproduced on the unchanged baseline.
+
+See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for verification and release order. Branch feat/background-photo-uploads. Local only.

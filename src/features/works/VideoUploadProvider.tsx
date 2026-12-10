@@ -159,7 +159,8 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
             message = t(error.issue === "too-small" ? "works.imageTooSmall" : "works.invalidImage");
           } else if (error instanceof ApiError) {
             if (error.status === 401) recovery = "login";
-            else if (job.input.exhibitionId && ([403, 409].includes(error.status) ||
+            else if (job.input.exhibitionId && (error.status === 403 ||
+              (error.status === 409 && error.message !== "Photo publication is in progress.") ||
               (error.status === 404 && error.message === "Exhibition not found."))) {
               recovery = "exhibition";
               message = t("exhibitions.notAvailable");
