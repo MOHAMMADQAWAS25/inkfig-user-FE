@@ -86,6 +86,7 @@ function view(path = "/en/exhibition/event") {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-09T14:00:00Z"));
   state.role = "user";
   state.pending = 0;
   state.withdrawals = 0;
