@@ -16464,3 +16464,69 @@ GitHub frontend deployment can replace the integrated bundle until the previousl
 The artwork report flow and admin filters support explicit_content in English and Arabic. Existing reasons and historical sexual_content reports remain available in their existing contexts. Profile reports cannot use the new reason.
 
 Verification passed locally across the frontend and backend suites, the frontend build, and an isolated PostgreSQL migration test. Branch feature/explicit-artwork-report-reason. Release order: apply the user-system migration and deploy its API before releasing the frontend.
+
+## 2026-12-12 - Screen uploaded photos for content review
+
+### Request
+
+Implement the approved upload notice and content review UI. Show the same hint on work rows and in details without showing caption names or percentages.
+
+### Changes
+
+- Display the pending-review notice when a public photo upload receives the backend hold.
+- Add Reports → Review Content with pending, approved, and rejected statuses, a paginated queue, signed thumbnails, work details, and administrator actions.
+- Reuse the same hint for exhibition review rows and work details. Existing exhibition decisions clear it.
+- Localize the new UI and uploader rejection notification in English and Arabic.
+
+### Repositories
+
+- `inkfig-user-FE`: web workflow, notifications, localization, and test coverage.
+- `inkfig-main-system`: screening and review state.
+
+### Files
+
+- `src/features/reports/ContentReviewQueue.tsx`: review queue and moderator controls.
+- `src/features/works/ContentReviewHint.tsx`, `ContentReviewNotice.tsx`: shared hint and upload popup.
+- `src/features/works/VideoUploadProvider.tsx`, `worksApi.ts`: pending response handling for background photo uploads.
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx`: exhibition row and popup hint.
+- `src/features/notifications/ModeratedArtworkNotification.tsx`: localized content rejection notification.
+
+### API
+
+- Consumes the main backend's publish 202 response and content review GET and PATCH endpoints. Existing report endpoints retain their behavior.
+
+### Database
+
+No frontend migration required. Backend migration is `20261212_036_photo_content_review.sql`.
+
+### Permissions and scope
+
+- The Reports review section follows the existing `reports.manage` frontend gate. The backend independently validates both queue access and decisions.
+- The exhibition reviewer sees the hint in the existing review scope.
+
+### Frontend
+
+- Existing Reports and exhibition styling, dialog controls, responsive shared components and RTL layout are reused. The queue provides loading, retry, empty, and pagination states.
+
+### Verification
+
+- [passed] `npm test` — 540 Vitest tests passed plus all Node source checks.
+- [passed] `npm run build` — TypeScript, Vite, and SEO build.
+- [passed] Chrome localhost preview of the popup and reviewer flows.
+- [passed] Verified the deployed production HTML served the updated moderation bundle.
+- [not run] Authenticated live upload and moderation decision — no production fixture was created.
+
+### Deployment
+
+- Cloudflare Worker version `0412ac56-5c1e-4988-82c5-a16f5179b2d9` serves `index-DCw1wFtO.js`.
+- Backend rollout and migration completed before the web deployment.
+
+### Git
+
+- Branch: `main` in the isolated checkout.
+- Commit: `facafe5`.
+- Push: blocked by automatic approval review for writing to the default branches.
+
+### Notes
+
+The comparison categories and numeric scores are internal. The approved demo provided the visual reference for the notice and hint.
