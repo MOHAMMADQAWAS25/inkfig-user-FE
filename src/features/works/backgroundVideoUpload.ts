@@ -21,6 +21,8 @@ export function needsVideoEncoding(input: VideoUploadInput) {
     Math.max(input.width, input.height) > 1920 || Math.min(input.width, input.height) > 1080;
 }
 
+export class VideoPreparationError extends Error {}
+
 export function encodeVideo(input: VideoUploadInput, signal: AbortSignal): Promise<File> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
@@ -31,17 +33,18 @@ export function encodeVideo(input: VideoUploadInput, signal: AbortSignal): Promi
     };
     const abort = () => { dispose(); reject(signal.reason); };
     signal.addEventListener("abort", abort, { once: true });
-    worker.onmessage = (event: MessageEvent<{ video?: Blob; error?: string }>) => {
+    worker.onmessage = (event: MessageEvent<{ video?: Blob; passthrough?: boolean; error?: string }>) => {
       dispose();
-      const { video, error } = event.data;
+      const { video, passthrough, error } = event.data;
       if (!video || (video.type !== "video/mp4" && video.type !== "video/webm")) {
-        reject(new Error(error || "Video processing failed."));
+        reject(new VideoPreparationError(error || "Video processing failed."));
         return;
       }
+      if (passthrough) { resolve(input.file); return; }
       resolve(new File([video], video.type === "video/mp4" ? "video.mp4" : "video.webm", { type: video.type }));
     };
-    worker.onerror = () => { dispose(); reject(new Error("Video processing failed.")); };
-    try { worker.postMessage({ file: input.file, trim: input.trim }); }
+    worker.onerror = () => { dispose(); reject(new VideoPreparationError("Video processing failed.")); };
+    try { worker.postMessage({ file: input.file, trim: input.trim, allowPassthrough: !needsVideoEncoding(input) }); }
     catch (error) { dispose(); reject(error); }
   });
 }

@@ -1,10 +1,13 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { VideoUploadProvider } from "../src/features/works/VideoUploadProvider";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translations } from "../src/i18n/resources";
 import { relativeTime } from "../src/lib/relativeTime";
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
+import * as uploadQueue from "../src/features/works/VideoUploadProvider";
 import { UploadWorkPage } from "../src/features/works/UploadWorkPage";
 import { WorkImageDimensionsError } from "../src/features/works/workImageDimensions";
 import { HomePage } from "../src/features/home/HomePage";
@@ -21,7 +24,8 @@ vi.mock("../src/api/httpClient", async importOriginal => ({
   userApiBaseUrl: "api", requestJson: vi.fn(),
 }));
 
-vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:"en",t:(key:keyof typeof translations.en)=>translations.en[key]})}));
+const locale = vi.hoisted(() => ({ current: "en" }));
+vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:locale.current,t:(key:keyof typeof translations.en)=>translations.en[key]})}));
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"student",permissions:["works.upload","works.like","works.save"],fullName:"Viewer",email:"viewer@example.com"},signOut:vi.fn()})}));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
@@ -43,7 +47,7 @@ beforeEach(()=>{
   vi.mocked(getWorkTypes).mockResolvedValue([{type_id:"art",code:"digital-art",name_en:"Digital art",name_ar:"فن رقمي"}]);
   vi.mocked(useInfiniteFeed).mockReturnValue({items:[],setItems:vi.fn(),cacheKey:"test",loading:false,loadingMore:false,error:null,hasNextPage:false,loadMore:vi.fn(),retry:vi.fn()} as unknown as ReturnType<typeof useInfiniteFeed>);
 });
-afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();locale.current="en";});
 function RouteProbe(){const location=useLocation();return <output data-testid="route">{location.pathname}</output>;}
 
 describe("home and panel interactions",()=>{
@@ -384,6 +388,12 @@ describe("home and panel interactions",()=>{
   });
 });
 
+function GalleryNavigation(){const navigate=useNavigate();return <button onClick={()=>navigate("/en/settings")}>Go to settings</button>;}
+function renderBackgroundUpload(route: string) {
+  const client = new QueryClient();
+  return render(<MemoryRouter initialEntries={[route]}><QueryClientProvider client={client}><VideoUploadProvider><Routes><Route path="/en/upload" element={<UploadWorkPage/>}/></Routes><RouteProbe/><GalleryNavigation/></VideoUploadProvider></QueryClientProvider></MemoryRouter>);
+}
+
 describe("upload preview and card reset",()=>{
   it("accepts dropped images, rejects unsupported replacements and keeps the selected file",async()=>{
     const {container}=render(<MemoryRouter initialEntries={["/en/upload"]}><UploadWorkPage/></MemoryRouter>);
@@ -417,13 +427,37 @@ describe("upload preview and card reset",()=>{
     expect(screen.getByRole("button", { name: "Add another link" })).toBeTruthy();
   });
 
+  it("shows photo transfer progress and publishes after leaving the upload page", async () => {
+    let finishUpload!: () => void;
+    vi.mocked(uploadWork).mockImplementationOnce(input => new Promise(resolve => {
+      input.onProgress?.(47);
+      finishUpload = () => {
+        input.onUploaded?.("photo");
+        resolve("photo");
+      };
+    }));
+    const { container } = renderBackgroundUpload("/en/upload");
+    await screen.findByRole("radio", {name:"Digital art"});
+    fireEvent.change(screen.getByLabelText("Artwork file"), {target:{files:[new File(["image"],"photo.png",{type:"image/png"})]}});
+    fireEvent.change(screen.getByRole("textbox", {name:translations.en["works.title"]}), {target:{value:"My photo"}});
+    fireEvent.click(screen.getByRole("radio", {name:"Digital art"}));
+    fireEvent.submit(container.querySelector("form")!);
+    expect(screen.getByTestId("route").textContent).toBe("/en");
+    await screen.findByText("47%");
+    expect(screen.getByRole<HTMLProgressElement>("progressbar").value).toBe(47);
+    fireEvent.click(screen.getByRole("button", {name:"Go to settings"}));
+    expect(screen.getByText("47%")).toBeTruthy();
+    act(() => finishUpload());
+    await screen.findByText(translations.en["works.photoLive"]);
+    expect(screen.getByTestId("route").textContent).toBe("/en/settings");
+  });
   it("binds the exhibition to one upload and retries the same draft",async()=>{
     vi.mocked(uploadWork).mockImplementationOnce(async input => {
       input.onUploaded?.("new-work");
       throw new Error("Try completing the upload again");
     });
     vi.mocked(publishUploadedWork).mockResolvedValue("new-work");
-    const {container}=render(<MemoryRouter initialEntries={["/en/upload?exhibition=event"]}><UploadWorkPage/></MemoryRouter>);
+    const {container}=renderBackgroundUpload("/en/upload?exhibition=event");
     await screen.findByText("Spring exhibition");
     const context = container.querySelector(".exhibition-upload-context")!;
     expect(context.parentElement?.classList.contains("upload-details-column")).toBe(true);
@@ -433,18 +467,21 @@ describe("upload preview and card reset",()=>{
     fireEvent.change(screen.getByRole("textbox",{name:translations.en["works.title"]}),{target:{value:"My painting"}});
     fireEvent.click(screen.getByRole("radio",{name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
+    expect(screen.getByTestId("route").textContent).toBe("/en/exhibition/event");
+    fireEvent.click(screen.getByRole("button", {name:"Go to settings"}));
+    expect(screen.getByTestId("route").textContent).toBe("/en/settings");
     await screen.findByText("Try completing the upload again");
     expect(uploadWork).toHaveBeenCalledTimes(1);
     expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ exhibitionId: "event" }));
-    fireEvent.submit(container.querySelector("form")!);
-    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work"));
+    fireEvent.click(screen.getByRole("button", {name:translations.en["feed.retry"]}));
+    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work", expect.any(AbortSignal), true));
+    await screen.findByText(translations.en["exhibitions.submitted"]);
     expect(uploadWork).toHaveBeenCalledTimes(1);
-    expect(getEligibleExhibitions).toHaveBeenCalledWith(0,"event");
-    expect(container.querySelector('input[type="file"]')?.hasAttribute("multiple")).toBe(false);
+    expect(getEligibleExhibitions).toHaveBeenCalledExactlyOnceWith(0,"event");
   });
   it.each(["/en/upload", "/en/upload?exhibition=event"])("shows the minimum-resolution error without submitting a work in %s", async route => {
     vi.mocked(uploadWork).mockRejectedValueOnce(new WorkImageDimensionsError("too-small"));
-    const { container } = render(<MemoryRouter initialEntries={[route]}><UploadWorkPage/></MemoryRouter>);
+    const { container } = renderBackgroundUpload(route);
     await screen.findByRole("radio", { name:"Digital art" });
     if (route.includes("exhibition")) await screen.findByText("Spring exhibition");
     expect(screen.getByText(translations.en["works.minimumDimensions"])).toBeTruthy();
@@ -452,9 +489,13 @@ describe("upload preview and card reset",()=>{
     fireEvent.change(screen.getByRole("textbox", { name:translations.en["works.title"] }), { target:{ value:"Small artwork" } });
     fireEvent.click(screen.getByRole("radio", { name:"Digital art" }));
     fireEvent.submit(container.querySelector("form")!);
-    expect((await screen.findByRole("alert")).textContent).toBe(translations.en["works.imageTooSmall"]);
+    await screen.findByText(translations.en["works.imageTooSmall"]);
+    expect(screen.getByTestId("route").textContent).toBe(route.includes("exhibition") ? "/en/exhibition/event" : "/en");
     expect(publishUploadedWork).not.toHaveBeenCalled();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name:translations.en[route.includes("exhibition") ? "exhibitions.submit" : "works.publish"] }).disabled).toBe(false);
+    expect(screen.queryByRole("button", {name:translations.en["feed.retry"]})).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name:translations.en["works.chooseAnotherFile"]}));
+    expect(screen.getByRole<HTMLInputElement>("textbox", {name:translations.en["works.title"]}).value).toBe("Small artwork");
+    expect(screen.queryByRole("img", {name:"small.png"})).toBeNull();
   });
   it("previews an image and revokes its object URL on unmount",async()=>{
     const view=render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);
@@ -607,4 +648,37 @@ describe("relative publication dates",()=>{
     expect(relativeTime(new Date(now-10800000).toISOString(),"ar",now)).toBe(new Intl.RelativeTimeFormat("ar-u-nu-latn",{numeric:"always"}).format(-3,"hour"));
     expect(relativeTime("invalid","en",now)).toBe("");
   });
+});
+
+
+it.each(["video", "photo"].flatMap(media =>
+  ["en", "ar"].flatMap(language => [false, true].map(exhibition => ({media, language, exhibition})))))
+("redirects a queued $media in $language with exhibition=$exhibition", async ({media, language, exhibition}) => {
+  locale.current = language;
+  const start = vi.fn().mockReturnValue(true);
+  const queue = vi.spyOn(uploadQueue, "useVideoUpload").mockReturnValue({locked:false,start,takePhotoDraft:()=>undefined});
+  const worker = {onmessage:null as ((event:MessageEvent) => void) | null, postMessage:vi.fn(), terminate:vi.fn()};
+  vi.stubGlobal("Worker", function () { return worker; });
+  vi.stubGlobal("VideoDecoder", function () {});
+  vi.stubGlobal("OffscreenCanvas", function () {});
+  try {
+    const route = "/" + language + "/upload" + (exhibition ? "?exhibition=event" : "");
+    const {container} = render(<MemoryRouter initialEntries={[route]}><UploadWorkPage/><RouteProbe/></MemoryRouter>);
+    const category = await screen.findByRole("radio");
+    if(exhibition) await screen.findByText("Spring exhibition");
+    const file = media === "video" ? new File(["video"], "clip.mp4", {type:"video/mp4"}) :
+      new File(["photo"], "photo.png", {type:"image/png"});
+    fireEvent.change(screen.getByLabelText("Artwork file"), {target:{files:[file]}});
+    if(media === "video") {
+      await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+      act(() => worker.onmessage?.(new MessageEvent("message", {data:{
+        kind:"ready", duration:3, width:640, height:360, time:0, image:"data:image/jpeg;base64,AA==",
+      }})));
+    }
+    fireEvent.change(screen.getByRole("textbox", {name:translations.en["works.title"]}), {target:{value:"My artwork"}});
+    fireEvent.click(category);
+    fireEvent.submit(container.querySelector("form")!);
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({file, exhibitionId:exhibition ? "event" : undefined}));
+    expect(screen.getByTestId("route").textContent).toBe("/" + language + (exhibition ? "/exhibition/event" : ""));
+  } finally { queue.mockRestore(); }
 });

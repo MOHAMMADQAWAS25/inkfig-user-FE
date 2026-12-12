@@ -40,7 +40,7 @@ it("converts even a small untrimmed MOV and retries an uncertain publish without
     input.onUploaded?.("already-staged");
     throw new Error("Connection lost after publish was sent.");
   });
-  vi.mocked(getWork).mockResolvedValue({ work_id: "already-staged", video_url: "/video.mp4" } as Awaited<ReturnType<typeof getWork>>);
+  vi.mocked(publishUploadedWork).mockResolvedValueOnce("already-staged");
   const client = new QueryClient();
   const invalidate = vi.spyOn(client, "invalidateQueries");
   const { unmount } = render(<MemoryRouter initialEntries={["/upload"]}><QueryClientProvider client={client}>
@@ -63,8 +63,8 @@ it("converts even a small untrimmed MOV and retries an uncertain publish without
   expect(uploadWork).toHaveBeenCalledTimes(1);
   expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ file: clip }));
   expect(encodeVideo).toHaveBeenCalledTimes(1);
-  expect(getWork).toHaveBeenCalledWith("already-staged", expect.any(AbortSignal));
-  expect(publishUploadedWork).not.toHaveBeenCalled();
+  expect(getWork).not.toHaveBeenCalled();
+  expect(publishUploadedWork).toHaveBeenCalledWith("already-staged", expect.any(AbortSignal), "video");
   unmount();
 });
 
@@ -104,6 +104,36 @@ it("sends the exhibition with a new video and retries the same upload", async ()
   expect(getEligibleExhibitions).toHaveBeenCalledTimes(1);
   expect(uploadWork).toHaveBeenCalledTimes(1);
   expect(getWork).not.toHaveBeenCalled();
-  expect(publishUploadedWork).toHaveBeenCalledWith("exhibition-draft", expect.any(AbortSignal));
+  expect(publishUploadedWork).toHaveBeenCalledWith("exhibition-draft", expect.any(AbortSignal), "video");
+  unmount();
+});
+
+
+it("keeps the encoded clip and upload key when retrying a partial transfer", async () => {
+  vi.mocked(encodeVideo).mockResolvedValueOnce(clip);
+  vi.mocked(uploadWork)
+    .mockImplementationOnce(async input => {
+      input.onVideoPrepared?.("recovered-draft");
+      throw new Error("The cover transfer did not finish.");
+    })
+    .mockImplementationOnce(async input => {
+      input.onVideoPrepared?.("recovered-draft");
+      input.onUploaded?.("recovered-draft");
+      return "recovered-draft";
+    });
+  const client = new QueryClient();
+  const { unmount } = render(<MemoryRouter><QueryClientProvider client={client}>
+    <I18nProvider><VideoUploadProvider><Form /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Publish clip" }));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
+  await screen.findByText("Your video is now live.");
+  const [first, retry] = vi.mocked(uploadWork).mock.calls;
+  expect(first[0].videoUploadKey).toBeTruthy();
+  expect(retry[0].videoUploadKey).toBe(first[0].videoUploadKey);
+  expect(retry[0].file).toBe(clip);
+  expect(encodeVideo).toHaveBeenCalledTimes(1);
+  expect(getWork).not.toHaveBeenCalled();
   unmount();
 });

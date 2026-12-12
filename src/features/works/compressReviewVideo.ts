@@ -1,8 +1,8 @@
-import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output, WebMOutputFormat } from "mediabunny";
+import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, MP4, WEBM, Mp4OutputFormat, Output, WebMOutputFormat } from "mediabunny";
 import { MAX_VIDEO_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
 import { isMovSource } from "./videoSource";
 
-export async function compressReviewVideo(file: File, trim?: TrimRange): Promise<Blob> {
+export async function compressReviewVideo(file: File, trim?: TrimRange, allowPassthrough = false): Promise<Blob> {
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
   try {
     const duration = await input.computeDuration();
@@ -12,6 +12,7 @@ export async function compressReviewVideo(file: File, trim?: TrimRange): Promise
     }
     const audio = await input.getPrimaryAudioTrack();
     const hasAudio = Boolean(audio);
+    if (allowPassthrough && !trim && !isMovSource(file) && await validPlayback(input, file)) return file;
     const mov = isMovSource(file);
     if (mov) {
       const video = await input.getPrimaryVideoTrack();
@@ -22,13 +23,13 @@ export async function compressReviewVideo(file: File, trim?: TrimRange): Promise
     for (const useWebM of [false, true]) {
       const result = await convert(input, useWebM, hasAudio, mov, trim).catch(() => null);
       if (!result) continue;
-      if ((!trim && !mov) || await outputFitsDuration(result)) return result;
+      if (await validOutput(result, hasAudio)) return result;
       // An encoder can pad the last frame or audio packet. Leave room for that
       // padding at the end rather than publishing a clip over the limit.
       const range = trim ?? { start: 0, end: duration };
       if (range.end - range.start > MAX_VIDEO_SECONDS - 0.08) {
         const retry = await convert(input, useWebM, hasAudio, mov, { ...range, end: range.end - 0.08 }).catch(() => null);
-        if (retry && await outputFitsDuration(retry)) return retry;
+        if (retry && await validOutput(retry, hasAudio)) return retry;
       }
     }
     throw new Error("This browser could not compress the clip with its audio. Try an MP4 or WebM already under 6 MiB.");
@@ -37,11 +38,29 @@ export async function compressReviewVideo(file: File, trim?: TrimRange): Promise
   }
 }
 
-async function outputFitsDuration(blob: Blob): Promise<boolean> {
+async function validPlayback(input: Input, blob: Blob, requireAudio = false): Promise<boolean> {
+  const format = await input.getFormat();
+  const video = await input.getPrimaryVideoTrack();
+  if (!video || blob.size < 1 || blob.size > 6 * 1024 * 1024) return false;
+  const codec = await video.getCodec();
+  const mp4 = blob.type === "video/mp4" && format === MP4 && codec === "avc";
+  const webm = blob.type === "video/webm" && format === WEBM && (codec === "vp8" || codec === "vp9" || codec === "av1");
+  if (!mp4 && !webm) return false;
+  const signature = new Uint8Array(await blob.slice(mp4 ? 4 : 0, mp4 ? 8 : 4).arrayBuffer());
+  const expected = mp4 ? [0x66, 0x74, 0x79, 0x70] : [0x1a, 0x45, 0xdf, 0xa3];
+  if (!expected.every((byte, index) => signature[index] === byte)) return false;
+  const [width, height, duration] = await Promise.all([
+    video.getCodedWidth(), video.getCodedHeight(), input.computeDuration(),
+  ]);
+  return duration >= MIN_TRIM_SECONDS && duration <= MAX_VIDEO_SECONDS
+    && Math.min(width, height) >= 2 && Math.min(width, height) <= 1080 && Math.max(width, height) <= 1920
+    && (!requireAudio || Boolean(await input.getPrimaryAudioTrack()));
+}
+
+async function validOutput(blob: Blob, requireAudio: boolean): Promise<boolean> {
   const output = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });
   try {
-    const duration = await output.computeDuration();
-    return duration >= MIN_TRIM_SECONDS && duration <= MAX_VIDEO_SECONDS;
+    return await validPlayback(output, blob, requireAudio);
   } finally {
     output.dispose();
   }

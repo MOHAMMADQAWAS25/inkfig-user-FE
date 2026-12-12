@@ -10,22 +10,31 @@ export class WorkImageDimensionsError extends Error {
 }
 
 /** Decode actual dimensions before creating a draft or uploading to storage. */
-export function validateWorkImageDimensions(file: File): Promise<void> {
+export function validateWorkImageDimensions(file: File, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
     const url = URL.createObjectURL(file);
     const image = new Image();
-    const finish = (issue?: "too-small" | "invalid") => {
+    let finished = false;
+    const finish = (error?: unknown) => {
+      if (finished) return;
+      finished = true;
       window.clearTimeout(timer);
       image.onload = null; image.onerror = null;
+      signal?.removeEventListener("abort", abort);
+      image.removeAttribute("src");
       URL.revokeObjectURL(url);
-      if (issue) reject(new WorkImageDimensionsError(issue)); else resolve();
+      if (error) reject(error); else resolve();
     };
-    const timer = window.setTimeout(() => finish("invalid"), 15_000);
+    const abort = () => finish(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    const invalid = () => finish(new WorkImageDimensionsError("invalid"));
+    const timer = window.setTimeout(invalid, 15_000);
+    signal?.addEventListener("abort", abort, { once: true });
     image.onload = () => {
-      if (!image.naturalWidth || !image.naturalHeight) finish("invalid");
-      else finish(image.naturalWidth < MIN_WORK_IMAGE_WIDTH || image.naturalHeight < MIN_WORK_IMAGE_HEIGHT ? "too-small" : undefined);
+      if (!image.naturalWidth || !image.naturalHeight) invalid();
+      else finish(image.naturalWidth < MIN_WORK_IMAGE_WIDTH || image.naturalHeight < MIN_WORK_IMAGE_HEIGHT ? new WorkImageDimensionsError("too-small") : undefined);
     };
-    image.onerror = () => finish("invalid");
+    image.onerror = invalid;
     image.src = url;
   });
 }
