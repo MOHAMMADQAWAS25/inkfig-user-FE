@@ -64,7 +64,31 @@ it("converts even a small untrimmed MOV and retries an uncertain publish without
   expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ file: clip }));
   expect(encodeVideo).toHaveBeenCalledTimes(1);
   expect(getWork).not.toHaveBeenCalled();
-  expect(publishUploadedWork).toHaveBeenCalledWith("already-staged", expect.any(AbortSignal), "video");
+  expect(publishUploadedWork).toHaveBeenCalledWith("already-staged", expect.any(AbortSignal), "video", expect.any(Function));
+  unmount();
+});
+
+it("keeps the progress state during moderation and shows review instead of publishing a held video", async () => {
+  vi.mocked(encodeVideo).mockResolvedValueOnce(clip);
+  let complete!: () => void;
+  vi.mocked(uploadWork).mockImplementationOnce(async input => {
+    input.onUploaded?.("review-draft");
+    await new Promise<void>(resolve => { complete = resolve; });
+    input.onReview?.();
+    return "review-draft";
+  });
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const { unmount } = render(<MemoryRouter><QueryClientProvider client={client}>
+    <I18nProvider><VideoUploadProvider><Form /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Publish clip" }));
+  expect(await screen.findByText("Checking video content…")).toBeTruthy();
+  expect(screen.queryByText("Your video is now live.")).toBeNull();
+  await act(async () => complete());
+  expect(await screen.findByRole("alertdialog", { name: "Your work is under review" })).toBeTruthy();
+  expect(screen.queryByText("Checking video content…")).toBeNull();
+  expect(invalidate).not.toHaveBeenCalled();
   unmount();
 });
 

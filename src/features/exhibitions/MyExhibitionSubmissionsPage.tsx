@@ -12,6 +12,7 @@ import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { ArtworkDetailModal } from "../home/ArtworkDetailModal";
 import { ContentReviewHint } from "../works/ContentReviewHint";
+import { ContentReviewTimestamp } from "../works/ContentReviewTimestamp";
 import { ExhibitionArtworkDialog } from "./ExhibitionArtworkDialog";
 import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/VideoUploadProvider";
 import { getWork, setWorkLike, setWorkSave, type Work } from "../works/worksApi";
@@ -219,7 +220,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         canSave={hasPermission(session.permissions,"works.save")} onClose={artworkPopup.close}
         onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={
           <section className="exhibition-submission-context">
-            {manage ? <div className="content-review-row-status"><span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>{selected.possible_explicit_content ? <ContentReviewHint/> : null}</div> : personalStatus(selected)}
+            {manage ? <div className="content-review-row-status"><span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>{selected.possible_explicit_content ? <><ContentReviewHint/>{work.video_url ? <ContentReviewTimestamp timestampMs={selected.content_flag_timestamp_ms}/> : null}</> : null}</div> : personalStatus(selected)}
             {!manage && <div className="submission-popup-date"><strong>{t(selected.status === "deleted" ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
             {selected.rejection_reason && <div className="submission-decision-reason">
               <h3>{t("exhibitions.rejectionReason")}</h3>

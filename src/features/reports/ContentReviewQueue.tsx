@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, FileImage, ShieldAlert, X } from "lucide-react";
+import { Check, FileImage, ShieldAlert, Video, X } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
 import { numberLocale } from "../../i18n/numberLocale";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { ContentReviewHint } from "../works/ContentReviewHint";
+import { ContentReviewTimestamp } from "../works/ContentReviewTimestamp";
 import { ReportDetailsDialog } from "./ReportDetailsDialog";
 import { decideContentReview, getContentReview, type ContentReviewItem, type ContentReviewStatus } from "./contentReviewApi";
 
@@ -70,7 +71,7 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
               <img {...artworkImageProtection} loading="lazy" src={item.image_url} alt=""/> : <FileImage size={25}/>}</span>
             <span><strong>{item.title}</strong></span>
           </button></td>
-          <td><span className="moderation-type work"><FileImage size={18}/><small>{t("contentReview.photo")}</small></span></td>
+          <td><span className="moderation-type work">{item.is_video ? <Video size={18}/> : <FileImage size={18}/>}<small>{t(item.is_video ? "contentReview.video" : "contentReview.photo")}</small></span></td>
           <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
           <td>{item.artist_name}</td>
           <td><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time></td>
@@ -85,13 +86,15 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
     {selected ? <ReportDetailsDialog title={t("contentReview.title")} closeLabel={t("reports.closeDetails")} busy={confirmation.busy}
       onClose={() => setActiveId(null)}>
       <div className="moderation-detail-columns content-review-details">
-        <div className="moderation-detail-media" dir={language === "ar" ? "rtl" : "ltr"}>{selected.image_url ?
+        <div className="moderation-detail-media" dir={language === "ar" ? "rtl" : "ltr"}>{selected.video_url ?
+          <video className="moderation-preview" src={selected.video_url} poster={selected.image_url ?? undefined}
+            controls playsInline preload="metadata" aria-label={selected.title}/> : selected.image_url ?
           <img {...artworkImageProtection} className="moderation-preview" src={selected.image_url} alt={selected.title}
             onError={event => { event.currentTarget.hidden = true; }}/>: <FileImage size={30}/>}</div>
         <div className="moderation-detail-content" dir={language === "ar" ? "rtl" : "ltr"}>
           <h2>{selected.title}</h2><span className="moderation-owner">{selected.artist_name}</span>
           {selected.status === "pending" ? <>
-            <section className="moderation-detail-box"><ContentReviewHint/><p className="moderation-message">{t("contentReview.visibility")}</p></section>
+            <section className="moderation-detail-box"><ContentReviewHint/>{selected.video_url ? <ContentReviewTimestamp timestampMs={selected.video_timestamp_ms}/> : null}<p className="moderation-message">{t("contentReview.visibility")}</p></section>
             <div className="moderation-actions">
               <button className="danger" type="button" disabled={confirmation.busy} onClick={() => decide(selected, "rejected")}><X size={17}/>{t("exhibitions.reject")}</button>
               <button className="content-review-approve" type="button" disabled={confirmation.busy} onClick={() => decide(selected, "approved")}><Check size={17}/>{t("exhibitions.approve")}</button>

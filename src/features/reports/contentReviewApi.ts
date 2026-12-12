@@ -6,6 +6,9 @@ export type ContentReviewItem = {
   title: string;
   artist_name: string;
   image_url: string | null;
+  video_url?: string | null;
+  is_video?: boolean;
+  video_timestamp_ms?: number | null;
   status: ContentReviewStatus;
   created_at: string;
 };

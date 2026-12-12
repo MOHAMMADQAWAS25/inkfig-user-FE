@@ -106,9 +106,12 @@ export async function uploadWork(input: {typeId:string; title:string; descriptio
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
   input.signal?.throwIfAborted();
-  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|"pending_review"|null; video_state?:"published"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
+  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|"pending_review"|null; video_state?:"published"|"pending_review"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
   if (input.videoUploadKey) input.onVideoPrepared?.(prepared.work_id);
-  if (input.videoUploadKey && prepared.video_state === "published") return prepared.work_id;
+  if (input.videoUploadKey && prepared.video_state) {
+    if (prepared.video_state === "pending_review") input.onReview?.();
+    return prepared.work_id;
+  }
   if (input.photoUploadKey) input.onPhotoPrepared?.(prepared.work_id);
   if (input.photoUploadKey && prepared.photo_state) {
     input.onUploaded?.(prepared.work_id);

@@ -27,3 +27,18 @@
 }
 .content-review-details .moderation-actions .content-review-approve:hover { background: var(--primary-hover); }
 .moderation-toolbar .content-review-filter { display: flex; }
+.content-review-timestamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 7px;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.content-review-timestamp:hover { border-color: var(--primary); }

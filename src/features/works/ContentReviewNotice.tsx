@@ -14,9 +14,11 @@ export function ContentReviewNotice({ onClose }: { onClose: () => void }) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     const previous = document.activeElement;
-    dialog?.showModal();
+    if (typeof dialog?.showModal === "function") dialog.showModal();
+    else dialog?.setAttribute("open", "");
     return () => {
-      dialog?.close();
+      dialog?.close?.();
+      dialog?.removeAttribute("open");
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);

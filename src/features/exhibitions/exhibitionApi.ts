@@ -20,6 +20,7 @@ export type Exhibition = ExhibitionInput & {
 };
 export type Submission = {
   possible_explicit_content?: boolean;
+  content_flag_timestamp_ms?: number | null;
   artwork_available?: boolean;
   exhibition_upload?: boolean;
   rating?: RatingState;

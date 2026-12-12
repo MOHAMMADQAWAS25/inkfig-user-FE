@@ -128,7 +128,9 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
               ? await publishUploadedWork(job.draftId, signal, true)
               : await publishUploadedWork(job.draftId, signal, true, onReview);
           } else {
-            job.publishedId = await publishUploadedWork(job.draftId, signal, "video");
+            job.publishedId = job.input.exhibitionId
+              ? await publishUploadedWork(job.draftId, signal, "video")
+              : await publishUploadedWork(job.draftId, signal, "video", onReview);
           }
         } else {
           show({ phase: "uploading", progress: null });
@@ -274,6 +276,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         <div className="video-upload-toast-content">
           <div role={toast.phase === "error" ? "alert" : "status"}>
             <strong>{title}</strong>
+            {toast.phase === "publishing" && !toast.photo && !localReview ? <p>{t("contentReview.checkingVideo")}</p> : null}
             {toast.phase === "success" && !toast.exhibition && <p>{t(toast.photo ? "works.photoLive" : "works.backgroundLive")}</p>}
             {toast.phase === "error" && toast.error && <p>{toast.error}</p>}
           </div>
