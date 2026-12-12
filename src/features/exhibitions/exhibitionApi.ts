@@ -19,6 +19,7 @@ export type Exhibition = ExhibitionInput & {
   created_at: string;
 };
 export type Submission = {
+  possible_explicit_content?: boolean;
   artwork_available?: boolean;
   exhibition_upload?: boolean;
   rating?: RatingState;

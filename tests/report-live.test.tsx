@@ -277,7 +277,7 @@ it("sends type/reason/sort to the server before loading the next filtered batch"
   vi.mocked(getReports).mockImplementation(async(_status,cursor,filters)=>({items:filters?.reasonCode==="copyright"?[{...matched,report_id:cursor?"next-match":"matched"}]:[],next_cursor:filters?.reasonCode==="copyright"&&cursor===0?25:null,total:50,type_counts:{all:50,work:40,user:10}}));
   const view=render(<AdminReportsPage/>,{wrapper});
   await screen.findByText("Showing 0 of 50 matching reports");
-  fireEvent.click(view.container.querySelectorAll(".moderation-tabs button")[1]);
+  fireEvent.click(within(screen.getByRole("group",{name:translations.en["reports.filterType"]})).getAllByRole("button")[1]);
   await waitFor(()=>expect(getReports).toHaveBeenLastCalledWith("pending",0,expect.objectContaining({targetType:"work"})));
   fireEvent.change(screen.getByRole("combobox",{name:translations.en["reports.reason"]}),{target:{value:"copyright"}});
   await screen.findByText("Server match");

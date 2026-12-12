@@ -1,0 +1,21 @@
+import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
+
+export type ContentReviewStatus = "pending" | "approved" | "rejected";
+export type ContentReviewItem = {
+  work_id: string;
+  title: string;
+  artist_name: string;
+  image_url: string | null;
+  status: ContentReviewStatus;
+  created_at: string;
+};
+type ContentReviewPage = { items: ContentReviewItem[]; next_cursor: number | null };
+
+export async function getContentReview(status: ContentReviewStatus, cursor: number, signal?: AbortSignal): Promise<ContentReviewPage> {
+  const query = new URLSearchParams({ status, cursor: String(cursor) });
+  return (await requestJson<ContentReviewPage>(mainApiBaseUrl, "GET", "/works/content-review?" + query, { signal })).data;
+}
+
+export async function decideContentReview(id: string, status: Exclude<ContentReviewStatus, "pending">): Promise<void> {
+  await requestJson<null>(mainApiBaseUrl, "PATCH", "/works/content-review/" + encodeURIComponent(id), { body: { status } });
+}

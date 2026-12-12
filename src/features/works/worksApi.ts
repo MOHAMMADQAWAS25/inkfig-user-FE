@@ -91,7 +91,7 @@ export async function getOriginalDownload(workId: string): Promise<string> {
 
 const validatedPhotos = new WeakSet<File>();
 
-export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
+export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onReview?:()=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
   if (input.poster) {
     if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {
       throw new Error("The compressed video must fit within 6 MiB.");
@@ -106,13 +106,14 @@ export async function uploadWork(input: {typeId:string; title:string; descriptio
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
   input.signal?.throwIfAborted();
-  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|null; video_state?:"published"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
+  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|"pending_review"|null; video_state?:"published"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
   if (input.videoUploadKey) input.onVideoPrepared?.(prepared.work_id);
   if (input.videoUploadKey && prepared.video_state === "published") return prepared.work_id;
   if (input.photoUploadKey) input.onPhotoPrepared?.(prepared.work_id);
   if (input.photoUploadKey && prepared.photo_state) {
     input.onUploaded?.(prepared.work_id);
-    if (prepared.photo_state === "uploaded") await publishUploadedWork(prepared.work_id, input.signal, true);
+    if (prepared.photo_state === "pending_review") input.onReview?.();
+    if (prepared.photo_state === "uploaded") await publishUploadedWork(prepared.work_id, input.signal, true, input.onReview);
     return prepared.work_id;
   }
   if (input.poster && !input.videoUploadKey && !prepared.poster_upload_url) throw new Error("Video upload is temporarily unavailable.");
@@ -128,7 +129,7 @@ export async function uploadWork(input: {typeId:string; title:string; descriptio
         ? Math.max(0, Math.min(100, Math.floor(100 * received / expected))) : null);
     } : undefined, input.signal)));
   input.onUploaded?.(prepared.work_id);
-  await publishUploadedWork(prepared.work_id, input.signal, input.videoUploadKey ? "video" : Boolean(input.photoUploadKey));
+  await publishUploadedWork(prepared.work_id, input.signal, input.videoUploadKey ? "video" : Boolean(input.photoUploadKey), input.onReview);
   return prepared.work_id;
 }
 
@@ -155,13 +156,19 @@ async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipa
   if (!response.ok) throw new Error("Upload failed");
 }
 
-export async function publishUploadedWork(id:string, signal?:AbortSignal, recoverPhoto: boolean | "video" = false):Promise<string> {
+export async function publishUploadedWork(id:string, signal?:AbortSignal, recoverPhoto: boolean | "video" = false, onReview?: () => void):Promise<string> {
   const path = `/works/${encodeURIComponent(id)}/publish`;
+  async function publish(): Promise<void> {
+    const result = signal
+      ? await requestJson<{ status?: "pending_review" } | null>(mainApiBaseUrl, "POST", path, { signal })
+      : await requestJson<{ status?: "pending_review" } | null>(mainApiBaseUrl, "POST", path);
+    if (result.status === 202 && result.data?.status === "pending_review") onReview?.();
+  }
   if (recoverPhoto) {
     const busy = recoverPhoto === "video" ? "Video publication is in progress." : "Photo publication is in progress.";
     for (const delay of [1000, 2000, 4000, 8000, 0]) {
       try {
-        await requestJson<null>(mainApiBaseUrl, "POST", path, {signal});
+        await publish();
         return id;
       } catch (error) {
         if (!delay || !(error instanceof ApiError) || error.status !== 409 ||
@@ -171,8 +178,7 @@ export async function publishUploadedWork(id:string, signal?:AbortSignal, recove
     }
   }
   try {
-    if (signal) await requestJson<null>(mainApiBaseUrl, "POST", path, {signal});
-    else await requestJson<null>(mainApiBaseUrl, "POST", path);
+    await publish();
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 404) throw error;
     const published = await getWork(id, signal).catch(() => null);

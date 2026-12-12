@@ -11,6 +11,7 @@ import { encodeVideo, needsVideoEncoding, sendLocalVideo, VideoPreparationError,
 import { publishUploadedWork, uploadWork } from "./worksApi";
 import { isMovSource } from "./videoSource";
 import { WorkImageDimensionsError } from "./workImageDimensions";
+import { ContentReviewNotice } from "./ContentReviewNotice";
 import "./videoUploadToast.css";
 
 export const VIDEO_ARTWORK_PUBLISHED = "inkfig:video-artwork-published";
@@ -61,6 +62,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
   const recoveryDraft = useRef<PhotoDraft | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [reviewNotice, setReviewNotice] = useState(false);
 
   useLayoutEffect(() => {
     if (current.current && current.current.ownerId !== ownerId) {
@@ -71,6 +73,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     recoveryDraft.current = null;
     window.clearTimeout(timer.current);
     setToast(null);
+    setReviewNotice(false);
   }, [ownerId]);
   useEffect(() => () => {
     current.current?.controller?.abort();
@@ -115,11 +118,15 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       }
       signal.throwIfAborted();
       const onProgress = (progress: number | null) => show({ phase: "uploading", progress });
+      let pendingReview = false;
+      const onReview = () => { pendingReview = true; };
       if (!job.publishedId) {
         if (job.draftId && (videoInput ? !job.videoReconcile : !job.photoReconcile)) {
           show({ phase: "publishing" });
           if (!videoInput) {
-            job.publishedId = await publishUploadedWork(job.draftId, signal, true);
+            job.publishedId = job.input.exhibitionId
+              ? await publishUploadedWork(job.draftId, signal, true)
+              : await publishUploadedWork(job.draftId, signal, true, onReview);
           } else {
             job.publishedId = await publishUploadedWork(job.draftId, signal, "video");
           }
@@ -127,7 +134,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           show({ phase: "uploading", progress: null });
           job.publishedId = videoInput && localReview && !job.input.exhibitionId
             ? await sendLocalVideo(videoInput, job.prepared, job.key, signal, onProgress, () => show({ phase: "publishing" }))
-            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, videoUploadKey: videoInput ? job.key : undefined, onVideoPrepared: id => {
+            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, onReview, videoUploadKey: videoInput ? job.key : undefined, onVideoPrepared: id => {
                 job.draftId = id;
                 job.videoReconcile = true;
               }, photoUploadKey: videoInput ? undefined : job.key, photoDraftId: videoInput ? undefined : job.draftId, onPhotoPrepared: id => {
@@ -142,6 +149,12 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         }
       }
       signal.throwIfAborted();
+      if (pendingReview) {
+        current.current = null;
+        setToast(null);
+        if (!job.input.exhibitionId) setReviewNotice(true);
+        return;
+      }
       void client.invalidateQueries({ queryKey: ["artwork-feed"] });
       void client.invalidateQueries({ queryKey: ["related-artworks"] });
       client.removeQueries({ queryKey: ["profile-gallery", job.ownerId, job.ownerId], exact: true });
@@ -251,6 +264,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
 
   return <VideoUploadContext.Provider value={context}>
     {children}
+    {reviewNotice ? <ContentReviewNotice onClose={() => setReviewNotice(false)}/> : null}
     {toast && <div className="video-upload-toast-layer">
       <aside className="video-upload-toast" data-phase={toast.phase} aria-label={t(labels.uploading)}>
         <span className="video-upload-toast-icon" aria-hidden="true">

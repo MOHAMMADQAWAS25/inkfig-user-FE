@@ -1,0 +1,29 @@
+.content-review-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  vertical-align: middle;
+  padding: 4px 9px;
+  border: 1px solid #c9924d;
+  border-radius: 999px;
+  background: #f8e8c7;
+  color: #62420f;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.content-review-hint svg { flex-shrink: 0; }
+:root[data-theme="dark"] .content-review-hint { background: #3f301c; color: #ffda94; border-color: #7c5d32; }
+.content-review-notice { --confirmation-color: #906321; }
+:root[data-theme="dark"] .content-review-notice { --confirmation-color: #ffda94; }
+.content-review-tabs { margin-block-end: 14px; }
+.content-review-row-status { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.content-review-details .moderation-actions .content-review-approve {
+  color: var(--primary-ink);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.content-review-details .moderation-actions .content-review-approve:hover { background: var(--primary-hover); }
+.moderation-toolbar .content-review-filter { display: flex; }

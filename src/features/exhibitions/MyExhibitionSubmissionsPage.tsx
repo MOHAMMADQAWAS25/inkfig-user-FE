@@ -11,6 +11,7 @@ import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { ArtworkDetailModal } from "../home/ArtworkDetailModal";
+import { ContentReviewHint } from "../works/ContentReviewHint";
 import { ExhibitionArtworkDialog } from "./ExhibitionArtworkDialog";
 import { VIDEO_ARTWORK_PUBLISHED, type VideoArtworkPublished } from "../works/VideoUploadProvider";
 import { getWork, setWorkLike, setWorkSave, type Work } from "../works/worksApi";
@@ -184,7 +185,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       }}>
         <div className="exhibition-record-summary">
           <button className="exhibition-record-open" type="button" disabled={item.artwork_available === false} aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
-          {manage ? <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div> : <>
+          {manage ? <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><div className="content-review-row-status"><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.possible_explicit_content ? <ContentReviewHint/> : null}</div>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div> : <>
             <strong className="submission-row-title" title={item.title}>{item.title}</strong>
             <div className="submission-row-timestamp">{submittedAt(item)}</div>
             <div className="submission-row-status">{personalStatus(item)}</div>
@@ -220,7 +221,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         canSave={hasPermission(session.permissions,"works.save")} onClose={artworkPopup.close}
         onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={
           <section className="exhibition-submission-context">
-            {manage ? <span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span> : personalStatus(selected)}
+            {manage ? <div className="content-review-row-status"><span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>{selected.possible_explicit_content ? <ContentReviewHint/> : null}</div> : personalStatus(selected)}
             {!manage && <div className="submission-popup-date"><strong>{t(selected.status === "deleted" ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
             {selected.rejection_reason && <div className="submission-decision-reason">
               <h3>{t("exhibitions.rejectionReason")}</h3>

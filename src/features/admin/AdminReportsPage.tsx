@@ -1,5 +1,6 @@
 import { describeActionError } from "../../api/describeActionError";
 import { useConfirmAction } from "../layout/useConfirmAction";
+import { ContentReviewQueue } from "../reports/ContentReviewQueue";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { numberLocale } from "../../i18n/numberLocale";
 import { OpenedArtworkDetails } from "../works/OpenedArtworkDetails";
@@ -52,6 +53,7 @@ export function AdminReportsPage(){
  const [items,setItems]=useState<ReportItem[]>([]);const [filter,setFilter]=useState<Filter>("pending");const [cursor,setCursor]=useState<number|null>(null);const [loading,setLoading]=useState(true);const [loadingMore,setLoadingMore]=useState(false);const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState("");
  const confirmation = useConfirmAction();
  const canManage=Boolean(session&&hasPermission(session.permissions,"reports.manage"));
+ const [section,setSection]=useState<"reports"|"content">("reports");
  const [type,setType]=useState<"all"|"work"|"user">("all");const [reason,setReason]=useState("all");const [oldest,setOldest]=useState(false);
  const reasons=reportFilterReasons(type);
  function changeType(value:"all"|"work"|"user"){
@@ -94,8 +96,8 @@ export function AdminReportsPage(){
   }catch{if(request===generation.current)setError(t("reports.loadFailed"));}
   finally{if(request===generation.current){setLoading(false);setLoadingMore(false);}}
  }
- useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);setTypeCounts({all:0,work:0,user:0});if(canManage)void load();return()=>{generation.current++;};},[canManage,filter,type,reason,oldest,session?.userId]);
- useReportsLive(()=>void load(false,true),canManage);
+ useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);setTypeCounts({all:0,work:0,user:0});if(canManage&&section==="reports")void load();return()=>{generation.current++;};},[canManage,filter,type,reason,oldest,session?.userId,section]);
+ useReportsLive(()=>void load(false,true),canManage&&section==="reports");
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canManage)return <Navigate replace to={`/${language}`}/>;
  async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t("reports.updated"));}catch(cause){setError(describeActionError(cause,t,t("reports.actionFailed")));}finally{setBusy(null)}}
  function removeWork(item: ReportItem) {
@@ -149,7 +151,11 @@ export function AdminReportsPage(){
  const workPreview=preview&&"work_id" in preview?preview:null;
  const profilePreview=preview&&"avatar_url" in preview?preview:null;
  return <main className="admin-page reports-admin-page app-page-with-sidebar"><AppSidebar/><section className="admin-shell">
- <section className="moderation-dashboard" aria-label={t("reports.queue")}>
+ <div className="moderation-tabs content-review-tabs" role="group" aria-label={t("nav.reports")}>
+  <button type="button" className={section==="reports"?"active":""} aria-pressed={section==="reports"} onClick={()=>setSection("reports")}>{t("nav.reports")}</button>
+  <button type="button" className={section==="content"?"active":""} aria-pressed={section==="content"} onClick={()=>setSection("content")}>{t("contentReview.title")}</button>
+ </div>
+ {section==="content" ? <ContentReviewQueue reviewerId={session.userId}/> : <section className="moderation-dashboard" aria-label={t("reports.queue")}>
  <div className="moderation-toolbar"><div className="moderation-tabs" role="group" aria-label={t("reports.filterType")}>{(["all","work","user"] as const).map(value=><button key={value} type="button" className={type===value?"active":""} aria-pressed={type===value} onClick={()=>changeType(value)}>{t(`reports.type.${value}`)}<span>{typeCounts[value]}</span></button>)}</div><div className="moderation-filters"><select aria-label={t("reports.reason")} value={reason} onChange={event=>setReason(event.target.value)}><option value="all">{t("reports.allReasons")}</option>{reasons.map(value=><option key={value} value={value}>{t(`reports.reason.${value}` as TranslationKey)}</option>)}</select><select aria-label={t("reports.filterStatus")} value={filter} onChange={event=>setFilter(event.target.value as Filter)}><option value="all">{t("reports.status.all")}</option>{(["pending","reviewed","dismissed","actioned"] as ReportStatus[]).map(value=><option key={value} value={value}>{t(`reports.status.${value}` as TranslationKey)}</option>)}</select><select aria-label={t("reports.sort")} value={oldest?"oldest":"newest"} onChange={event=>setOldest(event.target.value==="oldest")}><option value="newest">{t("reports.newest")}</option><option value="oldest">{t("reports.oldest")}</option></select></div></div>
  {!selected&&error&&<p className="admin-error" role="alert">{error}</p>}
  <div className="moderation-layout"><div className="moderation-table-panel">
@@ -170,5 +176,5 @@ export function AdminReportsPage(){
  <div className="moderation-view-links">{selectedWorkId&&<Link to={`/${language}?work=${selectedWorkId}`}><ExternalLink size={15}/>{t("reports.viewPost")}</Link>}<Link to={`/${language}/profile/${selected.target_user_id}`}><UserRound size={15}/>{t("reports.viewProfile")}</Link></div>
  {selected.reporter_can_be_restricted&&selected.reporter_user_id!==session.userId&&<section className="moderation-detail-box"><h3>{t("reports.reporter")}: {selected.reporter_name}</h3><div className="moderation-actions"><button type="button" className={selected.reporter_reporting_blocked?undefined:"danger"} disabled={!!busy} onClick={()=>void restrictReporter(selected)}><ShieldBan size={16}/>{t(selected.reporter_reporting_blocked?"reports.unblockReporter":"reports.blockReporter")}</button></div></section>}
  <section className="moderation-detail-box"><h3>{t("reports.actions")}</h3><div className="moderation-actions"><button type="button" disabled={!!busy} onClick={()=>void update(selected,"reviewed")}><CheckCircle2 size={16}/>{t("reports.markReviewed")}</button><button type="button" disabled={!!busy} onClick={()=>void update(selected,"dismissed")}><X size={16}/>{t("reports.dismiss")}</button>{selected.target_work_id&&selected.target_work_title&&selected.target_work_published!==false&&hasPermission(session.permissions,"works.delete_any")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void removeWork(selected)}><Trash2 size={16}/>{t("reports.deleteWork")}</button>}{hasPermission(session.permissions,"users.status.manage")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void suspendUser(selected)}><ShieldBan size={16}/>{t("reports.suspendUser")}</button>}</div></section>
- </div></div></ReportDetailsDialog>}</div><p className="moderation-scope-note">{t("reports.loadedScope")}</p></section></section>{confirmation.dialog}</main>;
+ </div></div></ReportDetailsDialog>}</div><p className="moderation-scope-note">{t("reports.loadedScope")}</p></section>}</section>{confirmation.dialog}</main>;
 }

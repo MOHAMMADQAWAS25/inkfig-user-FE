@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, FileImage, ShieldAlert, X } from "lucide-react";
+import { useI18n } from "../../i18n/I18nProvider";
+import { numberLocale } from "../../i18n/numberLocale";
+import { useConfirmAction } from "../layout/useConfirmAction";
+import { artworkImageProtection } from "../works/artworkImageProtection";
+import { ContentReviewHint } from "../works/ContentReviewHint";
+import { ReportDetailsDialog } from "./ReportDetailsDialog";
+import { decideContentReview, getContentReview, type ContentReviewItem, type ContentReviewStatus } from "./contentReviewApi";
+
+const statuses = ["pending", "approved", "rejected"] as const;
+
+export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
+  const { language, t } = useI18n();
+  const [status, setStatus] = useState<ContentReviewStatus>("pending");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const confirmation = useConfirmAction();
+  const client = useQueryClient();
+  const query = useInfiniteQuery({
+    queryKey: ["content-review", reviewerId, status],
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => getContentReview(status, pageParam, signal),
+    getNextPageParam: page => page.next_cursor ?? undefined,
+    staleTime: 30_000,
+  });
+  const items = query.data?.pages.flatMap(page => page.items) ?? [];
+  const selected = items.find(item => item.work_id === activeId);
+  const date = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium" });
+
+  function decide(item: ContentReviewItem, decision: "approved" | "rejected") {
+    const reject = decision === "rejected";
+    confirmation.request({
+      title: t(reject ? "contentReview.rejectTitle" : "contentReview.approveTitle"),
+      subject: item.title,
+      description: t(reject ? "contentReview.rejectDescription" : "contentReview.approveDescription"),
+      confirmLabel: t(reject ? "exhibitions.reject" : "exhibitions.approve"),
+      danger: reject,
+      success: t(reject ? "contentReview.rejected" : "contentReview.approved"),
+      failure: t("reports.actionFailed"),
+      run: async () => {
+        await decideContentReview(item.work_id, decision);
+        setActiveId(null);
+        await client.invalidateQueries({ queryKey: ["content-review", reviewerId] });
+      },
+    });
+  }
+
+  return <section className="moderation-dashboard" aria-label={t("contentReview.title")}>
+    <div className="moderation-toolbar"><div className="moderation-filters content-review-filter">
+      <select aria-label={t("reports.filterStatus")} value={status} onChange={event => {
+        const next = event.target.value;
+        if (next === "pending" || next === "approved" || next === "rejected") setStatus(next);
+        setActiveId(null);
+      }}>
+        {statuses.map(value => <option key={value} value={value}>{t(`contentReview.status.${value}`)}</option>)}
+      </select>
+    </div></div>
+    <div className="moderation-table-panel">
+      {query.isPending ? <p className="reports-state" role="status">{t("reports.loading")}</p> :
+        query.isError && items.length === 0 ? <div className="admin-empty"><p role="alert">{t("reports.loadFailed")}</p>
+          <button type="button" className="text-button" onClick={() => void query.refetch()}>{t("feed.retry")}</button></div> :
+        items.length === 0 ? <div className="admin-empty"><ShieldAlert size={30}/><h3>{t("contentReview.empty")}</h3></div> :
+        <div className="moderation-table-scroll"><table className="moderation-table"><thead><tr>
+          <th>{t("reports.type.work")}</th><th>{t("reports.typeLabel")}</th><th>{t("contentReview.flag")}</th>
+          <th>{t("contentReview.uploader")}</th><th>{t("reports.date")}</th><th>{t("reports.statusLabel")}</th>
+        </tr></thead><tbody>{items.map(item => <tr key={item.work_id} onClick={() => setActiveId(item.work_id)}>
+          <td><button type="button" className="moderation-target" aria-haspopup="dialog" onClick={() => setActiveId(item.work_id)}>
+            <span className="moderation-target-icon work">{item.image_url ?
+              <img {...artworkImageProtection} loading="lazy" src={item.image_url} alt=""/> : <FileImage size={25}/>}</span>
+            <span><strong>{item.title}</strong></span>
+          </button></td>
+          <td><span className="moderation-type work"><FileImage size={18}/><small>{t("contentReview.photo")}</small></span></td>
+          <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
+          <td>{item.artist_name}</td>
+          <td><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time></td>
+          <td><span className={`report-status ${item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
+        </tr>)}</tbody></table></div>}
+      {query.isFetchNextPageError ? <p className="reports-state" role="alert">{t("reports.loadFailed")}</p> : null}
+      {query.hasNextPage ? <footer className="moderation-table-footer">
+        <button className="pagination-load-more" type="button" disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}>{t(query.isFetchingNextPage ? "reports.loading" : "reports.loadMore")}</button>
+      </footer> : null}
+    </div>
+    {selected ? <ReportDetailsDialog title={t("contentReview.title")} closeLabel={t("reports.closeDetails")} busy={confirmation.busy}
+      onClose={() => setActiveId(null)}>
+      <div className="moderation-detail-columns content-review-details">
+        <div className="moderation-detail-media" dir={language === "ar" ? "rtl" : "ltr"}>{selected.image_url ?
+          <img {...artworkImageProtection} className="moderation-preview" src={selected.image_url} alt={selected.title}
+            onError={event => { event.currentTarget.hidden = true; }}/>: <FileImage size={30}/>}</div>
+        <div className="moderation-detail-content" dir={language === "ar" ? "rtl" : "ltr"}>
+          <h2>{selected.title}</h2><span className="moderation-owner">{selected.artist_name}</span>
+          {selected.status === "pending" ? <>
+            <section className="moderation-detail-box"><ContentReviewHint/><p className="moderation-message">{t("contentReview.visibility")}</p></section>
+            <div className="moderation-actions">
+              <button className="danger" type="button" disabled={confirmation.busy} onClick={() => decide(selected, "rejected")}><X size={17}/>{t("exhibitions.reject")}</button>
+              <button className="content-review-approve" type="button" disabled={confirmation.busy} onClick={() => decide(selected, "approved")}><Check size={17}/>{t("exhibitions.approve")}</button>
+            </div>
+          </> : <span>{t(`contentReview.status.${selected.status}`)}</span>}
+        </div>
+      </div>
+    </ReportDetailsDialog> : null}
+    {confirmation.dialog}
+  </section>;
+}
