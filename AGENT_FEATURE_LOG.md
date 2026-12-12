@@ -16106,3 +16106,9 @@ Release branch release/approved-background-uploads. The existing GitHub Actions 
 Fixed nine exhibition tests by controlling the clock for schedule-dependent cases and checking the heading or controls appropriate to each layout. The back navigation test now covers both layouts. Application source and deployment configuration are untouched.
 
 Verification: all 535 Vitest tests, 126 source checks, and the production build passed. Branch fix/exhibition-test-clock. Approved for direct publication to main. The existing frontend workflow will report deployment status.
+
+## 2026-12-12 - Add the Explicit Content artwork report reason
+
+The artwork report flow and admin filters support explicit_content in English and Arabic. Existing reasons and historical sexual_content reports remain available in their existing contexts. Profile reports cannot use the new reason.
+
+Verification passed locally across the frontend and backend suites, the frontend build, and an isolated PostgreSQL migration test. Branch feature/explicit-artwork-report-reason. Release order: apply the user-system migration and deploy its API before releasing the frontend.

@@ -70,7 +70,7 @@ it.each(["en","ar"] as const)("shows unique type-scoped reasons and clears only 
   const values=()=>Array.from(select.options,option=>option.value);
   const all=values();
   expect(new Set(all).size).toBe(all.length);
-  expect(all).toEqual(expect.arrayContaining(["copyright","violence","sexual_content","impersonation","spam"]));
+  expect(all).toEqual(expect.arrayContaining(["copyright","violence","explicit_content","sexual_content","impersonation","spam"]));
   fireEvent.change(select,{target:{value:"copyright"}});
   fireEvent.click(screen.getByRole("button",{name:new RegExp(translations[language]["reports.type.user"])}));
   expect(values()).toEqual(["all","impersonation","harassment","spam","hate_speech","other"]);

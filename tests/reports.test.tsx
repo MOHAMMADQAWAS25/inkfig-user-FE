@@ -63,14 +63,23 @@ describe("report reasons and required details", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(5);
     expect((screen.getByRole("radio", {name:"Impersonation or fake account"}) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole("radio", {name:"Spam or scam"})).toBeTruthy();
-    expect(screen.queryByRole("radio", {name:/Sexual|Violence|Copyright/})).toBeNull();
+    expect(screen.queryByRole("radio", {name:/Sexual|Explicit|Violence|Copyright/})).toBeNull();
   });
   it("preserves post reasons and default without sexual content", async () => {
     await dialog("work");
-    expect(screen.getAllByRole("radio")).toHaveLength(7);
+    expect(screen.getAllByRole("radio")).toHaveLength(8);
     expect((screen.getByRole("radio", {name:"Harassment or bullying"}) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole("radio", {name:"Copyright violation"})).toBeTruthy();
     expect(screen.queryByRole("radio", {name:"Sexual content"})).toBeNull();
+  });
+  it.each(["en", "ar"] as const)("submits the explicit artwork reason in %s", async language => {
+    await dialog("work", language);
+    fireEvent.click(screen.getByRole("radio", { name: resources[language]["reports.reason.explicit_content"] }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).required).toBe(false);
+    fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
+    await waitFor(() => expect(createReport).toHaveBeenCalledWith(expect.objectContaining({
+      targetType: "work", reasonCode: "explicit_content",
+    })));
   });
   it.each(["user", "work"] as const)("requires normalized details for Other on %s", async target => {
     await dialog(target);
