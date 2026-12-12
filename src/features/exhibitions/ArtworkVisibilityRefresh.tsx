@@ -1,41 +1,48 @@
 import { useCallback, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getNextExhibitionStart } from "./exhibitionApi";
+import { exhibitionScheduleChanged, getNextExhibitionStart } from "./exhibitionApi";
+
+const scheduleKey = ["next-exhibition-start"] as const;
 
 const publicArtworkQueries = new Set([
-  "artwork-feed", "artwork-detail", "related-artworks", "exhibition-public-works", "exhibition-leaderboard",
+  "artwork-feed", "artwork-detail", "related-artworks",
 ]);
+const exhibitionArtworkQueries = new Set(["exhibition-public-works", "exhibition-leaderboard"]);
 
 export function ArtworkVisibilityRefresh() {
   const client = useQueryClient();
   const schedule = useQuery({
-    queryKey: ["next-exhibition-start"],
+    queryKey: scheduleKey,
     queryFn: ({ signal }) => getNextExhibitionStart(signal),
     staleTime: 60_000,
     retry: false,
+    refetchOnWindowFocus: false,
   });
-  const refreshArtwork = useCallback(() => {
+  const refreshArtwork = useCallback((includeExhibitions = false) => {
     client.removeQueries({ queryKey: ["profile-gallery"] });
-    void client.invalidateQueries({ predicate: query => publicArtworkQueries.has(String(query.queryKey[0])) });
+    void client.invalidateQueries({ predicate: query => {
+      const key = String(query.queryKey[0]);
+      return publicArtworkQueries.has(key) || (includeExhibitions && exhibitionArtworkQueries.has(key));
+    } });
     window.dispatchEvent(new Event("inkfig:artwork-visibility-changed"));
   }, [client]);
 
   useEffect(() => {
     let timer: number | undefined;
+    const refreshSchedule = () => { void client.invalidateQueries({ queryKey: scheduleKey }); };
     const update = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        refreshArtwork();
-        void client.invalidateQueries({ queryKey: ["next-exhibition-start"] });
+        refreshArtwork(true);
+        refreshSchedule();
       }, 200);
     };
-    const visible = () => { if (!document.hidden) update(); };
-    window.addEventListener("inkfig:exhibitions-changed", update);
-    document.addEventListener("visibilitychange", visible);
+    window.addEventListener("inkfig:exhibition-artwork-changed", update);
+    window.addEventListener(exhibitionScheduleChanged, refreshSchedule);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("inkfig:exhibitions-changed", update);
-      document.removeEventListener("visibilitychange", visible);
+      window.removeEventListener("inkfig:exhibition-artwork-changed", update);
+      window.removeEventListener(exhibitionScheduleChanged, refreshSchedule);
     };
   }, [client, refreshArtwork]);
 
@@ -45,17 +52,29 @@ export function ArtworkVisibilityRefresh() {
     const deadline = Date.parse(start);
     if (!Number.isFinite(deadline)) return;
     let timer: number | undefined;
-    const check = () => {
+    let handled = false;
+    const refreshAfterStart = () => {
+      if (handled || document.hidden || Date.now() < deadline) return;
+      handled = true;
+      window.clearTimeout(timer);
+      // The exhibition gallery's own clock enables its artwork query at the start.
+      refreshArtwork();
+      void client.invalidateQueries({ queryKey: scheduleKey });
+    };
+    const waitForStart = () => {
       const remaining = deadline - Date.now();
       if (remaining > 0) {
-        timer = window.setTimeout(check, Math.min(remaining + 100, 2_147_483_647));
+        timer = window.setTimeout(waitForStart, Math.min(remaining + 100, 2_147_483_647));
       } else {
-        refreshArtwork();
-        void client.invalidateQueries({ queryKey: ["next-exhibition-start"] });
+        refreshAfterStart();
       }
     };
-    timer = window.setTimeout(check, Math.min(Math.max(deadline - Date.now() + 100, 1000), 2_147_483_647));
-    return () => window.clearTimeout(timer);
+    timer = window.setTimeout(waitForStart, Math.min(Math.max(deadline - Date.now() + 100, 0), 2_147_483_647));
+    document.addEventListener("visibilitychange", refreshAfterStart);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshAfterStart);
+    };
   }, [schedule.data, client, refreshArtwork]);
 
   return null;

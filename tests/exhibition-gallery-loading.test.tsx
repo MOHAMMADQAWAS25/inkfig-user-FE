@@ -41,9 +41,9 @@ it("has one initial loading stage, deduplicates Strict Mode requests and restore
   expect(getSubmissions).toHaveBeenCalledOnce();
 });
 
-it("keeps existing cards and pagination during live refresh and refreshes every loaded page", async()=>{
+it("keeps existing cards and pagination during an explicit refresh and refreshes every loaded page", async()=>{
   vi.mocked(getSubmissions).mockImplementation(async(_id,_scope,cursor)=>cursor===20?{items:[second],next_cursor:null}:{items:[first],next_cursor:20});
-  const {wrapper}=setup();
+  const {client,wrapper}=setup();
   const hook=renderHook(()=>useExhibitionGallery("one","guest"),{wrapper});
   await waitFor(()=>expect(hook.result.current.loading).toBe(false));
   await act(async()=>{await hook.result.current.works.fetchNextPage();});
@@ -51,12 +51,14 @@ it("keeps existing cards and pagination during live refresh and refreshes every 
   const pending=deferred<Page<Submission>>();
   vi.mocked(getSubmissions).mockImplementationOnce(()=>pending.promise);
   act(()=>window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed",{detail:{exhibition_id:"one"}})));
-  await waitFor(()=>expect(hook.result.current.works.isRefetching).toBe(true));
+  await new Promise(resolve=>setTimeout(resolve,250));
+  expect(getSubmissions).toHaveBeenCalledTimes(2);
+  act(()=>{void hook.result.current.works.refetch();});
+  await waitFor(()=>expect(client.isFetching({queryKey:["exhibition-public-works","guest","one"]})).toBe(1));
   expect(hook.result.current.loading).toBe(false);
   expect(hook.result.current.submissions).toEqual([first,second]);
   await act(async()=>pending.resolve({items:[{...first,title:"Updated"}],next_cursor:20}));
-  await waitFor(()=>expect(hook.result.current.works.isRefetching).toBe(false));
-  expect(hook.result.current.submissions.map(item=>item.title)).toEqual(["Updated","Second"]);
+  await waitFor(()=>expect(hook.result.current.submissions.map(item=>item.title)).toEqual(["Updated","Second"]));
   expect(getSubmissions).toHaveBeenLastCalledWith("one","public",20);
 });
 

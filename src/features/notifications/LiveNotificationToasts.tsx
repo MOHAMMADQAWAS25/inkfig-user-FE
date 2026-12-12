@@ -13,7 +13,6 @@ const LIMIT = 5;
 const DISMISS_MS = 15_000;
 const DEBOUNCE_MS = 150;
 
-export const notificationSocketReady = "inkfig:notification-socket-ready";
 export const notificationReceived = "inkfig:notification-received";
 
 export function LiveNotificationToasts() {
@@ -73,27 +72,22 @@ export function LiveNotificationToasts() {
       if (!document.hidden) debounce = window.setTimeout(() => void refresh(), DEBOUNCE_MS);
     }
 
-    function ready() {
-      if (!initialized) void refresh();
-    }
-
     function received() {
       pending = true;
       schedule();
     }
 
     function visible() {
-      if (pending) schedule();
+      if (pending || !initialized) schedule();
     }
 
-    window.addEventListener(notificationSocketReady, ready);
+    queueMicrotask(() => void refresh());
     window.addEventListener(notificationReceived, received);
     document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
       window.clearTimeout(debounce);
       for (const timer of timers.values()) window.clearTimeout(timer);
-      window.removeEventListener(notificationSocketReady, ready);
       window.removeEventListener(notificationReceived, received);
       document.removeEventListener("visibilitychange", visible);
     };

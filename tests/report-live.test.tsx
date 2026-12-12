@@ -1,10 +1,9 @@
 import React, { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useReportCount } from "../src/features/reports/useReportCount";
-import { useReportsLive } from "../src/features/reports/useReportsLive";
 import { LiveNotifications } from "../src/features/notifications/LiveNotifications";
 import { getWebSocketTicket } from "../src/features/notifications/notificationApi";
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
@@ -100,6 +99,26 @@ it("does not fetch counts without management permission",()=>{
   state.permissions=[];const view=renderHook(()=>useReportCount(),{wrapper});
   expect(view.result.current).toBeUndefined();expect(getPendingReportCount).not.toHaveBeenCalled();
 });
+it("keeps a stale report count on tab return until an update arrives", async () => {
+  const client = clients[clients.length - 1];
+  const view = renderHook(() => useReportCount(), { wrapper });
+  await waitFor(() => expect(view.result.current).toBe(4));
+  try {
+    act(() => {
+      focusManager.setFocused(false);
+      client.setQueryData(["report-count", "manager"], { pending_count: 4 }, { updatedAt: Date.now() - 31_000 });
+      focusManager.setFocused(true);
+    });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(getPendingReportCount).toHaveBeenCalledOnce();
+    vi.mocked(getPendingReportCount).mockResolvedValue({ pending_count: 7 });
+    act(() => signal());
+    await waitFor(() => expect(view.result.current).toBe(7));
+    expect(getPendingReportCount).toHaveBeenCalledTimes(2);
+  } finally {
+    focusManager.setFocused(undefined);
+  }
+});
 it("defers hidden-tab updates and stops listening after unmount",async()=>{
   const view=renderHook(()=>useReportCount(),{wrapper});
   await waitFor(()=>expect(view.result.current).toBe(4));
@@ -126,6 +145,9 @@ it("updates the desktop Reports badge through websocket messages and reconnect",
   await waitFor(()=>expect(link.querySelector(".notification-badge")?.textContent).toBe("4"));
   await waitFor(()=>expect(Socket.instances).toHaveLength(1));
   expect(getWebSocketTicket).toHaveBeenCalledTimes(1);
+  act(()=>Socket.instances[0].onopen?.());
+  await new Promise(resolve=>setTimeout(resolve,220));
+  expect(getPendingReportCount).toHaveBeenCalledOnce();
   view.rerender(<StrictMode><LiveNotifications/><AppSidebar key="exhibitions"/></StrictMode>);
   await act(async()=>{});
   expect(getWebSocketTicket).toHaveBeenCalledTimes(1);
@@ -134,15 +156,41 @@ it("updates the desktop Reports badge through websocket messages and reconnect",
   act(()=>Socket.instances[0].onmessage?.({data:JSON.stringify({type:"reports.changed"})}));
   await waitFor(()=>expect(nextLink.querySelector(".notification-badge")?.textContent).toBe("7"));
   vi.mocked(getPendingReportCount).mockResolvedValue({pending_count:0});
-  act(()=>Socket.instances[0].onopen?.());
+  act(()=>Socket.instances[0].onclose?.());
+  await waitFor(()=>expect(Socket.instances).toHaveLength(2),{timeout:3500});
+  act(()=>Socket.instances[1].onopen?.());
   await waitFor(()=>expect(nextLink.querySelector(".notification-badge")).toBeNull());
+  expect(getWebSocketTicket).toHaveBeenCalledTimes(2);
   expect(getReports).not.toHaveBeenCalled();
 });
-it("refreshes report lists only while open and mounted",async()=>{
-  const refresh=vi.fn();const view=renderHook(({enabled})=>useReportsLive(refresh,enabled),{initialProps:{enabled:false}});
-  act(()=>signal());await new Promise(resolve=>setTimeout(resolve,230));expect(refresh).not.toHaveBeenCalled();
-  view.rerender({enabled:true});act(()=>{signal();signal();});await waitFor(()=>expect(refresh).toHaveBeenCalledOnce());
-  view.unmount();act(()=>signal());await new Promise(resolve=>setTimeout(resolve,230));expect(refresh).toHaveBeenCalledOnce();
+it("updates the Reports badge without reloading the open queue",async()=>{
+  const view=render(<AdminReportsPage/>,{wrapper});
+  const link=view.container.querySelector(".app-sidebar a[href$='/admin/reports']")!;
+  await waitFor(()=>expect(getReports).toHaveBeenCalledOnce());
+  await waitFor(()=>expect(link.querySelector(".notification-badge")?.textContent).toBe("4"));
+  vi.mocked(getPendingReportCount).mockResolvedValue({pending_count:5});
+  act(()=>signal());
+  await waitFor(()=>expect(link.querySelector(".notification-badge")?.textContent).toBe("5"));
+  expect(getReports).toHaveBeenCalledOnce();
+});
+it("routes notification read receipts to the unread badge and new notifications to the badge and toast",async()=>{
+  const badge=vi.fn(), toast=vi.fn();
+  window.addEventListener("inkfig:notifications-changed",badge);
+  window.addEventListener("inkfig:notification-received",toast);
+  try {
+    render(<LiveNotifications/>,{wrapper});
+    await waitFor(()=>expect(Socket.instances).toHaveLength(1));
+    const receive=(type:string)=>act(()=>Socket.instances[0].onmessage?.({data:JSON.stringify({type})}));
+    receive("notifications.unread-changed");
+    expect(badge).toHaveBeenCalledOnce();
+    expect(toast).not.toHaveBeenCalled();
+    receive("notifications.changed");
+    expect(badge).toHaveBeenCalledTimes(2);
+    expect(toast).toHaveBeenCalledOnce();
+  } finally {
+    window.removeEventListener("inkfig:notifications-changed",badge);
+    window.removeEventListener("inkfig:notification-received",toast);
+  }
 });
 const report={report_id:"report",reporter_user_id:"reporter",reporter_name:"Reporter",reporter_reporting_blocked:false,reporter_can_be_restricted:true,target_type:"user",target_user_id:"target",target_user_name:"Target",target_work_id:null,target_work_title:null,reason_code:"spam",details:null,status:"pending",reviewer_notes:null,created_at:"2026-10-19T12:00:00Z",reviewed_at:null} as ReportItem;
 it("blocks and restores the reporter, not the reported target",async()=>{

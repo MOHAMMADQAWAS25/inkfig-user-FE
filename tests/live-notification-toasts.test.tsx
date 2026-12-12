@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
-import { LiveNotificationToasts, notificationReceived, notificationSocketReady } from "../src/features/notifications/LiveNotificationToasts";
+import { LiveNotificationToasts, notificationReceived } from "../src/features/notifications/LiveNotificationToasts";
 import { getNotifications, type NotificationItem } from "../src/features/notifications/notificationApi";
 
 vi.mock("../src/features/notifications/notificationApi", async importOriginal => ({
@@ -24,7 +24,7 @@ it("shows new notifications once, coalesces events and dismisses automatically",
   vi.mocked(getNotifications).mockResolvedValueOnce(old).mockResolvedValue(fresh);
   render(<MemoryRouter initialEntries={["/en"]}><I18nProvider><LiveNotificationToasts/></I18nProvider></MemoryRouter>);
 
-  await act(async () => { window.dispatchEvent(new Event(notificationSocketReady)); });
+  await act(async () => {});
   expect(screen.queryByText("Old artwork")).toBeNull();
 
   await act(async () => {
@@ -61,7 +61,7 @@ it("shows the deleted title and moderation reason after a live notification even
     .mockResolvedValue({ items: [item], unread_count: 1, next_cursor: null });
   const { container } = render(<MemoryRouter initialEntries={["/en"]}><I18nProvider><LiveNotificationToasts/></I18nProvider></MemoryRouter>);
 
-  await act(async () => { window.dispatchEvent(new Event(notificationSocketReady)); });
+  await act(async () => {});
   await act(async () => {
     window.dispatchEvent(new Event(notificationReceived));
     await vi.advanceTimersByTimeAsync(150);

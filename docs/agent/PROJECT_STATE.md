@@ -144,3 +144,8 @@ Do not run manual migrations/deployments or production fixtures without explicit
 2. Report exact hash, conflicts/push/merge/deployment separately; owner visual review next.
 3. Retain independent checkouts, scoped handoffs and earlier unresolved limits.
 4. Rollback by reverting the focused source commit while preserving feature-log history.
+
+- The [WebSocket startup and exhibition tab refresh fix](../collaboration/tasks/INKFIG-WEBSOCKET-TAB-REFRESH-001.md) was deployed to Cloudflare and verified live on 2026-12-09. GitHub publication remains pending.
+
+- Owner release default (2026-12-10): For requested InkFig changes, verify and deploy the affected components to production unless the owner requests local-only work.
+- The [shared gallery search](../collaboration/tasks/INKFIG-SHARED-GALLERY-SEARCH-001.md) is live on Cloudflare.

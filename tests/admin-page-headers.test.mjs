@@ -24,5 +24,5 @@ test("users and reports omit the hero/refresh sections while preserving their ma
   assert.match(users, /admin.tryAgain/);
   assert.match(reports, /className="moderation-toolbar"/);
   assert.match(reports, /<ReportDetailsDialog /);
-  assert.match(reports, /useReportsLive/);
+  assert.doesNotMatch(reports, /useReportsLive/);
 });

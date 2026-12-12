@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { getWebSocketTicket } from "./notificationApi";
-import { LiveNotificationToasts, notificationReceived, notificationSocketReady } from "./LiveNotificationToasts";
+import { LiveNotificationToasts, notificationReceived } from "./LiveNotificationToasts";
 
 export function LiveNotifications() {
   const { session } = useAuth();
@@ -13,6 +13,7 @@ export function LiveNotifications() {
     let socket: WebSocket | undefined;
     let retry: number | undefined;
     let attempts = 0;
+    let hasOpened = false;
 
     function reconnect() {
       if (!active) return;
@@ -29,10 +30,13 @@ export function LiveNotifications() {
         socket.onopen = () => {
           if (!active) return;
           attempts = 0;
+          if (!hasOpened) {
+            hasOpened = true;
+            return;
+          }
           window.dispatchEvent(new Event("inkfig:notifications-changed"));
           window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed"));
           window.dispatchEvent(new Event("inkfig:reports-changed"));
-          window.dispatchEvent(new Event(notificationSocketReady));
         };
         socket.onmessage = event => {
           if (!active) return;
@@ -41,6 +45,8 @@ export function LiveNotifications() {
             if (data.type === "notifications.changed") {
               window.dispatchEvent(new Event("inkfig:notifications-changed"));
               window.dispatchEvent(new Event(notificationReceived));
+            } else if (data.type === "notifications.unread-changed") {
+              window.dispatchEvent(new Event("inkfig:notifications-changed"));
             } else if (data.type === "reports.changed") {
               window.dispatchEvent(new Event("inkfig:reports-changed"));
             } else if (data.type === "exhibitions.changed" && typeof data.exhibition_id === "string") {

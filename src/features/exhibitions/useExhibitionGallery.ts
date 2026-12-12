@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getExhibition, getSubmissions } from "./exhibitionApi";
 import { exhibitionEnd } from "./exhibitionPeriod";
-import { useExhibitionLive } from "./useExhibitionLive";
 
 /** Update the page only at schedule boundaries, not on every countdown tick. */
 export function useExhibitionClock(start?: string, end?: string) {
@@ -48,7 +47,6 @@ export function useExhibitionGallery(id: string | undefined, viewer: string) {
     refetchOnWindowFocus: false,
     retry: false,
   });
-  useExhibitionLive(id, () => { void details.refetch(); if (started) void works.refetch(); }, Boolean(id));
   return {
     selected, now, started, works,
     // Show one initial loading stage; cached/background updates retain the wall.

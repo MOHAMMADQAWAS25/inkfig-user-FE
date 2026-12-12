@@ -39,7 +39,7 @@ export function useReportCount() {
   const query = useQuery({
     queryKey: ["report-count", userId],
     queryFn: ({ signal }) => getPendingReportCount(signal),
-    enabled, staleTime: 30_000, retry: false, refetchOnWindowFocus: true,
+    enabled, staleTime: 30_000, retry: false, refetchOnWindowFocus: false,
   });
   return enabled ? query.data?.pending_count : undefined;
 }
