@@ -16049,3 +16049,54 @@ Isolated PostgreSQL checks passed, including review of a historical report. See 
 ## 2026-12-11 - Return exhibition uploads to their exhibition
 
 Accepted background uploads started through Participate navigate to the selected exhibition in the current language. Regular uploads retain the homepage destination. Covers video on main. The existing synchronous photo flow already returns to the exhibition after publication. Verified through localized submission route tests. No API or database changes.
+
+
+## 2026-12-09 - Publish photos in the background
+
+### Request and changes
+
+Reuse the application-level artwork upload queue so photo and exhibition-photo uploads continue while users browse after submitting. Show transferred-byte progress, localized success or retry feedback, and refresh gallery data after publication. Keep the existing video conversion path.
+
+### Repositories and contracts
+
+inkfig-user-FE only. No API, database, storage, permission or notification changes.
+
+### Verification and deployment
+
+See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for interaction and regression checks. Branch feat/background-photo-uploads. The frontend main workflow handles deployment after publication.
+
+
+## 2026-12-09 - Harden background photo upload retry
+
+### Request and changes
+
+Recover photo drafts with a stable key, skip reupload when storage received the bytes, and retry publication directly after an acknowledged transfer. Provide contextual recovery with form metadata preserved. Remove the redundant photo exhibition check and abort image decoding on cancellation. Existing video tests were rerun.
+
+### Verification and deployment
+
+See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for local verification and release order. Local branch feat/background-photo-uploads. Release order after separate approval: apply Main System migration 20261209_033_add_photo_upload_key.sql, deploy and verify Main System, then deploy the frontend. No production action taken.
+
+
+## 2026-12-10 - Harden photo processing and same-tab retry
+
+The photo client reuses a successful dimension check for the same File and waits with bounded, abortable backoff only when the same draft is already being published. Normal transfer and publication still use three application requests. Same-tab recovery retains the file only while the job is actionable. Refresh recovery and automated cleanup are deferred. Relevant frontend tests, type checks and Vite/SEO build passed. The full suite still has the nine dated exhibition failures reproduced on the unchanged baseline.
+
+See INKFIG-BACKGROUND-PHOTO-UPLOAD-001 for verification and release order. Branch feat/background-photo-uploads. Local only.
+
+
+## 2026-12-10 - Harden background video upload
+
+Video retry keeps the encoded file and upload key, and skips uploads already accepted by storage. Worker validates passthrough and final output. The existing compression settings and thumbnail design remain. Tests cover cover-only retry, exhibition retry, MOV conversion and photo regressions. Local Edge worker runs compared the same fixtures with the original implementation. The full frontend suite retains the same nine baseline exhibition failures. The existing local photo candidate is the frontend parent.
+
+See INKFIG-VIDEO-UPLOAD-RECOVERY-001. Changes remain on local feat/video-upload-recovery. Release requires the prior pending Main System migrations and migration 035, followed by the backend and the matching frontend. Browser-reopen recovery and storage cleanup are deferred.
+
+
+## 2026-12-11 - Return exhibition uploads to their exhibition
+
+Accepted background uploads started through Participate navigate to the selected exhibition in the current language. Regular uploads retain the homepage destination. Covers both queued images and videos in the pending background upload candidate. Verified through localized submission route tests. No API or database changes.
+
+## 2026-12-12 - Integrate approved background upload changes
+
+Merged the five approved photo and video upload commits with frontend main, retaining the existing exhibition video redirect and covering photo and video redirects in both languages. The production build and 126 source checks passed. Vitest passed 525 tests and reported nine exhibition-suite failures.
+
+Release branch release/approved-background-uploads. The existing GitHub Actions workflow handles deployment after the main push. Production rollout requires the matching Main System backend and migrations.

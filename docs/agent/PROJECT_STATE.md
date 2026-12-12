@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-09: [background photo upload recovery](../collaboration/tasks/INKFIG-BACKGROUND-PHOTO-UPLOAD-001.md) is locally verified and awaiting coordinated release.
+
 2026-12-09: [Exhibition upload-only and public visibility release](../collaboration/tasks/INKFIG-EXHIBITION-VISIBILITY-RELEASE-001.md) verified live. Main migrations 029 and 030 applied.
 
 2026-12-09: [Web reliability release](../collaboration/tasks/INKFIG-WEB-RELIABILITY-RELEASE-001.md) is live. It includes request deduplication, photo recovery, render optimizations and the reload fix.
@@ -123,6 +125,7 @@ Do not run manual migrations/deployments or production fixtures without explicit
 ## Partial / pending / known limits
 - Arabic copy and count corrections are tracked in the [Arabic audit handoff](../collaboration/tasks/INKFIG-ARABIC-AUDIT-001.md). Account Management explains sign-in reactivation in both languages.
 - Rendered audit findings 35–37 are tracked in the [follow-up handoff](../collaboration/tasks/INKFIG-ARABIC-RENDERED-002.md).
+- Photos and videos publish through the same in-tab background upload queue. Eligible exhibition submissions return home and show the review confirmation on success. See [background photo uploads](../collaboration/tasks/INKFIG-BACKGROUND-PHOTO-UPLOAD-001.md).
 - MOV files are accepted as local video sources and always converted before upload. See the [MOV handoff](../collaboration/tasks/INKFIG-MOV-UPLOAD-001.md) for verified codecs and limits.
 - Local fix prepared for iPhone video editing without passive frame events. See the [video preparation handoff](../collaboration/tasks/INKFIG-IPHONE-VIDEO-PREP-001.md). Publication awaits owner approval.
 - Search Console ranking diagnosis for brand Inkfig remains unresolved; metadata is not a ranking guarantee.
