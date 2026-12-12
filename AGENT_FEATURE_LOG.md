@@ -16401,3 +16401,60 @@ Release branch release/approved-background-uploads. The existing GitHub Actions 
 Fixed nine exhibition tests by controlling the clock for schedule-dependent cases and checking the heading or controls appropriate to each layout. The back navigation test now covers both layouts. Application source and deployment configuration are untouched.
 
 Verification: all 535 Vitest tests, 126 source checks, and the production build passed. Branch fix/exhibition-test-clock. Approved for direct publication to main. The existing frontend workflow will report deployment status.
+
+
+## 2026-12-12 - Pull and deploy background upload recovery
+
+### Request
+
+Pull all three GitHub repositories and publish incoming changes to production.
+
+### Changes
+
+- Deployed the integrated photo and video upload frontend while retaining live shared search and WebSocket/tab fixes. Incorporated an upstream test-only change that triggered a competing deployment.
+
+### Repositories
+
+- `inkfig-main-system` integrated `2fce378` and deployed.
+- `inkfig-user-FE` integrated `bb434c7` and deployed.
+- `inkfig-user-system` fetched at `489cd73` and requires no release.
+
+### Files
+
+- `src/features/works/VideoUploadProvider.tsx`, `UploadWorkPage.tsx`, upload clients and tests.
+
+### API
+
+`POST /api/v1/works/uploads` and `POST /api/v1/works/{work_id}/publish` use the upstream retry and publication-claim behavior. Existing authorization remains in force.
+
+### Database
+
+No frontend migration. Main applied three migrations before matching frontend activation.
+
+### Permissions and scope
+
+- Upload ownership and exhibition participation remain backend-validated. The standard public exhibition visibility checks passed.
+
+### Frontend
+
+Photo and video background recovery is live. A completed exhibition upload returns to its exhibition.
+
+### Verification
+
+- [passed] 126 Node tests and 538 Vitest tests passed. Production build passed. Live browser verified shared feed search with fixture data and zero extra artwork requests on tab return or an exhibition signal.
+- [passed] Both API health endpoints. User migration ledger 27/27.
+- [not run] Signed-in production upload. No live test artwork was created.
+
+### Deployment
+
+Direct AWS Lambda and Cloudflare release. Cloudflare Worker `cf6da72f-3fc7-4939-9114-69f804bf0e37` serves `index-DQFUzfZQ.js`. The Main rollback package was retained.
+
+### Git
+
+- Branch: `release/2026-12-12-uploads`
+- Commit: `4320fd8`
+- Push: upstream is already on GitHub. Integration commits are local. Production was released directly.
+
+### Notes
+
+GitHub frontend deployment can replace the integrated bundle until the previously unpushed fixes are merged into GitHub main.
