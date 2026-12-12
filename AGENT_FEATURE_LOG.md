@@ -16100,3 +16100,9 @@ Accepted background uploads started through Participate navigate to the selected
 Merged the five approved photo and video upload commits with frontend main, retaining the existing exhibition video redirect and covering photo and video redirects in both languages. The production build and 126 source checks passed. Vitest passed 525 tests and reported nine exhibition-suite failures.
 
 Release branch release/approved-background-uploads. The existing GitHub Actions workflow handles deployment after the main push. Production rollout requires the matching Main System backend and migrations.
+
+## 2026-12-12 - Stabilize exhibition tests
+
+Fixed nine exhibition tests by controlling the clock for schedule-dependent cases and checking the heading or controls appropriate to each layout. The back navigation test now covers both layouts. Application source and deployment configuration are untouched.
+
+Verification: all 535 Vitest tests, 126 source checks, and the production build passed. Branch fix/exhibition-test-clock. Approved for direct publication to main. The existing frontend workflow will report deployment status.

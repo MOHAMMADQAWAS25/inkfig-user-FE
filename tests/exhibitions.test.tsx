@@ -70,6 +70,10 @@ const exhibition = {
   participation_open: true,
   created_at: "2026-10-01T12:00:00Z",
 };
+const duringParticipation = Date.parse("2026-11-15T12:00:00Z");
+const afterParticipation = Date.parse("2026-12-05T12:00:00Z");
+const afterExhibitionStart = Date.parse("2026-12-11T12:00:00Z");
+
 function view(path = "/en/exhibition/event") {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -152,6 +156,7 @@ it("keeps the fixed navbar aligned with its container and reserves wrapped heigh
   expect((container.querySelector(".exhibition-toolbar-slot") as HTMLElement).style.height).toBe("120px");
 });
 it("shows nothing below the exhibition card before its scheduled start", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
   const { container } = view();
   await screen.findByText("Spring collection");
   expect(container.querySelector(".exhibition-public-works")).toBeNull();
@@ -237,10 +242,14 @@ it("renders a horizontal review identity with avatar and distinct action color h
   expect(container.querySelector(".exhibition-record-artist img")?.getAttribute("src")).toBe("/artist.png");
   expect(container.querySelector(".exhibition-record-thumbnail")).toBeTruthy();
 });
-it("uses an accessible arrow back control and one main exhibition title inside the card", async () => {
+it.each([
+  { phase: "before start", now: duringParticipation, headingContainer: ".exhibition-detail-card" },
+  { phase: "after start", now: afterExhibitionStart, headingContainer: ".exhibition-gallery-heading" },
+])("uses an accessible back arrow and one main exhibition title $phase", async ({ now, headingContainer }) => {
+  vi.spyOn(Date, "now").mockReturnValue(now);
   const { container } = view();
   const title = await screen.findByRole("heading", { level: 1, name: "Student exhibition" });
-  expect(title.closest(".exhibition-detail-card")).toBeTruthy();
+  expect(title.closest(headingContainer)).toBeTruthy();
   expect(container.querySelectorAll("h1")).toHaveLength(1);
   const back = screen.getByRole("link", { name: "Exhibitions" });
   expect(back.getAttribute("href")).toBe("/en/exhibition");
@@ -249,9 +258,11 @@ it("uses an accessible arrow back control and one main exhibition title inside t
   expect(back.getAttribute("title")).toBe("Exhibitions");
 });
 it("does not allow blocked or full exhibitions to offer an upload link", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
   vi.mocked(api.getEligibleExhibitions).mockResolvedValue({ items: [], next_cursor: null });
   view();
-  await screen.findByText("Spring collection");
+  await screen.findByRole("heading", { level: 1, name: "Student exhibition" });
+  await waitFor(() => expect(api.getEligibleExhibitions).toHaveBeenCalledWith(0, "event"));
   expect(screen.queryByRole("link", { name: "Participate" })).toBeNull();
   expect((screen.getByRole("button", { name: "Participate" }) as HTMLButtonElement).disabled).toBe(true);
 });
@@ -443,6 +454,7 @@ it("opens a single-work exhibition upload and links to my submissions from the t
   expect(screen.queryByRole("combobox")).toBeNull();
 });
 it("keeps exhibition details in the shared card and participation below it without a view action", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
   vi.mocked(api.getExhibition).mockResolvedValue({ ...exhibition, banner_url: "/banner.jpg" });
   const { container } = view();
   await screen.findByText("Spring collection");
@@ -460,6 +472,7 @@ it("keeps exhibition details in the shared card and participation below it witho
   expect(container.querySelector(".exhibition-hero-banner")).toBeNull();
 });
 it("keeps the administrator edit action without a plus in the blurred toolbar", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
   state.role = "admin";
   const { container } = view();
   fireEvent.click(await screen.findByRole("button", { name: "Exhibition options" }));
@@ -517,9 +530,12 @@ it("groups admin actions in a trailing options menu with keyboard and outside di
 it.each(["user", "supervisor"])("does not offer exhibition deletion to %s", async role => {
   state.role = role;
   view();
-  await screen.findByText("Spring collection");
-  expect(screen.queryByRole("button", { name: "Delete exhibition" })).toBeNull();
+  await screen.findByRole("heading", { level: 1, name: "Student exhibition" });
+  expect(screen.queryByRole("menuitem", { name: "Delete exhibition" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Exhibition options" })).toBeNull();
+  if (role === "supervisor") {
+    expect(screen.getByRole("link", { name: "Review submissions" })).toBeTruthy();
+  }
 });
 it.each(["admin", "system_administrator"])("requires %s confirmation before deleting an exhibition", async role => {
   state.role = role;
@@ -589,19 +605,23 @@ it("hides exhibition creation from Supervisors", async () => {
 });
 it("hides manager controls from students", async () => {
   view();
-  await screen.findByText("Spring collection");
-  expect(screen.queryByRole("button", { name: "Edit exhibition" })).toBeNull();
+  await screen.findByRole("heading", { level: 1, name: "Student exhibition" });
+  expect(screen.queryByRole("button", { name: "Exhibition options" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Edit exhibition" })).toBeNull();
   expect(
     screen.queryByRole("link", { name: "Review submissions" }),
   ).toBeNull();
 });
 it("prevents participation when the window is closed", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(afterParticipation);
   vi.mocked(api.getExhibition).mockResolvedValue({
     ...exhibition,
     participation_open: false,
   });
   view();
-  await screen.findByText("Spring collection");
+  await screen.findByRole("heading", { level: 1, name: "Student exhibition" });
+  await waitFor(() => expect(api.getEligibleExhibitions).toHaveBeenCalledWith(0, "event"));
+  expect(screen.queryByRole("link", { name: "Participate" })).toBeNull();
   expect(
     (
       screen.getByRole("button", {
