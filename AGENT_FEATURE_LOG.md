@@ -16112,3 +16112,9 @@ Verification: all 535 Vitest tests, 126 source checks, and the production build 
 The artwork report flow and admin filters support explicit_content in English and Arabic. Existing reasons and historical sexual_content reports remain available in their existing contexts. Profile reports cannot use the new reason.
 
 Verification passed locally across the frontend and backend suites, the frontend build, and an isolated PostgreSQL migration test. Branch feature/explicit-artwork-report-reason. Release order: apply the user-system migration and deploy its API before releasing the frontend.
+
+## 2026-12-13 - Use minute and second timestamps for video trim inputs
+
+The Start and End fields accept MM:SS and omit the units in both languages. Untouched timestamps preserve fractional positions selected through the timeline. Edited values use the existing numeric trim limits.
+
+Branch fix/video-trim-timestamps. Regression coverage checks timestamps, invalid input, Arabic digits, and the clip limit. The frontend main workflow handles deployment after publication.

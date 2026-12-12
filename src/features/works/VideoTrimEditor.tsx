@@ -6,6 +6,19 @@ import "./videoTrimEditor.css";
 
 const FRAME_COUNT = 8;
 
+function formatTrimTime(time: number) {
+  const seconds = Math.floor(time);
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map(part => String(part).padStart(2, "0")).join(":");
+}
+
+function parseTrimTime(value: string) {
+  const normalized = value.trim().replace(/[\u0660-\u0669\u06f0-\u06f9]/g,
+    digit => String((digit.charCodeAt(0) & 15)));
+  const match = /^(\d+):([0-5]\d)$/.exec(normalized);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+}
+
 function useFilmStrip(url: string | undefined) {
   const [frames, setFrames] = useState<string[]>([]);
   useEffect(() => {
@@ -189,16 +202,26 @@ export function VideoTrimEditor({ frames, nativeFilmstripUrl, video, duration, r
       {coverTime !== null && <span aria-hidden="true" className="video-trim-pin" style={{ left: `${percent(coverTime)}%` }}/>}
     </div>
     <div className="video-trim-times">
-      <label>{ar ? "البداية (ثانية)" : "Start (seconds)"}<input type="number" step="any" dir="ltr" key={`start-${range.start}`} defaultValue={Number(range.start.toFixed(2))} onKeyDown={commitTime} onBlur={event => {
-        const time = event.currentTarget.valueAsNumber;
-        const next = Number.isFinite(time) ? moveTrim(range, time >= range.end ? "window" : "start", time - range.start, duration) : range;
-        event.currentTarget.value = String(Number(next.start.toFixed(2)));
+      <label>{ar ? "البداية" : "Start"}<input type="text" dir="ltr" key={`start-${range.start}`} defaultValue={formatTrimTime(range.start)} onKeyDown={commitTime} onBlur={event => {
+        const display = formatTrimTime(range.start);
+        const time = parseTrimTime(event.currentTarget.value);
+        if (!Number.isFinite(time) || time === Math.floor(range.start)) {
+          event.currentTarget.value = display;
+          return;
+        }
+        const next = moveTrim(range, time >= range.end ? "window" : "start", time - range.start, duration);
+        event.currentTarget.value = formatTrimTime(next.start);
         change(next);
       }}/></label>
-      <label>{ar ? "النهاية (ثانية)" : "End (seconds)"}<input type="number" step="any" dir="ltr" key={`end-${range.end}`} defaultValue={Number(range.end.toFixed(2))} onKeyDown={commitTime} onBlur={event => {
-        const time = event.currentTarget.valueAsNumber;
-        const next = Number.isFinite(time) ? moveTrim(range, "end", time - range.end, duration) : range;
-        event.currentTarget.value = String(Number(next.end.toFixed(2)));
+      <label>{ar ? "النهاية" : "End"}<input type="text" dir="ltr" key={`end-${range.end}`} defaultValue={formatTrimTime(range.end)} onKeyDown={commitTime} onBlur={event => {
+        const display = formatTrimTime(range.end);
+        const time = parseTrimTime(event.currentTarget.value);
+        if (!Number.isFinite(time) || time === Math.floor(range.end)) {
+          event.currentTarget.value = display;
+          return;
+        }
+        const next = moveTrim(range, "end", time - range.end, duration);
+        event.currentTarget.value = formatTrimTime(next.end);
         change(next);
       }}/></label>
     </div>
