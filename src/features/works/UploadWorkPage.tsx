@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import type { ChangeEvent, FormEvent } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CloudUpload, FileText, ImagePlus, Link2, Plus, Trash2, Type, X } from "lucide-react";
+import { CloudUpload, FileText, Image, ImagePlus, Link2, Plus, Trash2, Type, Video, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { getWorkTypes, validateWorkFile } from "./worksApi";
@@ -330,8 +330,11 @@ export function UploadWorkPage() {
            {previewFile&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
          <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mov" type="file" onChange={handleFileChange}/>
-         <small id="upload-file-hint">{t("works.fileFormats")}</small>
-         {!isVideo && <small>{t("works.minimumDimensions")}</small>}
+         <ul className="work-file-requirements" id="upload-file-hint">
+           <li><Image size={18} aria-hidden="true"/><span>{t("works.imageFormats")}</span></li>
+           <li><Video size={18} aria-hidden="true"/><span>{t("works.videoFormats")}</span></li>
+           <li><Image size={18} aria-hidden="true"/><span>{t("works.minimumDimensions")}</span></li>
+         </ul>
          {isVideo&&preparing&&<small role="status">{t("works.backgroundPreparing")}</small>}
          {previewFile&&<small className="work-file-name">{previewFile.name} · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
        </div>

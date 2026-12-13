@@ -16738,3 +16738,9 @@ Release Main System first, then the web frontend. No migrations or environment c
 ### Notes
 
 The frontend renders an initials badge when the avatar is missing or unavailable.
+
+## 2026-12-13 - Clarify upload file requirements
+
+The upload file panel presents separate icon-led rows for image formats, video formats, and minimum image dimensions. English and Arabic distinguish the two-minute video source limit from the 20-second published clip limit.
+
+Branch style/upload-file-requirements. Frontend copy and styling only. Release through the normal frontend workflow.

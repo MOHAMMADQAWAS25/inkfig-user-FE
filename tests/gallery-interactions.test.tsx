@@ -509,7 +509,8 @@ describe("upload preview and card reset",()=>{
     const {container}=render(<MemoryRouter><UploadWorkPage/></MemoryRouter>);
     fireEvent.change(await screen.findByLabelText("Artwork file"),{target:{files:[new File(["video"],"art.mp4",{type:"video/mp4"})]}});
     await waitFor(()=>expect(container.querySelector("video")?.getAttribute("src")).toBe("blob:preview"));
-    expect(screen.getByText(translations.en["works.fileFormats"])).toBeTruthy();
+    expect(screen.getByText(translations.en["works.imageFormats"])).toBeTruthy();
+    expect(screen.getByText(translations.en["works.videoFormats"])).toBeTruthy();
     const video = container.querySelector("video")!;
     Object.defineProperty(video,"duration",{value:3});
     fireEvent.loadedMetadata(video);

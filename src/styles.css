@@ -2077,6 +2077,9 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .upload-media-panel .work-file-preview small { font-size: .8rem; }
 .upload-media-panel .work-file-preview img, .upload-media-panel .work-file-preview video { max-height: 300px; }
 .upload-media-panel .work-file-field > small { color: var(--muted); font-size: .75rem; line-height: 1.6; }
+.work-file-requirements { display: grid; gap: 12px; margin: 0; padding: 2px 0 14px; list-style: none; border-block-end: 1px solid var(--border); }
+.work-file-requirements li { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: 10px; color: var(--text); font-size: .8rem; line-height: 1.5; }
+.work-file-requirements svg { margin-block-start: 1px; color: var(--muted); }
 .upload-media-panel .work-file-change { background: var(--primary); color: var(--primary-ink); }
 .work-file-field[data-dragging="true"] .work-file-preview { border-color: var(--primary); background: var(--status-background); box-shadow: 0 0 0 3px var(--status-background); }
 .upload-media-panel .exhibition-upload-context { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); font-size: .85rem; }
