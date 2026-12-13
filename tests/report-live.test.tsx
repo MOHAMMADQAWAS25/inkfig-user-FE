@@ -8,6 +8,7 @@ import { LiveNotifications } from "../src/features/notifications/LiveNotificatio
 import { getWebSocketTicket } from "../src/features/notifications/notificationApi";
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
 import { AdminReportsPage } from "../src/features/admin/AdminReportsPage";
+import { getContentReview } from "../src/features/reports/contentReviewApi";
 import { getPendingReportCount, getReports, reviewReport, setReporterRestriction, type ReportItem } from "../src/features/reports/reportsApi";
 import { translations } from "../src/i18n/resources";
 import { deleteWorkAsModerator, getWork } from "../src/features/works/worksApi";
@@ -20,6 +21,7 @@ vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCou
 vi.mock("../src/features/notifications/useNotificationInbox",()=>({useNotificationInbox:()=>({items:[],unread:0,loading:false,cursor:null,loadingMore:false})}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[]}),getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
 vi.mock("../src/features/reports/reportsApi",()=>({getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),setReporterRestriction:vi.fn()}));
+vi.mock("../src/features/reports/contentReviewApi", () => ({ getContentReview: vi.fn(), decideContentReview: vi.fn() }));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfilesPage:vi.fn()}));
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn(),deleteWorkAsModerator:vi.fn()}));
 vi.mock("../src/features/admin/administrationApi",()=>({setManagedUserStatus:vi.fn()}));
@@ -50,6 +52,32 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();for(const client of clients)client.clear();clients.length=0;vi.restoreAllMocks();vi.unstubAllGlobals();});
 const signal=()=>window.dispatchEvent(new Event("inkfig:reports-changed"));
+
+it("opens a flagged video from Review Content and seeks to the flagged moment", async () => {
+  vi.mocked(getContentReview).mockResolvedValueOnce({
+    items: [{
+      work_id: "video-work",
+      title: "Flagged clip",
+      artist_name: "Artist",
+      image_url: null,
+      video_url: "https://example.test/review.mp4",
+      is_video: true,
+      video_timestamp_ms: 6000,
+      status: "pending",
+      created_at: "2026-12-12T12:00:00Z",
+    }],
+    next_cursor: null,
+  });
+  render(<AdminReportsPage/>, { wrapper });
+  fireEvent.click(screen.getByRole("button", { name: "Review Content" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Flagged clip" }));
+
+  const player = screen.getByLabelText<HTMLVideoElement>("Flagged clip");
+  expect(player.getAttribute("src")).toBe("https://example.test/review.mp4");
+  fireEvent.click(screen.getByRole("button", { name: "Jump to 00:06" }));
+  fireEvent.loadedMetadata(player);
+  expect(player.currentTime).toBe(6);
+});
 
 it.each(["en","ar"] as const)("uses localized hover labels without captions for the administrator sidebar in %s",language=>{
   state.language=language;

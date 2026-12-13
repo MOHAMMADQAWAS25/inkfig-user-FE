@@ -6,6 +6,111 @@ import "./videoTrimEditor.css";
 
 const FRAME_COUNT = 8;
 
+function formatTrimTime(time: number) {
+  const seconds = Math.floor(time);
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map(part => String(part).padStart(2, "0")).join(":");
+}
+
+function normalizeDigits(value: string) {
+  return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) % 16));
+}
+
+function TrimTimeInput({ time, onCommit }: { time: number; onCommit: (seconds: number) => number }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const displayed = formatTrimTime(time);
+  const draft = useRef(displayed);
+
+  useEffect(() => {
+    const input = ref.current;
+    if (!input) return;
+
+    function applyEdit(event: InputEvent) {
+      if (!input || !event.cancelable) return;
+      const { inputType } = event;
+      const deleting = inputType.startsWith("delete");
+      if (!deleting && !inputType.startsWith("insert")) return;
+      const text = event.data ?? event.dataTransfer?.getData("text/plain");
+      if (!deleting && text == null) return;
+      event.preventDefault();
+      const start = input.selectionStart ?? 0;
+      const end = input.selectionEnd ?? start;
+      const chars = draft.current.split("");
+      const slots = chars.map((char, index) => char === ":" ? -1 : index).filter(index => index !== -1);
+      const selected = slots.filter(index => index >= start && index < end);
+      let caret = start;
+
+      if (deleting) {
+        const index = inputType.endsWith("Backward")
+          ? [...slots].reverse().find(slot => slot < start)
+          : slots.find(slot => slot >= start);
+        const cleared = start !== end ? selected : index === undefined ? [] : [index];
+        for (const slot of cleared) chars[slot] = "0";
+        caret = cleared[0] ?? start;
+      } else {
+        const digits = normalizeDigits(text ?? "").replace(/\D/g, "");
+        if (!digits) return;
+        const targets = slots.filter(index => index >= start);
+        for (const slot of selected) chars[slot] = "0";
+        for (const [index, digit] of [...digits].entries()) {
+          const slot = targets[index];
+          if (slot === undefined) break;
+          chars[slot] = digit;
+          caret = slots.find(next => next > slot) ?? chars.length;
+        }
+      }
+
+      input.value = draft.current = chars.join("");
+      input.setSelectionRange(caret, caret);
+    }
+
+    function paste(event: ClipboardEvent) {
+      const text = event.clipboardData?.getData("text/plain");
+      if (!text) return;
+      event.preventDefault();
+      applyEdit(new InputEvent("beforeinput", { inputType: "insertFromPaste", data: text, cancelable: true }));
+    }
+
+    input.addEventListener("beforeinput", applyEdit);
+    input.addEventListener("paste", paste);
+    return () => {
+      input.removeEventListener("beforeinput", applyEdit);
+      input.removeEventListener("paste", paste);
+    };
+  }, []);
+
+  return <input ref={ref} type="text" inputMode="numeric" dir="ltr" defaultValue={displayed}
+    onChange={event => {
+      const input = event.currentTarget;
+      const value = normalizeDigits(input.value);
+      const match = /^(\d+):(\d{2})$/.exec(value);
+      if (match && match[1].length === displayed.indexOf(":")) {
+        draft.current = value;
+      } else if ((event.nativeEvent as InputEvent).inputType?.startsWith("delete")) {
+        const position = input.selectionStart ?? 0;
+        const removed = Math.max(0, draft.current.length - value.length);
+        const zeroed = draft.current.slice(position, position + removed).replace(/\d/g, "0");
+        draft.current = draft.current.slice(0, position) + zeroed + draft.current.slice(position + removed);
+        input.value = draft.current;
+        input.setSelectionRange(position, position);
+      }
+      if (input.value !== draft.current) input.value = draft.current;
+    }}
+    onKeyDown={event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.currentTarget.blur();
+      }
+    }}
+    onBlur={event => {
+      const [minutes, seconds] = draft.current.split(":").map(Number);
+      const next = draft.current !== displayed && seconds < 60
+        ? onCommit(minutes * 60 + seconds)
+        : time;
+      event.currentTarget.value = draft.current = formatTrimTime(next);
+    }}/>;
+}
+
 function useFilmStrip(url: string | undefined) {
   const [frames, setFrames] = useState<string[]>([]);
   useEffect(() => {
@@ -147,13 +252,6 @@ export function VideoTrimEditor({ frames, nativeFilmstripUrl, video, duration, r
     };
   }
 
-  function commitTime(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      event.currentTarget.blur();
-    }
-  }
-
   async function preview() {
     const media = video.current;
     if (!media) return;
@@ -189,17 +287,15 @@ export function VideoTrimEditor({ frames, nativeFilmstripUrl, video, duration, r
       {coverTime !== null && <span aria-hidden="true" className="video-trim-pin" style={{ left: `${percent(coverTime)}%` }}/>}
     </div>
     <div className="video-trim-times">
-      <label>{ar ? "البداية (ثانية)" : "Start (seconds)"}<input type="number" step="any" dir="ltr" key={`start-${range.start}`} defaultValue={Number(range.start.toFixed(2))} onKeyDown={commitTime} onBlur={event => {
-        const time = event.currentTarget.valueAsNumber;
-        const next = Number.isFinite(time) ? moveTrim(range, time >= range.end ? "window" : "start", time - range.start, duration) : range;
-        event.currentTarget.value = String(Number(next.start.toFixed(2)));
+      <label>{ar ? "البداية" : "Start"}<TrimTimeInput key={range.start} time={range.start} onCommit={time => {
+        const next = moveTrim(range, time >= range.end ? "window" : "start", time - range.start, duration);
         change(next);
+        return next.start;
       }}/></label>
-      <label>{ar ? "النهاية (ثانية)" : "End (seconds)"}<input type="number" step="any" dir="ltr" key={`end-${range.end}`} defaultValue={Number(range.end.toFixed(2))} onKeyDown={commitTime} onBlur={event => {
-        const time = event.currentTarget.valueAsNumber;
-        const next = Number.isFinite(time) ? moveTrim(range, "end", time - range.end, duration) : range;
-        event.currentTarget.value = String(Number(next.end.toFixed(2)));
+      <label>{ar ? "النهاية" : "End"}<TrimTimeInput key={range.end} time={range.end} onCommit={time => {
+        const next = moveTrim(range, "end", time - range.end, duration);
         change(next);
+        return next.end;
       }}/></label>
     </div>
     <label className="video-trim-scrubber">{ar ? "إطار الغلاف" : "Cover frame"}

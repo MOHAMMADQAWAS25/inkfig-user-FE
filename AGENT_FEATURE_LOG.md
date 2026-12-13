@@ -16602,3 +16602,79 @@ Screen original uploaded videos as part of upload processing. Hold flagged publi
 ### Notes
 
 A brief scene between sampled frames can go undetected. The live R2 bucket lifecycle policy could not be read with the available credentials. The review snapshot has a dedicated prefix.
+## 2026-12-13 - Use minute and second timestamps for video trim inputs
+
+The Start and End fields accept MM:SS and omit the units in both languages. Untouched timestamps preserve fractional positions selected through the timeline. Edited values use the existing numeric trim limits.
+
+Branch fix/video-trim-timestamps. Regression coverage checks timestamps, invalid input, Arabic digits, and the clip limit. The frontend main workflow handles deployment after publication.
+
+## 2026-12-13 - Mask the video trim timestamp inputs
+
+Start and End use overwrite-style timestamp editing with a fixed colon, zero-filled deletion, digit navigation, pasted timestamps, and a numeric mobile keyboard. Values commit through the existing trim function on blur or Enter. Filmstrip changes refresh the fields and preserve fractional trim positions.
+
+Branch fix/video-trim-input-mask. No API or database changes. Regression coverage checks keyboard input, cursor movement, Arabic digits, trim constraints, and filmstrip synchronization.
+
+## 2026-12-13 - Limit source videos to two minutes
+
+Reject source videos longer than 120 seconds as soon as the upload page reads their metadata. Worker-based preparation rejects the file before decoding frames. Native preview uses the same limit. English and Arabic explain the limit, and the file picker is cleared for a replacement.
+
+Branch fix/video-source-duration-limit. Frontend only. The existing 1 to 20 second trim and published clip bounds are preserved. Release through the existing frontend workflow.
+
+## 2026-12-13 - Merge Content Review and video trimming for the frontend release
+
+### Request
+
+Unify the local production Content Review frontend and the latest partner commits on GitHub main so future builds include both.
+
+### Changes
+
+- Preserve Reports → Review Content, the held-upload notice, video review timestamps, and the existing exhibition hints.
+- Incorporate timestamp editing and the two-minute source limit for the trim editor. Preserve the history from both checkouts.
+- Add a regression test that opens a flagged video through Reports and seeks to its flagged timestamp.
+
+### Repositories
+
+- `inkfig-user-FE` — integrates the local frontend release and partner commits through `f800418`.
+
+### Files
+
+- `src/features/works/UploadWorkPage.tsx`, `VideoTrimEditor.tsx`, `videoEditFrames.worker.ts` — merged partner video trimming behavior.
+- `src/features/admin/AdminReportsPage.tsx`, `src/features/reports/ContentReviewQueue.tsx` — retained the review tab and queue integration.
+- `src/i18n/resources.ts` — preserve moderation and trim copy in English and Arabic.
+- `tests/report-live.test.tsx` — reviewer navigation and seek regression.
+
+### API
+
+No API changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+- Retains the existing Reports management permission and backend moderation authorization.
+
+### Frontend
+
+The merged upload flow and the moderation tab ship in the same web build. Existing notification counters and shared gallery search from the local release carry forward.
+
+### Verification
+
+- [passed] `npm test` — 126 Node checks and 549 Vitest tests.
+- [passed] `npm run build` — TypeScript, Vite, and SEO.
+- [passed] Verified the built bundle includes review and trimming code.
+
+### Deployment
+
+Release the verified frontend commit to the existing Cloudflare Worker. No backend or database deployment is required for this frontend merge.
+
+### Git
+
+- Branch: `release/integrate-content-review-video-trim`, targeting `main` on GitHub.
+- Commit: this frontend merge.
+- Push: pending at the time of this integration entry.
+
+### Notes
+
+A newer frontend release from GitHub main had excluded the unpublished Content Review components. This merge removes that divergence. Publication and live results are recorded in the release handoff.

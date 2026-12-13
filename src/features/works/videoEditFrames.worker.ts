@@ -1,5 +1,5 @@
 import { ALL_FORMATS, BlobSource, CanvasSink, Input } from "mediabunny";
-import { MAX_VIDEO_SECONDS } from "./videoTrim";
+import { MAX_VIDEO_SECONDS, MAX_VIDEO_SOURCE_SECONDS } from "./videoTrim";
 
 type Request = { kind: "init"; file: File } | { kind: "frame"; time: number; id: number; cover: boolean };
 export type VideoEditFrameMessage =
@@ -7,6 +7,7 @@ export type VideoEditFrameMessage =
   | { kind: "strip"; index: number; image: string }
   | { kind: "frame"; id: number; time: number; cover: boolean; image: string }
   | { kind: "frame-error"; id: number }
+  | { kind: "source-too-long" }
   | { kind: "error" };
 
 function send(message: VideoEditFrameMessage) {
@@ -51,12 +52,17 @@ async function drain() {
 async function initialize(file: File) {
   const input = new Input({formats: ALL_FORMATS, source: new BlobSource(file)});
   try {
+    const duration = await input.computeDuration();
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("Invalid video duration.");
+    if (duration > MAX_VIDEO_SOURCE_SECONDS) {
+      input.dispose();
+      send({kind: "source-too-long"});
+      return;
+    }
     const video = await input.getPrimaryVideoTrack();
     if (!video || !await video.canDecode()) {
       throw new Error("Source video codec cannot be decoded on this device.");
     }
-    const duration = await input.computeDuration();
-    if (!Number.isFinite(duration) || duration <= 0) throw new Error("Invalid video duration.");
     const first = await video.getFirstTimestamp();
     firstFrameTime = first;
     const width = await video.getDisplayWidth(), height = await video.getDisplayHeight();
