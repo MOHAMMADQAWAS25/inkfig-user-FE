@@ -17179,3 +17179,52 @@ Branch feature/avi-video-source.
 
 ### Notes
 [Task handoff](docs/collaboration/tasks/INKFIG-AVI-VIDEO-SOURCE-001.md).
+
+## 2026-12-14 - Show possible duplicates inside reviewer artwork details
+
+### Request
+Show the same possible duplicate badge on the opened submission as on its review row.
+
+### Changes
+- Reuse the clickable warning and open the strongest earlier match on demand. Closing it returns to the original dialog or the list depending on where it was opened.
+- Preserve the explicit content warning, 80% threshold and manual review decisions.
+
+### Repositories
+- `inkfig-user-FE` web only.
+
+### Files
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` shares the private badge.
+- `src/features/exhibitions/mySubmissionPopup.css` wraps the status and warnings.
+- `src/features/exhibitions/useExhibitionArtworkNavigation.ts` allows a nested history entry.
+- `tests/exhibitions.test.tsx` checks transitions and privacy.
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-EXHIBITION-DUPLICATE-001.md` record the release.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+Existing backend manager authorization applies to supervisors, admins and system administrators. No new permission. No duplicate metadata in personal or public views.
+
+### Frontend
+Review submissions in English and Arabic. The earlier work stays read-only and does not inherit the current work's flags.
+
+### Verification
+- [failed] Initial npm run build — missing pinned AVI dependency in isolated checkout. Installed from lockfile and reran.
+- [passed] npm test -- --pool=threads --maxWorkers=3 — 126 Node and 556 Vitest tests.
+- [passed] npm run build — TypeScript and production build with chunk size warning.
+- [passed] Chrome with deployed assets and mocked private data — verified both warnings, closest match and return via Close, Back and Escape on desktop, phone and RTL layouts.
+- [not run] Authenticated live submission review — used fixtures to avoid changing real submissions.
+
+### Deployment
+Deployed directly to Cloudflare and verified both hosted bundles against local files. No new configuration.
+
+### Git
+- Branch: `main`
+- Commit: `2fcf49a`
+- Push: successful
+
+### Notes
+The build includes main through a27fee5 with its browser AVI conversion dependency.

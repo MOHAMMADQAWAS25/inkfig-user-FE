@@ -13,3 +13,6 @@ Completed on 2026-12-13. Both changes pushed to main. Direct releases verified.
 - Local PostgreSQL and UI tests exercised matching and preview. Anonymous review calls returned 401 and public responses omitted the field. No signed-in live review session or live fixtures used.
 - Computed from stored whole-work embeddings for earlier submissions in the same exhibition or any finished exhibition. Equal scores prefer the earliest submission then its UUID. Missing vectors produce no badge.
 - No authenticated issue writer available. The handoff is the task record.
+
+2026-12-14 follow-up completed. Web 2fcf49a adds the same clickable warning to the original reviewer dialog. The matched preview has its own history entry. Opening from the list still returns directly to the list. No API change.
+Direct Cloudflare version ee760db1-944c-4201-bab2-9b084f3e052f includes main through a27fee5. Verified exact hosted JS and CSS and exercised the two warnings together with mocked private data on English desktop, mobile and Arabic desktop.

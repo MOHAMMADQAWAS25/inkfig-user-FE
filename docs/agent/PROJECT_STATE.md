@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-14: [Duplicate badge in review details](../collaboration/tasks/INKFIG-EXHIBITION-DUPLICATE-001.md) live in web 2fcf49a. Closing a matched artwork returns to the view that opened it.
+
 2026-12-13: [Review duplicate warning](../collaboration/tasks/INKFIG-EXHIBITION-DUPLICATE-001.md) live on Cloudflare a9d9da2. The strongest earlier exhibition match at 80% or above is advisory and private to reviewers.
 
 2026-12-13: [Browser image conversion](../collaboration/tasks/INKFIG-BROWSER-IMAGE-CONVERSION-001.md) implemented locally for artwork, profile, banner and watermark uploads.
