@@ -112,7 +112,8 @@ it.each(["en","ar"] as const)("shows unique type-scoped reasons and clears only 
   const values=()=>Array.from(select.options,option=>option.value);
   const all=values();
   expect(new Set(all).size).toBe(all.length);
-  expect(all).toEqual(expect.arrayContaining(["copyright","violence","explicit_content","sexual_content","impersonation","spam"]));
+  expect(all).toEqual(expect.arrayContaining(["copyright","violence","explicit_content","impersonation","spam"]));
+  expect(all).not.toContain("sexual_content");
   fireEvent.change(select,{target:{value:"copyright"}});
   fireEvent.click(screen.getByRole("button",{name:new RegExp(translations[language]["reports.type.user"])}));
   expect(values()).toEqual(["all","impersonation","harassment","spam","hate_speech","other"]);
@@ -123,6 +124,7 @@ it.each(["en","ar"] as const)("shows unique type-scoped reasons and clears only 
   expect(select.value).toBe("spam");
   await waitFor(()=>expect(getReports).toHaveBeenLastCalledWith("pending",0,{targetType:"work",reasonCode:"spam",sort:"newest"}));
   const work=values();
+  expect(work).not.toContain("sexual_content");
   fireEvent.click(screen.getByRole("button",{name:new RegExp(translations[language]["reports.type.all"])}));
   expect(values()).toEqual(all);
   expect(new Set([...work,"impersonation","harassment","spam","hate_speech","other"])).toEqual(new Set(all));

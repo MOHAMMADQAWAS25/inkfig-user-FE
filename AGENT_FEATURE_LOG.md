@@ -16934,3 +16934,41 @@ Branch fix/navbar-initial-background.
 
 ### Notes
 This is a scoped CSS fix following the avatar unification rollback.
+
+## 2026-12-13 - Remove the legacy sexual content filter option
+
+### Request
+Remove Sexual content from the admin report reason dropdown.
+
+### Changes
+Use the current artwork reasons for administrator filtering. Keep the existing labels for historical rows.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+Report reason options and filter regression test.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Admin filter presentation only.
+
+### Frontend
+Explicit Content remains available in both languages.
+
+### Verification
+See the task handoff.
+
+### Deployment
+Normal frontend workflow when released.
+
+### Git
+Branch fix/remove-legacy-report-filter.
+
+### Notes
+[Task handoff](docs/collaboration/tasks/INKFIG-REMOVE-LEGACY-REPORT-FILTER-001.md).
