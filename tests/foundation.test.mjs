@@ -313,7 +313,7 @@ test("loads public works and provides authenticated direct image uploads", () =>
   assert.match(worksApi, /\/like/);
   assert.match(router, /\/:language\/upload/);
   assert.match(uploadWorkPage, /Navigate replace/);
-  assert.match(uploadWorkPage, /accept=\{IMAGE_PICKER_ACCEPT \+ ",video\/mp4,video\/webm,video\/quicktime,\.mov"\}/);
+  assert.match(uploadWorkPage, /accept=\{IMAGE_PICKER_ACCEPT \+ ",video\/mp4,video\/webm,video\/quicktime,video\/x-matroska,video\/matroska,\.mov,\.mkv"\}/);
   assert.match(uploadWorkPage, /handleFileChange/);
   assert.match(uploadWorkPage, /works\.emptyFile/);
   assert.match(uploadWorkPage, /event\.target\.value=""/);

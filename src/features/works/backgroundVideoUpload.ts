@@ -1,6 +1,6 @@
 import type { TrimRange } from "./videoTrim";
 import { sendWithUploadProgress } from "./uploadTransport";
-import { isMovSource } from "./videoSource";
+import { isMovSource, isMkvSource } from "./videoSource";
 
 export type VideoUploadInput = {
   file: File;
@@ -17,7 +17,7 @@ export type VideoUploadInput = {
 };
 
 export function needsVideoEncoding(input: VideoUploadInput) {
-  return isMovSource(input.file) || Boolean(input.trim) || input.file.size > 6 * 1024 * 1024 ||
+  return isMovSource(input.file) || isMkvSource(input.file) || Boolean(input.trim) || input.file.size > 6 * 1024 * 1024 ||
     Math.max(input.width, input.height) > 1920 || Math.min(input.width, input.height) > 1080;
 }
 

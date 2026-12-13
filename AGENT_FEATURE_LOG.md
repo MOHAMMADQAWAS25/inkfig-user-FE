@@ -17048,3 +17048,41 @@ Branch feature/browser-image-conversion.
 
 ### Notes
 [Task handoff](docs/collaboration/tasks/INKFIG-BROWSER-IMAGE-CONVERSION-001.md).
+
+## 2026-12-13 - Accept MKV video sources
+
+### Request
+Support additional browser-processable video inputs.
+
+### Changes
+Accept MKV at selection and prefer copying eligible H.264/AAC tracks into MP4 before falling back to browser conversion. Localize preparation failures.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+Video source detection, upload form, background preparation, conversion and translations.
+
+### API
+Published formats and limits remain the same.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Frontend MKV source handling.
+
+### Frontend
+Uses the existing editor, cover selection and publishing flow.
+
+### Verification
+See the task handoff.
+
+### Deployment
+Normal frontend workflow when released.
+
+### Git
+Branch feature/mkv-video-source.
+
+### Notes
+[Task handoff](docs/collaboration/tasks/INKFIG-MKV-VIDEO-SOURCE-001.md).

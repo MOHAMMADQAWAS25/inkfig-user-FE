@@ -9,7 +9,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { getEligibleExhibitions } from "../exhibitions/exhibitionApi";
 import { encodeVideo, needsVideoEncoding, sendLocalVideo, VideoPreparationError, type VideoUploadInput } from "./backgroundVideoUpload";
 import { publishUploadedWork, uploadWork } from "./worksApi";
-import { isMovSource } from "./videoSource";
+import { isMovSource, isMkvSource } from "./videoSource";
 import { WorkImageDimensionsError } from "./workImageDimensions";
 import { ContentReviewNotice } from "./ContentReviewNotice";
 import "./videoUploadToast.css";
@@ -109,6 +109,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           try {
             job.prepared = await encodeVideo(videoInput, signal);
           } catch (error) {
+            if (isMkvSource(job.input.file) && !signal.aborted) throw new VideoPreparationError(t("works.mkvProcessingFailed"));
             if (isMovSource(job.input.file) && !signal.aborted) throw new VideoPreparationError(t("works.movProcessingFailed"));
             throw error;
           }

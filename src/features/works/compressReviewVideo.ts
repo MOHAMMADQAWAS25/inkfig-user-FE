@@ -1,6 +1,6 @@
-import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, MP4, WEBM, Mp4OutputFormat, Output, WebMOutputFormat } from "mediabunny";
+import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, MATROSKA, MP4, WEBM, Mp4OutputFormat, Output, WebMOutputFormat } from "mediabunny";
 import { MAX_VIDEO_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
-import { isMovSource } from "./videoSource";
+import { isMovSource, isMkvSource } from "./videoSource";
 
 export async function compressReviewVideo(file: File, trim?: TrimRange, allowPassthrough = false): Promise<Blob> {
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
@@ -12,23 +12,29 @@ export async function compressReviewVideo(file: File, trim?: TrimRange, allowPas
     }
     const audio = await input.getPrimaryAudioTrack();
     const hasAudio = Boolean(audio);
-    if (allowPassthrough && !trim && !isMovSource(file) && await validPlayback(input, file)) return file;
+    const mkv = isMkvSource(file);
+    if (allowPassthrough && !trim && !mkv && !isMovSource(file) && await validPlayback(input, file)) return file;
     const mov = isMovSource(file);
-    if (mov) {
+    if (mkv && await input.getFormat() !== MATROSKA) throw new Error("Invalid MKV container.");
+    if (mkv && !trim && file.size <= 6 * 1024 * 1024) {
+      const result = await copyMkvToMp4(input, hasAudio).catch(() => null);
+      if (result && await validOutput(result, hasAudio).catch(() => false)) return result;
+    }
+    if (mov || mkv) {
       const video = await input.getPrimaryVideoTrack();
       if (!video || !await video.canDecode() || (audio && !await audio.canDecode())) {
-        throw new Error("The MOV video or audio codec cannot be decoded on this device.");
+        throw new Error("The source video or audio codec cannot be decoded on this device.");
       }
     }
     for (const useWebM of [false, true]) {
-      const result = await convert(input, useWebM, hasAudio, mov, trim).catch(() => null);
+      const result = await convert(input, useWebM, hasAudio, mov || mkv, trim).catch(() => null);
       if (!result) continue;
       if (await validOutput(result, hasAudio)) return result;
       // An encoder can pad the last frame or audio packet. Leave room for that
       // padding at the end rather than publishing a clip over the limit.
       const range = trim ?? { start: 0, end: duration };
       if (range.end - range.start > MAX_VIDEO_SECONDS - 0.08) {
-        const retry = await convert(input, useWebM, hasAudio, mov, { ...range, end: range.end - 0.08 }).catch(() => null);
+        const retry = await convert(input, useWebM, hasAudio, mov || mkv, { ...range, end: range.end - 0.08 }).catch(() => null);
         if (retry && await validOutput(retry, hasAudio)) return retry;
       }
     }
@@ -36,6 +42,19 @@ export async function compressReviewVideo(file: File, trim?: TrimRange, allowPas
   } finally {
     input.dispose();
   }
+}
+
+async function copyMkvToMp4(input: Input, hasAudio: boolean): Promise<Blob | null> {
+  const video = await input.getPrimaryVideoTrack();
+  const audio = await input.getPrimaryAudioTrack();
+  if (!video || await video.getCodec() !== "avc" || (audio && await audio.getCodec() !== "aac")) return null;
+  const target = new BufferTarget();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+  const conversion = await Conversion.init({ input, output, tracks: "primary", copy: { mode: "forced" } });
+  if (!conversion.isValid || !conversion.utilizedTracks.some(track => track.isVideoTrack()) ||
+      (hasAudio && !conversion.utilizedTracks.some(track => track.isAudioTrack()))) return null;
+  await conversion.execute();
+  return target.buffer ? new Blob([target.buffer], { type: "video/mp4" }) : null;
 }
 
 async function validPlayback(input: Input, blob: Blob, requireAudio = false): Promise<boolean> {

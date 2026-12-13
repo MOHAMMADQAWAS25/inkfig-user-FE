@@ -18,7 +18,7 @@ import { readCachedWorkTypes } from "./workTypesCache";
 import { VideoTrimEditor } from "./VideoTrimEditor";
 import { useVideoUpload } from "./VideoUploadProvider";
 import { MAX_VIDEO_SECONDS, MAX_VIDEO_SOURCE_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
-import { isMovSource } from "./videoSource";
+import { isMovSource, isMkvSource } from "./videoSource";
 import type { VideoEditFrameMessage } from "./videoEditFrames.worker";
 
 export function UploadWorkPage() {
@@ -115,7 +115,7 @@ export function UploadWorkPage() {
  async function chooseFile(selected: File) {
    const selection = ++imageSelection.current;
    setConvertingImage(false);
-   if (isMovSource(selected) || selected.type.startsWith("video/") ||
+   if (isMovSource(selected) || isMkvSource(selected) || selected.type.startsWith("video/") ||
        WORK_IMAGE_TYPES.some(type => type === selected.type) || !isConvertibleImage(selected)) {
      return selectFile(selected);
    }
@@ -149,7 +149,7 @@ export function UploadWorkPage() {
    setError(t("works.videoSourceTooLong"));
    if (fileInputRef.current) fileInputRef.current.value = "";
  }
- const isVideo = Boolean(file && (file.type.startsWith("video/") || isMovSource(file)));
+ const isVideo = Boolean(file && (file.type.startsWith("video/") || isMovSource(file) || isMkvSource(file)));
  const validVideoSelection = Boolean(!coverPending && poster && videoDuration >= MIN_TRIM_SECONDS &&
    (trimRange ? validTrim(trimRange, videoDuration) && coverTime !== null &&
      coverTime >= trimRange.start && coverTime <= Math.max(trimRange.start, trimRange.end - 0.1)
@@ -243,9 +243,9 @@ export function UploadWorkPage() {
    if(selected) void chooseFile(selected).then(accepted => { if(!accepted && event.target.files?.[0] === selected) event.target.value=""; });
  }
  function selectFile(selected:File){
-   const mov = isMovSource(selected);
-   const videoSource = mov || selected.type.startsWith("video/");
-   const validVideo = selected.size > 0 && (mov || ["video/mp4","video/webm"].includes(selected.type));
+   const convertibleContainer = isMovSource(selected) || isMkvSource(selected);
+   const videoSource = convertibleContainer || selected.type.startsWith("video/");
+   const validVideo = selected.size > 0 && (convertibleContainer || ["video/mp4","video/webm"].includes(selected.type));
    const message = videoSource ? (validVideo ? null : t("works.videoSourceFormat")) : fileErrorMessage(selected);
    if (message) { setError(message); return false; }
    if (selected === file) return true;
@@ -346,13 +346,13 @@ export function UploadWorkPage() {
              } : undefined}
              onLoadedData={nativeFallback ? ()=>captureFrame() : undefined}
              onSeeked={nativeFallback ? ()=>captureFrame() : undefined}
-             onError={nativeFallback ? ()=>setError(t(file&&isMovSource(file)?"works.movProcessingFailed":"works.unsupportedFile")) : undefined}
+             onError={nativeFallback ? ()=>setError(t(file&&isMkvSource(file)?"works.mkvProcessingFailed":file&&isMovSource(file)?"works.movProcessingFailed":"works.unsupportedFile")) : undefined}
              onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} />
            {frame&&<img className="upload-video-still" src={frame} alt={language==="ar"?"معاينة الفيديو":"Video preview frame"}/>}
            </span>:<img key={previewUrl} src={previewUrl} alt={previewFile?.name??""} onError={rejectImagePreview}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
            {previewFile&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
-         <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" accept={IMAGE_PICKER_ACCEPT + ",video/mp4,video/webm,video/quicktime,.mov"} type="file" onChange={handleFileChange}/>
+         <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" accept={IMAGE_PICKER_ACCEPT + ",video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,.mov,.mkv"} type="file" onChange={handleFileChange}/>
          <ul className="work-file-requirements" id="upload-file-hint">
            <li><Image size={18} aria-hidden="true"/><span>{t("works.imageFormats")}</span></li>
            <li><Video size={18} aria-hidden="true"/><span>{t("works.videoFormats")}</span></li>
