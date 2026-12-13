@@ -291,6 +291,25 @@ it("does not render duplicate information in My Submissions", async () => {
   expect(screen.queryByText("Winter collection")).toBeNull();
 });
 
+it("reserves review slots without adding hidden or inactive controls to other rows", async () => {
+  state.role = "supervisor";
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [
+    record,
+    { ...record, submission_id: "second", status: "approved", withdrawal_status: "pending",
+      possible_duplicate: duplicate, possible_explicit_content: true },
+  ], next_cursor: null });
+  const { container } = view("/en/exhibition/event/review");
+  await screen.findByText("Deletion pending");
+  const [pending, approved] = container.querySelectorAll<HTMLElement>(".exhibition-record-list[data-review=true] article");
+  expect(within(pending).getAllByRole("button")).toHaveLength(4);
+  expect(within(pending).queryByText("Possible duplicate")).toBeNull();
+  expect(within(approved).queryByRole("button", { name: "Approve" })).toBeNull();
+  expect(within(approved).getByRole("button", { name: "Approve deletion" }).classList.contains("review-approve-deletion")).toBe(true);
+  expect(within(approved).getByRole("button", { name: "Reject deletion" }).classList.contains("review-reject-deletion")).toBe(true);
+  expect(within(approved).getByText("Possible duplicate")).toBeTruthy();
+  expect(within(approved).getByText(translations.en["contentReview.hint"])).toBeTruthy();
+});
+
 it("keeps the review row actions separate from the artwork preview", async () => {
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [record], next_cursor: null });

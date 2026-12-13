@@ -190,7 +190,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong></ExhibitionNavbar>
     <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p>{exhibition.name}</p>}</div><ThemedSelect label={t("exhibitions.filterStatus")} value={filter} disabled={busy} onChange={value => { setFilter(value as Status); artworkPopup.close(); }} options={(["all","approved","rejected","pending"] as const).map(status => ({ value: status, label: status === "all" ? t("exhibitions.allStatuses") : label(status) }))}/></header>
     {error && !action && <p className="error-message" role="alert">{error}</p>}
-    {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className="exhibition-record-list" aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
+    {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className="exhibition-record-list" data-review={manage} aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
       {!items.length && <p className="exhibition-section-empty">{t("exhibitions.noSubmissions")}</p>}
       {items.map(item => <article className="exhibition-submission-record" data-review={manage} data-personal={!manage} key={item.submission_id} onClick={event => {
         if (item.artwork_available === false || event.defaultPrevented || !(event.target instanceof Element)) return;
@@ -204,14 +204,14 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         <div className="exhibition-record-summary">
           <button className="exhibition-record-open" type="button" disabled={item.artwork_available === false} aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
           {manage ? <div className="exhibition-record-info">
-            <strong>{item.title}</strong>
+            <strong title={item.title}>{item.title}</strong>
             <SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/>
             <div className="content-review-row-status">
               <span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>
+              {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.status.deletionPending")}</small>}
               {item.possible_explicit_content ? <ContentReviewHint/> : null}
               {duplicateBadge(item)}
             </div>
-            {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}
           </div> : <>
             <strong className="submission-row-title" title={item.title}>{item.title}</strong>
             <div className="submission-row-timestamp">{submittedAt(item)}</div>
@@ -223,7 +223,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             {item.status !== "approved" && <button className="review-approve" disabled={busy} onClick={() => void run(() => reviewSubmission(exhibitionId,item.submission_id,"approved"))}><Check size={16}/>{t("exhibitions.approve")}</button>}
             {item.status !== "rejected" && <button className="review-reject" disabled={busy} onClick={() => ask(item,"reject")}><X size={16}/>{t("exhibitions.reject")}</button>}
             <button className="review-block" disabled={busy} onClick={() => ask(item,"block")}><Ban size={16}/>{t("exhibitions.block")}</button>
-            {item.withdrawal_status === "pending" && <><button className="danger" disabled={busy} onClick={() => ask(item,"approveWithdrawal")}><Trash2 size={16}/>{t("exhibitions.approveDeletion")}</button><button disabled={busy} onClick={() => ask(item,"rejectWithdrawal")}>{t("exhibitions.rejectDeletion")}</button></>}
+            {item.withdrawal_status === "pending" && <>
+              <button className="danger review-approve-deletion" disabled={busy} onClick={() => ask(item,"approveWithdrawal")}><Trash2 size={16}/>{t("exhibitions.approveDeletion")}</button>
+              <button className="review-reject-deletion" disabled={busy} onClick={() => ask(item,"rejectWithdrawal")}>{t("exhibitions.rejectDeletion")}</button>
+            </>}
           </> : <>
             {item.status === "rejected" && item.rejection_reason && <div className="submission-record-reason">
               <strong>{t("exhibitions.rejectionReason")}</strong>
