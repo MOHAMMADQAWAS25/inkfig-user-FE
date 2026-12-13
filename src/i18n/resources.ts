@@ -681,9 +681,9 @@ export type TranslationKey = keyof typeof en;
 
 const ar: Record<TranslationKey, string> = {
   "contentReview.title": "مراجعة المحتوى",
-  "contentReview.hint": "محتوى صريح محتمل",
+  "contentReview.hint": "محتوى فاضح محتمل",
   "contentReview.uploadTitle": "عملك قيد المراجعة",
-  "contentReview.uploadDescription": "عملك قيد المراجعة لأنه قد يحتوي على محتوى صريح. سيبقى غير منشور حتى يوافق عليه المشرف.",
+  "contentReview.uploadDescription": "عملك قيد المراجعة لأنه قد يحتوي على محتوى فاضح. سيبقى غير منشور حتى يوافق عليه المشرف.",
   "contentReview.acknowledge": "فهمت",
   "contentReview.rejectTitle": "هل تريد رفض هذا العمل؟",
   "contentReview.approveTitle": "هل تريد الموافقة على هذا العمل؟",
@@ -702,7 +702,7 @@ const ar: Record<TranslationKey, string> = {
   "contentReview.status.pending": "قيد المراجعة",
   "contentReview.status.approved": "مقبول",
   "contentReview.status.rejected": "مرفوض",
-  "contentReview.removedNotification": "تمت إزالة عملك لأنه احتوى على محتوى صريح.",
+  "contentReview.removedNotification": "تمت إزالة عملك لأنه احتوى على محتوى فاضح.",
   "confirmation.cancel": "إلغاء",
   "confirmation.working": "جارٍ التنفيذ…",
   "errors.exhibitionDeletionBlocked": "هذا العمل مقبول في معرض. انتقل إلى «مشاركاتي» واطلب إزالته من كل معرض قُبل فيه قبل حذف المنشور.",

@@ -16972,3 +16972,41 @@ Branch fix/remove-legacy-report-filter.
 
 ### Notes
 [Task handoff](docs/collaboration/tasks/INKFIG-REMOVE-LEGACY-REPORT-FILTER-001.md).
+
+## 2026-12-13 - Standardize Arabic explicit content wording
+
+### Request
+Use the same Arabic translation for Explicit Content throughout InkFig.
+
+### Changes
+Align the review badge, upload review message and removal notification with the artwork report label.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+src/i18n/resources.ts.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Arabic copy only.
+
+### Frontend
+The English text and moderation behavior are unchanged.
+
+### Verification
+Source search and frontend checks recorded in the task handoff.
+
+### Deployment
+Normal frontend workflow when released.
+
+### Git
+Branch fix/arabic-explicit-content-wording.
+
+### Notes
+[Task handoff](docs/collaboration/tasks/INKFIG-ARABIC-EXPLICIT-WORDING-001.md).
