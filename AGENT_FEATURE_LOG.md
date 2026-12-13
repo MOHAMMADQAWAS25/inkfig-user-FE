@@ -17320,3 +17320,50 @@ Direct Cloudflare deployment verified. No configuration changes.
 
 ### Notes
 Search history code was unchanged.
+
+## 2026-12-14 - Compact review actions and thinner row warnings
+
+### Request
+Publish the approved preview with grouped actions and two equally thin warning tags.
+
+### Changes
+- Keep row sections aligned. Center one warning or stack both with an 8px gap. Keep adjacent actions 8px apart even when an action is absent.
+- Keep the duplicate target 44px tall and its visible label 38px. Preserve details styling, moderation behavior and personal submissions.
+
+### Repositories
+- `inkfig-user-FE` web only.
+
+### Files
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` groups statuses and warnings independently.
+- `src/features/exhibitions/mySubmissionRows.css` packs available controls inside the existing responsive grid.
+- `tests/exhibitions.test.tsx` checks warning groups and adjacent available actions.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md` and `docs/collaboration/tasks/INKFIG-EXHIBITION-REVIEW-ROWS-001.md` record release and verification.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+Existing manager authorization remains enforced by the backend for supervisors, admins and system administrators. No new permissions.
+
+### Frontend
+Review Submissions in English and Arabic. Phone layouts wrap deletion actions as a pair. The artwork details popup retains its existing warning height.
+
+### Verification
+- [passed] npm test -- --pool=threads --maxWorkers=3 — 126 Node and 557 Vitest tests.
+- [passed] npm run build — production build with a chunk size advisory.
+- [passed] Chrome on local and byte-matched hosted assets — 25 widths per language from 320 to 2560px, equal row heights, 38px tags, 44px duplicate tap area, 8px action spacing and both preview interactions.
+- [not run] Real moderation actions — used simulated private submissions.
+
+### Deployment
+Direct Cloudflare deployment 16a1245c-597a-4311-9b35-c9db55964fad verified. No configuration changes.
+
+### Git
+- Branch: `main`
+- Commit: `fde9503`
+- Push: successful
+
+### Notes
+Fixed section widths still allow empty space around a group when fewer actions are available.

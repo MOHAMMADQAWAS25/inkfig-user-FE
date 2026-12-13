@@ -4,7 +4,7 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
-2026-12-14: [Review row alignment](../collaboration/tasks/INKFIG-EXHIBITION-REVIEW-ROWS-001.md) live through 7f616a5. Fixed action slots and equal warning heights in review rows and details.
+2026-12-14: [Review row alignment](../collaboration/tasks/INKFIG-EXHIBITION-REVIEW-ROWS-001.md) live through fde9503. Fixed sections group the visible actions with 8px spacing. Row warnings measure 38px and details warnings remain 44px.
 
 2026-12-14: [Duplicate badge in review details](../collaboration/tasks/INKFIG-EXHIBITION-DUPLICATE-001.md) live in web 2fcf49a. Closing a matched artwork returns to the view that opened it.
 
