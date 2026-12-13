@@ -17228,3 +17228,51 @@ Deployed directly to Cloudflare and verified both hosted bundles against local f
 
 ### Notes
 The build includes main through a27fee5 with its browser AVI conversion dependency.
+
+## 2026-12-14 - Align Review Submissions rows
+
+### Request
+Keep all review rows and their sections aligned regardless of warnings, actions or text lengths.
+
+### Changes
+- Use fixed grid positions for the thumbnail, title, artist, status, both warnings and each action. Missing controls leave space without adding focus targets.
+- Preserve the original artwork preview, duplicate preview, personal submissions, backend decisions and permissions.
+
+### Repositories
+- `inkfig-user-FE` web only.
+
+### Files
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` groups warnings and names the withdrawal actions.
+- `src/features/exhibitions/mySubmissionRows.css` defines responsive review grids and title truncation.
+- `tests/exhibitions.test.tsx` checks simultaneous flags and selective actions.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md` and `docs/collaboration/tasks/INKFIG-EXHIBITION-REVIEW-ROWS-001.md` record the release.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+Existing backend manager authorization remains in force for supervisors, admins and system administrators. No new permissions.
+
+### Frontend
+Review submissions only. English and Arabic layouts adapt to the list width. Long titles show an ellipsis. Small phone controls retain their labels.
+
+### Verification
+- [failed] Initial Chrome layout checks — mobile title and withdrawal label overlapped other cells. Fixed grid placement and reran.
+- [passed] npm test -- --pool=threads --maxWorkers=3 — 126 Node tests and 557 Vitest tests.
+- [passed] npm run build — TypeScript and production build with bundle size advisory.
+- [passed] Chrome with six simulated submissions, 24 widths from 320 to 2560 pixels in both languages. Checked alignment, overlap, overflow and preview interactions. Repeated with the exact hosted JS and CSS.
+- [not run] Signed-in live moderation — private requests mocked to preserve production records.
+
+### Deployment
+Direct Cloudflare deployment 6a9797a4-20fa-4265-aabb-33a0269bb319. No configuration changes.
+
+### Git
+- Branch: `main`
+- Commit: `6ac7f48`
+- Push: successful
+
+### Notes
+Optional controls leave intentional gaps to keep the remaining controls stationary.

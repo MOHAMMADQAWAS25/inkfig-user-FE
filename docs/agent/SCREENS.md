@@ -19,7 +19,7 @@ label styling/translations and phone navigation visibility remain unchanged.
 | /:language/exhibition | ExhibitionsPage: Current/Upcoming/Past groups and pagination |
 | /:language/exhibition/:exhibitionId | Details/banner/countdown/actions + approved gallery after start |
 | /:language/exhibition/:exhibitionId/submissions | Personal filtered records, reasons, withdrawal/request |
-| /:language/exhibition/:exhibitionId/review | Manager filtered records and decisions/blocks |
+| /:language/exhibition/:exhibitionId/review | Manager records with equal-height rows per width and reserved warning, decision, block and withdrawal slots |
 | /:language/exhibition/:exhibitionId/leaderboard | Public counted-vote rankings/category filter/pages |
 | /:language/admin/users | Permission-gated directory, role/activity/query and mutations |
 | /:language/admin/reports | Permission-gated queue, filtered counts/popup/actions/reporter restriction |
