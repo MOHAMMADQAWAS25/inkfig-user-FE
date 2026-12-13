@@ -19,6 +19,13 @@ export type Exhibition = ExhibitionInput & {
   created_at: string;
 };
 export type Submission = {
+  possible_duplicate?: {
+    exhibition_id: string;
+    exhibition_name: string;
+    submission_id: string;
+    work_id: string;
+    similarity: number;
+  } | null;
   possible_explicit_content?: boolean;
   content_flag_timestamp_ms?: number | null;
   artwork_available?: boolean;

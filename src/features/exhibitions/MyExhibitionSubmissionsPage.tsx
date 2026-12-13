@@ -1,7 +1,7 @@
 import { describeActionError } from "../../api/describeActionError";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Check, X, Trash2, Ban, Clock3 } from "lucide-react";
+import { Check, X, Trash2, Ban, Clock3, Copy } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -42,7 +42,13 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", manage, filter]));
-  const selected = items.find(item => item.submission_id === artworkPopup.workId) ?? null;
+  const previewMatch = manage && artworkPopup.workId?.startsWith("duplicate:");
+  const selected = items.find(item => previewMatch
+    ? item.possible_duplicate && `duplicate:${item.submission_id}:${item.possible_duplicate.submission_id}` === artworkPopup.workId
+    : item.submission_id === artworkPopup.workId) ?? null;
+  const match = previewMatch ? selected?.possible_duplicate : null;
+  const previewExhibition = match?.exhibition_id ?? exhibitionId;
+  const previewSubmission = match?.submission_id ?? selected?.submission_id;
   const [work, setWork] = useState<Work | null>(null);
   const [workLoading, setWorkLoading] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
@@ -111,15 +117,15 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   }, [exhibitionId, manage, authorized, revision]);
   useEffect(() => {
     setWork(null);
-    if (!selected || selected.artwork_available === false) { setWorkLoading(false); return; }
+    if (!selected || !previewSubmission || selected.artwork_available === false) { setWorkLoading(false); return; }
     const controller = new AbortController();
     let active = true; setWorkLoading(true);
     const request = selected.status === "deleted"
       ? getWork(selected.work_id, controller.signal)
-      : getSubmissionArtwork(exhibitionId, selected.submission_id, scope, controller.signal);
+      : getSubmissionArtwork(previewExhibition, previewSubmission, scope, controller.signal);
     request.then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [exhibitionId, selected?.submission_id, selected?.status, selected?.artwork_available, scope]);
+  }, [previewExhibition, previewSubmission, selected?.status, selected?.artwork_available, scope]);
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
@@ -184,7 +190,23 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       }}>
         <div className="exhibition-record-summary">
           <button className="exhibition-record-open" type="button" disabled={item.artwork_available === false} aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
-          {manage ? <div className="exhibition-record-info"><strong>{item.title}</strong><SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/><div className="content-review-row-status"><span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>{item.possible_explicit_content ? <ContentReviewHint/> : null}</div>{item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}</div> : <>
+          {manage ? <div className="exhibition-record-info">
+            <strong>{item.title}</strong>
+            <SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/>
+            <div className="content-review-row-status">
+              <span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>
+              {item.possible_explicit_content ? <ContentReviewHint/> : null}
+              {item.possible_duplicate && <button type="button" className="submission-duplicate" aria-haspopup="dialog"
+                aria-label={`${t("exhibitions.possibleDuplicate")} · ${item.title}`}
+                onClick={() => {
+                  setError("");
+                  artworkPopup.open(`duplicate:${item.submission_id}:${item.possible_duplicate?.submission_id}`);
+                }}>
+                <Copy aria-hidden="true" size={14}/>{t("exhibitions.possibleDuplicate")}
+              </button>}
+            </div>
+            {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}
+          </div> : <>
             <strong className="submission-row-title" title={item.title}>{item.title}</strong>
             <div className="submission-row-timestamp">{submittedAt(item)}</div>
             <div className="submission-row-status">{personalStatus(item)}</div>
@@ -214,12 +236,16 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     </section>}
     {manage && <section className="exhibition-blocks"><h2>{t("exhibitions.blocked")}</h2>{blocks.map(item => <div key={item.user_id}><Link to={`/${language}/profile/${item.user_id}`}>{item.full_name}</Link><p>{item.reason}</p><button disabled={busy} onClick={() => void run(() => unblockParticipant(exhibitionId,item.user_id))}>{t("exhibitions.unblock")}</button></div>)}{!blocks.length && <p>{t("exhibitions.noBlocks")}</p>}{blockCursor !== null && <button disabled={busy} onClick={() => void moreBlocks()}>{t("exhibitions.more")}</button>}</section>}
     {workLoading && <p role="status">{t("exhibitions.loading")}</p>}
-    {selected && selected.artwork_available !== false && work && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
+    {selected && selected.artwork_available !== false && work && work.work_id === (match?.work_id ?? selected.work_id) && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
       <ArtworkDetailModal containedInDialog historyPreview readOnly={manage} showReactions={false}
         language={language} work={work} canLike={hasPermission(session.permissions,"works.like")}
         canSave={hasPermission(session.permissions,"works.save")} onClose={artworkPopup.close}
         onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={
-          <section className="exhibition-submission-context">
+          match ? <section className="exhibition-submission-context submission-match">
+            <strong>{t("exhibitions.possibleDuplicate")}</strong>
+            <div>{t("exhibitions.matchedExhibition")} <bdi>{match.exhibition_name}</bdi></div>
+            <div>{t("exhibitions.similarity")} <bdi dir="ltr">{(match.similarity * 100).toFixed(2)}%</bdi></div>
+          </section> : <section className="exhibition-submission-context">
             {manage ? <div className="content-review-row-status"><span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>{selected.possible_explicit_content ? <><ContentReviewHint/>{work.video_url ? <ContentReviewTimestamp timestampMs={selected.content_flag_timestamp_ms}/> : null}</> : null}</div> : personalStatus(selected)}
             {!manage && <div className="submission-popup-date"><strong>{t(selected.status === "deleted" ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
             {selected.rejection_reason && <div className="submission-decision-reason">

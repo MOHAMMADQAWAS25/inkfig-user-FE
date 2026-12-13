@@ -1,3 +1,41 @@
+.submission-duplicate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  min-block-size: 32px;
+  max-inline-size: 100%;
+  border-radius: 999px;
+  border: 1px solid #d8908c;
+  background: #ffebe9;
+  color: #9a201d;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.submission-duplicate svg { flex-shrink: 0; }
+.submission-duplicate:hover { border-color: currentColor; text-decoration: underline; }
+.submission-duplicate:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+:root[data-theme="dark"] .submission-duplicate {
+  background: #411e1e;
+  border-color: #aa5854;
+  color: #ffbcb3;
+}
+.submission-match { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.submission-match bdi { font-weight: 700; }
+.exhibition-record-info .content-review-row-status:has(.submission-duplicate) {
+  max-inline-size: 13rem;
+}
+@media (max-width: 720px) {
+  .exhibition-record-info .content-review-row-status:has(.submission-duplicate) {
+    grid-column: 1 / -1;
+    max-inline-size: 100%;
+  }
+}
+
 .exhibition-submission-record[data-personal="true"] {
   display: grid;
   grid-template-columns: 88px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.45fr);

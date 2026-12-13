@@ -223,6 +223,46 @@ it("opens a read-only manager preview without a search bar or artwork social act
   expect(within(modal).getByRole("button", { name: translations.en["works.closeDetails"] })).toBeTruthy();
   expect(container.querySelector(".exhibition-record-list")).toBeTruthy();
 });
+const duplicate = {
+  work_id: "prior-work", submission_id: "prior-entry", exhibition_id: "prior-event",
+  exhibition_name: "Winter collection", similarity: 0.8236,
+};
+
+it("opens only the matched private preview from the badge and keeps the submitted artwork on row click", async () => {
+  state.role = "supervisor";
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, possible_duplicate: duplicate,
+    status: "rejected", rejection_reason: "Reason for the current entry" }], next_cursor: null });
+  const preview = await vi.mocked(api.getSubmissionArtwork)("event", "entry", "manage");
+  vi.mocked(api.getSubmissionArtwork).mockClear().mockResolvedValueOnce({
+    ...preview, work_id: "prior-work", title: "Earlier painting",
+  });
+  view("/en/exhibition/event/review");
+  const badge = await screen.findByRole("button", { name: /Possible duplicate/ });
+  expect(api.getSubmissionArtwork).not.toHaveBeenCalled();
+  fireEvent.click(badge);
+  const modal = await screen.findByRole("dialog", { name: "Earlier painting" });
+  expect(api.getSubmissionArtwork).toHaveBeenCalledTimes(1);
+  expect(api.getSubmissionArtwork).toHaveBeenCalledWith("prior-event", "prior-entry", "manage", expect.any(AbortSignal));
+  expect(within(modal).getByText("Winter collection")).toBeTruthy();
+  expect(within(modal).getByText("82.36%")).toBeTruthy();
+  expect(within(modal).queryByText("Reason for the current entry")).toBeNull();
+  expect(modal.querySelector(".artwork-modal-actions")).toBeNull();
+  fireEvent.click(within(modal).getByRole("button", { name: translations.en["works.closeDetails"] }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(screen.getByText("Painting", { selector: ".exhibition-record-info strong" }));
+  expect(await screen.findByRole("dialog", { name: "Painting" })).toBeTruthy();
+  expect(api.getSubmissionArtwork).toHaveBeenLastCalledWith("event", "entry", "manage", expect.any(AbortSignal));
+  expect(api.reviewSubmission).not.toHaveBeenCalled();
+});
+
+it("does not render duplicate information in My Submissions", async () => {
+  vi.mocked(api.getSubmissions).mockResolvedValue({items: [{ ...record, possible_duplicate: duplicate }], next_cursor: null});
+  personalView();
+  await screen.findByRole("button", { name: "Delete submission" });
+  expect(screen.queryByText("Possible duplicate")).toBeNull();
+  expect(screen.queryByText("Winter collection")).toBeNull();
+});
+
 it("keeps the review row actions separate from the artwork preview", async () => {
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [record], next_cursor: null });
