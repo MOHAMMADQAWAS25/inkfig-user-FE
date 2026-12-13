@@ -17276,3 +17276,47 @@ Direct Cloudflare deployment 6a9797a4-20fa-4265-aabb-33a0269bb319. No configurat
 
 ### Notes
 Optional controls leave intentional gaps to keep the remaining controls stationary.
+
+## 2026-12-14 - Equal review warning heights
+
+### Request
+Make both review tags the same height.
+
+### Changes
+- Share a 2.75rem minimum height between the explicit content and duplicate warnings. Preserve widths, colors, actions and status layout.
+
+### Repositories
+- `inkfig-user-FE` web only.
+
+### Files
+- `src/features/exhibitions/mySubmissionRows.css` scopes the rule to review rows and the reviewer artwork popup.
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-EXHIBITION-REVIEW-ROWS-001.md` record verification.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+Existing backend manager authorization for supervisors, admins and system administrators is unchanged.
+
+### Frontend
+English and Arabic Review Submissions list and details. No other pages changed.
+
+### Verification
+- [failed] Initial npm test — two unhandled window references in artwork-header search history teardown.
+- [passed] npm test -- --pool=threads --maxWorkers=3 — unchanged rerun passed 126 Node and 557 Vitest tests.
+- [passed] npm run build — chunk size warning.
+- [passed] Chrome with production JS and CSS and simulated private submissions — 44px for both warnings in 48 list and 8 dialog cases.
+
+### Deployment
+Direct Cloudflare deployment verified. No configuration changes.
+
+### Git
+- Branch: `main`
+- Commit: `7f616a5`
+- Push: successful
+
+### Notes
+Search history code was unchanged.
