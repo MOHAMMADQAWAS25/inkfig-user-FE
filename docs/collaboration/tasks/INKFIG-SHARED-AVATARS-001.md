@@ -13,3 +13,5 @@
 - Follow-up verification: 127 source checks, 549 frontend tests and production build passed. Physical-device visual check pending.
 - Owner requested rollback of all three avatar commits. Frontend source and tests restored to the 5b26a30 snapshot on revert/avatar-unification.
 - Rollback verification: 126 source checks and 549 frontend tests passed, with Vitest using one worker after a first-login timing failure on parallel runs. Production build passed.
+- Follow-up: fix/navbar-initial-background removes only the inner initial background and inherits the navbar text color. Owner approved publishing to main.
+- Follow-up verification: 126 source checks, 549 frontend tests with two workers, and the production build passed.

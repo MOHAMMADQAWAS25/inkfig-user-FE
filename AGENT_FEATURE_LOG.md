@@ -16896,3 +16896,41 @@ Branch revert/avatar-unification. The rollback preserves published history.
 
 ### Notes
 This entry supersedes the three avatar changes above.
+
+## 2026-12-13 - Remove the navbar initial background
+
+### Request
+Remove the rectangular background behind the navbar profile initial.
+
+### Changes
+Make the direct fallback child transparent and inherit the profile button text color.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+src/styles.css.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Navbar fallback only.
+
+### Frontend
+The surrounding circle, profile photos, and avatars in other locations retain their existing styles.
+
+### Verification
+See the shared avatar handoff.
+
+### Deployment
+Normal frontend workflow after the approved main push.
+
+### Git
+Branch fix/navbar-initial-background.
+
+### Notes
+This is a scoped CSS fix following the avatar unification rollback.
