@@ -16858,3 +16858,41 @@ Branch fix/navbar-fallback-avatar.
 
 ### Notes
 [Shared avatar handoff](docs/collaboration/tasks/INKFIG-SHARED-AVATARS-001.md).
+
+## 2026-12-13 - Revert avatar unification
+
+### Request
+Revoke avatar commits 68ff799, 19fb6ae and 8d3690c.
+
+### Changes
+Restored frontend source and tests to the pre-avatar state at 5b26a30.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+Avatar rendering, styles, regression test and related handoff.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Frontend avatar rollback only.
+
+### Frontend
+Restores the original photo and fallback appearance and behavior.
+
+### Verification
+Frontend source and tests match the pre-avatar snapshot. See the task handoff.
+
+### Deployment
+Normal frontend workflow after push.
+
+### Git
+Branch revert/avatar-unification. The rollback preserves published history.
+
+### Notes
+This entry supersedes the three avatar changes above.

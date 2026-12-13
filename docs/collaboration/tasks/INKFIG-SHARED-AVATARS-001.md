@@ -11,3 +11,5 @@
 - Revision verification: original image markup matched in every edited component, original artwork photo stylesheet matched, and the original tests passed (126 source checks, 549 frontend tests). Production build passed.
 - Follow-up on fix/navbar-fallback-avatar: stripped the navbar trigger gradient, border and open shadow only when its direct child is a fallback initial. Real photo summaries retain the original rules.
 - Follow-up verification: 127 source checks, 549 frontend tests and production build passed. Physical-device visual check pending.
+- Owner requested rollback of all three avatar commits. Frontend source and tests restored to the 5b26a30 snapshot on revert/avatar-unification.
+- Rollback verification: 126 source checks and 549 frontend tests passed, with Vitest using one worker after a first-login timing failure on parallel runs. Production build passed.

@@ -1,4 +1,3 @@
-import { AvatarInitial } from "../profile/ProfileAvatar";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
@@ -21,14 +20,14 @@ export function SubmissionThumbnail({ url, videoUrl }: { url: string; videoUrl?:
 export function SubmissionArtist({ name, avatar, language, userId }: { name: string; avatar?: string | null; language: string; userId?: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   const identity = <>
-    {avatar && failed !== avatar ? <img src={avatar} alt="" loading="lazy" onError={() => setFailed(avatar)}/> : <AvatarInitial name={name} language={language} className="submission-artist-initial"/>}
+    {avatar && failed !== avatar ? <img src={avatar} alt="" loading="lazy" onError={() => setFailed(avatar)}/> : <span className="submission-artist-initial" aria-hidden="true">{name.trim().charAt(0).toLocaleUpperCase(language) || "I"}</span>}
     <span className="submission-artist-name">{name}</span>
   </>;
   if (!userId) return <span className="exhibition-record-artist">{identity}</span>;
   return <span className="submission-artist-profile">
     <Link className="exhibition-record-artist" to={`/${language}/profile/${userId}`}>{identity}</Link>
     <span className="submission-profile-preview" aria-hidden="true">
-      {avatar && failed !== avatar ? <img src={avatar} alt="" loading="lazy" onError={() => setFailed(avatar)}/> : <AvatarInitial name={name} language={language} className="submission-artist-initial"/>}
+      {avatar && failed !== avatar ? <img src={avatar} alt="" loading="lazy" onError={() => setFailed(avatar)}/> : <span className="submission-artist-initial">{name.trim().charAt(0).toLocaleUpperCase(language) || "I"}</span>}
       <strong>{name}</strong>
     </span>
   </span>;

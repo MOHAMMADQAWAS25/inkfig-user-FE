@@ -1,4 +1,3 @@
-import { AvatarInitial } from "../profile/ProfileAvatar";
 import { Bookmark, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { FeedWork } from "../works/worksApi";
@@ -31,7 +30,7 @@ export const PostCard = memo(function PostCard({ work, width, priority, onOpen, 
       <Bookmark aria-hidden="true" size={21} fill={work.saved_by_me ? "currentColor" : "none"} />
     </button>}
   </CardMedia><div className="feed-card-footer"><Link className="feed-creator" to={profileHref} aria-label={work.artist_name}>
-    {work.artist_avatar_url&&failedAvatar!==work.artist_avatar_url?<img src={work.artist_avatar_url} alt="" width={28} height={28} loading="lazy" decoding="async" onError={()=>setFailedAvatar(work.artist_avatar_url??null)}/>:<AvatarInitial name={work.artist_name} language={language} className="feed-creator-initial"/>}
+    {work.artist_avatar_url&&failedAvatar!==work.artist_avatar_url?<img src={work.artist_avatar_url} alt="" width={28} height={28} loading="lazy" decoding="async" onError={()=>setFailedAvatar(work.artist_avatar_url??null)}/>:<span className="feed-creator-initial" aria-hidden="true">{work.artist_name.trim().charAt(0).toLocaleUpperCase(language)||"I"}</span>}
     <span className="feed-creator-name">{work.artist_name}</span>
   </Link><button className={`feed-card-like${work.liked_by_me ? " liked" : ""}`} disabled={!session || !hasPermission(session.permissions, "works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} type="button" onClick={() => onLike(work)}><Heart aria-hidden="true" size={20} fill={work.liked_by_me ? "currentColor" : "none"}/><span>{work.like_count}</span></button></div></div>;
 });

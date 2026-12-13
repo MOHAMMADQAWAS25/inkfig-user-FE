@@ -4,7 +4,7 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
-2026-12-13: [Shared avatars](../collaboration/tasks/INKFIG-SHARED-AVATARS-001.md) revised locally to share initials only. Existing photo rendering and API payloads are preserved.
+2026-12-13: [Avatar unification rollback](../collaboration/tasks/INKFIG-SHARED-AVATARS-001.md) restores the pre-avatar frontend behavior at owner request.
 
 2026-12-09: [background photo upload recovery](../collaboration/tasks/INKFIG-BACKGROUND-PHOTO-UPLOAD-001.md) is locally verified and awaiting coordinated release.
 
