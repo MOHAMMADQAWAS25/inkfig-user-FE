@@ -16124,3 +16124,9 @@ Branch fix/video-trim-timestamps. Regression coverage checks timestamps, invalid
 Start and End use overwrite-style timestamp editing with a fixed colon, zero-filled deletion, digit navigation, pasted timestamps, and a numeric mobile keyboard. Values commit through the existing trim function on blur or Enter. Filmstrip changes refresh the fields and preserve fractional trim positions.
 
 Branch fix/video-trim-input-mask. No API or database changes. Regression coverage checks keyboard input, cursor movement, Arabic digits, trim constraints, and filmstrip synchronization.
+
+## 2026-12-13 - Limit source videos to two minutes
+
+Reject source videos longer than 120 seconds as soon as the upload page reads their metadata. Worker-based preparation rejects the file before decoding frames. Native preview uses the same limit. English and Arabic explain the limit, and the file picker is cleared for a replacement.
+
+Branch fix/video-source-duration-limit. Frontend only. The existing 1 to 20 second trim and published clip bounds are preserved. Release through the existing frontend workflow.

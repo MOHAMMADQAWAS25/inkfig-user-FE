@@ -16,7 +16,7 @@ import { WorkTypePicker, WorkTypePickerSkeleton } from "./WorkTypePicker";
 import { readCachedWorkTypes } from "./workTypesCache";
 import { VideoTrimEditor } from "./VideoTrimEditor";
 import { useVideoUpload } from "./VideoUploadProvider";
-import { MAX_VIDEO_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
+import { MAX_VIDEO_SECONDS, MAX_VIDEO_SOURCE_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
 import { isMovSource } from "./videoSource";
 import type { VideoEditFrameMessage } from "./videoEditFrames.worker";
 
@@ -46,7 +46,7 @@ export function UploadWorkPage() {
  }
  function captureFrame(force = false) {
    const v = videoRef.current;
-   if (!v || v.readyState < 2 || v.seeking) return;
+   if (!v || v.readyState < 2 || v.seeking || v.duration > MAX_VIDEO_SOURCE_SECONDS) return;
    if (trimRange && ((!force && poster) || v.currentTime < trimRange.start ||
        v.currentTime > Math.max(trimRange.start, trimRange.end - 0.1))) return;
    capturePoster(v,v.videoWidth,v.videoHeight);
@@ -119,6 +119,13 @@ export function UploadWorkPage() {
    return()=>URL.revokeObjectURL(url);
  },[previewFile]);
  const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeId,setTypeId]=useState(""); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState("");
+ function rejectLongVideo() {
+   setFile(null);
+   setPreviewFile(null);
+   setPreparing(false);
+   setError(t("works.videoSourceTooLong"));
+   if (fileInputRef.current) fileInputRef.current.value = "";
+ }
  const isVideo = Boolean(file && (file.type.startsWith("video/") || isMovSource(file)));
  const validVideoSelection = Boolean(!coverPending && poster && videoDuration >= MIN_TRIM_SECONDS &&
    (trimRange ? validTrim(trimRange, videoDuration) && coverTime !== null &&
@@ -151,7 +158,9 @@ export function UploadWorkPage() {
    worker.onerror = useNativePreview;
    worker.onmessage=({data}: MessageEvent<VideoEditFrameMessage>)=>{
      if(frameWorker.current!==worker)return;
-     if(data.kind==="ready"){
+     if(data.kind==="source-too-long"){
+       rejectLongVideo();
+     }else if(data.kind==="ready"){
        setVideoDuration(data.duration);
        setDimensions({width:data.width,height:data.height});
        if (data.duration < MIN_TRIM_SECONDS) setError(t("works.videoDurationAndPoster"));
@@ -308,6 +317,7 @@ export function UploadWorkPage() {
              onLoadedMetadata={nativeFallback ? event=>{
                const duration=event.currentTarget.duration;
                if(!Number.isFinite(duration)||duration<MIN_TRIM_SECONDS){setError(t("works.videoDurationAndPoster"));return;}
+               if(duration>MAX_VIDEO_SOURCE_SECONDS){rejectLongVideo();return;}
                setVideoDuration(duration);
                setTrimRange(duration>MAX_VIDEO_SECONDS?{start:0,end:MAX_VIDEO_SECONDS}:null);
              } : undefined}

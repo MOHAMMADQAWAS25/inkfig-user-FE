@@ -526,7 +526,40 @@ describe("upload preview and card reset",()=>{
     expect(await screen.findByText(translations.en["works.movProcessingFailed"])).toBeTruthy();
     expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
   });
-  it("prepares a MOV for publication without any native video readiness events", async () => {
+  it("rejects a source over 120 seconds in the native fallback before showing trim controls", async () => {
+    const { container } = render(<MemoryRouter><UploadWorkPage /></MemoryRouter>);
+    fireEvent.change(await screen.findByLabelText("Artwork file"), {
+      target: { files: [new File(["video"], "long.mp4", { type: "video/mp4" })] },
+    });
+    await waitFor(() => expect(container.querySelector("video")).toBeTruthy());
+    const video = container.querySelector("video")!;
+    Object.defineProperty(video, "duration", { value: 120.01 });
+    fireEvent.loadedMetadata(video);
+    expect(await screen.findByText(translations.en["works.videoSourceTooLong"])).toBeTruthy();
+    expect(screen.queryByText("Trim video")).toBeNull();
+    expect(container.querySelector("video")).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Upload and publish" }).disabled).toBe(true);
+  });
+  it("rejects the worker duration error without falling back to native playback", async () => {
+    const worker = {
+      onmessage: null as ((event: MessageEvent) => void) | null,
+      postMessage: vi.fn(),
+      terminate: vi.fn(),
+    };
+    vi.stubGlobal("Worker", function () { return worker; });
+    vi.stubGlobal("VideoDecoder", function () {});
+    vi.stubGlobal("OffscreenCanvas", function () {});
+    const { container } = render(<MemoryRouter><UploadWorkPage /></MemoryRouter>);
+    fireEvent.change(await screen.findByLabelText("Artwork file"), {
+      target: { files: [new File(["video"], "long.mov", { type: "video/quicktime" })] },
+    });
+    await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+    act(() => worker.onmessage?.(new MessageEvent("message", { data: { kind: "source-too-long" } })));
+    expect(await screen.findByText(translations.en["works.videoSourceTooLong"])).toBeTruthy();
+    expect(worker.terminate).toHaveBeenCalled();
+    expect(container.querySelector("video")).toBeNull();
+  });
+  it("prepares a two-minute MOV for publication without any native video readiness events", async () => {
     const worker = {
       onmessage: null as ((event: MessageEvent) => void) | null,
       postMessage: vi.fn(),
@@ -540,7 +573,7 @@ describe("upload preview and card reset",()=>{
     fireEvent.change(await screen.findByLabelText("Artwork file"), { target: { files: [source] } });
     await waitFor(() => expect(worker.postMessage).toHaveBeenCalledWith({ kind: "init", file: source }));
     act(() => worker.onmessage?.(new MessageEvent("message", { data: {
-      kind: "ready", duration: 172.425, width: 720, height: 1280, time: 0,
+      kind: "ready", duration: 120, width: 720, height: 1280, time: 0,
       image: "data:image/jpeg;base64,AA==",
     } })));
     act(() => worker.onmessage?.(new MessageEvent("message", { data: {
