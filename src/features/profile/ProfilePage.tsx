@@ -1,3 +1,4 @@
+import { IMAGE_PICKER_ACCEPT, normalizeUploadImage } from "../../lib/normalizeUploadImage";
 import { describeActionError, isExhibitionDeletionBlocked } from "../../api/describeActionError";
 import { MAX_WEB_WORK_LINKS, validateWorkLinks } from "../works/workLinkValidation";
 import { useConfirmAction } from "../layout/useConfirmAction";
@@ -36,7 +37,7 @@ import {
   getProfileConnections, getPublicProfile, setProfileFollow,
   type ProfileAccount, type PublicProfile,
 } from "./profileApi";
-import { isValidProfileAvatarSource, PROFILE_AVATAR_ACCEPT, removeProfileAvatar, uploadProfileAvatar } from "./profileAvatarUpload";
+import { isValidProfileAvatarSource, PROFILE_AVATAR_ACCEPT, PROFILE_AVATAR_SOURCE_MAX_BYTES, removeProfileAvatar, uploadProfileAvatar } from "./profileAvatarUpload";
 
 type Section = "posts" | "likes" | "saved";
 type PageCursors = Record<Section,string|null>;
@@ -211,6 +212,8 @@ export function ProfilePage() {
     }).catch(()=>{ if(!cancelled)setMutationError(t("works.changeFailed")); });
     return () => { cancelled = true; };
   }, [searchParams, ownProfile, session?.userId, canReadProfile]);
+  const avatarSelection = useRef(0);
+  useEffect(() => () => { avatarSelection.current++; }, []);
   if(!session)return <Navigate replace to={`/${language}/login`}/>;
   if(!canReadProfile)return <Navigate replace to={`/${language}`}/>;
 
@@ -260,7 +263,25 @@ export function ProfilePage() {
   }
   async function loadMore(){const cursor=cursors[section];if(!cursor||loadingMore)return;setLoadingMore(true);setPaginationFailed(false);try{const page=section==="posts"?await getUserWorks(profileUserId,cursor):section==="likes"?await getLikedWorks(cursor):await getSavedWorks(cursor);const append=(current:Work[])=>{const known=new Set(current.map(work=>work.work_id));return [...current,...page.items.filter(work=>!known.has(work.work_id))];};if(section==="posts")setPosts(append);else if(section==="likes")setLikes(append);else setSaved(append);setCursors(current=>({...current,[section]:String(page.next_cursor??"")||null}));}catch{setPaginationFailed(true);}finally{setLoadingMore(false)}}
   function selectSection(next:Section){setSection(next);setSearchParams(next==="posts"?{}:{section:next},{replace:true});}
-  function chooseAvatar(file:File|undefined){if(!file||!isValidProfileAvatarSource(file)){setAvatarError(Boolean(file));return;}setAvatarError(false);setAvatarUploadError(false);setAvatarCropFile(file);}
+  async function chooseAvatar(file: File | undefined) {
+    if (!file) return;
+    const selection = ++avatarSelection.current;
+    if (isValidProfileAvatarSource(file)) {
+      setAvatarError(false);
+      setAvatarUploadError(false);
+      setAvatarCropFile(file);
+      return;
+    }
+    setAvatarError(false);
+    setAvatarUploadError(false);
+    try {
+      const image = await normalizeUploadImage(file, PROFILE_AVATAR_ACCEPT.split(","), PROFILE_AVATAR_SOURCE_MAX_BYTES);
+      if (!isValidProfileAvatarSource(image)) throw new Error("Invalid avatar source");
+      if (selection === avatarSelection.current) setAvatarCropFile(image);
+    } catch {
+      if (selection === avatarSelection.current) setAvatarError(true);
+    }
+  }
   function closeAvatarCrop(){setAvatarCropFile(null);if(avatarInputRef.current)avatarInputRef.current.value="";}
   async function saveCroppedAvatar(file:File){setAvatarBusy(true);setAvatarUploadError(false);try{const avatar_url=await uploadProfileAvatar(file);setProfile(current=>current?{...current,avatar_url}:current);setAvatarError(false);closeAvatarCrop();}catch{setAvatarUploadError(true);}finally{setAvatarBusy(false);}}
   function removeAvatar() {
@@ -291,7 +312,7 @@ export function ProfilePage() {
 
   return <main ref={profileSurface} className="profile-page app-page-with-sidebar"><AppSidebar/>
     {loading?<p className="profile-state">{t("profile.loading")}</p>:failed||!profile?<p className="profile-state error-message">{t("profile.loadFailed")}</p>:<>
-      <section className="profile-intro"><div className={`profile-avatar ${ownProfile?"editable":""}`}><ProfileAvatar name={profile.full_name} url={profile.avatar_url} language={language} className="" loading="eager"/>{ownProfile&&<><div className="profile-avatar-actions"><button type="button" disabled={avatarBusy} aria-label={t("profile.changePicture")} title={t("profile.changePicture")} onClick={()=>avatarInputRef.current?.click()}><Camera aria-hidden="true" size={22}/><span>{t("profile.changePicture")}</span></button>{profile.avatar_url&&<button className="remove" type="button" disabled={avatarBusy} aria-label={t("profile.removePicture")} title={t("profile.removePicture")} onClick={()=>void removeAvatar()}><Trash2 aria-hidden="true" size={20}/><span>{t("profile.removePicture")}</span></button>}</div><SmoothDetails className="profile-avatar-camera"><summary aria-label={t("profile.changePicture")}><Camera aria-hidden="true" size={19}/></summary><div><button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");avatarInputRef.current?.click();}}><Camera aria-hidden="true" size={17}/>{t("profile.changePicture")}</button>{profile.avatar_url&&<button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void removeAvatar();}}><Trash2 aria-hidden="true" size={17}/>{t("profile.removePicture")}</button>}</div></SmoothDetails><input ref={avatarInputRef} className="sr-only" type="file" accept={PROFILE_AVATAR_ACCEPT} onChange={event=>chooseAvatar(event.target.files?.[0])}/></>}</div><div className="profile-identity"><div className="profile-name-row"><h1>{profile.full_name}</h1></div>{avatarError&&<p className="profile-avatar-error" role="alert">{t("profile.cropSourceError")}</p>}{avatarUploadError&&<p className="profile-avatar-error" role="alert">{t("profile.pictureUploadError")}</p>}<div className="profile-social-stats">
+      <section className="profile-intro"><div className={`profile-avatar ${ownProfile?"editable":""}`}><ProfileAvatar name={profile.full_name} url={profile.avatar_url} language={language} className="" loading="eager"/>{ownProfile&&<><div className="profile-avatar-actions"><button type="button" disabled={avatarBusy} aria-label={t("profile.changePicture")} title={t("profile.changePicture")} onClick={()=>avatarInputRef.current?.click()}><Camera aria-hidden="true" size={22}/><span>{t("profile.changePicture")}</span></button>{profile.avatar_url&&<button className="remove" type="button" disabled={avatarBusy} aria-label={t("profile.removePicture")} title={t("profile.removePicture")} onClick={()=>void removeAvatar()}><Trash2 aria-hidden="true" size={20}/><span>{t("profile.removePicture")}</span></button>}</div><SmoothDetails className="profile-avatar-camera"><summary aria-label={t("profile.changePicture")}><Camera aria-hidden="true" size={19}/></summary><div><button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");avatarInputRef.current?.click();}}><Camera aria-hidden="true" size={17}/>{t("profile.changePicture")}</button>{profile.avatar_url&&<button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void removeAvatar();}}><Trash2 aria-hidden="true" size={17}/>{t("profile.removePicture")}</button>}</div></SmoothDetails><input ref={avatarInputRef} className="sr-only" type="file" accept={IMAGE_PICKER_ACCEPT} onChange={event=>chooseAvatar(event.target.files?.[0])}/></>}</div><div className="profile-identity"><div className="profile-name-row"><h1>{profile.full_name}</h1></div>{avatarError&&<p className="profile-avatar-error" role="alert">{t("profile.cropSourceError")}</p>}{avatarUploadError&&<p className="profile-avatar-error" role="alert">{t("profile.pictureUploadError")}</p>}<div className="profile-social-stats">
         <button type="button" onClick={()=>openConnections("followers")}><strong>{profile.follower_count}</strong><span>{t("profile.followers")}</span></button>
         <button type="button" onClick={()=>openConnections("following")}><strong>{profile.following_count}</strong><span>{t("profile.following")}</span></button>
         <div><strong>{profile.like_count}</strong><span>{t("profile.totalLikes")}</span></div>

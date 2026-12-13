@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-13: [Browser image conversion](../collaboration/tasks/INKFIG-BROWSER-IMAGE-CONVERSION-001.md) implemented locally for artwork, profile, banner and watermark uploads.
+
 2026-12-13: [Avatar unification rollback](../collaboration/tasks/INKFIG-SHARED-AVATARS-001.md) restores the pre-avatar frontend behavior at owner request.
 
 2026-12-09: [background photo upload recovery](../collaboration/tasks/INKFIG-BACKGROUND-PHOTO-UPLOAD-001.md) is locally verified and awaiting coordinated release.

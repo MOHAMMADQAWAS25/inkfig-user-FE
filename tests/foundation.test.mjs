@@ -313,7 +313,7 @@ test("loads public works and provides authenticated direct image uploads", () =>
   assert.match(worksApi, /\/like/);
   assert.match(router, /\/:language\/upload/);
   assert.match(uploadWorkPage, /Navigate replace/);
-  assert.match(uploadWorkPage, /accept="image\/jpeg,image\/png,image\/webp,image\/gif,video\/mp4,video\/webm,video\/quicktime,\.mov"/);
+  assert.match(uploadWorkPage, /accept=\{IMAGE_PICKER_ACCEPT \+ ",video\/mp4,video\/webm,video\/quicktime,\.mov"\}/);
   assert.match(uploadWorkPage, /handleFileChange/);
   assert.match(uploadWorkPage, /works\.emptyFile/);
   assert.match(uploadWorkPage, /event\.target\.value=""/);
@@ -672,7 +672,7 @@ test("provides a compact account menu and editable profile avatar", () => {
   assert.match(profilePage, /className="profile-name-row"/);
   assert.match(profilePage, /className="profile-logout"[\s\S]*onClick=\{signOut\}/);
   assert.match(profilePage, /avatarInputRef\.current\?\.click\(\)/);
-  assert.match(profilePage, /accept=\{PROFILE_AVATAR_ACCEPT\}/);
+  assert.match(profilePage, /accept=\{IMAGE_PICKER_ACCEPT\}/);
   assert.match(profileAvatarUpload, /PROFILE_AVATAR_MAX_BYTES = 2 \* 1024 \* 1024/);
   assert.match(profileAvatarUpload, /\/profiles\/avatar-uploads/);
   assert.match(profileAvatarUpload, /\/profiles\/avatar-uploads\/complete/);

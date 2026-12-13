@@ -17010,3 +17010,41 @@ Branch fix/arabic-explicit-content-wording.
 
 ### Notes
 [Task handoff](docs/collaboration/tasks/INKFIG-ARABIC-EXPLICIT-WORDING-001.md).
+
+## 2026-12-13 - Convert unsupported image uploads in the browser
+
+### Request
+Accept additional photo formats and convert them on the frontend.
+
+### Changes
+Shared browser image conversion handles browser-decodable raster inputs with JPEG or PNG output. The watermark path converts JPEG to PNG and caps converted logos at 2048 pixels per longest side.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+Image conversion utility, image upload entry points, localized feedback and tests.
+
+### API
+Existing upload formats and limits apply.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Frontend photo preparation only.
+
+### Frontend
+Artwork images, profile pictures, exhibition banners and exhibition logos. Existing accepted image types follow their existing paths.
+
+### Verification
+See the task handoff.
+
+### Deployment
+Normal frontend workflow when released.
+
+### Git
+Branch feature/browser-image-conversion.
+
+### Notes
+[Task handoff](docs/collaboration/tasks/INKFIG-BROWSER-IMAGE-CONVERSION-001.md).
