@@ -3,8 +3,10 @@ import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
 export type ContentReviewStatus = "pending" | "approved" | "rejected";
 export type ContentReviewItem = {
   work_id: string;
+  owner_user_id?: string;
   title: string;
   artist_name: string;
+  artist_avatar_url?: string | null;
   image_url: string | null;
   video_url?: string | null;
   is_video?: boolean;

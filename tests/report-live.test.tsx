@@ -1,7 +1,7 @@
 import React, { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useReportCount } from "../src/features/reports/useReportCount";
 import { LiveNotifications } from "../src/features/notifications/LiveNotifications";
@@ -53,12 +53,14 @@ beforeEach(()=>{
 afterEach(()=>{cleanup();for(const client of clients)client.clear();clients.length=0;vi.restoreAllMocks();vi.unstubAllGlobals();});
 const signal=()=>window.dispatchEvent(new Event("inkfig:reports-changed"));
 
-it("opens a flagged video from Review Content and seeks to the flagged moment", async () => {
+it("links the uploader from the review row and flagged video dialog", async () => {
   vi.mocked(getContentReview).mockResolvedValueOnce({
     items: [{
       work_id: "video-work",
+      owner_user_id: "uploader",
       title: "Flagged clip",
       artist_name: "Artist",
+      artist_avatar_url: "https://example.test/avatar.webp",
       image_url: null,
       video_url: "https://example.test/review.mp4",
       is_video: true,
@@ -68,15 +70,28 @@ it("opens a flagged video from Review Content and seeks to the flagged moment", 
     }],
     next_cursor: null,
   });
-  render(<AdminReportsPage/>, { wrapper });
+  render(<Routes>
+    <Route path="/" element={<AdminReportsPage/>}/>
+    <Route path="/en/profile/uploader" element={<h1>Uploader profile</h1>}/>
+  </Routes>, { wrapper });
   fireEvent.click(screen.getByRole("button", { name: "Review Content" }));
+  const row = await screen.findByRole("row", { name: /Flagged clip/ });
+  const rowUploader = within(row).getByRole("link", { name: "Artist" });
+  expect(rowUploader.getAttribute("href")).toBe("/en/profile/uploader");
+  expect(rowUploader.querySelector("img")?.getAttribute("src")).toBe("https://example.test/avatar.webp");
   fireEvent.click(await screen.findByRole("button", { name: "Flagged clip" }));
 
+  const dialog = screen.getByRole("dialog", { name: "Review Content" });
+  const dialogUploader = within(dialog).getByRole("link", { name: "Artist" });
+  expect(dialogUploader.getAttribute("href")).toBe("/en/profile/uploader");
+  expect(dialogUploader.querySelector("img")?.getAttribute("src")).toBe("https://example.test/avatar.webp");
   const player = screen.getByLabelText<HTMLVideoElement>("Flagged clip");
   expect(player.getAttribute("src")).toBe("https://example.test/review.mp4");
   fireEvent.click(screen.getByRole("button", { name: "Jump to 00:06" }));
   fireEvent.loadedMetadata(player);
   expect(player.currentTime).toBe(6);
+  fireEvent.click(dialogUploader);
+  expect(screen.getByRole("heading", { name: "Uploader profile" })).toBeTruthy();
 });
 
 it.each(["en","ar"] as const)("uses localized hover labels without captions for the administrator sidebar in %s",language=>{

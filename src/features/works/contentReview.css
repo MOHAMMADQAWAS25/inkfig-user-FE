@@ -27,6 +27,24 @@
 }
 .content-review-details .moderation-actions .content-review-approve:hover { background: var(--primary-hover); }
 .moderation-toolbar .content-review-filter { display: flex; }
+.content-review-uploader {
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 6px;
+}
+.content-review-uploader > .content-review-uploader-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.content-review-uploader strong { font-weight: 600; overflow-wrap: anywhere; }
+a.content-review-uploader:hover strong { text-decoration: underline; }
+a.content-review-uploader:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .content-review-timestamp {
   display: inline-flex;
   align-items: center;

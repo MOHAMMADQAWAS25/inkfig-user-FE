@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileImage, ShieldAlert, Video, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
 import { numberLocale } from "../../i18n/numberLocale";
 import { useConfirmAction } from "../layout/useConfirmAction";
+import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { ContentReviewHint } from "../works/ContentReviewHint";
 import { ContentReviewTimestamp } from "../works/ContentReviewTimestamp";
@@ -11,6 +13,19 @@ import { ReportDetailsDialog } from "./ReportDetailsDialog";
 import { decideContentReview, getContentReview, type ContentReviewItem, type ContentReviewStatus } from "./contentReviewApi";
 
 const statuses = ["pending", "approved", "rejected"] as const;
+
+function ContentReviewUploader({ item, language }: { item: ContentReviewItem; language: string }) {
+  const identity = <>
+    <ProfileAvatar name={item.artist_name} url={item.artist_avatar_url} language={language}
+      className="content-review-uploader-avatar"/>
+    <strong>{item.artist_name}</strong>
+  </>;
+  const className = "moderation-reporter content-review-uploader";
+  return item.owner_user_id ? <Link className={className}
+    to={`/${language}/profile/${item.owner_user_id}`} onClick={event => event.stopPropagation()}>
+    {identity}
+  </Link> : <span className={className}>{identity}</span>;
+}
 
 export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
   const { language, t } = useI18n();
@@ -73,7 +88,7 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
           </button></td>
           <td><span className="moderation-type work">{item.is_video ? <Video size={18}/> : <FileImage size={18}/>}<small>{t(item.is_video ? "contentReview.video" : "contentReview.photo")}</small></span></td>
           <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
-          <td>{item.artist_name}</td>
+          <td><ContentReviewUploader item={item} language={language}/></td>
           <td><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time></td>
           <td><span className={`report-status ${item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
         </tr>)}</tbody></table></div>}
@@ -92,7 +107,8 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
           <img {...artworkImageProtection} className="moderation-preview" src={selected.image_url} alt={selected.title}
             onError={event => { event.currentTarget.hidden = true; }}/>: <FileImage size={30}/>}</div>
         <div className="moderation-detail-content" dir={language === "ar" ? "rtl" : "ltr"}>
-          <h2>{selected.title}</h2><span className="moderation-owner">{selected.artist_name}</span>
+          <h2>{selected.title}</h2>
+          <ContentReviewUploader item={selected} language={language}/>
           {selected.status === "pending" ? <>
             <section className="moderation-detail-box"><ContentReviewHint/>{selected.video_url ? <ContentReviewTimestamp timestampMs={selected.video_timestamp_ms}/> : null}<p className="moderation-message">{t("contentReview.visibility")}</p></section>
             <div className="moderation-actions">
