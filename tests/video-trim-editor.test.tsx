@@ -43,3 +43,37 @@ it("accepts Arabic digits in the localized fields", () => {
   fireEvent.blur(end);
   expect(onChange).toHaveBeenCalledWith({ start: 120, end: 133 });
 });
+
+function editTimestamp(input: HTMLInputElement, inputType: string, data?: string) {
+  fireEvent(input, new InputEvent("beforeinput", { inputType, data, cancelable: true, bubbles: true }));
+}
+
+it("overwrites digits, skips the colon, and replaces deleted selections with zeros", () => {
+  const onChange = renderTrim("en", 120, 132);
+  const end = screen.getByRole<HTMLInputElement>("textbox", { name: "End" });
+  expect(end.inputMode).toBe("numeric");
+  end.setSelectionRange(1, 1);
+  editTimestamp(end, "insertText", "2");
+  expect(end.selectionStart).toBe(3);
+  editTimestamp(end, "insertText", "0");
+  expect(end.value).toBe("02:02");
+  editTimestamp(end, "deleteContentBackward");
+  expect(end.selectionStart).toBe(3);
+  end.setSelectionRange(1, 5);
+  editTimestamp(end, "deleteContentForward");
+  expect(end.value).toBe("00:00");
+  end.setSelectionRange(0, 5);
+  editTimestamp(end, "insertText", "0213");
+  expect(end.value).toBe("02:13");
+  fireEvent.blur(end);
+  expect(onChange).toHaveBeenCalledWith({ start: 120, end: 133 });
+});
+
+it("refreshes both timestamp fields when the filmstrip moves", () => {
+  const props = { frames: [], video: { current: null }, duration: 180, coverTime: null,
+    poster: "", language: "en", disabled: false, onChange: vi.fn(), onScrub: vi.fn(), onCover: vi.fn() };
+  const { rerender } = render(<VideoTrimEditor {...props} range={{ start: 120, end: 132 }}/>);
+  rerender(<VideoTrimEditor {...props} range={{ start: 130.6, end: 142.6 }}/>);
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Start" }).value).toBe("02:10");
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "End" }).value).toBe("02:22");
+});

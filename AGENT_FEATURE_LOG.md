@@ -16118,3 +16118,9 @@ Verification passed locally across the frontend and backend suites, the frontend
 The Start and End fields accept MM:SS and omit the units in both languages. Untouched timestamps preserve fractional positions selected through the timeline. Edited values use the existing numeric trim limits.
 
 Branch fix/video-trim-timestamps. Regression coverage checks timestamps, invalid input, Arabic digits, and the clip limit. The frontend main workflow handles deployment after publication.
+
+## 2026-12-13 - Mask the video trim timestamp inputs
+
+Start and End use overwrite-style timestamp editing with a fixed colon, zero-filled deletion, digit navigation, pasted timestamps, and a numeric mobile keyboard. Values commit through the existing trim function on blur or Enter. Filmstrip changes refresh the fields and preserve fractional trim positions.
+
+Branch fix/video-trim-input-mask. No API or database changes. Regression coverage checks keyboard input, cursor movement, Arabic digits, trim constraints, and filmstrip synchronization.
