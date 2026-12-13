@@ -9,3 +9,5 @@
 - Verification: 126 source checks, 549 frontend tests, and production build passed. Visual checks on physical devices remain pending.
 - Owner revision: share only the initials markup and CSS. Restored the baseline image tags, CSS, data sources and error handlers. Keep local pending explicit release approval.
 - Revision verification: original image markup matched in every edited component, original artwork photo stylesheet matched, and the original tests passed (126 source checks, 549 frontend tests). Production build passed.
+- Follow-up on fix/navbar-fallback-avatar: stripped the navbar trigger gradient, border and open shadow only when its direct child is a fallback initial. Real photo summaries retain the original rules.
+- Follow-up verification: 127 source checks, 549 frontend tests and production build passed. Physical-device visual check pending.

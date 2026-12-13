@@ -16820,3 +16820,41 @@ Branch fix/shared-avatars. See the accompanying revision commit.
 
 ### Notes
 This entry supersedes the initial shared-avatar approach above.
+
+## 2026-12-13 - Match navbar fallback to card avatars
+
+### Request
+Remove the gradient, border and shadow from the navbar fallback initial.
+
+### Changes
+Scope the plain trigger and matching card font sizes to the navbar summary that contains a fallback initial.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+Shared stylesheet and card presentation regression check.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Fallback styling only. Real photos retain their existing styles.
+
+### Frontend
+The circle retains the navbar dimensions in both directions and themes.
+
+### Verification
+See the shared avatar handoff.
+
+### Deployment
+Local only. Normal frontend workflow when released.
+
+### Git
+Branch fix/navbar-fallback-avatar.
+
+### Notes
+[Shared avatar handoff](docs/collaboration/tasks/INKFIG-SHARED-AVATARS-001.md).

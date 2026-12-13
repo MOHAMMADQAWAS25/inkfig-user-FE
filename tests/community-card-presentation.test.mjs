@@ -27,3 +27,7 @@ test("profile galleries omit creator hover overlays and personal submissions use
   assert.match(rows,/grid-template-areas: "media title date status action"/);
   assert.match(rows,/-webkit-line-clamp: 2/);
 });
+
+test("navbar trigger removes its frame only when it contains a fallback initial", () => {
+  assert.match(css, /\.gallery-profile-menu > summary:has\(> \.avatar-initial\) \{\s*background: none;\s*border: 0;\s*box-shadow: none;\s*font-size: \.85rem;/);
+});

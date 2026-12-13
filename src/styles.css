@@ -2800,3 +2800,13 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   width: 100%;
   height: 100%;
 }
+
+.gallery-profile-menu > summary:has(> .avatar-initial) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-size: .85rem;
+}
+@media (max-width: 720px) {
+  .gallery-profile-menu > summary:has(> .avatar-initial) { font-size: .76rem; }
+}
