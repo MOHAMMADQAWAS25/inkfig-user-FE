@@ -1,4 +1,4 @@
-:is(.exhibition-record-info, .exhibition-review-artwork-popup) .content-review-row-status > :is(.content-review-hint, .submission-duplicate) {
+.exhibition-review-artwork-popup .content-review-row-status > :is(.content-review-hint, .submission-duplicate) {
   min-block-size: 2.75rem;
 }
 
@@ -30,7 +30,7 @@
 .submission-match { display: grid; gap: 6px; overflow-wrap: anywhere; }
 .submission-match bdi { font-weight: 700; }
 
-/* Reserve every review slot even when its badge or action is absent. */
+/* Reserve each section while keeping its visible controls together. */
 .exhibition-record-list[data-review="true"] {
   container: review-list / inline-size;
   grid-template-columns: minmax(0, 1fr);
@@ -59,36 +59,44 @@
   grid-area: flags;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 12rem;
-  grid-template-rows: repeat(2, 2.75rem);
-  grid-template-areas: "status explicit" "withdrawal duplicate";
   gap: .5rem;
-  justify-items: start;
   align-items: center;
 }
-.exhibition-record-info .exhibition-status { grid-area: status; text-align: center; inline-size: 6rem; }
-.exhibition-record-info .content-review-row-status .exhibition-withdrawal-badge { grid-area: withdrawal; line-height: 1.15; font-size: .76rem; }
+.review-statuses, .review-warnings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .5rem;
+  min-inline-size: 0;
+}
+.exhibition-record-info .exhibition-status { text-align: center; inline-size: 6rem; }
+.exhibition-record-info .content-review-row-status .exhibition-withdrawal-badge { line-height: 1.15; font-size: .76rem; }
 .exhibition-withdrawal-badge svg { flex-shrink: 0; }
-.exhibition-record-info .content-review-hint { grid-area: explicit; }
-.exhibition-record-info .submission-duplicate { grid-area: duplicate; }
+.exhibition-record-info .review-warnings > :is(.content-review-hint, .submission-duplicate) {
+  min-block-size: 2.375rem;
+  padding-block: 2px;
+}
+/* Keep a 44px tap area around the 38px duplicate button. */
+.review-warnings .submission-duplicate { position: relative; }
+.review-warnings .submission-duplicate::after { content: ""; position: absolute; inset: -4px 0; }
 .exhibition-submission-record[data-review="true"] .exhibition-record-actions {
   grid-area: actions;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr);
-  grid-template-rows: repeat(2, 2.75rem);
-  grid-template-areas: "approve reject block" "acceptRemoval acceptRemoval denyRemoval";
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
   gap: .5rem;
 }
 .exhibition-submission-record[data-review="true"] .exhibition-record-actions > button {
+  flex: 0 0 5.875rem;
+  block-size: 2.75rem;
   min-inline-size: 0;
   font-size: .875rem;
   line-height: 1.15;
   padding: .25rem;
 }
-.exhibition-record-actions .review-approve { grid-area: approve; }
-.exhibition-record-actions .review-reject { grid-area: reject; }
-.exhibition-record-actions .review-block { grid-area: block; }
-.exhibition-record-actions .review-approve-deletion { grid-area: acceptRemoval; }
-.exhibition-record-actions .review-reject-deletion { grid-area: denyRemoval; }
+.exhibition-submission-record[data-review="true"] .exhibition-record-actions > :is(.review-block, .review-reject-deletion) { flex-basis: 9.25rem; }
+.exhibition-submission-record[data-review="true"] .exhibition-record-actions > .review-approve-deletion { flex-basis: 12.25rem; }
 
 @container review-list (max-width: 71rem) {
   .exhibition-submission-record[data-review="true"] {
@@ -104,11 +112,8 @@
     grid-template-areas: "media title flags" "media artist flags" "actions actions actions";
     grid-template-rows: repeat(3, 2.75rem);
   }
-  .exhibition-submission-record[data-review="true"] .exhibition-record-actions {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.6fr) minmax(0, 1.4fr);
-    grid-template-areas: "approve reject block acceptRemoval denyRemoval";
-    grid-template-rows: 2.75rem;
-  }
+  .exhibition-submission-record[data-review="true"] .exhibition-record-actions { flex-wrap: nowrap; }
+  .exhibition-submission-record[data-review="true"] .exhibition-record-actions > button { flex-shrink: 1; }
 }
 @container review-list (max-width: 37rem) {
   .exhibition-submission-record[data-review="true"] {
@@ -118,9 +123,9 @@
     padding: .75rem;
   }
   .exhibition-submission-record[data-review="true"] .exhibition-record-thumbnail { inline-size: 4.25rem; block-size: 4.25rem; }
-  .exhibition-submission-record[data-review="true"] .exhibition-record-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr);
-  }
+  .exhibition-submission-record[data-review="true"] .exhibition-record-actions > button { flex: 1 1 0; }
+  .exhibition-submission-record[data-review="true"] .exhibition-record-actions > .review-block { flex: 1.5 1 0; }
+  .exhibition-submission-record[data-review="true"] .exhibition-record-actions:has(.review-approve-deletion) > button { flex: 1 1 45%; }
   .exhibition-record-info .content-review-row-status {
     grid-template-columns: minmax(0, 1fr) min(62%, 12rem);
   }

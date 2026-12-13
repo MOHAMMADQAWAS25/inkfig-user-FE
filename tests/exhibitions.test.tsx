@@ -291,7 +291,7 @@ it("does not render duplicate information in My Submissions", async () => {
   expect(screen.queryByText("Winter collection")).toBeNull();
 });
 
-it("reserves review slots without adding hidden or inactive controls to other rows", async () => {
+it("groups visible review warnings and actions without inserting placeholder controls", async () => {
   state.role = "supervisor";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [
     record,
@@ -303,6 +303,14 @@ it("reserves review slots without adding hidden or inactive controls to other ro
   const [pending, approved] = container.querySelectorAll<HTMLElement>(".exhibition-record-list[data-review=true] article");
   expect(within(pending).getAllByRole("button")).toHaveLength(4);
   expect(within(pending).queryByText("Possible duplicate")).toBeNull();
+  expect(pending.querySelector(".review-warnings")?.childElementCount).toBe(0);
+  const warnings = approved.querySelector(".review-warnings")!;
+  expect(warnings.childElementCount).toBe(2);
+  expect(warnings.firstElementChild?.textContent).toBe(translations.en["contentReview.hint"]);
+  expect(warnings.lastElementChild?.textContent).toBe(translations.en["exhibitions.possibleDuplicate"]);
+  const actions = approved.querySelector(".exhibition-record-actions")!;
+  expect(actions.firstElementChild?.textContent).toBe("Reject");
+  expect(actions.firstElementChild?.nextElementSibling?.textContent).toBe("Block participant");
   expect(within(approved).queryByRole("button", { name: "Approve" })).toBeNull();
   expect(within(approved).getByRole("button", { name: "Approve deletion" }).classList.contains("review-approve-deletion")).toBe(true);
   expect(within(approved).getByRole("button", { name: "Reject deletion" }).classList.contains("review-reject-deletion")).toBe(true);

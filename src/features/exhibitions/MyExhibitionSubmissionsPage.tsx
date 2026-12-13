@@ -207,10 +207,14 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             <strong title={item.title}>{item.title}</strong>
             <SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/>
             <div className="content-review-row-status">
-              <span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>
-              {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.status.deletionPending")}</small>}
-              {item.possible_explicit_content ? <ContentReviewHint/> : null}
-              {duplicateBadge(item)}
+              <div className="review-statuses">
+                <span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>
+                {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.status.deletionPending")}</small>}
+              </div>
+              <div className="review-warnings">
+                {item.possible_explicit_content ? <ContentReviewHint/> : null}
+                {duplicateBadge(item)}
+              </div>
             </div>
           </div> : <>
             <strong className="submission-row-title" title={item.title}>{item.title}</strong>
