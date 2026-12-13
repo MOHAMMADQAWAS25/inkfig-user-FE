@@ -119,7 +119,7 @@ describe("home and panel interactions",()=>{
     expect(creator.getAttribute("href")).toBe("/en/profile/ahmad");
     expect(creator.textContent).toBe("Ahmad");
     fireEvent.error(creator.querySelector("img")!);
-    expect(creator.querySelector(".feed-creator-avatar.profile-avatar-initial")?.textContent).toBe("A");
+    expect(creator.querySelector(".feed-creator-initial")?.textContent).toBe("A");
   });
   it.each([0,1,2])("uses the correct visible like count (%s) and never opens the artwork on a footer like",count=>{
     const onOpen=vi.fn(),onLike=vi.fn();

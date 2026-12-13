@@ -16782,3 +16782,41 @@ Branch fix/shared-avatars. Local implementation.
 
 ### Notes
 [Task handoff](docs/collaboration/tasks/INKFIG-SHARED-AVATARS-001.md).
+
+## 2026-12-13 - Limit avatar sharing to fallback initials
+
+### Request
+Restore the original appearance, rendering and behavior of actual profile pictures.
+
+### Changes
+Only initial badges use the shared component and styling. Existing image branches, markup, load and error handling, data sources and photo CSS are restored.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+Avatar initial component, consumers, stylesheet and task handoff.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Frontend fallback presentation only.
+
+### Frontend
+Fallback initials retain location-specific sizes and use the post-card colors.
+
+### Verification
+See the task handoff for frontend results and the source comparison.
+
+### Deployment
+Local only at owner request.
+
+### Git
+Branch fix/shared-avatars. See the accompanying revision commit.
+
+### Notes
+This entry supersedes the initial shared-avatar approach above.

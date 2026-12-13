@@ -736,7 +736,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .admin-user-list { display: grid; gap: 9px; }
 .admin-user-row { display: grid; grid-template-columns: minmax(240px,1fr) 112px minmax(170px,220px) 118px; gap: 14px; align-items: center; padding: 13px 14px; border: 1px solid rgb(57 67 28 / .12); border-radius: 15px; background: rgb(255 255 255 / .42); transition: border-color 160ms ease,transform 160ms ease,background 160ms ease; }
 .admin-user-row:hover { border-color: rgb(97 125 43 / .35); background: rgb(255 253 240 / .94); transform: translateY(-1px); }
-.admin-user-identity { display: flex; min-width: 0; align-items: center; gap: 11px; }.admin-user-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; place-items: center; }.admin-user-identity > div { display: grid; min-width: 0; }.admin-user-identity strong { display: flex; min-width: 0; align-items: center; gap: 7px; }.admin-user-identity strong small { padding: 2px 7px; border-radius: 999px; background: rgb(97 125 43 / .12); color: #617d2b; font-size: .64rem; text-transform: uppercase; }.admin-user-identity div > span { overflow: hidden; color: #737a58; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.admin-user-identity { display: flex; min-width: 0; align-items: center; gap: 11px; }.admin-user-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; place-items: center; background: linear-gradient(145deg,#779439,#39431c); color: #fffdf0; font-weight: 900; }.admin-user-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }.admin-user-avatar .profile-avatar-initial { background: transparent; color: inherit; font-weight: inherit; }.admin-user-identity > div { display: grid; min-width: 0; }.admin-user-identity strong { display: flex; min-width: 0; align-items: center; gap: 7px; }.admin-user-identity strong small { padding: 2px 7px; border-radius: 999px; background: rgb(97 125 43 / .12); color: #617d2b; font-size: .64rem; text-transform: uppercase; }.admin-user-identity div > span { overflow: hidden; color: #737a58; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
 .admin-status { display: flex; width: max-content; align-items: center; padding: 6px 9px; border-radius: 999px; gap: 6px; font-size: .72rem; font-weight: 850; }.admin-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }.admin-status.active { background: #e7f5dd; color: #39731e; }.admin-status.suspended { background: #f8e3df; color: #9b3029; }
 .admin-role-control { display: grid; gap: 4px; }.admin-role-control > span { color: #737a58; font-size: .68rem; font-weight: 800; }.admin-role-control select { width: 100%; min-height: 39px; padding: 0 30px 0 10px; border: 1px solid rgb(57 67 28 / .18); border-radius: 10px; background: #fffdf0; color: #39431c; }
 .admin-suspend,.admin-activate { display: flex; min-height: 39px; align-items: center; justify-content: center; padding: 0 11px; border-radius: 10px; gap: 7px; font: inherit; font-size: .77rem; font-weight: 850; cursor: pointer; }.admin-suspend { border: 1px solid rgb(152 40 36 / .25); background: rgb(152 40 36 / .07); color: #982824; }.admin-activate { border: 1px solid rgb(57 115 30 / .25); background: rgb(57 115 30 / .08); color: #39731e; }.admin-user-row button:disabled,.admin-user-row select:disabled { cursor: not-allowed; opacity: .48; }
@@ -1174,7 +1174,7 @@ img { max-width: 100%; image-rendering: auto; }
 .profile-account-row { display: flex; min-height: 66px; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 14px; gap: 12px; }
 .profile-account-row:hover { background: rgb(97 125 43 / .08); }
 .profile-account-row > a { display: flex; min-width: 0; align-items: center; color: inherit; gap: 11px; text-decoration: none; }
-.profile-account-row > a .shared-avatar { display: grid; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; place-items: center; }
+.profile-account-row > a span { display: grid; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; place-items: center; background: linear-gradient(145deg,#779439,#39431c); color: white; font-weight: 900; }
 .profile-account-row > a strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-account-row > button { min-width: 90px; min-height: 36px; padding-inline: 14px; border: 1px solid #617d2b; border-radius: 999px; background: #617d2b; color: white; font: inherit; font-size: .82rem; font-weight: 850; cursor: pointer; }
 .profile-account-row > button.following { background: transparent; color: #526b24; }
@@ -1227,7 +1227,7 @@ img { max-width: 100%; image-rendering: auto; }
 .moderation-reason { display:inline-block; padding:5px 9px; border:1px solid #b46d63; border-radius:999px; background:rgb(152 40 36 / .12); color:#982824; font-size:.75rem; white-space:nowrap; }
 .moderation-reason.copyright { border-color:#b69a3f; color:#826914; background:rgb(196 158 34 / .12); }.moderation-reason.harassment { border-color:#6993b6; color:#3f7098; background:rgb(59 114 157 / .12); }
 .moderation-excerpt { margin:8px 0 0; max-width:210px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.5; color:#707654; }
-.moderation-reporter { display:flex; align-items:center; gap:8px; color:inherit; text-decoration:none; min-width:100px; }.moderation-reporter > .shared-avatar { display:grid; place-items:center; width:30px; height:30px; flex:0 0 30px; border-radius:50%; background:#617d2b; color:#fffdf0; }
+.moderation-reporter { display:flex; align-items:center; gap:8px; color:inherit; text-decoration:none; min-width:100px; }.moderation-reporter span { display:grid; place-items:center; width:30px; height:30px; flex:0 0 30px; border-radius:50%; background:#617d2b; color:#fffdf0; }
 .moderation-table time { display:block; min-width:85px; max-width:120px; line-height:1.6; color:#707654; }
 .moderation-table-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px; }.moderation-table-footer .pagination-load-more { margin:0; }
 .moderation-detail { position:sticky; top:18px; padding:16px; display:grid; gap:14px; }.moderation-detail-close { justify-self:end; display:grid; place-items:center; width:28px; height:28px; border:0; border-radius:50%; background:transparent; color:inherit; cursor:pointer; }
@@ -1533,8 +1533,8 @@ img { max-width: 100%; image-rendering: auto; }
 .profile-artwork-grid .artwork-pin-media .artwork-pin-save { top:12px; right:12px; bottom:auto; left:auto; }
 .artwork-virtual-feed .feed-post-card > .artwork-pin-media { min-height:0; }
 .feed-creator { display:flex; align-items:center; gap:7px; width:fit-content; max-width:100%; min-width:0; height:40px; padding-block:8px 4px; color:#39431c; text-decoration:none; font-size:.85rem; line-height:1.2; }
-.feed-creator-avatar { display:grid; place-items:center; flex:0 0 28px; width:28px; height:28px; border-radius:50%; object-fit:cover; }
-
+.feed-creator img,.feed-creator-initial { display:grid; place-items:center; flex:0 0 28px; width:28px; height:28px; border-radius:50%; object-fit:cover; }
+.feed-creator-initial { background:#617d2b; color:#fffdf0; font-weight:700; }
 .feed-creator-name { min-width:0; max-width:240px; padding:5px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:1; }
 @media(prefers-reduced-motion:reduce){.feed-creator,.feed-creator-name { transition:none; }}
 :root[data-theme="dark"] .feed-creator { color:#f7f2d8; }
@@ -2225,8 +2225,8 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .exhibition-record-thumbnail .record-thumbnail-blur { inset: -10%; width: 120%; height: 120%; max-width: none; object-fit: cover; filter: blur(12px) saturate(1.2) brightness(.85); opacity: .85; }
 .record-thumbnail-original { z-index: 1; }
 .exhibition-record-artist { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: .88rem; }
-.submission-artist-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; object-fit: cover; }
-
+.exhibition-record-artist > img, .submission-artist-initial { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; object-fit: cover; }
+.submission-artist-initial { background: var(--primary); color: var(--primary-ink); font-weight: 700; }
 .exhibition-record-artist > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exhibition-record-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; flex:0 1 380px; gap:8px; }
 .exhibition-record-actions>button { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 12px; border:1px solid rgb(97 125 43 / .3); border-radius:10px; background:transparent; color:inherit; }
@@ -2291,7 +2291,7 @@ body:has(#account-discovery-panel, #notifications-panel) .gallery-header { z-ind
 .exhibition-record-artist { color: inherit; text-decoration: none; border-radius: 9px; padding: 4px; margin: -4px; transition: background 160ms ease; }
 .exhibition-record-artist .submission-artist-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .submission-profile-preview { position: absolute; z-index: 30; inset-inline-start: 0; bottom: calc(100% + 12px); display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(260px,65vw); padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 10px 30px rgb(15 25 10 / .2); opacity: 0; visibility: hidden; transform: translateY(5px); pointer-events: none; transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms; }
-.submission-profile-preview .submission-artist-avatar { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; object-fit: cover; }
+.submission-profile-preview img, .submission-profile-preview .submission-artist-initial { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; object-fit: cover; }
 .submission-profile-preview strong { min-width: 0; overflow-wrap: anywhere; }
 .submission-artist-profile:focus-within .submission-profile-preview { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .feed-creator-name { border-radius: 5px; transition: color 160ms ease, background 160ms ease; }
@@ -2383,6 +2383,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .exhibition-artwork-artist { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; font-size: .85rem; font-weight:400; }
 .exhibition-artwork-artist > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .profile-avatar-image { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; object-fit: cover; }
+.profile-avatar-initial { display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); font-weight: 750; }
 .artwork-thumbnail-placeholder {
   display: grid;
   width: 100%;
@@ -2397,6 +2398,12 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   height: auto;
   aspect-ratio: 4 / 3;
   border-radius: inherit;
+}
+.notification-avatar .profile-avatar-initial,
+.profile-intro .profile-avatar > .profile-avatar-initial {
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
 }
 .moderation-profile-preview.profile-avatar-initial { margin-inline: auto; }
 .work-edit-dialog .artwork-thumbnail-placeholder { max-height: 220px; border-radius: 14px; }
@@ -2517,7 +2524,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .feed-post-card { grid-template-rows:minmax(0,1fr); }
 .feed-post-card .feed-creator,.profile-artwork-grid .artwork-pin-media .artwork-artist-link { position:absolute; z-index:5; inset:auto auto 12px 12px; display:flex; gap:7px; width:fit-content; max-width:calc(100% - 24px); height:auto; min-height:34px; padding:5px 9px 5px 5px; border:1px solid rgb(255 255 255 / .16); border-radius:11px; background:rgb(20 25 13 / .76); color:#fffdf0; font-size:.74rem; text-decoration:none; opacity:0; pointer-events:none; transform:translateY(4px); transition:opacity 160ms ease,transform 160ms ease,background-color 160ms ease; }
 [dir="rtl"] .feed-post-card .feed-creator,[dir="rtl"] .profile-artwork-grid .artwork-pin-media .artwork-artist-link { inset-inline-start:12px; inset-inline-end:auto; padding-inline:5px 9px; }
-.feed-post-card .feed-creator-avatar,.profile-artwork-grid .artwork-artist-link :is(img,.profile-avatar-initial) { width:22px; height:22px; flex:0 0 22px; border-radius:50%; object-fit:cover; }
+.feed-post-card .feed-creator img,.feed-post-card .feed-creator-initial,.profile-artwork-grid .artwork-artist-link :is(img,.profile-avatar-initial) { width:22px; height:22px; flex:0 0 22px; border-radius:50%; object-fit:cover; }
 .feed-post-card .feed-creator-name,.profile-artwork-grid .artwork-artist-link > span:last-child { line-height:1.5; padding-block:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media(hover:hover) and (pointer:fine) {
   .feed-post-card .artwork-pin-media:hover .feed-creator,.profile-artwork-grid .artwork-pin-media:hover .artwork-artist-link { opacity:1; pointer-events:auto; transform:none; }
@@ -2550,7 +2557,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .feed-post-card { grid-template-rows:minmax(0,1fr) 44px; }
 .feed-card-footer { display:flex; align-items:center; justify-content:space-between; gap:6px; height:44px; min-width:0; }
 .feed-post-card .feed-card-footer .feed-creator { position:static; display:flex; flex:1 1 0; min-width:0; max-width:100%; min-height:40px; height:auto; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text); font-size:.85rem; font-weight:400; opacity:1; pointer-events:auto; transform:none; }
-.feed-post-card .feed-card-footer .feed-creator .feed-creator-avatar { width:28px; height:28px; flex:0 0 28px; }
+.feed-post-card .feed-card-footer .feed-creator :is(img,.feed-creator-initial) { width:28px; height:28px; flex:0 0 28px; }
 .feed-card-footer .feed-creator-name { min-width:0; max-width:100%; }
 .gallery-home .feed-card-footer .feed-creator-name { align-self:stretch; align-content:center; }
 .feed-card-like { flex:0 0 auto; display:inline-flex; justify-content:center; align-items:center; gap:5px; min-height:40px; max-width:45%; padding:6px; border:0; border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:.85rem; font-weight:400; white-space:nowrap; cursor:pointer; transition:color 160ms ease,background-color 160ms ease; }
@@ -2595,8 +2602,8 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .gallery-home .feed-post-card .artwork-pin-media :is(.artwork-card-type-tag,.artwork-pin-save,.artwork-artist-link),
   .profile-artwork-grid .artwork-pin-media :is(.artwork-card-type-tag,.artwork-pin-like,.artwork-pin-save,.artwork-artist-link) { display:none; pointer-events:none; }
   .feed-post-card .feed-card-footer .feed-creator { font-size:.76rem; font-weight:400; }
-  .feed-post-card .feed-card-footer .feed-creator .feed-creator-avatar { width:24px; height:24px; flex-basis:24px; }
-  .feed-post-card .feed-card-footer .feed-creator-avatar { font-weight:400; }
+  .feed-post-card .feed-card-footer .feed-creator :is(img,.feed-creator-initial) { width:24px; height:24px; flex-basis:24px; }
+  .feed-post-card .feed-card-footer .feed-creator-initial { font-weight:400; }
   .feed-card-like { font-size:.76rem; font-weight:400; }
   .feed-card-like svg { width:18px; height:18px; flex-basis:18px; }
   .site-footer { z-index:0; margin-block-end:0; min-height:104px; flex-wrap:nowrap; padding:12px 16px calc(56px + env(safe-area-inset-bottom)); }
@@ -2654,7 +2661,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .artwork-save-icon svg { flex-shrink:0; }
 .artwork-modal-actions .artwork-modal-report,
 .exhibition-expanded-card-popup .artwork-modal-content .artwork-modal-actions > button.artwork-modal-report { min-height:44px; padding:10px 20px; }
-.feed-card-footer .feed-creator-avatar,.profile-artwork-grid .artwork-pin-like,.profile-artwork-grid .artwork-artist-link,.artwork-likes { font-weight:400; }
+.feed-card-footer .feed-creator-initial,.profile-artwork-grid .artwork-pin-like,.profile-artwork-grid .artwork-artist-link,.artwork-likes { font-weight:400; }
 
 /* Phone artwork details grow in the same scroll container as the image. */
 @media (max-width:720px) {
@@ -2773,23 +2780,23 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   :root[data-theme="dark"] .admin-user-row:hover { border-color:#303a23; background:rgb(16 20 12 / .42); }
 }
 
-/* The avatar fills its host in controls that already define a size. */
-.gallery-profile-menu > summary > .shared-avatar,
-.notification-avatar > .shared-avatar,
-.admin-user-avatar > .shared-avatar,
-.profile-intro .profile-avatar > .shared-avatar,
-.moderation-target-icon.user > .shared-avatar,
-.account-search-suggestions button > span > .shared-avatar {
-  width: 100%;
-  height: 100%;
-}
-.shared-avatar { border-radius: 50%; object-fit: cover; }
-.shared-avatar.profile-avatar-initial {
+/* Only initials use the shared fallback treatment. Photo styles stay local. */
+.avatar-initial.profile-avatar-initial {
   display: grid;
   place-items: center;
+  border-radius: 50%;
   background: #617d2b;
   color: #fffdf0;
   font-weight: 400;
   line-height: 1;
   text-decoration: none;
+}
+.gallery-profile-menu > summary > .avatar-initial,
+.mobile-nav-avatar > .avatar-initial,
+.notification-avatar > .avatar-initial,
+.admin-user-avatar > .avatar-initial,
+.profile-intro .profile-avatar > .avatar-initial,
+.account-search-suggestions button > span > .avatar-initial {
+  width: 100%;
+  height: 100%;
 }
