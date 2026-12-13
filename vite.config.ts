@@ -3,8 +3,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  optimizeDeps: { exclude: ["@ffmpeg/ffmpeg"], ...(mode === "video-review" ? { include: ["mediabunny"] } : {}) },
   ...(mode === "video-review" ? {
-    optimizeDeps: { include: ["mediabunny"] },
     server: { proxy: { "/api": "http://127.0.0.1:4182", "/media": "http://127.0.0.1:4182" } },
   } : {}),
 }));

@@ -18,7 +18,7 @@ import { readCachedWorkTypes } from "./workTypesCache";
 import { VideoTrimEditor } from "./VideoTrimEditor";
 import { useVideoUpload } from "./VideoUploadProvider";
 import { MAX_VIDEO_SECONDS, MAX_VIDEO_SOURCE_SECONDS, MIN_TRIM_SECONDS, validTrim, type TrimRange } from "./videoTrim";
-import { isMovSource, isMkvSource } from "./videoSource";
+import { isMovSource, isMkvSource, isAviSource } from "./videoSource";
 import type { VideoEditFrameMessage } from "./videoEditFrames.worker";
 
 export function UploadWorkPage() {
@@ -111,10 +111,41 @@ export function UploadWorkPage() {
  const fileInputRef=useRef<HTMLInputElement>(null);
  const imageSelection = useRef(0);
  const [convertingImage, setConvertingImage] = useState(false);
- useEffect(() => () => { imageSelection.current++; }, []);
+ const aviPreparation = useRef<AbortController | null>(null);
+ const [convertingAvi, setConvertingAvi] = useState(false);
+ useEffect(() => () => {
+   imageSelection.current++;
+   aviPreparation.current?.abort();
+ }, []);
  async function chooseFile(selected: File) {
    const selection = ++imageSelection.current;
    setConvertingImage(false);
+   aviPreparation.current?.abort();
+   aviPreparation.current = null;
+   setConvertingAvi(false);
+   if (isAviSource(selected)) {
+     const controller = new AbortController();
+     aviPreparation.current = controller;
+     setConvertingAvi(true);
+     setError("");
+     try {
+       const { prepareAviSource } = await import("./prepareAviSource");
+       const video = await prepareAviSource(selected, controller.signal);
+       return selection === imageSelection.current && selectFile(video);
+     } catch (cause) {
+       if (selection === imageSelection.current && !controller.signal.aborted) {
+         const reason = cause instanceof Error && "reason" in cause ? cause.reason : null;
+         setError(t(reason === "duration" ? "works.videoSourceTooLong" :
+           reason === "size" ? "works.aviSourceSize" : "works.aviProcessingFailed"));
+       }
+       return false;
+     } finally {
+       if (selection === imageSelection.current) {
+         aviPreparation.current = null;
+         setConvertingAvi(false);
+       }
+     }
+   }
    if (isMovSource(selected) || isMkvSource(selected) || selected.type.startsWith("video/") ||
        WORK_IMAGE_TYPES.some(type => type === selected.type) || !isConvertibleImage(selected)) {
      return selectFile(selected);
@@ -273,7 +304,7 @@ export function UploadWorkPage() {
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
  function submit(event: FormEvent) {
    event.preventDefault();
-   if (convertingImage || !typeId || (exhibitionId && !exhibitionReady)) return;
+   if (convertingAvi || convertingImage || !typeId || (exhibitionId && !exhibitionReady)) return;
    if (title.trim().length < 3 || title.trim().length > 60 || description.length > 1000) { setError(t("validation.artworkText")); return; }
    const used = links.filter(link => link.url.trim() || link.label.trim());
    const linkIssue = validateWorkLinks(used);
@@ -326,7 +357,7 @@ export function UploadWorkPage() {
        {mobile&&relatedLinks}
        {videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
-       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingImage||videoUpload?.locked||typesStatus!=="ready"||!file||(isVideo&&!validVideoSelection)||!typeId||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
+       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||!file||(isVideo&&!validVideoSelection)||!typeId||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
      </section>
        {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.limitHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
      </div>
@@ -352,12 +383,13 @@ export function UploadWorkPage() {
            </span>:<img key={previewUrl} src={previewUrl} alt={previewFile?.name??""} onError={rejectImagePreview}/>):<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
            {previewFile&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
-         <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" accept={IMAGE_PICKER_ACCEPT + ",video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,.mov,.mkv"} type="file" onChange={handleFileChange}/>
+         <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" accept={IMAGE_PICKER_ACCEPT + ",video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,video/x-msvideo,.mov,.mkv,.avi"} type="file" onChange={handleFileChange}/>
          <ul className="work-file-requirements" id="upload-file-hint">
            <li><Image size={18} aria-hidden="true"/><span>{t("works.imageFormats")}</span></li>
            <li><Video size={18} aria-hidden="true"/><span>{t("works.videoFormats")}</span></li>
            <li><Image size={18} aria-hidden="true"/><span>{t("works.minimumDimensions")}</span></li>
          </ul>
+         {convertingAvi&&<small role="status">{t("works.aviPreparing")}</small>}
          {isVideo&&preparing&&<small role="status">{t("works.backgroundPreparing")}</small>}
          {previewFile&&<small className="work-file-name">{previewFile.name} · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
        </div>

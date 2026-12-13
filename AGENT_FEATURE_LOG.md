@@ -17141,3 +17141,41 @@ Direct AWS main API then Cloudflare web deployment completed. No configuration o
 
 ### Notes
 Similarity is advisory. Missing embeddings produce no match. Monitor exact comparison cost as the number of exhibition submissions grows.
+
+## AVI source support
+
+### Request
+Accept AVI video uploads through frontend MP4 preparation.
+
+### Changes
+Lazily load a pinned single-threaded FFmpeg worker for AVI. Copy compatible video and audio tracks or encode H.264/AAC before opening the existing video editor.
+
+### Repositories
+Frontend only.
+
+### Files
+UploadWorkPage, videoSource, prepareAviSource, translations, Vite configuration, and dependency manifests.
+
+### API
+Existing upload formats and publication limits apply.
+
+### Database
+No migration required.
+
+### Permissions and scope
+AVI source files only.
+
+### Frontend
+Localized preparation and error messages. Replacing the selection or navigating away cancels preparation.
+
+### Verification
+See the task handoff.
+
+### Deployment
+Local only.
+
+### Git
+Branch feature/avi-video-source.
+
+### Notes
+[Task handoff](docs/collaboration/tasks/INKFIG-AVI-VIDEO-SOURCE-001.md).
