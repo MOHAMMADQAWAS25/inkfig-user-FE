@@ -162,6 +162,19 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       else await reviewWithdrawal(exhibitionId, item.submission_id, kind === "approveWithdrawal" ? "approved" : "rejected", reason.trim() || undefined);
     });
   }
+  function duplicateBadge(item: Submission) {
+    const earlier = item.possible_duplicate;
+    if (!manage || !earlier || item.artwork_available === false) return null;
+    return <button type="button" className="submission-duplicate" aria-haspopup="dialog"
+      aria-label={`${t("exhibitions.possibleDuplicate")} · ${item.title}`}
+      onClick={() => {
+        setError("");
+        // Back returns to whichever view opened the earlier artwork.
+        artworkPopup.open(`duplicate:${item.submission_id}:${earlier.submission_id}`, undefined, "push");
+      }}>
+      <Copy aria-hidden="true" size={14}/>{t("exhibitions.possibleDuplicate")}
+    </button>;
+  }
   async function toggleLike(target: Work) {
     const next = !target.liked_by_me;
     setWork({ ...target, liked_by_me: next, like_count: target.like_count + (next ? 1 : -1) });
@@ -196,14 +209,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             <div className="content-review-row-status">
               <span className={`exhibition-status ${item.status}`}>{label(item.status)}</span>
               {item.possible_explicit_content ? <ContentReviewHint/> : null}
-              {item.possible_duplicate && <button type="button" className="submission-duplicate" aria-haspopup="dialog"
-                aria-label={`${t("exhibitions.possibleDuplicate")} · ${item.title}`}
-                onClick={() => {
-                  setError("");
-                  artworkPopup.open(`duplicate:${item.submission_id}:${item.possible_duplicate?.submission_id}`);
-                }}>
-                <Copy aria-hidden="true" size={14}/>{t("exhibitions.possibleDuplicate")}
-              </button>}
+              {duplicateBadge(item)}
             </div>
             {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.deletionPending")}</small>}
           </div> : <>
@@ -246,7 +252,14 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             <div>{t("exhibitions.matchedExhibition")} <bdi>{match.exhibition_name}</bdi></div>
             <div>{t("exhibitions.similarity")} <bdi dir="ltr">{(match.similarity * 100).toFixed(2)}%</bdi></div>
           </section> : <section className="exhibition-submission-context">
-            {manage ? <div className="content-review-row-status"><span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>{selected.possible_explicit_content ? <><ContentReviewHint/>{work.video_url ? <ContentReviewTimestamp timestampMs={selected.content_flag_timestamp_ms}/> : null}</> : null}</div> : personalStatus(selected)}
+            {manage ? <div className="content-review-row-status">
+              <span className={`exhibition-status ${selected.status}`}>{label(selected.status)}</span>
+              {selected.possible_explicit_content && <>
+                <ContentReviewHint/>
+                {work.video_url && <ContentReviewTimestamp timestampMs={selected.content_flag_timestamp_ms}/>}
+              </>}
+              {duplicateBadge(selected)}
+            </div> : personalStatus(selected)}
             {!manage && <div className="submission-popup-date"><strong>{t(selected.status === "deleted" ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
             {selected.rejection_reason && <div className="submission-decision-reason">
               <h3>{t("exhibitions.rejectionReason")}</h3>

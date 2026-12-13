@@ -6,6 +6,11 @@
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .work-exhibition-details { margin:0; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .exhibition-submission-context { display:grid; gap:12px; margin:0; padding:16px; border-color:var(--border); }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .exhibition-submission-context > div { display:grid; gap:8px; }
+.exhibition-review-artwork-popup .exhibition-submission-context > .content-review-row-status:has(.submission-duplicate) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .exhibition-submission-context :is(h3,p) { margin:0; line-height:1.6; overflow-wrap:anywhere; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .exhibition-submission-context > .exhibition-status { justify-self:start; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .artwork-modal-meta { gap:10px; margin:0; }

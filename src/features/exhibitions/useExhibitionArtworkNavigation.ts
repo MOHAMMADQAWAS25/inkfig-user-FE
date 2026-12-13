@@ -12,12 +12,12 @@ export function useExhibitionArtworkNavigation(scope: string) {
   useLayoutEffect(() => {
     popupEntry.current = { state: location.state, replace: Boolean(workId) };
   }, [location.state, workId]);
-  const open = useCallback((id: string, rect?: DOMRect) => {
+  const open = useCallback((id: string, rect?: DOMRect, historyMode: "auto" | "push" = "auto") => {
     origin.current = { workId: id, rect };
     const { state, replace } = popupEntry.current;
     navigate(`${location.pathname}${location.search}${location.hash}`, {
       state: { ...state, exhibitionArtworkPopup: { scope, workId: id } },
-      replace, preventScrollReset: true,
+      replace: historyMode === "auto" && replace, preventScrollReset: true,
     });
   }, [location.pathname, location.search, location.hash, navigate, scope]);
   const close = useCallback(() => { if (workId) navigate(-1); }, [navigate, workId]);

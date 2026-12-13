@@ -255,10 +255,38 @@ it("opens only the matched private preview from the badge and keeps the submitte
   expect(api.reviewSubmission).not.toHaveBeenCalled();
 });
 
+it("opens the match from review details and returns to the flagged submission before the queue", async () => {
+  state.role = "admin";
+  const entry = { ...record, possible_duplicate: duplicate, possible_explicit_content: true };
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [entry], next_cursor: null });
+  view("/en/exhibition/event/review");
+  fireEvent.click(await screen.findByText("Painting", { selector: ".exhibition-record-info strong" }));
+  const current = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(current).getByText(translations.en["contentReview.hint"])).toBeTruthy();
+  expect(api.getSubmissionArtwork).toHaveBeenCalledTimes(1);
+  const original = await vi.mocked(api.getSubmissionArtwork).mock.results[0].value;
+  vi.mocked(api.getSubmissionArtwork).mockResolvedValueOnce({ ...original, work_id: "prior-work", title: "Earlier painting" });
+  fireEvent.click(within(current).getByRole("button", { name: /Possible duplicate/ }));
+  const match = await screen.findByRole("dialog", { name: "Earlier painting" });
+  expect(api.getSubmissionArtwork).toHaveBeenLastCalledWith("prior-event", "prior-entry", "manage", expect.any(AbortSignal));
+  expect(within(match).getByText("82.36%")).toBeTruthy();
+  expect(within(match).queryByRole("button", { name: /Possible duplicate/ })).toBeNull();
+  expect(within(match).queryByText(translations.en["contentReview.hint"])).toBeNull();
+  const close = { name: translations.en["works.closeDetails"] };
+  fireEvent.click(within(match).getByRole("button", close));
+  const restored = await screen.findByRole("dialog", { name: "Painting" });
+  expect(within(restored).getByRole("button", { name: /Possible duplicate/ })).toBeTruthy();
+  fireEvent.click(within(restored).getByRole("button", close));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.reviewSubmission).not.toHaveBeenCalled();
+});
+
 it("does not render duplicate information in My Submissions", async () => {
   vi.mocked(api.getSubmissions).mockResolvedValue({items: [{ ...record, possible_duplicate: duplicate }], next_cursor: null});
   personalView();
   await screen.findByRole("button", { name: "Delete submission" });
+  fireEvent.click(screen.getByRole("button", { name: /: Painting$/ }));
+  await screen.findByRole("dialog", { name: "Painting" });
   expect(screen.queryByText("Possible duplicate")).toBeNull();
   expect(screen.queryByText("Winter collection")).toBeNull();
 });
