@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { Bell, Bookmark, Flag, House, LogOut, Menu, Plus, Settings, ShieldCheck, Trophy, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -98,7 +99,7 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
     <nav className="mobile-bottom-nav" dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
       <NavLink to={homePath} end state={{ resetHome: true }} aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
       <NavLink to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
-      <NavLink to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
+      <NavLink to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <ProfileAvatar name={session.fullName} url={avatar} language={language} className="mobile-nav-avatar"/> : <UserRound aria-hidden="true" />}</NavLink>
     </nav>
     {drawer && createPortal(<div className={`mobile-drawer-layer${closing ? " is-closing" : ""}`}>
       <button className="mobile-drawer-backdrop" type="button" aria-label={closeLabel} onClick={() => close()} tabIndex={-1} />

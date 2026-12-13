@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { Bookmark, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { FeedWork } from "../works/worksApi";
@@ -7,7 +8,7 @@ import { useAuth } from "../auth/AuthContext";
 import { hasPermission } from "../../lib/permissions";
 import { LazyImage } from "./LazyImage";
 import { CardMedia } from "./CardMedia";
-import { memo, useState } from "react";
+import { memo } from "react";
 import { artworkPath } from "../works/artworkNavigation";
 import { likeCountLabel } from "../../lib/likeCount";
 
@@ -17,7 +18,6 @@ export const PostCard = memo(function PostCard({ work, width, priority, onOpen, 
 }) {
   const { session } = useAuth();
   const { language, t } = useI18n();
-  const [failedAvatar,setFailedAvatar]=useState<string|null>(null);
   const profileHref=session ? `/${language}/profile/${work.owner_user_id}` : `/${language}/login`;
   return <div className="feed-post-card"><CardMedia>
     <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} data-work-id={work.work_id}
@@ -30,7 +30,7 @@ export const PostCard = memo(function PostCard({ work, width, priority, onOpen, 
       <Bookmark aria-hidden="true" size={21} fill={work.saved_by_me ? "currentColor" : "none"} />
     </button>}
   </CardMedia><div className="feed-card-footer"><Link className="feed-creator" to={profileHref} aria-label={work.artist_name}>
-    {work.artist_avatar_url&&failedAvatar!==work.artist_avatar_url?<img src={work.artist_avatar_url} alt="" width={28} height={28} loading="lazy" decoding="async" onError={()=>setFailedAvatar(work.artist_avatar_url??null)}/>:<span className="feed-creator-initial" aria-hidden="true">{work.artist_name.trim().charAt(0).toLocaleUpperCase(language)||"I"}</span>}
+    <ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="feed-creator-avatar"/>
     <span className="feed-creator-name">{work.artist_name}</span>
   </Link><button className={`feed-card-like${work.liked_by_me ? " liked" : ""}`} disabled={!session || !hasPermission(session.permissions, "works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} type="button" onClick={() => onLike(work)}><Heart aria-hidden="true" size={20} fill={work.liked_by_me ? "currentColor" : "none"}/><span>{work.like_count}</span></button></div></div>;
 });

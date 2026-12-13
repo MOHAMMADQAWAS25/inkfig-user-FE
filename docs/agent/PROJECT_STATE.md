@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-13: [Shared avatars](../collaboration/tasks/INKFIG-SHARED-AVATARS-001.md) implemented locally using the existing ProfileAvatar component and API payloads.
+
 2026-12-09: [background photo upload recovery](../collaboration/tasks/INKFIG-BACKGROUND-PHOTO-UPLOAD-001.md) is locally verified and awaiting coordinated release.
 
 2026-12-09: [Exhibition upload-only and public visibility release](../collaboration/tasks/INKFIG-EXHIBITION-VISIBILITY-RELEASE-001.md) verified live. Main migrations 029 and 030 applied.

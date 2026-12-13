@@ -16744,3 +16744,41 @@ The frontend renders an initials badge when the avatar is missing or unavailable
 The upload file panel presents separate icon-led rows for image formats, video formats, and minimum image dimensions. English and Arabic distinguish the two-minute video source limit from the 20-second published clip limit.
 
 Branch style/upload-file-requirements. Frontend copy and styling only. Release through the normal frontend workflow.
+
+## 2026-12-13 - Unify avatar rendering
+
+### Request
+Use one reusable avatar with the artwork card fallback style.
+
+### Changes
+ProfileAvatar now renders identity avatars across the frontend. Each placement retains its own dimensions and uses the same centered fallback when the photo is missing or fails to load.
+
+### Repositories
+InkFig User Frontend.
+
+### Files
+Avatar component and consumers, avatar styles, and related tests.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Frontend presentation only.
+
+### Frontend
+Includes the navbar, cards, profile and connections, mobile navigation, exhibition submissions, and admin reports.
+
+### Verification
+Results are recorded in the task handoff.
+
+### Deployment
+Normal frontend workflow.
+
+### Git
+Branch fix/shared-avatars. Local implementation.
+
+### Notes
+[Task handoff](docs/collaboration/tasks/INKFIG-SHARED-AVATARS-001.md).

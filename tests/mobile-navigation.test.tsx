@@ -65,7 +65,7 @@ it("does not show menu or notification controls on pages without home header slo
 it("uses the profile image and falls back to the user's initial if it fails", async () => {
   const {container} = navigation();
   await act(async () => {});
-  const image = container.querySelector<HTMLImageElement>(".mobile-nav-avatar img")!;
+  const image = container.querySelector<HTMLImageElement>("img.mobile-nav-avatar")!;
   expect(image.getAttribute("src")).toBe("/avatar.png");
   fireEvent.error(image);
   expect(container.querySelector(".mobile-nav-avatar")?.textContent).toBe("V");

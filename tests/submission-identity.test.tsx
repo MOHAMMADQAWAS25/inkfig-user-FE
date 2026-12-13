@@ -16,7 +16,7 @@ it("shows the real artist avatar with an initial fallback and no hover dependenc
   const {container,rerender}=render(<SubmissionArtist name="Artist" avatar="/avatar.png" language="en"/>);
   expect(container.textContent).toBe("Artist");
   fireEvent.error(container.querySelector("img")!);
-  expect(container.querySelector(".submission-artist-initial")?.textContent).toBe("A");
+  expect(container.querySelector(".submission-artist-avatar.profile-avatar-initial")?.textContent).toBe("A");
   rerender(<SubmissionArtist name="Artist" avatar="/next.png" language="en"/>);
   expect(container.querySelector("img")?.getAttribute("src")).toBe("/next.png");
 });
