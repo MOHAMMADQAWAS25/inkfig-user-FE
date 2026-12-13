@@ -1,9 +1,12 @@
+:is(.exhibition-record-info, .exhibition-review-artwork-popup) .content-review-row-status > :is(.content-review-hint, .submission-duplicate) {
+  min-block-size: 2.75rem;
+}
+
 .submission-duplicate {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  min-block-size: 32px;
   max-inline-size: 100%;
   border-radius: 999px;
   border: 1px solid #d8908c;
