@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-14 — Profile, artwork and exhibition report controls follow reports.create. The web session strips stale administrator grants. Admin review, restrictions and pending counters still use reports.manage.
+
 2026-12-14 — My Submissions has separate current and history tabs with counts, filters and pagination. Private details and attempt comparisons continue using mine.
 
 2026-12-14 (046) My Submissions offers Resubmit for eligible latest rejections. The blue attempt badge opens private comparisons in submissions, review and history. It can coexist with duplicate and content warnings.

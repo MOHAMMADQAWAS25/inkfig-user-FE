@@ -1,5 +1,7 @@
 # Frontend decisions
 
+2026-12-14 — Keep report filing separate from report management. The system.manage override excludes reports.create. Deny old admin tokens and recheck the live role grant for promotions.
+
 2026-12-14 — Reuse the decision log with a participant filter. Keep mine and manager scopes compatible. Participant history excludes reviewer identities.
 
 2026-12-14 (046) Independent private R2 objects keep rejection history readable and isolate cleanup. Retained bytes reuse analysis and reopen any exhibition content flag. Replacements use normal screening.
