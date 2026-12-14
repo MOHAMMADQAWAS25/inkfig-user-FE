@@ -52,3 +52,5 @@ Updated: 2026-11-15. Read current source before relying on historical UI descrip
   not shipped algorithms. Do not document them as implemented.
 - 2026-11-15 workflow: independent clones/direct-main/published handoffs and bounded
   current files supersede whole historical-log rereads. Existing log remains append-only.
+
+- 2026-12-14 branch only [INKFIG-MEDIA-PRIVACY-042](../collaboration/tasks/INKFIG-MEDIA-PRIVACY-042.md). Never substitute an exhibition original for a missing watermark. Verify private copies before revocation. Supabase Free blocks manual CDN purge.

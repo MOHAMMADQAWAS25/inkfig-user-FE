@@ -102,3 +102,5 @@ label styling/translations and phone navigation visibility remain unchanged.
 - No approved UI for generated tags/personalized preference setup yet.
 - Home scroll performance, physical Safari/iOS and live Google ranking remain unverified,
   not implied by prior synthetic-layout tests or successful compilation.
+
+- 2026-12-14 branch only [INKFIG-MEDIA-PRIVACY-042](../collaboration/tasks/INKFIG-MEDIA-PRIVACY-042.md). Feed, profile, exhibition, review and detail media renew failed signed URLs without list polling. Keep original access context and responsive sizes.

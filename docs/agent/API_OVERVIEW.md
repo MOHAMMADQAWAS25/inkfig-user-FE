@@ -47,3 +47,5 @@ Coalesce bursts, preserve loaded rows, cancel stale scopes, recover on reconnect
 Do not mark notifications read merely for toasts. Do not trust hidden UI as authorization.
 Maintain loading/empty/error/retry and preserve401/403/404/409/422/429/503 meaning.
 Health/build/push success does not prove contracts are deployed or user flows work live.
+
+- 2026-12-14 branch only [INKFIG-MEDIA-PRIVACY-042](../collaboration/tasks/INKFIG-MEDIA-PRIVACY-042.md). Renew public media via GET /works/{id} with the original exhibition_id if present. Keep mine/manage scope on the private submission artwork endpoint.

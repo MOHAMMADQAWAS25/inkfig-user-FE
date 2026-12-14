@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-14 [Private media](../collaboration/tasks/INKFIG-MEDIA-PRIVACY-042.md) on security/exhibition-media-1214. Branch only. Release blocked on Supabase purge and R2 retention checks. No migration or deploy.
+
 2026-12-14 [Stored video duration](../collaboration/tasks/INKFIG-VIDEO-DURATION-029.md) on perf/video-duration-1214. Reviewed locally and pushed for approval. Main backend migration 040 required before release. Duration backfill manual. No merge or deployment.
 
 2026-12-14 direct release of b1cbd58 from perf/feed-lambda-1214. Cloudflare Worker and static assets released directly from the PC. Cloudflare version 89501b25-edc2-4d05-a629-441a0f7178d6 replaces 6ef41610-25aa-40ca-b0cf-aeca149965d4 after both backend health checks passed. npm run build and wrangler deploy. Vite warned about large chunks. Live page checks follow the release.

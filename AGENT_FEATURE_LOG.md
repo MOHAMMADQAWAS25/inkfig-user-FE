@@ -17893,3 +17893,63 @@ Feature branch artwork-categories.
 
 ### Notes
 [Task handoff](docs/collaboration/tasks/INKFIG-ARTWORK-CATEGORIES-001.md).
+
+## 2026-12-14 - Private exhibition media and renewable previews
+
+### Request
+
+Protect unreleased and rejected media, keep exhibition originals private and renew expired watermarks. Prepare and test on a branch only.
+
+### Changes
+
+- Retry failed signed images and video through their original authorization context, share concurrent retries and suppress loops. Hide broken icons during renewal.
+- Keep cached approved regular works, regular rejection deletion, existing permissions and after-end visibility unchanged.
+
+### Repositories
+
+- `inkfig-main-system` enforces storage, signing, archival and visibility.
+- `inkfig-user-FE` renews links in the existing views.
+
+### Files
+
+- `src/features/works/useMediaRenewal.ts`, `worksApi.ts`, `artworkImageProtection.ts`, `ArtworkThumbnail.tsx`, `ArtworkPageMedia.tsx`, `OpenedArtworkMedia.tsx`, `ArtworkImageExpand.tsx`, `VideoCardPreview.tsx` handle renewal and rendering.
+- `src/features/feed/LazyImage.tsx`, `profile/ProfilePage.tsx`, `exhibitions/SubmissionIdentity.tsx`, exhibition cards, leaderboard, reports and review screens pass the correct media context.
+- `tests/media-renewal.test.tsx` checks scope, expiry, failed authorization and retry behavior.
+
+### API
+
+- `GET /api/v1/works/{work_id}` uses optional exhibition_id. Public list and detail media are marked only for released exhibitions. Missing renders give no original.
+- `GET /api/v1/exhibitions/{exhibition_id}/submissions/{submission_id}/artwork` uses scope mine or manage. No privilege escalation on renewal.
+- `POST /api/v1/works/uploads` and `POST /api/v1/works/{work_id}/publish` preserve exhibition context. `DELETE /api/v1/works/{work_id}` and moderator deletion protect exhibition entries and fail on unverified regular archival. No new public routes.
+
+### Database
+
+No migration required in this repository. The backend release requires 042.
+
+### Permissions and scope
+
+- Backend validates ownership, works.upload, works.delete_any, exhibitions.participate, exhibitions.manage and reports.manage for the applicable actions. Visitors get released watermarks only. No new role grants.
+
+### Frontend
+
+- Feed, profile, detail, exhibition gallery, leaderboard, submissions and report previews renew on failure. Private access denial retains the unavailable state. No new routes or localization changes.
+
+### Verification
+
+- [passed] npm.cmd run build
+- [passed] npm.cmd test (587 Vitest tests plus Node checks)
+- [not run] Live cutover, expiry and purge tests require approval and supported cache controls.
+
+### Deployment
+
+- No release authorized. After prerequisites, web then main backend. Main pushes run workflows including pending backend migrations. Set CLOUDFLARE_ZONE_ID and CF_MEDIA_PURGE_TOKEN before release. Private transfer requires separate operator steps.
+
+### Git
+
+- Branch: `security/exhibition-media-1214`
+- Commit: `981b7ef`
+- Push: successful
+
+### Notes
+
+Supabase Free lacks manual purge. R2 lifecycle still needs confirmation. Keep the release paused. See INKFIG-MEDIA-PRIVACY-042.

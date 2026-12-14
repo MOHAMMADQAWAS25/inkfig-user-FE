@@ -67,3 +67,5 @@ Keep loading/empty/error/retry distinct; cancel stale query/route/viewer respons
 401 refresh differs from403 permission,409 conflict,422 validation,429 limit,503 provider.
 No prototype/fixture is live integration. Search Console and physical-device gaps remain
 explicit in PROJECT_STATE; never claim universal deployment correctness from a build.
+
+- 2026-12-14 branch only [INKFIG-MEDIA-PRIVACY-042](../collaboration/tasks/INKFIG-MEDIA-PRIVACY-042.md). Owners and reviewers request 60-second private previews. Visitors receive 300-second marked links after release. Regular removal requires verified archive and purge.

@@ -33,3 +33,5 @@ Updated: 2026-11-15. Backend DTOs/schema own persistence/invariants;
 - Do not merge rating averages between exhibitions or treat reported/blocked as deleted.
 - Avoid per-card requests, destructive client cleanup or unapproved new schema assumptions.
 - Tags/personalized multi-interest models remain future design, not current data contracts.
+
+- 2026-12-14 branch only [INKFIG-MEDIA-PRIVACY-042](../collaboration/tasks/INKFIG-MEDIA-PRIVACY-042.md). 042 separates regular_work_ids from all submission and history links. Exhibition release requires approval, no block and start time. Original media remains private.
