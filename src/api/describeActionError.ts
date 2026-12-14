@@ -11,6 +11,10 @@ export function isExhibitionDeletionBlocked(error: unknown): boolean {
 export function describeActionError(error: unknown, t: Translate, fallback: string): string {
   if (isExhibitionDeletionBlocked(error)) return t("errors.exhibitionDeletionBlocked");
   if (!(error instanceof ApiError)) return fallback;
+  if (error.message === "Change the artwork or at least one field before resubmitting.") return t("attempts.retryChange");
+  if (error.message === "Only the latest rejected attempt can be resubmitted.") return t("attempts.retryUnavailable");
+  if (error.message === "Could not copy the original. Retry or replace the file.") return t("attempts.retryCopy");
+  if (error.message === "Replace the file to resubmit this artwork.") return t("attempts.retryReplace");
   if (error.status === 0) return t("errors.connection");
   if (error.status >= 500) return t("errors.service");
   if (error.status === 429) return error.message || t("errors.rateLimit");

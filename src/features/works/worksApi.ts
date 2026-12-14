@@ -102,7 +102,7 @@ export async function getOriginalDownload(workId: string): Promise<string> {
 
 const validatedPhotos = new WeakSet<File>();
 
-export async function uploadWork(input: {typeId:string; secondaryTypeId?:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onReview?:()=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
+export async function uploadWork(input: {typeId:string; secondaryTypeId?:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; resubmittedFromId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onReview?:()=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
   if (input.poster) {
     if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {
       throw new Error("The compressed video must fit within 6 MiB.");
@@ -117,7 +117,7 @@ export async function uploadWork(input: {typeId:string; secondaryTypeId?:string;
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
   input.signal?.throwIfAborted();
-  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|"pending_review"|null; video_state?:"published"|"pending_review"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,secondary_type_id:input.secondaryTypeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
+  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|"pending_review"|null; video_state?:"published"|"pending_review"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,secondary_type_id:input.secondaryTypeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,resubmitted_from_id:input.resubmittedFromId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
   if (input.videoUploadKey) input.onVideoPrepared?.(prepared.work_id);
   if (input.videoUploadKey && prepared.video_state) {
     if (prepared.video_state === "pending_review") input.onReview?.();

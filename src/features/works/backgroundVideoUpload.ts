@@ -15,6 +15,7 @@ export type VideoUploadInput = {
   secondaryTypeId?: string;
   links: { label: string; url: string }[];
   exhibitionId?: string;
+  resubmittedFromId?: string;
 };
 
 export function needsVideoEncoding(input: VideoUploadInput) {

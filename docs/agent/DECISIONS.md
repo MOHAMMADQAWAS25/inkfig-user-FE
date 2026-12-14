@@ -1,5 +1,7 @@
 # Frontend decisions
 
+2026-12-14 (046) Independent private R2 objects keep rejection history readable and isolate cleanup. Retained bytes reuse analysis and reopen any exhibition content flag. Replacements use normal screening.
+
 2026-12-14 [R2 transfer](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) - Preserve mixed legacy storage by default. Enable the R2 setting only after verified copy and before public R2 retirement.
 Updated: 2026-11-15. Read current source before relying on historical UI descriptions.
 

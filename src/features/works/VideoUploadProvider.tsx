@@ -192,21 +192,28 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
             else if (error.status === 404) recovery = job.input.exhibitionId ? "exhibition" : "photo";
           }
           if (recovery === "photo" || recovery === "exhibition") {
-            const { title, description, typeId, secondaryTypeId, links, exhibitionId } = job.input;
-            recoveryDraft.current = { title, description, typeId, secondaryTypeId, links, exhibitionId };
+            const { title, description, typeId, secondaryTypeId, links, exhibitionId, resubmittedFromId } = job.input;
+            recoveryDraft.current = { title, description, typeId, secondaryTypeId, links, exhibitionId, resubmittedFromId };
           }
         }
         if (videoInput) {
           if (error instanceof VideoPreparationError || (error instanceof ApiError && [413, 415, 422].includes(error.status))) {
             recovery = "photo";
-            const { title, description, typeId, secondaryTypeId, links, exhibitionId } = job.input;
-            recoveryDraft.current = { title, description, typeId, secondaryTypeId, links, exhibitionId };
+            const { title, description, typeId, secondaryTypeId, links, exhibitionId, resubmittedFromId } = job.input;
+            recoveryDraft.current = { title, description, typeId, secondaryTypeId, links, exhibitionId, resubmittedFromId };
           } else if (error instanceof ApiError && error.status === 401) {
             recovery = "login";
           } else if (error instanceof ApiError && job.draftId && error.status === 404 &&
               error.message === "Work not found.") {
             job.videoReconcile = true;
           }
+        }
+        if (job.input.resubmittedFromId && error instanceof ApiError && [403,404,409].includes(error.status)
+          && !error.message.includes("publication is in progress")) {
+          recovery = "exhibition";
+          recoveryDraft.current = { ...job.input };
+          message = error.message === "Only the latest rejected attempt can be resubmitted."
+            ? t("attempts.retryUnavailable") : t("exhibitions.notAvailable");
         }
         show({ phase: "error", recovery, error: recovery === "retry" && !navigator.onLine
           ? t("works.backgroundOffline") : message });
@@ -251,7 +258,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
     dismiss();
     if (action === "photo" && draft && ownerId) {
       photoDraft.current = { ownerId, draft };
-      const query = draft.exhibitionId ? "?exhibition=" + encodeURIComponent(draft.exhibitionId) : "";
+      const query = draft.exhibitionId ? "?exhibition=" + encodeURIComponent(draft.exhibitionId) + (draft.resubmittedFromId ? "&resubmit=" + encodeURIComponent(draft.resubmittedFromId) : "") : "";
       navigate("/" + language + "/upload" + query);
     } else if (action === "exhibition" && draft?.exhibitionId) {
       navigate("/" + language + "/exhibition/" + draft.exhibitionId);

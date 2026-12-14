@@ -2,7 +2,7 @@ import { describeActionError } from "../../api/describeActionError";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Upload, Check, X, Trash2, Ban, Clock3, Copy } from "lucide-react";
+import { Upload, Check, X, Trash2, Ban, Clock3, Copy, History, RotateCcw } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
 import { getPublicProfile } from "../profile/profileApi";
@@ -23,6 +23,7 @@ import { ExhibitionNavbar } from "./ExhibitionNavbar";
 import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
 import { numberLocale } from "../../i18n/numberLocale";
 import "./mySubmissionRows.css";
+import { SubmissionAttempts } from "./SubmissionAttempts";
 import { useExhibitionArtworkNavigation } from "./useExhibitionArtworkNavigation";
 import { SubmissionArtist, SubmissionThumbnail } from "./SubmissionIdentity";
 import "./mySubmissionPopup.css";
@@ -51,6 +52,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const { exhibitionId = "" } = useParams();
   const [exhibition, setExhibition] = useState<Exhibition | null>(null);
   const [items, setItems] = useState<Submission[]>([]);
+  const [compare,setCompare] = useState<string>();
   const [filter, setFilter] = useState<Status>("all");
   const [section, setSection] = useState<Section>("pending");
   const [counts, setCounts] = useState<ReviewCounts>();
@@ -80,7 +82,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [eligibilityRetry, setEligibilityRetry] = useState(0);
   const authorized = Boolean(session && (manage ? canManage : hasPermission(session.permissions, "exhibitions.participate")));
   const submissionsSurface = useRef<HTMLElement>(null);
-  useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action });
+  useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action && !compare });
   const scope = manage ? "manage" : "mine";
   const queue = !manage ? "mine" : section === "pending" ? "manage" : section;
   const status = manage && section === "pending" ? "pending" : filter === "all" ? undefined : filter;
@@ -214,6 +216,22 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       : item.withdrawal_review_reason ? "exhibitions.withdrawalDecisionReason" : "exhibitions.deletionReason";
     return <div className="submission-record-reason"><strong>{t(caption)}</strong><p dir="auto">{content}</p></div>;
   }
+  function attemptBadge(item: Submission) {
+    if (!item.resubmitted_from_id || item.artwork_available === false) return null;
+    return <button type="button" className="attempt-badge" aria-haspopup="dialog" title={t("attempts.compare")}
+      onClick={()=>setCompare(item.submission_id)}>
+      <History size={14} aria-hidden="true"/>{t("attempts.retryTag")} #{item.attempt_number}
+    </button>;
+  }
+  function retryAction(item:Submission) {
+    if (manage || item.status !== "rejected" || item.artwork_available === false) return null;
+    if (item.next_submission_id) return <button type="button" aria-haspopup="dialog"
+      onClick={()=>setCompare(item.next_submission_id)}>{t("attempts.later")}</button>;
+    if (!checkParticipation || eligibility !== "eligible" || !session || !hasPermission(session.permissions,"works.upload")) return null;
+    return <Link className="primary-button attempt-resubmit" to={`/${language}/upload?exhibition=${exhibitionId}&resubmit=${item.submission_id}`}>
+      <RotateCcw size={16} aria-hidden="true"/>{t("attempts.resubmit")}
+    </Link>;
+  }
   function duplicateBadge(item: Submission) {
     const earlier = item.possible_duplicate;
     if (!manage || !earlier || item.artwork_available === false) return null;
@@ -288,6 +306,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               </div>
               <div className="review-warnings">
                 {queue !== "manage" && reasonPreview(item)}
+                {attemptBadge(item)}
                 {item.possible_explicit_content ? <ContentReviewHint/> : null}
                 {duplicateBadge(item)}
               </div>
@@ -295,7 +314,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           </div> : <>
             <strong className="submission-row-title" title={item.title}>{item.title}</strong>
             <div className="submission-row-timestamp">{submittedAt(item)}</div>
-            <div className="submission-row-status">{personalStatus(item)}</div>
+            <div className="submission-row-status">{personalStatus(item)}{attemptBadge(item)}</div>
           </>}
         </div>
         <div className="exhibition-record-actions">
@@ -312,6 +331,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               block={() => ask(item, "block")} onRemoved={() => setRevision(value => value + 1)}/>
           </> : <>
             {reasonPreview(item)}
+            {retryAction(item)}
             {item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
             {item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
           </>}
@@ -368,7 +388,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
                 {work.video_url && <ContentReviewTimestamp timestampMs={selected.content_flag_timestamp_ms}/>}
               </>}
               {duplicateBadge(selected)}
+              {attemptBadge(selected)}
             </div> : !hasWithdrawal && personalStatus(selected)}
+            {!manage && <>{attemptBadge(selected)}{retryAction(selected)}</>}
             {manage && selected.action && <div className="submission-popup-date">
               <strong>{t("exhibitions.decidedBy")}</strong> <bdi>{selected.actor_name ?? "—"}</bdi>{submittedAt(selected)}
             </div>}
@@ -425,6 +447,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required minLength={3} maxLength={255} value={reason}
         disabled={busy} onChange={event => setReason(event.target.value)} /></label>}
     </ConfirmationDialog>}
+    {compare && <SubmissionAttempts key={compare} id={exhibitionId} source={compare} scope={scope} onClose={()=>setCompare(undefined)}/>}
   </div></main>;
 }
 export function MyExhibitionSubmissionsPage() { return <SubmissionRecordsPage/>; }

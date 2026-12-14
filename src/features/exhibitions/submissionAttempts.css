@@ -1,0 +1,41 @@
+.attempt-badge, .attempt-panel nav button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.35rem;
+  border:1px solid #5897dc80; color:var(--text); background:#579ff324;
+  border-radius:100px; font:inherit; font-size:.8rem; font-weight:650;
+  cursor:pointer; padding:.35rem .65rem; max-inline-size:100%; line-height:1.1;
+}
+.attempt-badge:hover,.attempt-panel nav button[aria-pressed=true] { background:#579ff343; border-color:#5897dc; }
+.attempt-badge svg { flex-shrink:0; }
+.exhibition-record-info .review-warnings:has(.attempt-badge) { gap:4px; }
+.exhibition-record-info .review-warnings:has(.attempt-badge) > :is(.attempt-badge,.submission-duplicate,.content-review-hint) {
+  block-size:1.8rem; min-block-size:1.8rem; padding:1px .5rem; font-size:.76rem;
+  line-height:1; display:inline-flex; align-items:center; justify-content:center;
+}
+.exhibition-record-info .review-warnings:has(.attempt-badge) .submission-duplicate::after { inset:0; }
+.exhibition-record-actions .attempt-resubmit { display:inline-flex; align-items:center; gap:.375rem; flex-shrink:0; text-decoration:none; }
+.exhibition-submission-record[data-personal="true"] .exhibition-record-actions:has(.attempt-resubmit) .submission-record-reason { max-inline-size:52%; }
+.submission-row-status:has(.attempt-badge) { display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+.attempt-notice, .attempt-version aside { background:#c99b2514; border-inline-start:3px solid #c99b25; border-radius:10px; padding:12px; overflow-wrap:anywhere; }
+.attempt-notice p, .attempt-version p { margin:.35rem 0; }
+.attempt-overlay { display:grid; place-items:center; block-size:100%; padding:clamp(8px,3vw,30px); background:#0008; }
+.attempt-panel { inline-size:min(960px,100%); min-width:0; max-block-size:90dvh; padding:clamp(12px,2vw,24px);
+  overflow:auto; overscroll-behavior:contain; background:var(--surface); border:1px solid var(--border); border-radius:20px; }
+.attempt-panel header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.attempt-panel h2 { margin:0 0 .25rem; font-size:1.25rem; }
+.attempt-panel .artwork-modal-close { position:static; transform:none; flex:none; }
+.attempt-panel nav { display:flex; overflow-x:auto; gap:8px; padding:12px 0; }
+.attempt-panel nav button { flex:none; padding:.65rem 1rem; }
+.attempt-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.attempt-version { min-width:0; display:grid; align-content:start; gap:.75rem; padding:14px; border-radius:14px; border:1px solid var(--border); overflow-wrap:anywhere; }
+.attempt-version :is(img,video) { width:100%; height:clamp(160px,30dvh,350px); object-fit:contain; border-radius:8px; background:#0001; }
+.attempt-version dl { display:grid; gap:6px; margin:0; }
+.attempt-version dl > div, .attempt-version > div { padding:8px; border-radius:8px; }
+.attempt-version dt, .attempt-version footer { font-size:.8rem; opacity:.8; }
+.attempt-version dd { margin:.25rem 0 0; white-space:pre-wrap; }
+.attempt-version [data-changed=true] { background:#91ab4226; box-shadow:inset 0 0 0 1px #91ab42a8; }
+@media (max-width: 980px) {
+  .exhibition-record-list .exhibition-submission-record[data-personal=true] { grid-template-rows:32px 64px 76px; }
+  .submission-row-status .attempt-badge { font-size:.7rem; padding:4px; gap:3px; }
+  .attempt-overlay { padding:6px; }
+  .attempt-panel { max-block-size:96dvh; }
+}

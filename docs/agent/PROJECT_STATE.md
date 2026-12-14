@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-14 [Exhibition resubmission](../collaboration/tasks/INKFIG-EXHIBITION-RESUBMIT-046.md) requires main migration 046 before API and web. Rejections retain their original media and decision.
+
 2026-12-14 [Exhibition edits](../collaboration/tasks/INKFIG-EXHIBITION-EDIT-044.md) live. Migration 044 enables own metadata edits for supervisor, admin and system_administrator. Existing R2 settings unchanged.
 
 2026-12-14 [Participate eligibility](../collaboration/tasks/INKFIG-PARTICIPATE-1214.md) live from 985afe7. The R2 legacy access notice below remains current.

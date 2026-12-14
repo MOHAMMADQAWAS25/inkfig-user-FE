@@ -20,7 +20,36 @@ export type Exhibition = ExhibitionInput & {
   participation_open: boolean;
   created_at: string;
 };
+export type SubmissionAttempt = {
+  submission_id: string;
+  attempt_number: number;
+  resubmitted_from_id: string | null;
+  next_submission_id: string | null;
+  status: "pending" | "approved" | "rejected" | "removed";
+  rejection_reason: string | null;
+  reviewer_name: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  media_replaced: boolean;
+};
+
+export async function getAttempts(id: string, source: string, scope: "mine" | "manage", signal?: AbortSignal) {
+  const path = "/exhibitions/" + encodeURIComponent(id) + "/submissions/" + encodeURIComponent(source);
+  return (await requestJson<SubmissionAttempt[]>(mainApiBaseUrl, "GET", path + "/attempts?scope=" + scope, { signal })).data;
+}
+
+export async function resubmitOriginal(id: string, source: string, body: {
+  title: string; description: string; type_id: string; secondary_type_id?: string;
+  links: {label: string | null; url: string}[];
+}) {
+  const path = "/exhibitions/" + encodeURIComponent(id) + "/submissions/" + encodeURIComponent(source);
+  return (await requestJson<{submission_id: string}>(mainApiBaseUrl, "POST", path + "/resubmit", { body })).data;
+}
+
 export type Submission = {
+  resubmitted_from_id?: string;
+  next_submission_id?: string;
+  attempt_number?: number;
   history_id?: number;
   action?: ReviewAction;
   actor_name?: string | null;

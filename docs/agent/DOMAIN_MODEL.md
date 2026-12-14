@@ -1,5 +1,7 @@
 # Frontend domain vocabulary
 
+2026-12-14 (046) Migration 046 links each new pending attempt to its rejected predecessor. Only one immediate child can exist. Removing a pending child releases its slot.
+
 2026-12-14 [R2 transfer](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) - No migration required in this repository.
 Updated: 2026-11-15. Backend DTOs/schema own persistence/invariants;
 [API overview](API_OVERVIEW.md) links authoritative sources.
