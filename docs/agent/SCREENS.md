@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-14 [Exhibition edits](../collaboration/tasks/INKFIG-EXHIBITION-EDIT-044.md) - Profile Posts, the profile edit link and artwork detail hide exhibition edits unless the owner has works.upload and exhibition_works.edit. No media replacement or edit-any action.
+
 2026-12-14 [R2 transfer](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) - The web app follows server upload instructions and refreshes a failed signed URL in its original access scope. No new screens or Flutter changes.
 Updated: 2026-11-15. Routes: [AppRouter](../../src/app/AppRouter.tsx).
 All language-prefixed routes use en/ar; English is the fallback.

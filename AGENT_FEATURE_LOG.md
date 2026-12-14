@@ -18297,3 +18297,60 @@ Commit: Adjust blocked participant spacing. Push target: origin/main.
 
 ### Notes
 Mixed-direction text is isolated inline so Arabic reasons in the English UI start in the same column.
+
+## 2026-12-14 - Owner permission for editing exhibition works
+
+### Request
+
+Lock exhibition edits by default for regular users and grant owner-only metadata editing to supervisors, admins and system administrators.
+
+### Changes
+
+- Require ownership, works.upload and exhibition_works.edit for exhibition metadata. Check current database grants on writes, including historical submissions.
+- Keep regular posts, withdrawal, removal, uploaded media and approval status unchanged. No permission to edit other artists' works.
+
+### Repositories
+
+- `inkfig-main-system` adds the permission and enforces it on writes.
+- `inkfig-user-FE` guards both owner menus, the edit link and saving.
+
+### Files
+
+- `src/features/works/workEditAccess.ts`, `src/features/works/ArtworkPage.tsx` and `src/features/profile/ProfilePage.tsx` share the edit check. `tests/artwork-page.test.tsx` and `tests/mobile-profile.test.tsx` cover both menus and deep links.
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-EXHIBITION-EDIT-044.md` record the release.
+
+### API
+
+- `PATCH /api/v1/works/{work_id}` applies title, description, primary and optional secondary category and up to five links. Requires an owned published work. Missing exhibition edit permission returns 403. A non-owner still gets 404 with works.upload. Success remains 204.
+
+### Database
+
+No migration required in the frontend. Main backend migration 044 supplies the permission.
+
+### Permissions and scope
+
+- Backend validates ownership and current exhibition edit access. Grants go to supervisor, admin and system_administrator. No edit-any grant.
+- Existing sessions may need refreshed permissions before showing Edit post.
+
+### Frontend
+
+- Check the owner menu on the profile Posts tab and artwork page and prevent unauthorized profile edit links. Keep download and delete behavior unchanged.
+
+### Verification
+
+- [passed] npm test and npm run build with TypeScript checks. Existing large chunk warning.
+- [not run] Editing a live submission was avoided. Covered with test data.
+
+### Deployment
+
+- Applied migration 044 then deployed the main backend and web client directly. No user backend release or settings change.
+
+### Git
+
+- Branch: `feat/exhibition-work-edit-1214` integrated into `main`
+- Commit: `fec2805`
+- Push: successful
+
+### Notes
+
+Exhibition association is independent of public release and watermark visibility.
