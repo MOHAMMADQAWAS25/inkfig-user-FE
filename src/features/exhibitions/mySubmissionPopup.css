@@ -89,3 +89,10 @@
 .submission-withdrawal-record dl > div { padding-block: 13px; }
 .submission-withdrawal-record dl > div + div { border-block-start: 1px solid var(--border); }
 .submission-withdrawal-record dt { margin-block-end: 4px; color: var(--muted); font-size: .82rem; font-weight: 700; }
+
+.submission-withdrawal-actions {
+  inline-size: auto;
+  justify-content: flex-start;
+  padding: 12px 16px;
+  border-block-start: 1px solid var(--border);
+}

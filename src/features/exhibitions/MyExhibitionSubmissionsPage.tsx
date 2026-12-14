@@ -64,7 +64,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const selected = items.find(item => previewMatch
     ? item.possible_duplicate && `duplicate:${item.submission_id}:${item.possible_duplicate.submission_id}` === artworkPopup.workId
     : recordKey(item) === artworkPopup.workId) ?? null;
-  const hasWithdrawal = Boolean(selected && (selected.withdrawal_reason || (selected.status === "deleted" && !selected.removal_reason)));
+  const hasWithdrawal = Boolean(selected && (selected.withdrawal_status === "pending" || selected.withdrawal_reason || (selected.status === "deleted" && !selected.removal_reason)));
   const match = previewMatch ? selected?.possible_duplicate : null;
   const previewExhibition = match?.exhibition_id ?? exhibitionId;
   const previewSubmission = match?.submission_id ?? selected?.submission_id;
@@ -401,6 +401,16 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
                     <dd><ArtworkDisclosure kind="description"><p><bdi>{selected.withdrawal_review_reason}</bdi></p></ArtworkDisclosure></dd>
                   </div>}
                 </dl>
+                {manage && selected.history_id == null && selected.withdrawal_status === "pending" && (
+                  <footer className="exhibition-record-actions submission-withdrawal-actions">
+                    <button className="danger" type="button" disabled={busy} onClick={() => ask(selected, "approveWithdrawal")}>
+                      <Trash2 size={16} aria-hidden="true"/>{t("exhibitions.approveDeletion")}
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => ask(selected, "rejectWithdrawal")}>
+                      <X size={16} aria-hidden="true"/>{t("exhibitions.rejectDeletion")}
+                    </button>
+                  </footer>
+                )}
               </section>
             )}
           </section>

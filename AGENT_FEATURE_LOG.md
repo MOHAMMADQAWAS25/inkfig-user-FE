@@ -18426,3 +18426,41 @@ Commit: Redesign deletion request details box. Push target: origin/main.
 
 ### Notes
 Preserves the current rules for displaying removal and withdrawal information.
+
+## 2026-12-14 - Review deletion requests inside the artwork popup
+
+### Request
+Add approve and reject controls inside the opened deletion request card.
+
+### Changes
+Expose both review actions in the pending deletion request details, using the existing confirmation flow.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+MyExhibitionSubmissionsPage.tsx, mySubmissionPopup.css, and exhibitions.test.tsx.
+
+### API
+Reuses the existing withdrawal review endpoint.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Controls are limited to reviewers on active pending requests. Existing server authorization applies.
+
+### Frontend
+Reject continues to require a reason.
+
+### Verification
+126 Node tests and 603 Vitest tests passed, including approval and rejection from the popup. Production build passed.
+
+### Deployment
+Frontend workflow on main.
+
+### Git
+Commit: Add deletion review actions to artwork popup. Push target: origin/main.
+
+### Notes
+Review list actions remain available.

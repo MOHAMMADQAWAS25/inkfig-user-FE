@@ -278,6 +278,24 @@ it("lets managers approve a pending deletion request from the record list", asyn
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(api.reviewWithdrawal).toHaveBeenCalledWith("event", "entry", "approved", undefined));
 });
+it.each([
+  ["Approve deletion", "approved", undefined],
+  ["Reject deletion", "rejected", "The exhibition is already finalized."],
+] as const)("lets managers use %s inside the deletion request popup", async (action, decision, reason) => {
+  state.role = "admin";
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "approved", withdrawal_status: "pending", withdrawal_reason: "Replace this work" }], next_cursor: null });
+  view("/en/exhibition/event/review");
+  fireEvent.click(await screen.findByRole("button", { name: `${translations.en["works.viewDetails"]}: Painting` }));
+  const popup = await screen.findByRole("dialog", { name: "Painting" });
+  fireEvent.click(within(popup).getByRole("button", { name: action }));
+  const confirmation = await screen.findByRole("dialog", { name: action });
+  if (reason) {
+    expect(within(confirmation).getByRole("button", { name: "Confirm" })).toHaveProperty("disabled", true);
+    fireEvent.change(within(confirmation).getByRole("textbox"), { target: { value: reason } });
+  }
+  fireEvent.click(within(confirmation).getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(api.reviewWithdrawal).toHaveBeenCalledWith("event", "entry", decision, reason));
+});
 it("opens a read-only manager preview without a search bar or artwork social actions", async () => {
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "rejected", rejection_reason: "Please follow the theme" }], next_cursor: null });
