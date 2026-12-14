@@ -184,6 +184,62 @@ function personalView() {
   return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={["/en/exhibition/event/submissions"]}><Routes><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter></QueryClientProvider>);
 }
 const record = { submission_id: "entry", work_id: "work", user_id: "me", artist_name: "Me", title: "Painting", image_url: "/art.jpg", status: "pending", rejection_reason: null, created_at: "2026-10-18T12:00:00Z" };
+const tenEntries = Array.from({ length: 10 }, (_, i) => ({
+  ...record, submission_id: "entry" + i, work_id: "work" + i, title: "Painting " + i,
+}));
+it("enables Participate when removing a pending submission frees a slot", async () => {
+  vi.mocked(api.getSubmissions).mockResolvedValueOnce({ items: tenEntries, next_cursor: null })
+    .mockResolvedValue({ items: tenEntries.slice(1), next_cursor: null });
+  vi.mocked(api.getEligibleExhibitions).mockResolvedValueOnce({ items: [], next_cursor: null });
+  personalView();
+  await waitFor(() => expect(api.getEligibleExhibitions).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole("button", { name: "Participate" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click((await screen.findAllByRole("button", { name: "Delete submission" }))[0]);
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect((await screen.findByRole("link", { name: "Participate" })).getAttribute("href"))
+    .toBe("/en/upload?exhibition=event");
+  expect(api.getEligibleExhibitions).toHaveBeenCalledTimes(2);
+});
+it("disables Participate when a background video fills the last slot in this exhibition", async () => {
+  vi.mocked(api.getSubmissions).mockResolvedValueOnce({ items: tenEntries.slice(1), next_cursor: null })
+    .mockResolvedValue({ items: tenEntries, next_cursor: null });
+  vi.mocked(api.getEligibleExhibitions).mockResolvedValueOnce({ items: [exhibition], next_cursor: null })
+    .mockResolvedValue({ items: [], next_cursor: null });
+  personalView();
+  await screen.findByRole("link", { name: "Participate" });
+  const publish = (exhibitionId: string) => fireEvent(window,
+    new CustomEvent("inkfig:video-artwork-published", { detail: { exhibitionId } }));
+  publish("other");
+  expect(api.getEligibleExhibitions).toHaveBeenCalledTimes(1);
+  publish("event");
+  await screen.findByText("Painting 0");
+  expect(api.getEligibleExhibitions).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("button", { name: "Participate" }).hasAttribute("disabled")).toBe(true);
+});
+it("explains a failed eligibility check and retries only that request", async () => {
+  vi.mocked(api.getEligibleExhibitions).mockRejectedValueOnce(new Error("offline"));
+  personalView();
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain(translations.en["exhibitions.eligibilityFailed"]);
+  expect(screen.queryByRole("link", { name: "Participate" })).toBeNull();
+  fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+  await screen.findByRole("link", { name: "Participate" });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(api.getEligibleExhibitions).toHaveBeenCalledTimes(2);
+  expect(api.getSubmissions).toHaveBeenCalledTimes(1);
+  expect(api.getExhibition).toHaveBeenCalledTimes(1);
+});
+it("skips the eligibility request on closed exhibitions and review pages", async () => {
+  vi.mocked(api.getExhibition).mockResolvedValueOnce({ ...exhibition, participation_open: false });
+  const mine = personalView();
+  await screen.findByText(exhibition.name);
+  expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
+  mine.unmount();
+  state.role = "admin";
+  view("/en/exhibition/event/review");
+  await screen.findByText(exhibition.name);
+  expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
+});
 it("deletes a pending membership only after confirmation", async () => {
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [record], next_cursor: null });
   personalView();

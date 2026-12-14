@@ -64,7 +64,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [blockCursor, setBlockCursor] = useState<number | null>(null);
   const generation = useRef(0);
   const canManage = Boolean(session && ["supervisor", "admin", "system_administrator"].includes(session.role));
-  const [eligibleExhibition, setEligibleExhibition] = useState<string>();
+  const [eligibility, setEligibility] = useState<"eligible" | "unavailable" | "failed">("unavailable");
+  const [eligibilityRetry, setEligibilityRetry] = useState(0);
   const authorized = Boolean(session && (manage ? canManage : hasPermission(session.permissions, "exhibitions.participate")));
   const submissionsSurface = useRef<HTMLElement>(null);
   useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action });
@@ -74,17 +75,21 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const tabs = {pending:t("exhibitions.status.pending"),withdrawals:t("exhibitions.withdrawals"),history:t("exhibitions.history")};
   const requiredReason = action && ["withdraw", "reject", "block", "rejectWithdrawal"].includes(action.kind);
   const [uploadRevision,setUploadRevision]=useState(0);
+  const checkParticipation = authorized && !manage && exhibition?.exhibition_id === exhibitionId
+    && exhibition.participation_open;
   useEffect(() => {
-    setEligibleExhibition(undefined);
-    if (!authorized || manage || !exhibitionId || !exhibition?.participation_open) return;
+    setEligibility("unavailable");
+    if (!checkParticipation) return;
     const controller = new AbortController();
     getEligibleExhibitions(0, exhibitionId, controller.signal).then(page => {
-      if (!controller.signal.aborted && page.items.some(item => item.exhibition_id === exhibitionId)) {
-        setEligibleExhibition(exhibitionId);
-      }
-    }).catch(() => {});
+      if (controller.signal.aborted) return;
+      const available = page.items.some(item => item.exhibition_id === exhibitionId);
+      setEligibility(available ? "eligible" : "unavailable");
+    }).catch(() => {
+      if (!controller.signal.aborted) setEligibility("failed");
+    });
     return () => controller.abort();
-  }, [authorized, manage, exhibitionId, exhibition?.participation_open, session?.userId]);
+  }, [checkParticipation, exhibitionId, session?.userId, revision, uploadRevision, eligibilityRetry]);
   useEffect(() => {
     if (!authorized) return;
     const refresh = (event: Event) => {
@@ -223,7 +228,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   if (!authorized) return <Navigate replace to={`/${language}/exhibition/${exhibitionId}`}/>;
   return <main ref={submissionsSurface} className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? "" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
     <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong>
-      {!manage && (eligibleExhibition === exhibitionId && exhibition?.participation_open
+      {!manage && (checkParticipation && eligibility === "eligible"
         ? <Link className="primary-button" to={`/${language}/upload?exhibition=${exhibitionId}`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link>
         : <button type="button" disabled><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</button>)}
     </ExhibitionNavbar>
@@ -240,6 +245,12 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           {tabs[tab]}{counts && <span>{counts[tab]}</span>}
         </button>)}
     </nav>}
+    {checkParticipation && eligibility === "failed" && (
+      <p className="error-message" role="alert">
+        {t("exhibitions.eligibilityFailed")}{" "}
+        <button type="button" onClick={() => setEligibilityRetry(value => value + 1)}>{t("feed.retry")}</button>
+      </p>
+    )}
     {error && !action && <p className="error-message" role="alert">{error}</p>}
     {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className="exhibition-record-list" data-review={manage} aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
       {!items.length && <p className="exhibition-section-empty">{t(!manage ? "exhibitions.noSubmissions" : section === "history" ? "exhibitions.noHistory" : section === "withdrawals" ? "exhibitions.noRequests" : "exhibitions.noPending")}</p>}
