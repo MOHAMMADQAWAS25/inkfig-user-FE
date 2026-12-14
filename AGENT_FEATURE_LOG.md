@@ -19007,3 +19007,41 @@ Let administrators restrict public posting and all exhibition submissions indepe
 ### Notes
 
 Unrelated main migration 047 for work type deletion was outside scope. The web build retains the large chunk warning.
+
+## Exhibition deletion request decision label
+
+### Request
+Show the actual deletion request review decision in English and Arabic.
+
+### Changes
+Choose the popup badge from the recorded decision before checking the live submission state.
+
+### Repositories
+Frontend only.
+
+### Files
+MyExhibitionSubmissionsPage and exhibition popup tests.
+
+### API
+Existing review response fields.
+
+### Database
+No migration required.
+
+### Permissions and scope
+The deletion workflow and review permissions stay the same.
+
+### Frontend
+Display approved, rejected, or pending only when the review data supports it.
+
+### Verification
+Exhibition popup regression checks and frontend build.
+
+### Deployment
+Local only.
+
+### Git
+Branch fix/deletion-decision-label.
+
+### Notes
+The catalog replacement is in a separate checkout.

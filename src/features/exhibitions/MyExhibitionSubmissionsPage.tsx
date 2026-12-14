@@ -71,7 +71,12 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const selected = items.find(item => previewMatch
     ? item.possible_duplicate && `duplicate:${item.submission_id}:${item.possible_duplicate.submission_id}` === artworkPopup.workId
     : recordKey(item) === artworkPopup.workId) ?? null;
-  const hasWithdrawal = Boolean(selected && (selected.withdrawal_status === "pending" || selected.withdrawal_reason || (selected.status === "deleted" && !selected.removal_reason && selected.action !== "work_removed")));
+  const withdrawalDecision = selected?.action === "withdrawal_approved" ? "approved"
+    : selected?.action === "withdrawal_rejected" ? "rejected"
+    : selected?.withdrawal_status === "pending" || selected?.withdrawal_status === "rejected" ? selected.withdrawal_status
+    : selected?.status === "deleted" && !selected.removal_reason && selected.action !== "work_removed" ? "approved"
+    : null;
+  const hasWithdrawal = Boolean(withdrawalDecision || selected?.withdrawal_reason);
   const match = previewMatch ? selected?.possible_duplicate : null;
   const previewExhibition = match?.exhibition_id ?? exhibitionId;
   const previewSubmission = match?.submission_id ?? selected?.submission_id;
@@ -430,13 +435,13 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               <section className="submission-withdrawal-record">
                 <header>
                   <h3><span className="submission-withdrawal-icon"><Trash2 size={18} aria-hidden="true"/></span>{t("exhibitions.withdrawalDetails")}</h3>
-                  <span className="submission-withdrawal-status" data-decision={selected.status === "deleted" ? "deleted" : selected.withdrawal_status}>
-                    {selected.status === "deleted" ? <Check size={14} aria-hidden="true"/> : selected.withdrawal_status === "rejected" ? <X size={14} aria-hidden="true"/> : <Clock3 size={14} aria-hidden="true"/>}
-                    {t(selected.status === "deleted" ? "exhibitions.status.deleted" : selected.withdrawal_status === "rejected" ? "exhibitions.deletionRejected" : "exhibitions.status.deletionPending")}
-                  </span>
+                  {withdrawalDecision && <span className="submission-withdrawal-status" data-decision={withdrawalDecision}>
+                    {withdrawalDecision === "approved" ? <Check size={14} aria-hidden="true"/> : withdrawalDecision === "rejected" ? <X size={14} aria-hidden="true"/> : <Clock3 size={14} aria-hidden="true"/>}
+                    {t(withdrawalDecision === "approved" ? "exhibitions.withdrawal_approved" : withdrawalDecision === "rejected" ? "exhibitions.deletionRejected" : "exhibitions.status.deletionPending")}
+                  </span>}
                 </header>
-                {selected.status === "deleted" && !selected.exhibition_upload && <p>{t("exhibitions.withdrawalApprovedDetails")}</p>}
-                {!manage && selected.withdrawal_status === "rejected" && <p>{t("exhibitions.withdrawalRejectedDetails")}</p>}
+                {withdrawalDecision === "approved" && !selected.exhibition_upload && <p>{t("exhibitions.withdrawalApprovedDetails")}</p>}
+                {!manage && withdrawalDecision === "rejected" && <p>{t("exhibitions.withdrawalRejectedDetails")}</p>}
                 <dl>
                   {selected.withdrawal_reason && <div>
                     <dt>{t("exhibitions.deletionReason")}</dt>

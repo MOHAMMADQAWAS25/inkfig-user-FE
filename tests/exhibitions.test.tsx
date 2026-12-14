@@ -20,7 +20,7 @@ import { getWork } from "../src/features/works/worksApi";
 import * as api from "../src/features/exhibitions/exhibitionApi";
 import { translations, type TranslationKey } from "../src/i18n/resources";
 
-const state = vi.hoisted(() => ({ role: "user" as string, pending:0, withdrawals:0 }));
+const state = vi.hoisted(() => ({ role: "user" as string, language: "en" as "en" | "ar", pending:0, withdrawals:0 }));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
@@ -29,8 +29,8 @@ vi.mock("../src/features/auth/AuthContext", () => ({
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({
   useI18n: () => ({
-    language: "en",
-    t: (key: TranslationKey) => translations.en[key],
+    language: state.language,
+    t: (key: TranslationKey) => translations[state.language][key],
   }),
 }));
 vi.mock("../src/features/navigation/AppSidebar", () => ({
@@ -93,6 +93,7 @@ function view(path = "/en/exhibition/event") {
 beforeEach(() => {
   vi.clearAllMocks();
   state.role = "user";
+  state.language = "en";
   state.pending = 0;
   state.withdrawals = 0;
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); } });
@@ -451,6 +452,24 @@ it("keeps separate history decisions for the same submission and opens the click
   expect(within(popup).getByText("First request")).toBeTruthy();
   expect(within(popup).getByText("Earlier decision")).toBeTruthy();
   expect(within(popup).queryByText("Latest reason")).toBeNull();
+  expect(popup.querySelector(".submission-withdrawal-status")?.textContent).toBe("Deletion request rejected");
+});
+
+it.each(["en", "ar"] as const)("shows approved deletion in the %s reviewer popup for a removed submission", async language => {
+  state.role = "supervisor";
+  state.language = language;
+  vi.mocked(api.getSubmissions).mockImplementation(async (_id, scope) => ({
+    items: scope === "history" ? [{
+      ...record, status: "removed", history_id: 7, action: "withdrawal_approved", withdrawal_status: null, withdrawal_reason: "Request reason",
+    }] : [], next_cursor: null,
+  }));
+  const {container} = view(`/${language}/exhibition/event/review`);
+  fireEvent.click(screen.getByRole("button", {name: translations[language]["exhibitions.history"]}));
+  await screen.findByText("Request reason");
+  fireEvent.click(container.querySelector("article.exhibition-submission-record")!);
+  const popup = await screen.findByRole("dialog", { name: "Painting" });
+  expect(popup.querySelector(".submission-withdrawal-status")?.textContent).toBe(translations[language]["exhibitions.withdrawal_approved"]);
+  expect(within(popup).queryByText(translations[language]["exhibitions.status.deletionPending"])).toBeNull();
 });
 
 it("offers removal inside an approved review preview without exposing the block action", async () => {
