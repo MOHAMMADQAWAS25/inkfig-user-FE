@@ -5,7 +5,7 @@ import { ImageOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 
-export function SubmissionThumbnail({ url, variants, videoUrl }: { url: string; variants?: PreviewSizes; videoUrl?: string | null }) {
+export function SubmissionThumbnail({ url, variants, videoUrl, durationMs }: { url: string; variants?: PreviewSizes; videoUrl?: string | null; durationMs?: number | null }) {
   const preview = usePreviewImage(url, variants, "(max-width: 720px) 68px, 88px");
   const [loaded, setLoaded] = useState<{ url: string; gaps: boolean } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -15,7 +15,7 @@ export function SubmissionThumbnail({ url, variants, videoUrl }: { url: string; 
       const image = event.currentTarget;
       setLoaded({ url, gaps: image.naturalWidth > 0 && image.naturalHeight > 0 && Math.abs(image.naturalWidth - image.naturalHeight) > 1 });
     }} onError={() => preview.onFailure(setFailed)}/>}
-    {videoUrl && <VideoCardPreview key={videoUrl} url={videoUrl} />}
+    {videoUrl && <VideoCardPreview key={videoUrl} url={videoUrl} durationMs={durationMs} />}
   </span>;
 }
 

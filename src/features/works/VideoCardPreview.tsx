@@ -10,7 +10,7 @@ function releasePreview(video: HTMLVideoElement | null) {
   video.load();
 }
 
-export function VideoCardPreview({ url }: { url: string }) {
+export function VideoCardPreview({ url, durationMs }: { url: string; durationMs?: number | null }) {
   const overlay = useRef<HTMLSpanElement>(null);
   const player = useRef<HTMLVideoElement | null>(null);
   const bindPlayer = useCallback((video: HTMLVideoElement | null) => {
@@ -72,6 +72,6 @@ export function VideoCardPreview({ url }: { url: string }) {
       onTimeUpdate={event => updateRemaining(event.currentTarget)}
       onEnded={() => setRemaining(0)}
       onError={resetPreview} />}
-    <VideoDurationBadge url={url} remaining={playing ? remaining : undefined} />
+    <VideoDurationBadge durationMs={durationMs} remaining={playing ? remaining : undefined} />
   </span>;
 }
