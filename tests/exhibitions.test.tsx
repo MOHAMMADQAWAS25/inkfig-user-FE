@@ -343,9 +343,23 @@ it("keeps separate history decisions for the same submission and opens the click
   expect(screen.queryByRole("button",{name:"Approve"})).toBeNull();
   fireEvent.click(rows[1]);
   const popup = await screen.findByRole("dialog",{name:"Painting"});
+  expect(within(popup).queryByRole("button",{name:/Artwork actions/})).toBeNull();
   expect(within(popup).getByText("First request")).toBeTruthy();
   expect(within(popup).getByText("Earlier decision")).toBeTruthy();
   expect(within(popup).queryByText("Latest reason")).toBeNull();
+});
+
+it("offers removal inside an approved review preview without exposing the block action", async () => {
+  state.role = "supervisor";
+  vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,status:"approved",withdrawal_status:"pending"}],next_cursor:null});
+  const {container}=view("/en/exhibition/event/review");
+  fireEvent.click(screen.getByRole("button",{name:"Deletion requests"}));
+  await screen.findByText("Painting");
+  fireEvent.click(container.querySelector("article.exhibition-submission-record")!);
+  const popup=await screen.findByRole("dialog",{name:"Painting"});
+  fireEvent.click(within(popup).getByRole("button",{name:/Artwork actions/}));
+  expect(within(popup).getByRole("button",{name:"Remove from exhibition"})).toBeTruthy();
+  expect(within(popup).queryByRole("button",{name:"Block participant"})).toBeNull();
 });
 
 it("requires a reason and only removes exhibition participation", async () => {

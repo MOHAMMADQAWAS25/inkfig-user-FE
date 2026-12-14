@@ -10,6 +10,7 @@ import { getWork, setWorkLike, setWorkSave, type FeedWork } from "../src/feature
 import { ApiError } from "../src/api/httpClient";
 import { changeExhibitionRating, getExhibitionRating } from "../src/features/exhibitions/exhibitionRatingsApi";
 import { ExhibitionArtworkPopup } from "../src/features/exhibitions/ExhibitionArtworkPopup";
+import { removeExhibitionWork } from "../src/features/exhibitions/exhibitionApi";
 vi.mock("../src/features/exhibitions/exhibitionRatingsApi",()=>({changeExhibitionRating:vi.fn(),getExhibitionRating:vi.fn()}));
 
 const auth=vi.hoisted(()=>({permissions:["works.like","works.save","reports.create"] as string[]}));
@@ -18,6 +19,7 @@ vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn()}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({
+  removeExhibitionWork:vi.fn(),
   getExhibition:vi.fn().mockResolvedValue({exhibition_id:"event",name:"Student show",creator_user_id:"organizer",description:"Exhibition",event_at:"2020-01-01T00:00:00Z",event_ends_at:"2040-01-01T00:00:00Z",participation_opens_at:"2019-01-01T00:00:00Z",participation_closes_at:"2019-12-01T00:00:00Z",participation_open:false,created_at:"2019-01-01T00:00:00Z",banner_url:null}),
   getSubmissions:vi.fn().mockResolvedValue({items:[{submission_id:"entry",work_id:"art",user_id:"artist",artist_name:"Artist",title:"Painting",description:"Card description",image_url:"/art.png",status:"approved",rejection_reason:null,created_at:"2026-10-01T00:00:00Z",rating:{average:4.5,leaderboard_score:26.5/7,vote_count:2,my_rating:null,can_rate:true}}],next_cursor:20}),
   getEligibleExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),listExhibitions:vi.fn(),saveExhibition:vi.fn(),uploadBanner:vi.fn(),
@@ -68,12 +70,38 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();clients.forEach(client=>client.clear());clients.length=0;vi.restoreAllMocks();vi.unstubAllGlobals();});
 
+it("removes only the selected exhibition entry from the gallery popup after confirmation", async () => {
+  auth.permissions.push("exhibitions.remove_work");
+  vi.mocked(removeExhibitionWork).mockResolvedValue(undefined);
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"View artwork details: Painting"}));
+  const popup=await screen.findByRole("dialog",{name:"Full painting"});
+  fireEvent.click(within(popup).getByRole("button",{name:/Artwork actions/}));
+  fireEvent.click(within(popup).getByRole("button",{name:"Remove from exhibition"}));
+  const confirm=await screen.findByRole("dialog",{name:"Remove from exhibition"});
+  const submit=within(confirm).getByRole<HTMLButtonElement>("button",{name:"Remove from exhibition"});
+  expect(submit.disabled).toBe(true);
+  fireEvent.change(within(confirm).getByRole("textbox"),{target:{value:"  Exhibition rules  "}});
+  fireEvent.click(submit);
+  await waitFor(()=>expect(removeExhibitionWork).toHaveBeenCalledWith("event","art","Exhibition rules"));
+  await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("does not offer removal for a work only approved in another exhibition", async () => {
+  auth.permissions.push("exhibitions.remove_work");
+  vi.mocked(getWork).mockResolvedValue({...work, exhibitions:[{exhibition_id:"other",name:"Other",year:2026}]});
+  mountLeaderboardPopup(false);
+  const popup=await screen.findByRole("dialog",{name:"Full painting"});
+  expect(within(popup).queryByRole("button",{name:/Artwork actions/})).toBeNull();
+});
+
 it("opens fetched details in one native popup without changing URL and preserves gallery voting/pages",async()=>{
   mount();const open=await screen.findByRole("button",{name:"View artwork details: Painting"});open.focus();
   fireEvent.click(open);
   const dialog=await screen.findByRole("dialog",{name:"Full painting"});
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
   expect(dialog.parentElement).toBe(document.body);
+  expect(within(dialog).queryByRole("button",{name:/Artwork actions/})).toBeNull();
   expect(dialog.classList.contains("exhibition-expanded-card-popup")).toBe(true);
   expect(screen.getByTestId("route").textContent).toBe("/en/exhibition/event");
   expect(within(dialog).getByText("Full fetched description")).toBeTruthy();

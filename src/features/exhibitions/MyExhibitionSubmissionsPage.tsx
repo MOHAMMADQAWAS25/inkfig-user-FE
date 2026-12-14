@@ -294,6 +294,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       </section></ExhibitionArtworkDialog>}
     {selected && selected.artwork_available !== false && work && work.work_id === (match?.work_id ?? selected.work_id) && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
       <ArtworkDetailModal containedInDialog historyPreview readOnly={manage} showReactions={false}
+        creatorAction={manage && !match && selected.status === "approved" &&
+          <ExhibitionWorkMenu exhibitionId={exhibitionId} item={selected} disabled={busy}
+            onRemoved={() => { artworkPopup.close(); setRevision(value => value + 1); }} />}
         language={language} work={work} canLike={hasPermission(session.permissions,"works.like")}
         canSave={hasPermission(session.permissions,"works.save")} onClose={artworkPopup.close}
         onToggleLike={toggleLike} onToggleSave={toggleSave} t={t} extraDetails={

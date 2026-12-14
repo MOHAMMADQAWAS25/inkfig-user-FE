@@ -37,7 +37,11 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, block, 
       if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) close();
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { close(); trigger.current?.focus({preventScroll:true}); }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        trigger.current?.focus({preventScroll:true});
+      }
     };
     panel.current?.querySelector("button")?.focus({ preventScroll: true });
     document.addEventListener("pointerdown", outside);
@@ -82,7 +86,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, block, 
       {canRemove && <button type="button" className="remove-entry" onClick={() => {
         setAnchor(null); trigger.current?.focus(); setError(""); setReason(""); setConfirm(true);
       }}><Trash2 size={17}/>{t("exhibitions.removeWork")}</button>}
-    </div>, document.body)}
+    </div>, trigger.current?.closest("dialog") ?? document.body)}
     {confirm && <ConfirmationDialog title={t("exhibitions.removeWork")} subject={item.title}
       description={t("exhibitions.removeDescription")} confirmLabel={t("exhibitions.removeWork")}
       danger busy={busy} error={error} confirmDisabled={reason.trim().length < 3}
