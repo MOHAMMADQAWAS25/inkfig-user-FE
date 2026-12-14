@@ -2,6 +2,22 @@ import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 import type { AuthSession } from "../../shared/types";
 import type { ProfileSettings } from "../settings/settingsApi";
 
+export type Restrictions = {
+  role: AuthSession["role"];
+  is_active: boolean;
+  publishing_blocked: boolean;
+  participation_blocked: boolean;
+  reporting_blocked: boolean;
+};
+
+export async function getRestrictions(id: string, signal: AbortSignal) {
+  return (await requestJson<Restrictions>(userApiBaseUrl, "GET", `/admin/users/${id}/restrictions`, { signal })).data;
+}
+
+export async function setRestriction(id: string, scope: "publishing" | "participation", blocked: boolean) {
+  await requestJson(userApiBaseUrl, "PUT", `/admin/users/${id}/restrictions`, { body: { scope, blocked } });
+}
+
 export type ManagedProfile = Pick<ProfileSettings, "full_name" | "phone_number" | "gender" | "date_of_birth">;
 
 export async function getManagedProfile(id: string, signal: AbortSignal) {

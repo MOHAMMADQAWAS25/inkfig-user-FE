@@ -352,7 +352,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               <button className="review-reject-deletion" disabled={busy} onClick={() => ask(item,"rejectWithdrawal")}>{t("exhibitions.rejectDeletion")}</button>
             </>}
             <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item} disabled={busy} approved={item.status === "approved"}
-              block={() => ask(item, "block")} onRemoved={() => setRevision(value => value + 1)}/>
+              block={item.user_id === session.userId ? undefined : () => ask(item, "block")} onRemoved={() => setRevision(value => value + 1)}/>
           </> : <>
             {reasonPreview(item)}
             {retryAction(item)}
@@ -464,7 +464,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     </ExhibitionArtworkDialog>}
     {action && <ConfirmationDialog
       title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
-      subject={action.item.title} description={["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
+      subject={action.item.title} description={action.kind === "block" ? t("blocks.singleHint") : ["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
       danger={action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t("exhibitions.confirm")}
       confirmDisabled={Boolean(requiredReason && (reason.trim().length < 3 || reason.trim().length > 255))} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
       {action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}

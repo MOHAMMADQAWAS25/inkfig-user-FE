@@ -1,7 +1,7 @@
 import { describeActionError } from "../../api/describeActionError";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
-import { ChevronLeft, ChevronRight, Pencil, Search, ShieldCheck, UserCheck, Users, UserX, X } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, Pencil, Search, ShieldCheck, UserCheck, Users, UserX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
@@ -16,6 +16,7 @@ import { AppSidebar } from "../navigation/AppSidebar";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { getManagedUsersPage, setManagedUserRole, setManagedUserStatus } from "./administrationApi";
 import type { ManagedUser, ManagedUserPage } from "./administrationApi";
+import { RestrictionsDialog } from "./RestrictionsDialog";
 import { ManagedProfileDialog } from "./ManagedProfileDialog";
 import { AdministrationTabs } from "./AdministrationTabs";
 
@@ -35,6 +36,7 @@ export function AdminUsersPage(){
  const page=pagination.scope===scope?pagination.page:1;
  const setPage=(value:number|((previous:number)=>number))=>setPagination({scope,page:typeof value==="function"?value(page):value});
  const [pending,setPending]=useState<PendingAction|null>(null);const [changing,setChanging]=useState(false);
+ const [restricting,setRestricting]=useState<ManagedUser|null>(null);
  const [editing,setEditing]=useState<ManagedUser|null>(null);
  const canEdit=Boolean(session&&hasPermission(session.permissions,"users.profile.edit"));
  const canRead=Boolean(session&&hasPermission(session.permissions,"users.read"));
@@ -63,10 +65,16 @@ export function AdminUsersPage(){
      {canManage && canEdit && <button type="button" className="admin-profile-trigger" disabled={changing}
        aria-label={t("admin.editProfile") + ": " + user.full_name} title={t("admin.editProfile")}
        onClick={()=>setEditing(user)}><Pencil size={17} aria-hidden="true"/></button>}
+     {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger restrictions-trigger" disabled={changing}
+       aria-label={t("blocks.title") + ": " + user.full_name} title={t("blocks.title")}
+       onClick={()=>setRestricting(user)}><Ban size={17} aria-hidden="true"/></button>}
     </div><span className={`admin-status ${user.is_active?"active":"suspended"}`}><i/>{t(user.is_active?"admin.active":"admin.suspended")}</span><label className="admin-role-control"><span>{t("admin.roleLabel")}</span><select aria-label={`${t("admin.roleLabel")}: ${user.full_name}`} value={user.role} disabled={!canManage||!canChangeRoles||changing} onChange={event=>setPending({kind:"role",user,role:event.target.value as AuthSession["role"]})}>{(canManage ? assignableRoles : roles).map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><button type="button" disabled={!canManage||!canChangeStatus||changing} className={user.is_active?"admin-suspend":"admin-activate"} onClick={()=>setPending({kind:"status",user,isActive:!user.is_active})}>{user.is_active?<UserX size={17}/>:<UserCheck size={17}/>}<span>{t(user.is_active?"admin.suspend":"admin.activate")}</span></button></article>})}</div>}
    {!loading&&total>PAGE_SIZE&&<nav className="admin-pagination" aria-label={t("admin.pagination")}><button type="button" disabled={page===1} onClick={()=>setPage(current=>current-1)}><ChevronLeft size={18}/><span>{t("admin.previous")}</span></button><span>{t("admin.pageOf").replace("{page}",String(page)).replace("{pages}",String(pageCount))}</span><button type="button" disabled={page===pageCount} onClick={()=>setPage(current=>current+1)}><span>{t("admin.next")}</span><ChevronRight size={18}/></button></nav>}
   </section>
  </section>
+ {restricting && canChangeStatus && canManageUser(restricting) &&
+   <RestrictionsDialog key={restricting.user_id} userId={restricting.user_id} name={restricting.full_name}
+     onClose={()=>setRestricting(null)}/>}
  {editing && canEdit && canManageUser(editing) && <ManagedProfileDialog key={editing.user_id}
    user={editing} onClose={()=>setEditing(null)} onSaved={()=>{
      setEditing(null);

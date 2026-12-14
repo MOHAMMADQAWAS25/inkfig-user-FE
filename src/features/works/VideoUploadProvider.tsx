@@ -215,6 +215,11 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           message = error.message === "Only the latest rejected attempt can be resubmitted."
             ? t("attempts.retryUnavailable") : t("exhibitions.notAvailable");
         }
+        if (error instanceof ApiError && error.status === 403 &&
+            ["Public publishing is blocked for this account.", "Participation in all exhibitions is blocked for this account."].includes(error.message)) {
+          recovery = "dismiss";
+          message = describeActionError(error, t, message);
+        }
         show({ phase: "error", recovery, error: recovery === "retry" && !navigator.onLine
           ? t("works.backgroundOffline") : message });
         if (recovery !== "retry") current.current = null;

@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AdminUsersPage } from "../src/features/admin/AdminUsersPage";
-import { getManagedUsersPage, getManagedProfile, updateManagedProfile, setManagedUserStatus, type ManagedUserPage } from "../src/features/admin/administrationApi";
+import { getParticipantBlocks, blockParticipant, unblockParticipant } from "../src/features/exhibitions/exhibitionApi";
+import { setReporterRestriction } from "../src/features/reports/reportsApi";
+import { getRestrictions, setRestriction, getManagedUsersPage, getManagedProfile, updateManagedProfile, setManagedUserStatus, type ManagedUserPage } from "../src/features/admin/administrationApi";
 import { ApiError } from "../src/api/httpClient";
 import { translations } from "../src/i18n/resources";
 
@@ -12,13 +14,57 @@ const auth=vi.hoisted(()=>({role:"system_administrator",permissions:["users.read
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"manager",role:auth.role,permissions:auth.permissions}})}));
 vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:"en",t:(key:keyof typeof translations.en)=>translations.en[key]})}));
-vi.mock("../src/features/admin/administrationApi",()=>({getManagedUsersPage:vi.fn(),setManagedUserRole:vi.fn(),setManagedUserStatus:vi.fn(),getManagedProfile:vi.fn(),updateManagedProfile:vi.fn()}));
+vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getParticipantBlocks:vi.fn(),blockParticipant:vi.fn(),unblockParticipant:vi.fn()}));
+vi.mock("../src/features/reports/reportsApi",()=>({setReporterRestriction:vi.fn()}));
+vi.mock("../src/features/admin/administrationApi",()=>({getRestrictions:vi.fn(),setRestriction:vi.fn(),getManagedUsersPage:vi.fn(),setManagedUserRole:vi.fn(),setManagedUserStatus:vi.fn(),getManagedProfile:vi.fn(),updateManagedProfile:vi.fn()}));
 const clients:QueryClient[]=[];
 const user={user_id:"artist",email:"artist@example.com",full_name:"Remote match",role:"user" as const,is_active:true};
 const page:ManagedUserPage={items:[user],total:31,next_cursor:10,summary:{total:1000,active:800,administrators:5}};
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});clients.push(client);return render(<QueryClientProvider client={client}><MemoryRouter><AdminUsersPage/></MemoryRouter></QueryClientProvider>);}
 beforeEach(()=>{vi.resetAllMocks();auth.role="system_administrator";auth.permissions=["users.read","users.status.manage"];vi.mocked(getManagedUsersPage).mockResolvedValue(page);});
 afterEach(()=>{cleanup();clients.forEach(client=>client.clear());clients.length=0;});
+
+const restrictions = {role: "user" as const, is_active: true, publishing_blocked: false, participation_blocked: true, reporting_blocked: false};
+async function openRestrictions() {
+  auth.permissions.push("exhibitions.manage","reports.manage");
+  vi.mocked(getRestrictions).mockResolvedValue(restrictions);
+  mount();
+  const trigger = await screen.findByRole("button", {name: "Manage restrictions: Remote match"});
+  expect(getRestrictions).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  await screen.findByText("Public publishing");
+}
+it.each(["publishing","participation","reporting","account"] as const)("changes only the selected restriction %s", async scope => {
+  await openRestrictions();
+  fireEvent.click(screen.getByText(translations.en[`blocks.${scope}`]));
+  const action = scope === "account" ? "Suspend" : scope === "participation" ? "Unblock" : "Block";
+  const confirm = screen.getByRole("dialog").querySelector("button[type=submit]")!;
+  expect(confirm.textContent).toBe(action);
+  fireEvent.click(confirm);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  if (scope === "reporting") expect(setReporterRestriction).toHaveBeenCalledWith("artist",true);
+  else if (scope === "account") expect(setManagedUserStatus).toHaveBeenCalledWith("artist",false);
+  else expect(setRestriction).toHaveBeenCalledWith("artist",scope,scope === "publishing");
+  expect([setReporterRestriction,setManagedUserStatus,setRestriction].filter(fn=>vi.mocked(fn).mock.calls.length)).toHaveLength(1);
+  expect(getParticipantBlocks).not.toHaveBeenCalled();
+});
+it.each([null, "Previous reason"])("preserves a global block when managing a single exhibition %s", async reason => {
+  vi.mocked(getParticipantBlocks).mockResolvedValue({items:[{exhibition_id:"event",name:"Show",event_at:"2026-12-12",reason}],next_cursor:null});
+  await openRestrictions();
+  fireEvent.click(screen.getByText("One exhibition"));
+  await screen.findByRole("option", {name:/Show/});
+  fireEvent.change(screen.getByRole("combobox", {name:"Choose an exhibition"}), {target:{value:"event"}});
+  const button = screen.getByRole("dialog").querySelector("button[type=submit]")!;
+  if(!reason){
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", {name:translations.en["exhibitions.reason"]}),{target:{value:"Review reason"}});
+  }
+  fireEvent.click(button);
+  await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+  if(reason) expect(unblockParticipant).toHaveBeenCalledWith("event","artist");
+  else expect(blockParticipant).toHaveBeenCalledWith("event","artist","Review reason");
+  expect(setRestriction).not.toHaveBeenCalled();
+});
 
 const details = { full_name: user.full_name, phone_number: "0500000000", gender: "female" as const, date_of_birth: "2001-03-04" };
 it.each(["admin", "system_administrator"])("loads a profile only on edit and refreshes after save as %s", async role => {

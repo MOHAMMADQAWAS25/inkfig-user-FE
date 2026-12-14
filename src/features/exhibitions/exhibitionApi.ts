@@ -175,6 +175,12 @@ export async function reviewSubmission(
     { body: { status, reason } },
   );
 }
+type ExhibitionBlockOption = Pick<Exhibition, "exhibition_id" | "name" | "event_at"> & { reason: string | null };
+export async function getParticipantBlocks(userId: string, cursor: number, signal: AbortSignal) {
+  return (await requestJson<Page<ExhibitionBlockOption>>(mainApiBaseUrl, "GET",
+    `/exhibitions/participant-blocks/${userId}?cursor=${cursor}`, { signal })).data;
+}
+
 export async function blockParticipant(
   id: string,
   userId: string,

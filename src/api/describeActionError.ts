@@ -15,6 +15,9 @@ export function describeActionError(error: unknown, t: Translate, fallback: stri
   if (error.message === "Only the latest rejected attempt can be resubmitted.") return t("attempts.retryUnavailable");
   if (error.message === "Could not copy the original. Retry or replace the file.") return t("attempts.retryCopy");
   if (error.message === "Replace the file to resubmit this artwork.") return t("attempts.retryReplace");
+  if (error.message === "Public publishing is blocked for this account.") return t("blocks.publishingDenied");
+  if (error.message === "Participation in all exhibitions is blocked for this account.") return t("blocks.participationDenied");
+  if (error.message === "You cannot manage restrictions for this account.") return t("blocks.denied");
   if (error.status === 0) return t("errors.connection");
   if (error.status >= 500) return t("errors.service");
   if (error.status === 429) return error.message || t("errors.rateLimit");

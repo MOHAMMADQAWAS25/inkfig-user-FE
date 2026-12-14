@@ -1,0 +1,36 @@
+.admin-user-identity .admin-profile-trigger + .restrictions-trigger { margin-inline-start: 0; }
+.admin-user-identity strong { overflow-wrap: anywhere; }
+.confirmation-content .restriction-options { display: grid; gap: 8px; }
+.confirmation-content .restriction-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  min-height: 44px;
+  font-size: .9rem;
+  cursor: pointer;
+}
+.restriction-option:has(:checked) {
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  border-color: var(--primary);
+}
+.restriction-option small {
+  margin-inline-start: auto;
+  padding: 4px 8px;
+  background: var(--surface-raised);
+  border-radius: 999px;
+  font-weight: 650;
+}
+.restriction-option small[data-blocked=true] { color: #fff; background: #9a302c; }
+.restriction-options select, .restriction-more {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.restriction-options .confirmation-description { font-size: .875rem; }
+@media (max-width: 400px) {
+  .admin-user-identity:has(.restrictions-trigger) { flex-wrap: wrap; }
+  .admin-user-identity:has(.restrictions-trigger) > div { flex: 1 0 calc(100% - 52px); }
+}
