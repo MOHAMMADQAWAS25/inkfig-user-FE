@@ -16,11 +16,12 @@ type Props = {
   height?: number;
   style?: CSSProperties;
   loading?: ImgHTMLAttributes<HTMLImageElement>["loading"];
+  fetchPriority?: ImgHTMLAttributes<HTMLImageElement>["fetchPriority"];
   enabled?: boolean;
 };
 
 export function ArtworkThumbnail({
-  src, variants, sizes, title, failureLabel, className, backdropClassName, width, height, style, loading = "lazy", enabled = true,
+  src, variants, sizes, title, failureLabel, className, backdropClassName, width, height, style, loading = "lazy", fetchPriority, enabled = true,
 }: Props) {
   const preview = usePreviewImage(src, variants, sizes);
   const [failedSource, setFailedSource] = useState<string>();
@@ -37,7 +38,7 @@ export function ArtworkThumbnail({
 
   return <>
     {backdropClassName && <img {...artworkImageProtection} className={backdropClassName} {...preview.attributes} alt="" aria-hidden="true" loading={loading} decoding="async" />}
-    <img {...artworkImageProtection} className={className} {...preview.attributes} alt={title}
+    <img {...artworkImageProtection} className={className} fetchPriority={fetchPriority} {...preview.attributes} alt={title}
       width={width} height={height} style={style} loading={loading} decoding="async"
       onError={() => preview.onFailure(setFailedSource)} />
   </>;

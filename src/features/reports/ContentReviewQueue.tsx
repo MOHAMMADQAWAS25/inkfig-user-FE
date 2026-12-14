@@ -7,10 +7,11 @@ import { numberLocale } from "../../i18n/numberLocale";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { artworkImageProtection } from "../works/artworkImageProtection";
+import { ArtworkThumbnail } from "../works/ArtworkThumbnail";
 import { ContentReviewHint } from "../works/ContentReviewHint";
 import { ContentReviewTimestamp } from "../works/ContentReviewTimestamp";
 import { ReportDetailsDialog } from "./ReportDetailsDialog";
-import { decideContentReview, getContentReview, type ContentReviewItem, type ContentReviewStatus } from "./contentReviewApi";
+import { decideContentReview, getContentReview, reviewThumbnailUrl, type ContentReviewItem, type ContentReviewStatus } from "./contentReviewApi";
 
 const statuses = ["pending", "approved", "rejected"] as const;
 
@@ -83,7 +84,8 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
         </tr></thead><tbody>{items.map(item => <tr key={item.work_id} onClick={() => setActiveId(item.work_id)}>
           <td><button type="button" className="moderation-target" aria-haspopup="dialog" onClick={() => setActiveId(item.work_id)}>
             <span className="moderation-target-icon work">{item.image_url ?
-              <img {...artworkImageProtection} loading="lazy" src={item.image_url} alt=""/> : <FileImage size={25}/>}</span>
+              <ArtworkThumbnail src={reviewThumbnailUrl(item) ?? ""} title="" failureLabel={t("feed.imageFailed")}
+                variants={item.status === "approved" ? item.preview_sizes : undefined} sizes="60px"/> : <FileImage size={25}/>}</span>
             <span><strong>{item.title}</strong></span>
           </button></td>
           <td><span className="moderation-type work">{item.is_video ? <Video size={18}/> : <FileImage size={18}/>}<small>{t(item.is_video ? "contentReview.video" : "contentReview.photo")}</small></span></td>

@@ -53,6 +53,26 @@ describe("mobile profile controls",()=>{
     expect(getSavedWorks).not.toHaveBeenCalled();
   });
 
+  it("prioritizes visible second-row tiles and releases offscreen media on scroll", async () => {
+    vi.mocked(getUserWorks).mockResolvedValueOnce({items: [0,1,2].map(index => ({
+      ...artwork,work_id:String(index),media:{url:"/art.png",width:400,height:600,
+        dominantColor:"#123456",sizes:[{w:236,url:"/small.webp"}]},
+    })),next_cursor:null});
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockImplementation(function(this: HTMLElement) {
+      if (!this.matches(".profile-artwork-grid > article")) return rect.call(this);
+      const top = !this.previousElementSibling ? 80 : this.nextElementSibling ? 360 : 1800;
+      return {width:180,top,bottom:top+270} as DOMRect;
+    });
+    const {container}=renderProfile();
+    const cards = () => [...container.querySelectorAll<HTMLImageElement>(".profile-artwork-grid img.artwork-image")];
+    await waitFor(()=>expect(cards().map(i=>i.getAttribute("fetchpriority"))).toEqual(["high","high"]));
+    expect(cards()[1].getAttribute("loading")).toBe("lazy");
+    fireEvent.scroll(window);
+    expect(cards()[2].getAttribute("loading")).toBe("lazy");
+    expect(cards()[2].getAttribute("fetchpriority")).toBe("auto");
+  });
+
   it("loads only the requested tab, including direct links, and reuses empty results", async () => {
     renderProfile("/en/profile?section=saved");
     await screen.findByRole("heading",{name:"Viewer"});
@@ -137,7 +157,10 @@ describe("mobile profile controls",()=>{
     fireEvent.click(screen.getByRole("button",{name:translations.en["nav.logout"]}));expect(signOut).toHaveBeenCalledTimes(1);
   });
   it("preserves owner editing through the artwork page's edit deep link",async()=>{
+    vi.mocked(getWork).mockResolvedValueOnce({...artwork,media:{url:"/art.png",width:800,height:600,
+      dominantColor:"#123456",sizes:[{w:474,url:"/edit.webp"}]}});
     const {container}=renderProfile("/en/profile?edit=work");
+    await waitFor(()=>expect(container.querySelector(".work-edit-dialog img")?.getAttribute("srcset")).toBe("/edit.webp 474w"));
     await waitFor(()=>expect(container.querySelector(".work-edit-dialog")).toBeTruthy());
     expect((container.querySelector('.work-edit-dialog input[minlength="3"][maxlength="60"]') as HTMLInputElement).value).toBe("My artwork");
     expect((await screen.findByRole("link",{name:`${translations.en["works.viewDetails"]}: My artwork`})).getAttribute("href")).toBe("/en/artwork/work");

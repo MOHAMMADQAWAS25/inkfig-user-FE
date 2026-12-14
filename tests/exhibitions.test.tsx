@@ -117,6 +117,19 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 afterEach(() => vi.restoreAllMocks());
+it("reserves the actual toolbar geometry before the details request resolves", async () => {
+  let finish!: (value: typeof exhibition) => void;
+  vi.mocked(api.getExhibition).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  const {container} = view();
+  const slot = container.querySelector(".exhibition-toolbar-slot");
+  expect(slot?.querySelector("nav")?.hasAttribute("inert")).toBe(true);
+  expect(container.querySelector(".exhibition-loading")).toBeTruthy();
+  await act(async () => { finish(exhibition); });
+  await screen.findByRole("navigation",{name:translations.en["exhibitions.actions"]});
+  expect(container.querySelector(".exhibition-toolbar-slot")).toBe(slot);
+  expect(slot?.querySelector("nav")?.hasAttribute("inert")).toBe(false);
+});
+
 it("shows pending requests only on the manager review control, not My submissions",async()=>{
   state.role="admin";state.pending=5;
   const rendered=view();

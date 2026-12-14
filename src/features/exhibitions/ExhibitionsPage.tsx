@@ -308,7 +308,7 @@ export function ExhibitionsPage() {
             </button>
           )}
         </header>}
-        {selected && <ExhibitionToolbar id={selected.exhibition_id} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} available={available && selected.participation_open} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
+        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} available={available && !!selected?.participation_open} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
         {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
         {(error || gallery.error) && (
           <p className="form-message error-message" role="alert">

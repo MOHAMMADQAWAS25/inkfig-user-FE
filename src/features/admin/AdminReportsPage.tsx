@@ -7,6 +7,7 @@ import { OpenedArtworkDetails } from "../works/OpenedArtworkDetails";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { OpenedArtworkMedia } from "../works/OpenedArtworkMedia";
 import { artworkImageProtection } from "../works/artworkImageProtection";
+import { usePreviewImage, type PreviewSizes } from "../works/usePreviewImage";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 import { CheckCircle2, Flag, ShieldBan, Trash2, UserRound, FileImage, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -32,7 +33,7 @@ function previewableWorkId(item: ReportItem | null): string | null {
 }
 
 function ReportThumbnail({item}:{item:ReportItem}){
- const [media,setMedia]=useState<{imageUrl:string|null;videoUrl?:string}|null>(null);
+ const [media,setMedia]=useState<{imageUrl:string|null;videoUrl?:string;variants?:PreviewSizes}|null>(null);
  const workId=previewableWorkId(item);
  const userId=item.target_type==="user"?item.target_user_id:null;
  useEffect(()=>{
@@ -40,12 +41,13 @@ function ReportThumbnail({item}:{item:ReportItem}){
   if(!workId&&!userId)return;
   let active=true;
   const request=workId
-    ? getWork(workId).then(work=>({imageUrl:work.image_url,videoUrl:work.video_url}))
+    ? getWork(workId).then(work=>({imageUrl:work.image_url,videoUrl:work.video_url,variants:work.media?.sizes}))
     : getPublicProfile(userId!).then(profile=>({imageUrl:profile.avatar_url}));
   request.then(value=>{if(active)setMedia(value);}).catch(()=>undefined);
   return()=>{active=false;};
  },[workId,userId]);
- return media?.imageUrl?<><img {...(item.target_type === "work" ? artworkImageProtection : {})} src={media.imageUrl} alt="" loading="lazy" onError={()=>setMedia(null)}/>{media.videoUrl&&<VideoCardPreview key={media.videoUrl} url={media.videoUrl}/>}</>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
+ const preview=usePreviewImage(media?.imageUrl ?? "",media?.variants,"60px");
+ return media?.imageUrl?<><img {...(item.target_type === "work" ? artworkImageProtection : {})} {...preview.attributes} alt="" loading="lazy" decoding="async" onError={()=>preview.onFailure(()=>setMedia(null))}/>{media.videoUrl&&<VideoCardPreview key={media.videoUrl} url={media.videoUrl}/>}</>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
 }
 export function AdminReportsPage(){
  const {session}=useAuth();const {language,t}=useI18n();

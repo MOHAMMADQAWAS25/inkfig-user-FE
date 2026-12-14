@@ -21,7 +21,8 @@ vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCou
 vi.mock("../src/features/notifications/useNotificationInbox",()=>({useNotificationInbox:()=>({items:[],unread:0,loading:false,cursor:null,loadingMore:false})}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[]}),getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
 vi.mock("../src/features/reports/reportsApi",()=>({getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),setReporterRestriction:vi.fn()}));
-vi.mock("../src/features/reports/contentReviewApi", () => ({ getContentReview: vi.fn(), decideContentReview: vi.fn() }));
+vi.mock("../src/features/reports/contentReviewApi", async importOriginal => ({
+  ...await importOriginal<typeof import("../src/features/reports/contentReviewApi")>(), getContentReview: vi.fn(), decideContentReview: vi.fn() }));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfilesPage:vi.fn()}));
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn(),deleteWorkAsModerator:vi.fn()}));
 vi.mock("../src/features/admin/administrationApi",()=>({setManagedUserStatus:vi.fn()}));
@@ -61,7 +62,8 @@ it("links the uploader from the review row and flagged video dialog", async () =
       title: "Flagged clip",
       artist_name: "Artist",
       artist_avatar_url: "https://example.test/avatar.webp",
-      image_url: null,
+      image_url: "https://example.test/signed.jpg", has_private_thumbnail: true,
+      preview_sizes: [{w:236,url:"/must-not-use.webp"}],
       video_url: "https://example.test/review.mp4",
       is_video: true,
       video_timestamp_ms: 6000,
@@ -76,6 +78,9 @@ it("links the uploader from the review row and flagged video dialog", async () =
   </Routes>, { wrapper });
   fireEvent.click(screen.getByRole("button", { name: "Review Content" }));
   const row = await screen.findByRole("row", { name: /Flagged clip/ });
+  const thumbnail = row.querySelector(".moderation-target-icon img");
+  expect(thumbnail?.getAttribute("src")).toMatch(/\/works\/content-review\/video-work\/thumbnail$/);
+  expect(thumbnail?.hasAttribute("srcset")).toBe(false);
   const rowUploader = within(row).getByRole("link", { name: "Artist" });
   expect(rowUploader.getAttribute("href")).toBe("/en/profile/uploader");
   expect(rowUploader.querySelector("img")?.getAttribute("src")).toBe("https://example.test/avatar.webp");
@@ -249,6 +254,33 @@ it("blocks and restores the reporter, not the reported target",async()=>{
   fireEvent.click(await screen.findByRole("button",{name:translations.en["reports.unblockReporter"]}));
   fireEvent.click(within(screen.getByRole("dialog",{name:translations.en["reports.unblockReporter"]})).getByRole("button",{name:translations.en["reports.unblockReporter"]}));
   await waitFor(()=>expect(setReporterRestriction).toHaveBeenCalledWith("reporter",false));
+});
+
+it("uses the approved review sizes for the row and retains full display media in details", async () => {
+  vi.mocked(getContentReview).mockResolvedValue({items:[{
+    work_id:"art",title:"Reviewed work",artist_name:"Artist",image_url:"/full.webp",status:"approved",
+    created_at:"2026-12-12T12:00:00Z",preview_sizes:[{url:"/small.webp",w:236}],
+  }],next_cursor:null});
+  render(<AdminReportsPage/>,{wrapper});
+  fireEvent.click(screen.getByRole("button", {name:"Review Content"}));
+  const row = await screen.findByRole("row",{name:/Reviewed work/});
+  expect(row.querySelector(".moderation-target-icon img")?.getAttribute("srcset")).toBe("/small.webp 236w");
+  fireEvent.click(row);
+  expect(screen.getByRole("dialog").querySelector(".moderation-preview")?.getAttribute("src")).toBe("/full.webp");
+});
+
+it("limits the reported work thumbnail to the variants from the authorized response",async()=>{
+  vi.mocked(getReports).mockResolvedValue({items:[{...report,target_type:"work",target_work_id:"work",target_work_title:"Example"}],next_cursor:null});
+  vi.mocked(getWork).mockResolvedValueOnce({work_id:"work",owner_user_id:"artist",artist_name:"Artist",title:"Example",
+    description:"",type_id:"art",type_name_en:"Art",type_name_ar:"Art",mime_type:"image/webp",image_url:"/full.webp",
+    created_at:"2026-12-12T12:00:00Z",links:[],like_count:0,liked_by_me:false,saved_by_me:false,
+    media:{width:800,height:600,url:"/full.webp",dominantColor:"#000000",sizes:[{url:"/small.webp",w:236}]}});
+  const {container}=render(<AdminReportsPage/>,{wrapper});
+  const thumb=()=>container.querySelector(".moderation-target-icon img");
+  await waitFor(()=>expect(thumb()?.getAttribute("srcset")).toBe("/small.webp 236w"));
+  fireEvent.error(thumb()!);
+  expect(thumb()?.hasAttribute("srcset")).toBe(false);
+  expect(thumb()?.getAttribute("src")).toBe("/full.webp");
 });
 
 async function openReport(item=report) {

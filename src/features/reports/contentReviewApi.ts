@@ -1,5 +1,7 @@
 import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
 
+import type { PreviewSizes } from "../works/usePreviewImage";
+
 export type ContentReviewStatus = "pending" | "approved" | "rejected";
 export type ContentReviewItem = {
   work_id: string;
@@ -8,12 +10,19 @@ export type ContentReviewItem = {
   artist_name: string;
   artist_avatar_url?: string | null;
   image_url: string | null;
+  preview_sizes?: PreviewSizes;
+  has_private_thumbnail?: boolean;
   video_url?: string | null;
   is_video?: boolean;
   video_timestamp_ms?: number | null;
   status: ContentReviewStatus;
   created_at: string;
 };
+export function reviewThumbnailUrl(item: ContentReviewItem) {
+  if (item.status !== "pending" || !item.has_private_thumbnail) return item.image_url;
+  return `${mainApiBaseUrl.replace(/\/$/, "")}/works/content-review/${encodeURIComponent(item.work_id)}/thumbnail`;
+}
+
 type ContentReviewPage = { items: ContentReviewItem[]; next_cursor: number | null };
 
 export async function getContentReview(status: ContentReviewStatus, cursor: number, signal?: AbortSignal): Promise<ContentReviewPage> {

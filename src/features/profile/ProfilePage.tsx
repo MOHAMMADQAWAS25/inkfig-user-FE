@@ -50,7 +50,8 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
   t:(key:TranslationKey)=>string; works:FeedWork[];
 }) {
   const grid = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<{ width: number; first: Set<number> }>();
+  const [layout, setLayout] = useState<{ width: number; first: Set<number>; visible: Set<number> }>();
+  const [released, setReleased] = useState(false);
   useLayoutEffect(() => {
     const element = grid.current;
     if (!element || !loadMedia || !works.length) return;
@@ -61,12 +62,16 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
       const cards = Array.from(element.children);
       const first = new Set<number>();
       const { top, width } = cards[0].getBoundingClientRect();
-      if (!width) return;
+      if (!width) { setReleased(true); return; }
+      const visible = new Set<number>();
       cards.forEach((card, index) => {
-        if (Math.abs(card.getBoundingClientRect().top - top) < 1) first.add(index);
+        const rect = card.getBoundingClientRect();
+        if (Math.abs(rect.top - top) < 1) first.add(index);
+        if (rect.top < window.innerHeight && !(rect.bottom <= 0)) visible.add(index);
       });
       setLayout(previous => previous?.width === width && previous.first.size === first.size &&
-        [...first].every(i => previous.first.has(i)) ? previous : {width, first});
+        [...first].every(i => previous.first.has(i)) && previous.visible.size === visible.size &&
+        [...visible].every(i => previous.visible.has(i)) ? previous : {width, first, visible});
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -74,6 +79,30 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
     observer.observe(element);
     return () => observer.disconnect();
   }, [loadMedia, works]);
+
+  // The largest visible tile can be below the first row in a short masonry column.
+  // Keep offscreen sources and video metadata out of its initial download window.
+  useLayoutEffect(() => {
+    if (!loadMedia || !layout || released || !grid.current) return;
+    const images = Array.from(grid.current.querySelectorAll<HTMLImageElement>('img[fetchpriority="high"]'));
+    const release = () => setReleased(true);
+    const check = () => { if (images.every(image => image.complete)) release(); };
+    check();
+    images.forEach(image => {
+      image.addEventListener("load", check);
+      image.addEventListener("error", release);
+    });
+    const timer = window.setTimeout(release, 1000);
+    window.addEventListener("scroll", release, { passive: true, once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", release);
+      images.forEach(image => {
+        image.removeEventListener("load", check);
+        image.removeEventListener("error", release);
+      });
+    };
+  }, [layout, loadMedia, released]);
 
   if (!works.length) return <div className="profile-empty"><Image size={30}/><p>{empty}</p></div>;
   return <div className="profile-artwork-grid" ref={grid}>{works.map((work, index)=>{
@@ -84,11 +113,12 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
     return <article className={`artwork-card ${canManage || canDownload ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
       <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
         <ArtworkThumbnail className="artwork-image" src={work.image_url} title={work.title}
-          failureLabel={t("feed.imageFailed")} enabled={loadMedia} variants={work.media?.sizes}
+          failureLabel={t("feed.imageFailed")} enabled={loadMedia && (released || !!layout?.visible.has(index) || !aspectRatio)}
+          fetchPriority={layout?.visible.has(index) ? "high" : "auto"} variants={work.media?.sizes}
           sizes={layout ? Math.ceil(layout.width) + "px" : "(max-width: 650px) 46vw, 260px"}
           loading={layout?.first.has(index) ? "eager" : "lazy"}
           width={width} height={height} style={aspectRatio ? { aspectRatio } : undefined} />
-        {loadMedia && work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}
+        {loadMedia && released && work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}
       </Link>
       <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
@@ -152,7 +182,7 @@ export function ProfilePage() {
   const [avatarBusy,setAvatarBusy]=useState(false);
   const [avatarCropFile,setAvatarCropFile]=useState<File|null>(null);
   const [workTypes,setWorkTypes]=useState<WorkType[]>([]);
-  const [editing,setEditing]=useState<Work|null>(null);
+  const [editing,setEditing]=useState<FeedWork|null>(null);
   const [editTitle,setEditTitle]=useState("");
   const [editDescription,setEditDescription]=useState("");
   const [editTypeId,setEditTypeId]=useState("");
@@ -400,7 +430,7 @@ export function ProfilePage() {
     <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsCursor!==null&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(reportingUser&&profile)}>{reportingUser&&profile&&<ReportDialog targetType="user" targetUserId={profile.user_id} onClose={()=>setReportingUser(false)} t={t}/>}</AnimatedPresence>
-    <AnimatedPresence open={Boolean(editing)}>{editing&&<div className="work-edit-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!mutationBusy&&setEditing(null)}><form className="work-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="work-edit-title" onSubmit={saveEdit}><header><h2 id="work-edit-title">{t("works.editPost")}</h2><button type="button" aria-label={t("works.closeEdit")} disabled={mutationBusy} onClick={()=>setEditing(null)}><X size={20}/></button></header><ArtworkThumbnail src={editing.image_url} title={editing.title} failureLabel={t("feed.imageFailed")}/><p className="work-edit-image-note">{t("works.imageCannotChange")}</p><label>{t("works.title")}<input required minLength={3} maxLength={60} value={editTitle} onChange={event=>setEditTitle(event.target.value)}/></label><label>{t("works.type")}<select required value={editTypeId} onChange={event=>setEditTypeId(event.target.value)}>{workTypes.map(type=><option key={type.type_id} value={type.type_id}>{language==="ar"?type.name_ar:type.name_en}</option>)}</select></label><label>{t("works.description")}<textarea maxLength={1000} value={editDescription} onChange={event=>setEditDescription(event.target.value)}/></label><fieldset><legend>{t("works.links")}</legend>{editLinks.map((link,index)=><div className="work-edit-link" key={index}><input type="text" maxLength={20} placeholder={t("works.linkLabel")} value={link.label??""} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/><input type="url" placeholder={t("works.linkUrl")} value={link.url} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,url:event.target.value}:item))}/><button type="button" aria-label={t("works.removeLink")} onClick={()=>setEditLinks(items=>items.filter((_,itemIndex)=>itemIndex!==index))}><X size={17}/></button></div>)}{editLinks.length>=MAX_WEB_WORK_LINKS&&<small role="status">{t("works.linkLimit")}</small>}{editLinks.length<MAX_WEB_WORK_LINKS&&<button className="work-edit-add-link" type="button" onClick={()=>setEditLinks(items=>[...items,{url:"",label:null}])}>{t("works.addLink")}</button>}</fieldset>{mutationError&&<p className="error-message" role="alert">{mutationError}</p>}<button className="work-edit-save" type="submit" disabled={mutationBusy||!editTitle.trim()}>{t(mutationBusy?"works.savingChanges":"works.saveChanges")}</button></form></div>}</AnimatedPresence>
+    <AnimatedPresence open={Boolean(editing)}>{editing&&<div className="work-edit-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!mutationBusy&&setEditing(null)}><form className="work-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="work-edit-title" onSubmit={saveEdit}><header><h2 id="work-edit-title">{t("works.editPost")}</h2><button type="button" aria-label={t("works.closeEdit")} disabled={mutationBusy} onClick={()=>setEditing(null)}><X size={20}/></button></header><ArtworkThumbnail src={editing.image_url} variants={editing.media?.sizes} sizes="(max-width: 620px) 92vw, 574px" title={editing.title} failureLabel={t("feed.imageFailed")}/><p className="work-edit-image-note">{t("works.imageCannotChange")}</p><label>{t("works.title")}<input required minLength={3} maxLength={60} value={editTitle} onChange={event=>setEditTitle(event.target.value)}/></label><label>{t("works.type")}<select required value={editTypeId} onChange={event=>setEditTypeId(event.target.value)}>{workTypes.map(type=><option key={type.type_id} value={type.type_id}>{language==="ar"?type.name_ar:type.name_en}</option>)}</select></label><label>{t("works.description")}<textarea maxLength={1000} value={editDescription} onChange={event=>setEditDescription(event.target.value)}/></label><fieldset><legend>{t("works.links")}</legend>{editLinks.map((link,index)=><div className="work-edit-link" key={index}><input type="text" maxLength={20} placeholder={t("works.linkLabel")} value={link.label??""} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/><input type="url" placeholder={t("works.linkUrl")} value={link.url} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,url:event.target.value}:item))}/><button type="button" aria-label={t("works.removeLink")} onClick={()=>setEditLinks(items=>items.filter((_,itemIndex)=>itemIndex!==index))}><X size={17}/></button></div>)}{editLinks.length>=MAX_WEB_WORK_LINKS&&<small role="status">{t("works.linkLimit")}</small>}{editLinks.length<MAX_WEB_WORK_LINKS&&<button className="work-edit-add-link" type="button" onClick={()=>setEditLinks(items=>[...items,{url:"",label:null}])}>{t("works.addLink")}</button>}</fieldset>{mutationError&&<p className="error-message" role="alert">{mutationError}</p>}<button className="work-edit-save" type="submit" disabled={mutationBusy||!editTitle.trim()}>{t(mutationBusy?"works.savingChanges":"works.saveChanges")}</button></form></div>}</AnimatedPresence>
     {confirmation.dialog}
   </main>;
 }
