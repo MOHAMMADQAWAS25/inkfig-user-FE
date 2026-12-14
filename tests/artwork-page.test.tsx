@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { ArtworkPage } from "../src/features/works/ArtworkPage";
 import { ApiError } from "../src/api/httpClient";
-import { getWork, setWorkLike, setWorkSave, type FeedWork } from "../src/features/works/worksApi";
+import { getWork, getWorkTypes, updateWork, setWorkLike, setWorkSave, type FeedWork } from "../src/features/works/worksApi";
 import { getRelatedArtworks } from "../src/features/works/relatedArtworksApi";
 import { getPublicProfile, setProfileFollow } from "../src/features/profile/profileApi";
 import { safeArtworkReturn } from "../src/features/works/artworkNavigation";
@@ -15,7 +15,7 @@ import { updateArtworkCache } from "../src/features/works/updateArtworkCache";
 const auth = vi.hoisted(() => ({ session: { userId: "viewer", permissions: ["works.like", "works.save", "reports.create"] } as null | { userId: string; permissions: string[] } }));
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => <nav /> }));
-vi.mock("../src/features/works/worksApi", () => ({ getWork: vi.fn(), setWorkLike: vi.fn(), setWorkSave: vi.fn(), deleteWork: vi.fn(), deleteWorkAsModerator: vi.fn() }));
+vi.mock("../src/features/works/worksApi", () => ({ getWork: vi.fn(), getWorkTypes: vi.fn(), updateWork: vi.fn(), isValidWorkUrl: () => true, setWorkLike: vi.fn(), setWorkSave: vi.fn(), deleteWork: vi.fn(), deleteWorkAsModerator: vi.fn() }));
 vi.mock("../src/features/works/relatedArtworksApi", () => ({ getRelatedArtworks: vi.fn() }));
 vi.mock("../src/features/profile/profileApi", () => ({ getPublicProfile: vi.fn(), setProfileFollow: vi.fn() }));
 vi.mock("../src/features/feed/Feed", () => ({ Feed: ({ items, renderItem, loadMore, hasNextPage, error, retry, restoreScroll, featured }: any) => <section data-testid="related-feed" data-restore={String(restoreScroll)}>{featured?.content}{items.map((item: FeedWork) => <div key={item.work_id}>{renderItem(item, 250, false)}</div>)}{hasNextPage && <button onClick={loadMore}>Load more related</button>}{error && <button onClick={retry}>Retry related</button>}</section> }));
@@ -192,7 +192,33 @@ it.each([false, true])("checks exhibition edit permission on the owner's menu (g
   expect(screen.getByRole("button", { name: "Delete post" })).toBeTruthy();
 });
 
-it("never offers editing another artist's exhibition work", async () => {
+it.each([
+  [false, "works.edit_any", true],
+  [false, "exhibition_works.edit_any", false],
+  [true, "works.edit_any", false],
+  [true, "exhibition_works.edit_any", true],
+] as const)("enforces exhibition=%s for staff grant %s", async (exhibition, grant, editable) => {
+  auth.session = {userId: "staff", permissions: ["works.upload", grant]};
+  vi.mocked(getWork).mockResolvedValue({...sample, has_exhibition: exhibition});
+  vi.mocked(getWorkTypes).mockResolvedValue([]);
+  vi.mocked(updateWork).mockResolvedValue(undefined);
+  mount();
+  await screen.findByRole("heading",{name:sample.title});
+  const menu = screen.queryByRole("button", {name:"Manage post"});
+  if (!editable) { expect(menu).toBeNull(); return; }
+  fireEvent.click(menu!);
+  expect(screen.queryByRole("button", {name:"Delete post"})).toBeNull();
+  fireEvent.click(screen.getByRole("button", {name:"Edit post"}));
+  const input = await screen.findByDisplayValue(sample.title);
+  fireEvent.change(input, {target:{value:"Changed by staff"}});
+  fireEvent.submit(input.closest("form")!);
+  await screen.findByRole("heading", {name:"Changed by staff"});
+  expect(updateWork).toHaveBeenCalledWith("one", {
+    title:"Changed by staff", description:sample.description, typeId:sample.type_id, secondaryTypeId:null, links:sample.links
+  });
+});
+
+it("does not let the owner-only permission edit another artist's exhibition work", async () => {
   auth.session = { userId: "staff", permissions: ["works.upload", "exhibition_works.edit", "works.delete_any"] };
   vi.mocked(getWork).mockResolvedValue({ ...sample, has_exhibition: true });
   mount();

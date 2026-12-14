@@ -51,7 +51,7 @@ it("covers profile, exhibition and moderation artwork while excluding local uplo
   const source = (path: string) => readFileSync(`src/features/${path}`, "utf8");
   const profile = source("profile/ProfilePage.tsx");
   expect(profile).toContain('<ArtworkThumbnail className="artwork-image"');
-  expect(profile).toContain('<ArtworkThumbnail src={editing.image_url}');
+  expect(source("works/WorkEditDialog.tsx")).toContain('<ArtworkThumbnail src={editing.image_url}');
   expect(source("exhibitions/ExhibitionArtworkCard.tsx")).toContain('<ArtworkThumbnail');
   expect(source("exhibitions/ExhibitionLeaderboardPage.tsx")).toContain('<ArtworkThumbnail');
   const { container } = render(<ArtworkThumbnail src="/art.png" title="Artwork" failureLabel="Failed" backdropClassName="blur" />);

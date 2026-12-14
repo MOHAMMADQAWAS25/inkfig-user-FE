@@ -5,6 +5,7 @@ import { ArrowLeft, Bookmark, Copy, Flag, Heart, Share2 } from "lucide-react";
 import { ApiError } from "../../api/httpClient";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
+import { WorkEditDialog } from "./WorkEditDialog";
 import { canEditWork } from "./workEditAccess";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -40,6 +41,7 @@ export function ArtworkPage() {
   const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session && work && session.userId !== work.owner_user_id),
     queryFn: () => getPublicProfile(work!.owner_user_id), retry: false });
   const [error, setError] = useState(""); const [notice, setNotice] = useState("");
+  const [editingId, setEditingId] = useState<string>();
   const [reporting, setReporting] = useState(false); const [moderating, setModerating] = useState(false);
   const [reason, setReason] = useState(""); const [deleting, setDeleting] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -120,7 +122,7 @@ export function ArtworkPage() {
             creatorAction={<>
               {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
               <OpenedArtworkOwnerMenu t={t} busy={deleting || deleteConfirmation.busy}
-              onEdit={canEditWork(work, session) ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
+              onEdit={canEditWork(work, session) ? () => own ? navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : setEditingId(work.work_id) : undefined}
               onDelete={own && can("works.upload") ? requestDelete : undefined}
               onModerate={can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />
             </>} />
@@ -129,6 +131,7 @@ export function ArtworkPage() {
           <div className="artwork-page-share"><button type="button" onClick={() => void share(true)}><Copy size={19} />{t("artwork.copyLink")}</button><button type="button" onClick={() => void share()}><Share2 size={19} />{t("artwork.share")}</button></div>
             {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t} />}
           </div>
+          {editingId === work.work_id && <WorkEditDialog editing={work} onClose={() => setEditingId(undefined)}/>}
           <div className="artwork-page-manage">
             {!own && can("reports.create") && <button type="button" onClick={() => setReporting(true)}><Flag size={16} />{t("reports.reportWork")}</button>}
           </div>

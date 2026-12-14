@@ -60,7 +60,7 @@ export function ExhibitionArtworkPopup({ workId, onClose, exhibitionId, rating, 
       mediaFooter={exhibitionId ? <>{currentRating ? <ExhibitionRatingControls key={`${exhibitionId}:${workId}`} exhibitionId={exhibitionId} workId={workId} rating={currentRating} votingOpen={votingOpen} showPersonalScore={false}/> : ratingQuery.isError ? <p role="alert">{t("works.loadFailed")} <button type="button" onClick={() => void ratingQuery.refetch()}>{t("feed.retry")}</button></p> : <p role="status">{t("works.loading")}</p>}{shareNotice && <p role="status">{shareNotice}</p>}</> : undefined}
       shareControls={exhibitionId ? <div className="exhibition-expanded-share"><button type="button" onClick={()=>void share(true)}><Copy size={17}/>{t("artwork.copyLink")}</button><button type="button" onClick={()=>void share()}><Share2 size={17}/>{t("artwork.share")}</button></div> : undefined}
       creatorAction={exhibitionId && query.data.exhibitions?.some(event => event.exhibition_id === exhibitionId) &&
-        <ExhibitionWorkMenu exhibitionId={exhibitionId} item={query.data} onRemoved={onClose} />}
+        <ExhibitionWorkMenu exhibitionId={exhibitionId} item={query.data} artwork={query.data} onRemoved={onClose} />}
       extraDetails={error ? <p className="error-message" role="alert">{error}</p> : undefined} /> :
       <div className="artwork-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
         <section className="artwork-modal exhibition-artwork-popup-state">

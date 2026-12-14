@@ -1,6 +1,6 @@
 import { IMAGE_PICKER_ACCEPT, normalizeUploadImage } from "../../lib/normalizeUploadImage";
 import { describeActionError, isExhibitionDeletionBlocked } from "../../api/describeActionError";
-import { MAX_WEB_WORK_LINKS, validateWorkLinks } from "../works/workLinkValidation";
+import { WorkEditDialog } from "../works/WorkEditDialog";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { OriginalDownloadAction } from "../works/OriginalDownloadAction";
 import { VideoCardPreview } from "../works/VideoCardPreview";
@@ -23,14 +23,13 @@ import { useAuth } from "../auth/AuthContext";
 import { SmoothDetails } from "../layout/SmoothDetails";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { CardMedia } from "../feed/CardMedia";
-import { WorkTypePicker } from "../works/WorkTypePicker";
 import { useQueryClient } from "@tanstack/react-query";
 import { artworkNavigationState, artworkPath } from "../works/artworkNavigation";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ReportDialog } from "../reports/ReportDialog";
 import {
-  deleteWork, getWork, getLikedWorks, getSavedWorks, getUserWorks, getWorkTypes, setWorkLike,
-  setWorkSave, updateWork, type FeedWork, type Work, type WorkLink, type WorkPage, type WorkType,
+  deleteWork, getWork, getLikedWorks, getSavedWorks, getUserWorks, setWorkLike,
+  setWorkSave, type FeedWork, type Work, type WorkPage,
 } from "../works/worksApi";
 import { workTypeTone } from "../works/workTypePresentation";
 import { ProfileAvatarCropDialog } from "./ProfileAvatarCropDialog";
@@ -112,7 +111,8 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
     const aspectRatio = width && height ? `auto ${width} / ${height}` : undefined;
     const canDownload = downloadOwnerId !== undefined && downloadOwnerId === work.owner_user_id;
 
-    return <article className={`artwork-card ${canManage || canDownload ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
+    const editable = canEdit(work);
+    return <article className={`artwork-card ${canManage || canDownload || editable ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
       <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
         <ArtworkThumbnail className="artwork-image" mediaRef={{ workId: work.work_id }} src={work.image_url} title={work.title}
           failureLabel={t("feed.imageFailed")} enabled={loadMedia && (released || !!layout?.visible.has(index) || !aspectRatio)}
@@ -126,14 +126,12 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
       {canSave&&<button className={`artwork-pin-save ${work.saved_by_me?"saved":""}`} aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} type="button" onClick={()=>onSave(work)}><Bookmark size={21} fill={work.saved_by_me?"currentColor":"none"}/></button>}
     </CardMedia>
-      {(canManage || canDownload) && <SmoothDetails className="artwork-owner-menu">
+      {(canManage || canDownload || editable) && <SmoothDetails className="artwork-owner-menu">
         <summary aria-label={t("works.managePost")} title={t("works.managePost")}><MoreHorizontal size={19}/></summary>
         <div>
           {canDownload && <OriginalDownloadAction workId={work.work_id} t={t}/>}
-          {canManage && <>
-            {canEdit(work) && <button type="button" onClick={() => onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button>}
-            <button className="danger" type="button" onClick={() => onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button>
-          </>}
+          {editable && <button type="button" onClick={() => onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button>}
+          {canManage && <button className="danger" type="button" onClick={() => onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button>}
         </div>
       </SmoothDetails>}
     </article>;
@@ -183,24 +181,7 @@ export function ProfilePage() {
   const [avatarUploadError,setAvatarUploadError]=useState(false);
   const [avatarBusy,setAvatarBusy]=useState(false);
   const [avatarCropFile,setAvatarCropFile]=useState<File|null>(null);
-  const [workTypes,setWorkTypes]=useState<WorkType[]>([]);
   const [editing,setEditing]=useState<FeedWork|null>(null);
-  const [editTitle,setEditTitle]=useState("");
-  const [editDescription,setEditDescription]=useState("");
-  const [editTypeIds,setEditTypeIds]=useState<string[]>([]);
-  const editCategories = [...workTypes];
-  if (editing) {
-    const assigned = [
-      { type_id: editing.type_id, name_en: editing.type_name_en, name_ar: editing.type_name_ar },
-      { type_id: editing.secondary_type_id, name_en: editing.secondary_type_name_en, name_ar: editing.secondary_type_name_ar },
-    ];
-    for (const { type_id, name_en, name_ar } of assigned) {
-      if (type_id && name_en && name_ar && editTypeIds.includes(type_id) && !workTypes.some(type => type.type_id === type_id)) {
-        editCategories.push({ type_id, code: "", name_en, name_ar });
-      }
-    }
-  }
-  const [editLinks,setEditLinks]=useState<WorkLink[]>([]);
   const [mutationBusy,setMutationBusy]=useState(false);
   const [mutationError,setMutationError]=useState("");
   const [reportingUser,setReportingUser]=useState(false);
@@ -278,7 +259,6 @@ export function ProfilePage() {
     return () => window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
   }, [profileUserId]);
   useEffect(()=>{setAvatarError(false);setAvatarUploadError(false);},[profileUserId]);
-  useEffect(()=>{if(editing&&ownProfile&&canReadProfile)void getWorkTypes().then(setWorkTypes).catch(()=>setWorkTypes([]));},[editing,ownProfile,canReadProfile]);
   useEffect(()=>{
     const dismissMenus=(event:PointerEvent)=>{
       if(!(event.target instanceof Node))return;
@@ -298,8 +278,7 @@ export function ProfilePage() {
     let cancelled = false;
     getWork(id).then(work => {
       if (!cancelled && canEditWork(work, session)) {
-        setEditing(work); setEditTitle(work.title); setEditDescription(work.description); setEditTypeIds(work.secondary_type_id ? [work.type_id, work.secondary_type_id] : [work.type_id]);
-        setEditLinks(work.links.length ? work.links : [{url:"",label:null}]);
+        setEditing(work);
         const next = new URLSearchParams(searchParams); next.delete("edit"); setSearchParams(next,{replace:true});
       }
     }).catch(()=>{ if(!cancelled)setMutationError(t("works.changeFailed")); });
@@ -408,8 +387,16 @@ export function ProfilePage() {
       },
     });
   }
-  function beginEdit(work:Work){setEditing(work);setEditTitle(work.title);setEditDescription(work.description);setEditTypeIds(work.secondary_type_id ? [work.type_id, work.secondary_type_id] : [work.type_id]);setEditLinks(work.links.length?work.links:[{url:"",label:null}]);setMutationError("");}
-  async function saveEdit(event:React.FormEvent){event.preventDefault();if(!editing||!canEditWork(editing, session)||mutationBusy||!editTypeIds.length)return;if(editTitle.trim().length<3||editTitle.trim().length>60||editDescription.length>1000){setMutationError(t("validation.artworkText"));return;}const linkIssue=validateWorkLinks(editLinks);if(linkIssue){setMutationError(t(linkIssue));return;}setMutationBusy(true);setMutationError("");try{await updateWork(editing.work_id,{typeId:editTypeIds[0],secondaryTypeId:editTypeIds[1]??null,title:editTitle,description:editDescription,links:editLinks});const type=editCategories.find(item=>item.type_id===editTypeIds[0]);const secondary=editCategories.find(item=>item.type_id===editTypeIds[1]);const update=(work:Work):Work=>work.work_id===editing.work_id?{...work,title:editTitle.trim(),description:editDescription.trim(),type_id:editTypeIds[0],secondary_type_id:editTypeIds[1]??null,secondary_type_name_en:secondary?.name_en??null,secondary_type_name_ar:secondary?.name_ar??null,type_name_en:type?.name_en??work.type_name_en,type_name_ar:type?.name_ar??work.type_name_ar,links:editLinks.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label?.trim()||null}))}:work;setPosts(current=>current.map(update));setLikes(current=>current.map(update));setSaved(current=>current.map(update));setEditing(null);}catch(cause){setMutationError(describeActionError(cause,t,t("works.changeFailed")));}finally{setMutationBusy(false);}}
+  function beginEdit(work: Work) {
+    setEditing(work);
+    setMutationError("");
+  }
+  function savedEdit(updated: FeedWork) {
+    const update = (work: FeedWork) => work.work_id === updated.work_id ? updated : work;
+    setPosts(current => current.map(update));
+    setLikes(current => current.map(update));
+    setSaved(current => current.map(update));
+  }
   function removeWork(work: Work) {
     if (mutationBusy) return;
     confirmation.request({
@@ -439,12 +426,12 @@ export function ProfilePage() {
         (page !== section ? null : tabError === page ?
           <div role="alert">{t("works.loadFailed")} <button type="button" className="pagination-load-more" onClick={() => setRetry(value => value+1)}>{t("feed.retry")}</button></div> :
           <p role="status" className="profile-state">{t("profile.loading")}</p>) :
-        <><ArtworkGrid canEdit={work => canEditWork(work, session)} loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed===page&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
+        <><ArtworkGrid canEdit={work => page === "posts" && work.owner_user_id === profileUserId && canEditWork(work, session)} loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed===page&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
     </>}
     <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsCursor!==null&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(reportingUser&&profile)}>{reportingUser&&profile&&<ReportDialog targetType="user" targetUserId={profile.user_id} onClose={()=>setReportingUser(false)} t={t}/>}</AnimatedPresence>
-    <AnimatedPresence open={Boolean(editing && canEditWork(editing, session))}>{editing&&<div className="work-edit-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!mutationBusy&&setEditing(null)}><form className="work-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="work-edit-title" onSubmit={saveEdit}><header><h2 id="work-edit-title">{t("works.editPost")}</h2><button type="button" aria-label={t("works.closeEdit")} disabled={mutationBusy} onClick={()=>setEditing(null)}><X size={20}/></button></header><ArtworkThumbnail src={editing.image_url} mediaRef={{ workId: editing.work_id }} variants={editing.media?.sizes} sizes="(max-width: 620px) 92vw, 574px" title={editing.title} failureLabel={t("feed.imageFailed")}/><p className="work-edit-image-note">{t("works.imageCannotChange")}</p><label>{t("works.title")}<input required minLength={3} maxLength={60} value={editTitle} onChange={event=>setEditTitle(event.target.value)}/></label><WorkTypePicker types={editCategories} value={editTypeIds} onChange={setEditTypeIds} disabled={mutationBusy}/><label>{t("works.description")}<textarea maxLength={1000} value={editDescription} onChange={event=>setEditDescription(event.target.value)}/></label><fieldset><legend>{t("works.links")}</legend>{editLinks.map((link,index)=><div className="work-edit-link" key={index}><input type="text" maxLength={20} placeholder={t("works.linkLabel")} value={link.label??""} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/><input type="url" placeholder={t("works.linkUrl")} value={link.url} onChange={event=>setEditLinks(items=>items.map((item,itemIndex)=>itemIndex===index?{...item,url:event.target.value}:item))}/><button type="button" aria-label={t("works.removeLink")} onClick={()=>setEditLinks(items=>items.filter((_,itemIndex)=>itemIndex!==index))}><X size={17}/></button></div>)}{editLinks.length>=MAX_WEB_WORK_LINKS&&<small role="status">{t("works.linkLimit")}</small>}{editLinks.length<MAX_WEB_WORK_LINKS&&<button className="work-edit-add-link" type="button" onClick={()=>setEditLinks(items=>[...items,{url:"",label:null}])}>{t("works.addLink")}</button>}</fieldset>{mutationError&&<p className="error-message" role="alert">{mutationError}</p>}<button className="work-edit-save" type="submit" disabled={mutationBusy||!editTitle.trim()||!editTypeIds.length}>{t(mutationBusy?"works.savingChanges":"works.saveChanges")}</button></form></div>}</AnimatedPresence>
+    {editing && <WorkEditDialog key={editing.work_id} editing={editing} onSaved={savedEdit} onClose={() => setEditing(null)}/>}
     {confirmation.dialog}
   </main>;
 }

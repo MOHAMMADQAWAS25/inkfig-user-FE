@@ -4,7 +4,11 @@ import type { Work } from "./worksApi";
 type Editor = { userId: string; permissions: readonly string[] };
 
 export function canEditWork(work: Work, editor: Editor | null | undefined): boolean {
-  if (!editor || editor.userId !== work.owner_user_id || !hasPermission(editor.permissions, "works.upload")) return false;
-  const exhibitionWork = work.has_exhibition || Boolean(work.exhibitions?.length);
-  return !exhibitionWork || hasPermission(editor.permissions, "exhibition_works.edit");
+  return canEditMetadata(editor, work.owner_user_id, Boolean(work.has_exhibition || work.exhibitions?.length));
+}
+
+export function canEditMetadata(editor: Editor | null | undefined, ownerId: string | undefined, exhibition: boolean) {
+  if (!editor?.permissions || !hasPermission(editor.permissions, "works.upload")) return false;
+  if (editor.userId === ownerId) return !exhibition || hasPermission(editor.permissions, "exhibition_works.edit");
+  return hasPermission(editor.permissions, exhibition ? "exhibition_works.edit_any" : "works.edit_any");
 }

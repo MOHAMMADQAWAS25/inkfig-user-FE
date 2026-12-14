@@ -725,9 +725,11 @@ test("keeps signup avatar-free while preserving existing profile avatar support"
 test("lets owners edit post metadata and permanently delete their posts", () => {
   assert.match(profilePage, /className="artwork-owner-menu"/);
   assert.match(profilePage, /canManage=\{ownProfile&&page==="posts"/);
-  assert.match(profilePage, /updateWork\(editing\.work_id/);
+  const editor = readFileSync(new URL("../src/features/works/WorkEditDialog.tsx", import.meta.url), "utf8");
+  assert.match(profilePage, /<WorkEditDialog/);
+  assert.match(editor, /updateWork\(editing\.work_id/);
   assert.match(profilePage, /deleteWork\(work\.work_id\)/);
-  assert.match(profilePage, /works\.imageCannotChange/);
+  assert.match(editor, /works\.imageCannotChange/);
   assert.match(worksApi, /"PATCH",`\/works\/\$\{id\}`/);
   assert.match(worksApi, /"DELETE",`\/works\/\$\{id\}`/);
   assert.doesNotMatch(worksApi, /updateWork[^]*file:/);

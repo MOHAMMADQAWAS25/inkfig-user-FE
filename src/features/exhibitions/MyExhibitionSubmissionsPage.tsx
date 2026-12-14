@@ -357,6 +357,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               <button className="review-reject-deletion" disabled={busy} onClick={() => ask(item,"rejectWithdrawal")}>{t("exhibitions.rejectDeletion")}</button>
             </>}
             <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item} disabled={busy} approved={item.status === "approved"}
+              reviewSubmissionId={item.status === "pending" || item.status === "approved" ? item.submission_id : undefined}
+              onEdited={() => setRevision(value => value + 1)}
               block={item.user_id === session.userId ? undefined : () => ask(item, "block")} onRemoved={() => setRevision(value => value + 1)}/>
           </> : <>
             {reasonPreview(item)}
@@ -399,8 +401,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       </section></ExhibitionArtworkDialog>}
     {selected && selected.artwork_available !== false && work && work.work_id === (match?.work_id ?? selected.work_id) && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
       <ArtworkDetailModal containedInDialog historyPreview readOnly={manage || history} showReactions={false}
-        creatorAction={manage && !match && selected.status === "approved" &&
-          <ExhibitionWorkMenu exhibitionId={exhibitionId} item={selected} disabled={busy}
+        creatorAction={manage && !match && (selected.status === "approved" || selected.status === "pending") &&
+          <ExhibitionWorkMenu exhibitionId={exhibitionId} item={selected} disabled={busy} artwork={work}
+            approved={selected.status === "approved"} reviewSubmissionId={selected.submission_id}
+            onEdited={updated => { setWork(updated); setRevision(value => value + 1); }}
             onRemoved={() => { artworkPopup.close(); setRevision(value => value + 1); }} />}
         language={language} work={work} canLike={hasPermission(session.permissions,"works.like")}
         canSave={hasPermission(session.permissions,"works.save")} onClose={artworkPopup.close}
