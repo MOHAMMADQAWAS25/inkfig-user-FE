@@ -13,6 +13,7 @@ import { ArtworkPage } from "../features/works/ArtworkPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
 import { UploadWorkPage } from "../features/works/UploadWorkPage";
 import { AdminUsersPage } from "../features/admin/AdminUsersPage";
+import { AdminWorkTypesPage } from "../features/admin/AdminWorkTypesPage";
 import { AdminReportsPage } from "../features/admin/AdminReportsPage";
 import { FeaturePlaceholderPage } from "../features/navigation/FeaturePlaceholderPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
@@ -63,6 +64,7 @@ export function AppRouter() {
       <Route path="/:language/notifications" element={<FeaturePlaceholderPage feature="notifications" />} />
       <Route path="/:language/settings" element={<SettingsPage />} />
       <Route path="/:language/admin/users" element={<AdminUsersPage />} />
+      <Route path="/:language/admin/artwork-categories" element={<AdminWorkTypesPage />} />
       <Route path="/:language/admin/reports" element={<AdminReportsPage />} />
       <Route path="*" element={<Navigate replace to="/en" />} />
     </Routes></div></RouteActivity.Provider>{background && <div className="site-content mobile-artwork-foreground"><Routes><Route path="/:language/artwork/:workId" element={<ArtworkPage />} /></Routes></div>}<SiteFooter/></>

@@ -1,0 +1,105 @@
+﻿import { Plus } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Navigate } from "react-router-dom";
+import { ApiError } from "../../api/httpClient";
+import { useI18n } from "../../i18n/I18nProvider";
+import { hasPermission } from "../../lib/permissions";
+import { useAuth } from "../auth/AuthContext";
+import { AppSidebar } from "../navigation/AppSidebar";
+import { createWorkType, getWorkTypes, type WorkType } from "../works/worksApi";
+import { sortWorkTypes } from "../works/workCategories";
+import { AdministrationTabs } from "./AdministrationTabs";
+
+export function AdminWorkTypesPage() {
+  const { session } = useAuth();
+  const { language, t } = useI18n();
+  const client = useQueryClient();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const saving = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const allowed = Boolean(session && hasPermission(session.permissions, "work_types.create"));
+  const queryKey = ["work-types"] as const;
+  const types = useQuery({ queryKey, queryFn: getWorkTypes, enabled: allowed, staleTime: 300_000 });
+  const english = t("admin.categoryEnglish");
+  const arabic = t("admin.categoryArabic");
+  const nameFields = language === "ar" ? ["ar", "en"] as const : ["en", "ar"] as const;
+
+  if (!session) return <Navigate replace to={`/${language}/login`} />;
+  if (!allowed) return <Navigate replace to={`/${language}`} />;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving.current) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const nameEn = String(fields.get("en") ?? "").trim();
+    const nameAr = String(fields.get("ar") ?? "").trim();
+    if (!nameAr || !/[a-z0-9]/i.test(nameEn.normalize("NFKD"))) {
+      setError(t("admin.categoryNamesRequired"));
+      return;
+    }
+
+    saving.current = true;
+    setPending(true);
+    setError("");
+    setNotice("");
+    try {
+      const created = await createWorkType(nameEn, nameAr);
+      client.setQueryData<WorkType[]>(queryKey, current => current
+        ? sortWorkTypes([...current.filter(type => type.type_id !== created.type_id), created])
+        : current);
+      void client.invalidateQueries({ queryKey });
+      form.reset();
+      dialog.current?.close();
+      setNotice(t("admin.categoryAdded"));
+    } catch (cause) {
+      setError(t(cause instanceof ApiError && cause.status === 409 ? "admin.categoryDuplicate" : "admin.categoryCreateFailed"));
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
+  }
+
+  return <main className="admin-page users-admin-page app-page-with-sidebar">
+    <AppSidebar />
+    <section className="admin-shell">
+      <AdministrationTabs />
+      <section className="admin-directory admin-categories">
+        <header>
+          <div><h2>{t("admin.artworkCategories")}</h2><p>{t("admin.artworkCategoriesDescription")}</p></div>
+          <button type="button" className="primary-button" onClick={() => { setError(""); dialog.current?.showModal(); }}>
+            <Plus size={18} aria-hidden="true" />{t("admin.addCategory")}
+          </button>
+        </header>
+        {types.isPending && <p role="status">{t("works.loadingTypes")}</p>}
+        {types.isError && <div className="admin-error" role="alert">
+          <span>{t("admin.categoryLoadFailed")}</span><button type="button" onClick={() => void types.refetch()}>{t("admin.tryAgain")}</button>
+        </div>}
+        {types.data && <table>
+          <thead><tr>{nameFields.map(field => <th key={field} scope="col">{field === "ar" ? arabic : english}</th>)}</tr></thead>
+          <tbody>{types.data.map(type => <tr key={type.type_id}>
+            {nameFields.map(field => <td key={field}><bdi dir={field === "ar" ? "rtl" : "ltr"}>{field === "ar" ? type.name_ar : type.name_en}</bdi></td>)}
+          </tr>)}</tbody>
+        </table>}
+        <p role="status">{notice}</p>
+      </section>
+    </section>
+    <dialog ref={dialog} className="admin-category-dialog" aria-labelledby="add-category-title"
+      onCancel={event => { if (saving.current) event.preventDefault(); }}>
+      <form onSubmit={submit}>
+        <h2 id="add-category-title">{t("admin.addCategory")}</h2>
+        {nameFields.map(field => <label key={field}>{field === "ar" ? arabic : english}
+          <input name={field} dir={field === "ar" ? "rtl" : "ltr"} required maxLength={120} disabled={pending} />
+        </label>)}
+        {error && <p role="alert" className="form-message error-message">{error}</p>}
+        <div className="admin-category-actions">
+          <button type="button" disabled={pending} onClick={() => dialog.current?.close()}>{t("exhibitions.cancel")}</button>
+          <button type="submit" className="primary-button" disabled={pending}>{t(pending ? "admin.applying" : "admin.addCategory")}</button>
+        </div>
+      </form>
+    </dialog>
+  </main>;
+}

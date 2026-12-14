@@ -16,6 +16,7 @@ import { AppSidebar } from "../navigation/AppSidebar";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { getManagedUsersPage, setManagedUserRole, setManagedUserStatus } from "./administrationApi";
 import type { ManagedUser, ManagedUserPage } from "./administrationApi";
+import { AdministrationTabs } from "./AdministrationTabs";
 
 const PAGE_SIZE=10;
 const lowerRoles: readonly AuthSession["role"][] = ["viewer", "user", "supervisor"];
@@ -50,6 +51,7 @@ export function AdminUsersPage(){
   if (pending.kind === "role" ? !canChangeRoles || !assignableRoles.includes(pending.role) : !canChangeStatus) return;
   setChanging(true);setError("");try{if(pending.kind==="role")await setManagedUserRole(pending.user.user_id,pending.role);else await setManagedUserStatus(pending.user.user_id,pending.isActive);await client.invalidateQueries({queryKey:["admin-users"]});showActionSuccess(t(pending.kind==="role"?"admin.roleChanged":"admin.statusChanged"));setPending(null);}catch(cause){setError(describeActionError(cause,t,t(pending.kind==="role"?"admin.roleChangeFailed":"admin.statusChangeFailed")));}finally{setChanging(false)}}
  return <main className="admin-page users-admin-page app-page-with-sidebar"><AppSidebar/><section className="admin-shell">
+  <AdministrationTabs />
   <section className="admin-stats" aria-label={t("admin.overview")}><article><Users/><div><strong>{summary.total}</strong><span>{t("admin.totalUsers")}</span></div></article><article><UserCheck/><div><strong>{activeCount}</strong><span>{t("admin.activeUsers")}</span></div></article><article><UserX/><div><strong>{summary.total-activeCount}</strong><span>{t("admin.suspendedUsers")}</span></div></article><article><ShieldCheck/><div><strong>{elevatedCount}</strong><span>{t("admin.administrators")}</span></div></article></section>
   <section className="admin-directory"><header><div><h2>{t("admin.directory")}</h2><p>{t("admin.directoryDescription")}</p></div><span>{language === "ar" ? formatArabicCount("results", total) : t("admin.results").replace("{count}",String(total))}</span></header>
    <div className="admin-filters"><label className="admin-search"><Search size={18}/><span className="sr-only">{t("admin.search")}</span><input type="search" maxLength={60} value={query} placeholder={t("admin.searchPlaceholder")} onChange={event=>setQuery(event.target.value)}/>{query&&<button type="button" aria-label={t("admin.clearSearch")} onClick={()=>setQuery("")}><X size={16}/></button>}</label><label><span className="sr-only">{t("admin.filterRole")}</span><select value={roleFilter} onChange={event=>setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">{t("admin.allRoles")}</option>{roles.map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><label><span className="sr-only">{t("admin.filterStatus")}</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)}><option value="all">{t("admin.allStatuses")}</option><option value="active">{t("admin.active")}</option><option value="suspended">{t("admin.suspended")}</option></select></label></div>

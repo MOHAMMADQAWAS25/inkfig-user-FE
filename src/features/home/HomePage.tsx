@@ -1,6 +1,7 @@
 import { LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { useScrollHeader } from "./useScrollHeader";
 import { useWheelGlide } from "../layout/useWheelGlide";
@@ -9,7 +10,7 @@ import { FirstLoginBackupPrompt } from "./FirstLoginBackupPrompt";
 import { workCategories } from "../works/workCategories";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
-import { setWorkLike, setWorkSave } from "../works/worksApi";
+import { getWorkTypes, setWorkLike, setWorkSave } from "../works/worksApi";
 import type { Work } from "../works/worksApi";
 import { feedViewer, useInfiniteFeed } from "../feed/useInfiniteFeed";
 import { Feed } from "../feed/Feed";
@@ -29,6 +30,7 @@ export function HomePage() {
   useScrollHeader();
   const { session, signOut } = useAuth();
   const { language, t } = useI18n();
+  const { data: availableTypes } = useQuery({ queryKey: ["work-types"], queryFn: getWorkTypes, staleTime: 300_000 });
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -109,6 +111,10 @@ export function HomePage() {
           <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}>{t("home.filter.all")}</button>
           {workCategories.map((category) => (
             <button className={activeCategory === category.code ? "active" : ""} type="button" aria-pressed={activeCategory === category.code} key={category.code} onClick={() => selectCategory(category.code)}>{t(category.label)}</button>
+          ))}
+          {availableTypes?.filter(type => !workCategories.some(category => category.code === type.code)).map(type => (
+            <button className={activeCategory === type.code ? "active" : ""} type="button" aria-pressed={activeCategory === type.code}
+              key={type.code} onClick={() => selectCategory(type.code)}>{language === "ar" ? type.name_ar : type.name_en}</button>
           ))}
         </div>
         <Feed key={feed.cacheKey} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}

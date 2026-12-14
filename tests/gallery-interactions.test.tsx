@@ -96,7 +96,7 @@ describe("home and panel interactions",()=>{
     expect(document.body.style.position).not.toBe("fixed");
   });
   it("keeps the animated search area clickable and hides decorative hints when typing",()=>{
-    const {container}=render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>);
+    const {container}=render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox") as HTMLInputElement;
     expect(input.getAttribute("aria-autocomplete")).toBe("list");
     expect(input.getAttribute("placeholder")).toBe("Search");
@@ -135,7 +135,7 @@ describe("home and panel interactions",()=>{
   it.each(["Escape","submit"])("releases mobile search focus after %s so header scrolling can resume",async action=>{
     vi.stubGlobal("matchMedia",(query:string)=>({matches:query.includes("max-width"),addEventListener:vi.fn(),removeEventListener:vi.fn()}));
     vi.mocked(requestJson).mockResolvedValue({data:[],status:200});
-    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox") as HTMLInputElement;
     act(()=>input.focus());expect(document.activeElement).toBe(input);
     if(action==="Escape")fireEvent.keyDown(input,{key:"Escape"});else fireEvent.submit(screen.getByRole("search"));
@@ -154,7 +154,7 @@ describe("home and panel interactions",()=>{
   it("waits 500ms after the last edit before requesting mention suggestions",async()=>{
     vi.useFakeTimers();
     try {
-      render(<MemoryRouter><HomePage/></MemoryRouter>);
+      render(<MemoryRouter><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
       const input=screen.getByRole("combobox");
       fireEvent.change(input,{target:{value:"@ah"}});
       await act(async()=>{await vi.advanceTimersByTimeAsync(400);});
@@ -195,7 +195,7 @@ describe("home and panel interactions",()=>{
   it("dismisses search without activating the underlying card on the same tap",async()=>{
     const openCard=vi.fn();
     vi.mocked(requestJson).mockResolvedValue({data:[{query:"Flowers",normalized_query:"flowers",search_history_id:"flowers",last_searched_at:new Date().toISOString()}],status:200});
-    render(<MemoryRouter initialEntries={["/en"]}><HomePage/><button onClick={openCard}>Artwork underneath</button></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/><button onClick={openCard}>Artwork underneath</button></MemoryRouter>,{wrapper:GalleryQueryProvider});
     fireEvent.focus(screen.getByRole("combobox"));
     await screen.findByRole("option",{name:"Flowers"});
     const card=screen.getByRole("button",{name:"Artwork underneath"});
@@ -207,7 +207,7 @@ describe("home and panel interactions",()=>{
   });
   it("toggles the mobile home notification panel from the same bell",async()=>{
     vi.stubGlobal("matchMedia",(query:string)=>({matches:query.includes("max-width"),addEventListener:vi.fn(),removeEventListener:vi.fn()}));
-    const {container}=render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>);
+    const {container}=render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const bell=screen.getByRole("button",{name:"Notifications",exact:true});
     fireEvent.click(bell);expect(document.querySelector(".notifications-panel")).toBeTruthy();
     fireEvent.click(bell);expect(document.querySelector(".sidebar-panel-exit")).toBeTruthy();
@@ -226,7 +226,7 @@ describe("home and panel interactions",()=>{
   it.each(["top","bottom","icon"])("focuses the input and opens history from the search bar %s",async area=>{
     const entry={query:"Flowers",normalized_query:"flowers",search_history_id:"flowers",last_searched_at:new Date().toISOString()};
     vi.mocked(requestJson).mockResolvedValue({data:[entry],status:200});
-    const {container}=render(<MemoryRouter><HomePage/></MemoryRouter>);
+    const {container}=render(<MemoryRouter><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const form=screen.getByRole("search");const input=screen.getByRole("combobox");
     fireEvent.click(area==="icon"?container.querySelector(".gallery-search > svg")!:form,{clientY:area==="top"?0:60});
     expect(document.activeElement).toBe(input);
@@ -237,7 +237,7 @@ describe("home and panel interactions",()=>{
   });
   it.each(["picture","name"])("opens a selected account profile from its %s",async target=>{
     vi.mocked(searchProfiles).mockResolvedValue([{user_id:"ahmad",full_name:"Ahmad Ishaq",avatar_url:"https://example.com/avatar.png"}]);
-    const {container}=render(<MemoryRouter><HomePage/><RouteProbe/></MemoryRouter>);
+    const {container}=render(<MemoryRouter><HomePage/><RouteProbe/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox");fireEvent.change(input,{target:{value:"@ahmad"}});
     fireEvent.click(await screen.findByRole("option",{name:"Ahmad Ishaq"}));
     const link=screen.getByRole("link",{name:"Ahmad Ishaq"});expect(link.getAttribute("href")).toBe("/en/profile/ahmad");
@@ -254,7 +254,7 @@ describe("home and panel interactions",()=>{
   it("preserves a known avatar when Enter selects history for the same artist",async()=>{
     vi.mocked(searchProfiles).mockResolvedValue([{user_id:"ahmad",full_name:"Ahmad Ishaq",avatar_url:"https://example.com/avatar.png"}]);
     vi.mocked(requestJson).mockResolvedValue({data:[{query:"@Ahmad Ishaq black",normalized_query:"@ahmad ishaq black",search_history_id:"entry",artist_user_id:"ahmad",artist_name:"Ahmad Ishaq",last_searched_at:new Date().toISOString()}],status:200});
-    const {container}=render(<MemoryRouter><HomePage/></MemoryRouter>);
+    const {container}=render(<MemoryRouter><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox");
     fireEvent.change(input,{target:{value:"@ahmad"}});
     await screen.findByRole("option",{name:"Ahmad Ishaq"});
@@ -269,7 +269,7 @@ describe("home and panel interactions",()=>{
   it("shows the selected user badge and searches their artwork with typed keywords",async()=>{
     vi.mocked(searchProfiles).mockResolvedValue([{user_id:"ahmad",full_name:"Ahmad Ishaq",avatar_url:"https://example.com/avatar.png"}]);
     vi.mocked(requestJson).mockResolvedValue({data:[],status:200});
-    const {container}=render(<MemoryRouter><HomePage/></MemoryRouter>);
+    const {container}=render(<MemoryRouter><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox");
     fireEvent.change(input,{target:{value:"@ahmad"}});
     await screen.findByRole("option",{name:"Ahmad Ishaq"});
@@ -295,7 +295,7 @@ describe("home and panel interactions",()=>{
   it("restores the saved artist after clearing the input and selecting history",async()=>{
     const item={query:"@Ahmad Ishaq black",normalized_query:"@ahmad ishaq black",search_history_id:"entry",last_searched_at:new Date().toISOString(),artist_user_id:"ahmad-id",artist_name:"Ahmad Ishaq"};
     vi.mocked(requestJson).mockResolvedValue({data:[item],status:200});
-    render(<MemoryRouter initialEntries={["/en?q=old"]}><HomePage/></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/en?q=old"]}><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox");
     fireEvent.change(input,{target:{value:""}});fireEvent.focus(input);
     await screen.findByRole("option",{name:"@Ahmad Ishaq black"});
@@ -308,7 +308,7 @@ describe("home and panel interactions",()=>{
   it("shows exact history only while typing and executes a selected search once",async()=>{
     const items=["Anime Art","Flowers","Sketch","Painting","Older"].map(query=>({query,normalized_query:query.toLowerCase(),search_history_id:query,last_searched_at:new Date().toISOString()}));
     vi.mocked(requestJson).mockResolvedValue({data:items,status:200});
-    render(<MemoryRouter><HomePage/><RouteProbe/></MemoryRouter>);
+    render(<MemoryRouter><HomePage/><RouteProbe/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox");fireEvent.focus(input);
     await screen.findByRole("option",{name:"Anime Art"});
     expect(screen.getAllByRole("option")).toHaveLength(4);
@@ -323,7 +323,7 @@ describe("home and panel interactions",()=>{
   it("does not record focus, typing or remove-button clicks",async()=>{
     const item={query:"Anime Art",normalized_query:"anime art",search_history_id:"entry",last_searched_at:new Date().toISOString()};
     vi.mocked(requestJson).mockResolvedValue({data:[item],status:200});
-    render(<MemoryRouter><HomePage/></MemoryRouter>);
+    render(<MemoryRouter><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     const input=screen.getByRole("combobox");fireEvent.focus(input);
     await screen.findByRole("option",{name:"Anime Art"});
     fireEvent.click(screen.getByRole("button",{name:"Remove search: Anime Art"}));
@@ -347,7 +347,7 @@ describe("home and panel interactions",()=>{
     await waitFor(()=>expect(document.querySelector(".account-discovery-panel")).toBeNull());
   });
   it.each(["Home","InkFig"])("clears search, artist and category when clicking %s",async name=>{
-    render(<MemoryRouter initialEntries={["/en?q=flowers&category=hand-art&artist=artist&artistName=Artist"]}><HomePage/></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/en?q=flowers&category=hand-art&artist=artist&artistName=Artist"]}><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
     await waitFor(()=>expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("flowers"));
     fireEvent.click(screen.getByRole("link",{name,exact:true}));
     await waitFor(()=>expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe(""));
@@ -716,3 +716,8 @@ it.each(["video", "photo"].flatMap(media =>
     expect(screen.getByTestId("route").textContent).toBe("/" + language + (exhibition ? "/exhibition/event" : ""));
   } finally { queue.mockRestore(); }
 });
+
+function GalleryQueryProvider({ children }: { children: import("react").ReactNode }) {
+  const [client] = React.useState(() => new QueryClient());
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
