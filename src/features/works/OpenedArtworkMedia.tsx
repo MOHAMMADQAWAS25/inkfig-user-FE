@@ -1,3 +1,4 @@
+import { useMediaRenewal } from "./useMediaRenewal";
 import type { TranslationKey } from "../../i18n/resources";
 import { ArtworkPageMedia } from "./ArtworkPageMedia";
 import type { FeedWork } from "./worksApi";
@@ -8,7 +9,11 @@ export function OpenedArtworkMedia({ work, t, variant, readOnly }: {
   variant?: "page" | "popup";
   readOnly?: boolean;
 }) {
+  const mediaRef = work.mediaRef ?? { workId: work.work_id };
+  const { fresh, retry } = useMediaRenewal(work.image_url, mediaRef);
+  work = fresh ?? work;
   return <ArtworkPageMedia
+    mediaRef={mediaRef} renew={retry}
     url={work.video_url ?? work.image_url}
     poster={work.video_url ? work.image_url : undefined}
     title={work.title}

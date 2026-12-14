@@ -1,9 +1,12 @@
+import { useMediaRenewal } from "../works/useMediaRenewal";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { useEffect, useRef, useState } from "react";
 import type { FeedWork } from "../works/worksApi";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 
 export function LazyImage({ work, width, priority = false, deferMedia = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; deferMedia?: boolean; failureLabel: string }) {
+  const { fresh, retry } = useMediaRenewal(work.image_url, { workId: work.work_id });
+  work = fresh ?? work;
   const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState<{ source: string; stage: "original" | "failed" }>();
   const ref = useRef<HTMLImageElement>(null);
@@ -25,9 +28,9 @@ export function LazyImage({ work, width, priority = false, deferMedia = false, f
       alt={work.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
       onLoad={() => setLoaded(true)} onError={() => {
         setLoaded(false);
-        setRecovery({ source: work.image_url, stage: !original && candidates.length ? "original" : "failed" });
+        retry(() => setRecovery({ source: work.image_url, stage: !original && candidates.length ? "original" : "failed" }));
       }} />}
-    {!deferMedia && work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} durationMs={work.video_duration_ms} />}
+    {!deferMedia && work.video_url && <VideoCardPreview mediaRef={{ workId: work.work_id }} key={work.video_url} url={work.video_url} durationMs={work.video_duration_ms} />}
     {failed && <span className="feed-image-error" role="img" aria-label={`${work.title}: ${failureLabel}`}>{failureLabel}</span>}
   </span>;
 }

@@ -71,7 +71,8 @@ export async function getNextExhibitionStart(signal?: AbortSignal): Promise<stri
 }
 export async function getSubmissionArtwork(exhibitionId: string, submissionId: string, scope: "mine" | "manage", signal?: AbortSignal): Promise<FeedWork> {
   const path = "/exhibitions/" + encodeURIComponent(exhibitionId) + "/submissions/" + encodeURIComponent(submissionId) + "/artwork?scope=" + scope;
-  return (await requestJson<FeedWork>(mainApiBaseUrl, "GET", path, { signal })).data;
+  const work = (await requestJson<FeedWork>(mainApiBaseUrl, "GET", path, { signal })).data;
+  return { ...work, mediaRef: { workId: work.work_id, exhibitionId, submissionId, scope } };
 }
 export async function listExhibitions(
   cursor = 0,

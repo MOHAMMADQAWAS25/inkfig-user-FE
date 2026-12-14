@@ -1,3 +1,4 @@
+import { useMediaRenewal, type MediaRef } from "../works/useMediaRenewal";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { usePreviewImage, type PreviewSizes } from "../works/usePreviewImage";
 import { useState } from "react";
@@ -5,7 +6,9 @@ import { ImageOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 
-export function SubmissionThumbnail({ url, variants, videoUrl, durationMs }: { url: string; variants?: PreviewSizes; videoUrl?: string | null; durationMs?: number | null }) {
+export function SubmissionThumbnail({ url, variants, videoUrl, durationMs, mediaRef }: { url: string; mediaRef?: MediaRef; variants?: PreviewSizes; videoUrl?: string | null; durationMs?: number | null }) {
+  const { fresh, retry } = useMediaRenewal(url, mediaRef);
+  if (fresh) { url = fresh.image_url; variants = fresh.media?.sizes; videoUrl = fresh.video_url; }
   const preview = usePreviewImage(url, variants, "(max-width: 720px) 68px, 88px");
   const [loaded, setLoaded] = useState<{ url: string; gaps: boolean } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -14,8 +17,8 @@ export function SubmissionThumbnail({ url, variants, videoUrl, durationMs }: { u
     {!url || failed === url ? <ImageOff size={24}/> : <img {...artworkImageProtection} className="record-thumbnail-original" {...preview.attributes} alt="" loading="lazy" decoding="async" onLoad={event => {
       const image = event.currentTarget;
       setLoaded({ url, gaps: image.naturalWidth > 0 && image.naturalHeight > 0 && Math.abs(image.naturalWidth - image.naturalHeight) > 1 });
-    }} onError={() => preview.onFailure(setFailed)}/>}
-    {videoUrl && <VideoCardPreview key={videoUrl} url={videoUrl} durationMs={durationMs} />}
+    }} onError={() => retry(() => preview.onFailure(setFailed))}/>}
+    {videoUrl && <VideoCardPreview mediaRef={mediaRef} key={videoUrl} url={videoUrl} durationMs={durationMs} />}
   </span>;
 }
 
