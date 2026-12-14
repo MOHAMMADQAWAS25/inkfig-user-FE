@@ -17367,3 +17367,41 @@ Direct Cloudflare deployment 16a1245c-597a-4311-9b35-c9db55964fad verified. No c
 
 ### Notes
 Fixed section widths still allow empty space around a group when fewer actions are available.
+
+## Artwork card artist name direction
+
+### Request
+Fix truncation of English artist names in the Arabic feed.
+
+### Changes
+Set the artist name's direction from its text with the HTML dir attribute.
+
+### Repositories
+Frontend only.
+
+### Files
+src/features/feed/PostCard.tsx.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Shared feed and related artwork cards.
+
+### Frontend
+The avatar and like control continue to follow the page direction. The name truncates according to its own direction.
+
+### Verification
+Production build and frontend test suite.
+
+### Deployment
+Local only.
+
+### Git
+Branch fix/feed-artist-name-direction.
+
+### Notes
+No custom language detection or CSS override.
