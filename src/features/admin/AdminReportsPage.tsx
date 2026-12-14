@@ -1,3 +1,4 @@
+import { useMediaRenewal } from "../works/useMediaRenewal";
 import { describeActionError } from "../../api/describeActionError";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { ContentReviewQueue } from "../reports/ContentReviewQueue";
@@ -46,8 +47,10 @@ function ReportThumbnail({item}:{item:ReportItem}){
   request.then(value=>{if(active)setMedia(value);}).catch(()=>undefined);
   return()=>{active=false;};
  },[workId,userId]);
- const preview=usePreviewImage(media?.imageUrl ?? "",media?.variants,"60px");
- return media?.imageUrl?<><img {...(item.target_type === "work" ? artworkImageProtection : {})} {...preview.attributes} alt="" loading="lazy" decoding="async" onError={()=>preview.onFailure(()=>setMedia(null))}/>{media.videoUrl&&<VideoCardPreview key={media.videoUrl} url={media.videoUrl} durationMs={media.durationMs}/>}</>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
+ const mediaRef=workId?{workId}:undefined;
+ const {fresh,retry}=useMediaRenewal(media?.imageUrl ?? "",mediaRef);
+ const preview=usePreviewImage(fresh?.image_url ?? media?.imageUrl ?? "",fresh ? fresh.media?.sizes : media?.variants,"60px");
+ return media?.imageUrl?<><img {...(item.target_type === "work" ? artworkImageProtection : {})} {...preview.attributes} alt="" loading="lazy" decoding="async" onError={()=>retry(()=>preview.onFailure(()=>setMedia(null)))}/>{media.videoUrl&&<VideoCardPreview mediaRef={mediaRef} key={media.videoUrl} url={media.videoUrl} durationMs={media.durationMs}/>}</>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
 }
 export function AdminReportsPage(){
  const {session}=useAuth();const {language,t}=useI18n();

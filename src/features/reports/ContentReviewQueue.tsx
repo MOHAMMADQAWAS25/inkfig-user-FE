@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileImage, ShieldAlert, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -43,6 +43,12 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
   });
   const items = query.data?.pages.flatMap(page => page.items) ?? [];
   const selected = items.find(item => item.work_id === activeId);
+  const refreshed = useRef(0);
+  function renewPreview() {
+    if (selected?.status !== "pending" || Date.now() - refreshed.current < 10_000) return;
+    refreshed.current = Date.now();
+    void query.refetch();
+  }
   const date = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium" });
 
   function decide(item: ContentReviewItem, decision: "approved" | "rejected") {
@@ -104,10 +110,10 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
       onClose={() => setActiveId(null)}>
       <div className="moderation-detail-columns content-review-details">
         <div className="moderation-detail-media" dir={language === "ar" ? "rtl" : "ltr"}>{selected.video_url ?
-          <video className="moderation-preview" src={selected.video_url} poster={selected.image_url ?? undefined}
+          <video onError={renewPreview} className="moderation-preview" src={selected.video_url} poster={selected.image_url ?? undefined}
             controls playsInline preload="none" aria-label={selected.title}/> : selected.image_url ?
           <img {...artworkImageProtection} className="moderation-preview" src={selected.image_url} alt={selected.title}
-            onError={event => { event.currentTarget.hidden = true; }}/>: <FileImage size={30}/>}</div>
+            onError={renewPreview}/>: <FileImage size={30}/>}</div>
         <div className="moderation-detail-content" dir={language === "ar" ? "rtl" : "ltr"}>
           <h2>{selected.title}</h2>
           <ContentReviewUploader item={selected} language={language}/>

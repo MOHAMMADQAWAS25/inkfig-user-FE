@@ -10,7 +10,7 @@ export type WorkType = { type_id: string; code: string; name_en: string; name_ar
 export type WorkLink = { url: string; label: string | null };
 export type ImageMedia = { url: string; width: number; height: number; dominantColor: string; sizes: { w: number; url: string }[] };
 export type Work = { exhibition_rating?: WorkRatingSummary | null; has_exhibition?: boolean; exhibitions?: WorkExhibition[]; work_id: string; owner_user_id: string; artist_name: string; artist_avatar_url?: string | null; type_id: string; secondary_type_id?: string | null; secondary_type_name_en?: string | null; secondary_type_name_ar?: string | null; type_name_en: string; type_name_ar: string; title: string; description: string; links: WorkLink[]; image_url: string; video_url?: string; video_duration_ms?: number | null; mime_type: string; like_count: number; liked_by_me: boolean; saved_by_me: boolean; created_at: string; search_rank?: number | null; similarity_score?: number | null };
-export type FeedWork = Work & { media?: ImageMedia | null };
+export type FeedWork = Work & { mediaRef?: import("./useMediaRenewal").MediaRef; media?: ImageMedia | null };
 export type WorkPage = { items: FeedWork[]; next_cursor: string | number | null };
 export type InfiniteFeedPage = { items: FeedWork[]; nextCursor: string | number | null; hasNextPage: boolean };
 
@@ -54,7 +54,8 @@ export async function getWorks(typeCode?: string, cursor?: string, ownerUserId?:
 }
 export async function getWork(id: string, signal?: AbortSignal, exhibitionId?: string): Promise<FeedWork> {
   const context = exhibitionId ? `?exhibition_id=${encodeURIComponent(exhibitionId)}` : "";
-  return (await requestJson<FeedWork>(mainApiBaseUrl, "GET", `/works/${id}${context}`, { signal })).data;
+  const result = (await requestJson<FeedWork>(mainApiBaseUrl, "GET", `/works/${id}${context}`, { signal })).data;
+  return exhibitionId ? { ...result, mediaRef: { workId: id, exhibitionId } } : result;
 }
 export async function searchWorks(queryText: string, typeCode?: string, cursor?: number, ownerUserId?: string, signal?:AbortSignal): Promise<WorkPage> {
   const query = new URLSearchParams({ query: queryText });
@@ -159,7 +160,7 @@ async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipa
     return;
   }
   const body = new FormData();
-  body.append("cacheControl", "3600");
+  body.append("cacheControl", "0");
   body.append("", file);
   if (onProgress) {
     await sendWithUploadProgress(url, { method:"PUT", headers:{"x-upsert":"false"}, body, signal, onProgress });
