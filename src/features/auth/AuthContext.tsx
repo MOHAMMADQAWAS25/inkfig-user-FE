@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -16,14 +16,28 @@ interface AuthContextValue {
 const SESSION_KEY = "inkfig.auth-session";
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// A bootstrap request can finish a failed cookie refresh before React commits.
+let expiredDuringStartup = false;
+function rememberExpiry() { expiredDuringStartup = true; }
+
+export function loadStartupSession() {
+  window.addEventListener("inkfig:auth-expired", rememberExpiry, { once: true });
+  return loadSession();
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { language } = useI18n();
   const [session, setSessionState] = useState<AuthSession | null>(loadSession);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const expire = () => { queryClient.clear(); localStorage.removeItem(SESSION_KEY); setSessionState(null); };
+    window.removeEventListener("inkfig:auth-expired", rememberExpiry);
     window.addEventListener("inkfig:auth-expired", expire);
+    if (expiredDuringStartup) {
+      expiredDuringStartup = false;
+      expire();
+    }
     return () => window.removeEventListener("inkfig:auth-expired", expire);
   }, [queryClient]);
   const value = useMemo<AuthContextValue>(

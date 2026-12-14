@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { FeedLayout, columnCount, visiblePositions } from "../src/features/feed/feedLayout";
-import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
+import { feedViewer, primeHomeFeed, useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { useFeedSentinel } from "../src/features/feed/useFeedSentinel";
 import { LazyImage } from "../src/features/feed/LazyImage";
 import { Feed } from "../src/features/feed/Feed";
@@ -408,5 +408,97 @@ describe("sentinel and media", () => {
     rerender(<Feed {...props} error={new Error("offline")} />);
     fireEvent.click(screen.getByText("Retry")); expect(retry).toHaveBeenCalledOnce();
     rerender(<Feed {...props} items={[]} />); expect(screen.getByText("Empty")).toBeTruthy();
+  });
+});
+
+describe("homepage startup", () => {
+  const session = { userId: "1", role: "user" as const, permissions: ["works.like"], fullName: "Artist", email: "artist@example.test" };
+
+  it.each(["/", "/ar/", "/en"])("shares a pending personalized request through StrictMode on %s", async path => {
+    const { client, Wrapper } = wrapper();
+    let finish!: (value: InfiniteFeedPage) => void;
+    vi.mocked(getFeed).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const first = primeHomeFeed(client, session, new URL(path, "https://test.invalid"));
+    expect(getFeed).toHaveBeenCalledTimes(1);
+    const hook = renderHook(() => useInfiniteFeed({ viewer: feedViewer(session) }), {
+      wrapper: ({ children }) => <React.StrictMode><Wrapper>{children}</Wrapper></React.StrictMode>,
+    });
+    finish(page([work(1)], "page2"));
+    await first;
+    await waitFor(() => expect(hook.result.current.items[0]?.work_id).toBe("1"));
+    expect(getFeed).toHaveBeenCalledTimes(1);
+    vi.mocked(getFeed).mockResolvedValueOnce(page([work(2)]));
+    act(() => hook.result.current.loadMore());
+    await waitFor(() => expect(hook.result.current.items).toHaveLength(2));
+    expect(getFeed).toHaveBeenLastCalledWith(undefined, "page2", undefined, expect.any(AbortSignal));
+  });
+
+  it("keeps an early failure visible until an explicit retry", async () => {
+    const { client, Wrapper } = wrapper();
+    vi.mocked(getFeed).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(page([work(5)]));
+    await primeHomeFeed(client, null, new URL("https://test.invalid/en/"));
+    const feed = renderHook(() => useInfiniteFeed({viewer: "guest"}), {wrapper: Wrapper});
+    expect(feed.result.current.error?.message).toBe("offline");
+    expect(getFeed).toHaveBeenCalledTimes(1);
+    act(() => feed.result.current.retry());
+    await waitFor(() => expect(feed.result.current.items[0]?.work_id).toBe("5"));
+    expect(getFeed).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not bootstrap on non-home or scoped URLs", () => {
+    const { client } = wrapper();
+    for (const path of ["/en/profile", "/ar/login", "/en/?category=video", "/ar?q=moon", "/en?artist=1"]) {
+      primeHomeFeed(client, session, new URL(path, "https://test.invalid"));
+    }
+    expect(getFeed).not.toHaveBeenCalled();
+  });
+
+  it("never reuses results after clearing the session or changing viewer", async () => {
+    const { client, Wrapper } = wrapper();
+    let finish!: (value: InfiniteFeedPage) => void;
+    vi.mocked(getFeed).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const first = primeHomeFeed(client, session, new URL("https://test.invalid/en/"));
+    client.clear();
+    vi.mocked(getFeed).mockResolvedValueOnce(page([work(3)]));
+    const guest = renderHook(() => useInfiniteFeed({ viewer: feedViewer(null) }), { wrapper: Wrapper });
+    finish(page([work(1)]));
+    await first;
+    await waitFor(() => expect(guest.result.current.items.map(item => item.work_id)).toEqual(["3"]));
+    expect(client.getQueryCache().getAll()).toHaveLength(1);
+  });
+
+  function firstRow(width: number) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width, top: 0, height: 500 } as DOMRect);
+    return render(<MemoryRouter initialEntries={["/en"]}><I18nProvider>
+      <Feed prioritizeFirstRow items={Array.from({ length: 12 }, (_, i) => work(i))}
+        cacheKey={"startup-" + width} loading={false} loadingMore={false} error={null}
+        hasNextPage={false} loadMore={vi.fn()} retry={vi.fn()} emptyMessage="empty"
+        renderItem={(item, w, priority, deferMedia) => <LazyImage work={item} width={w}
+          priority={priority} deferMedia={deferMedia} failureLabel="failed"/>} />
+    </I18nProvider></MemoryRouter>);
+  }
+
+  it.each([390, 768, 1440])("reserves card space and releases later images after the first row at %i", width => {
+    const { container } = firstRow(width);
+    const images = container.querySelectorAll("img.feed-image");
+    expect(images.length).toBe(columnCount(width));
+    expect(container.querySelectorAll(".feed-media").length).toBeGreaterThan(images.length);
+    for (const img of images) {
+      expect(img.getAttribute("loading")).toBe("eager");
+      Object.defineProperty(img, "complete", { value: true });
+      fireEvent.load(img);
+    }
+    expect(container.querySelectorAll("img.feed-image[loading=lazy]").length).toBeGreaterThan(0);
+  });
+
+  it.each(["scroll", "error", "timeout"])("releases later artwork on %s", reason => {
+    vi.useFakeTimers();
+    try {
+      const { container } = firstRow(390);
+      if (reason === "scroll") fireEvent.scroll(window);
+      else if (reason === "error") fireEvent.error(container.querySelector("img.feed-image")!);
+      else act(() => vi.advanceTimersByTime(1000));
+      expect(container.querySelectorAll("img.feed-image").length).toBeGreaterThan(2);
+    } finally { vi.useRealTimers(); }
   });
 });

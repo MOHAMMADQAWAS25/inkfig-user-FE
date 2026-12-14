@@ -1,17 +1,44 @@
 import { useCallback, useMemo, useRef } from "react";
 import { ApiError } from "../../api/httpClient";
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { getFeed, searchWorks, type FeedWork, type InfiniteFeedPage } from "../works/worksApi";
+
+import type { AuthSession } from "../../shared/types";
 
 export type FeedScope = { category?: string; ownerId?: string; search?: string; viewer: string };
 
+export function feedViewer(session: AuthSession | null) {
+  return session ? `${session.userId}:${session.role}:${session.permissions.join(",")}` : "guest";
+}
+
+function feedKey(scope: FeedScope) {
+  return ["artwork-feed", scope.viewer, scope.category ?? "", scope.ownerId ?? "", scope.search ?? ""] as const;
+}
+
+// Only bootstrap a plain homepage. Search, artist and category URLs keep their own queries.
+export function primeHomeFeed(client: QueryClient, session: AuthSession | null, url: URL) {
+  if (!/^\/(?:en\/?|ar\/?)?$/.test(url.pathname) || url.search) return;
+  // This one request belongs to the client, not a transient StrictMode observer.
+  // Authentication changes clear the client, including any pending result.
+  return client.prefetchInfiniteQuery({
+    queryKey: feedKey({ viewer: feedViewer(session) }),
+    initialPageParam: null,
+    queryFn: () => getFeed(),
+    retry: false,
+    staleTime: 5 * 60_000,
+    networkMode: "always",
+  });
+}
+
 export function useInfiniteFeed(scope: FeedScope) {
   const client = useQueryClient();
-  const queryKey = useMemo(() => ["artwork-feed", scope.viewer, scope.category ?? "", scope.ownerId ?? "", scope.search ?? ""] as const,
+  const queryKey = useMemo(() => feedKey(scope),
     [scope.viewer, scope.category, scope.ownerId, scope.search]);
   const requestLock = useRef<Promise<unknown> | null>(null);
   const query = useInfiniteQuery({
     queryKey,
+    // An early failure must show Retry instead of silently sending a second request.
+    retryOnMount: false,
     initialPageParam: null as string | number | null,
     queryFn: async ({ pageParam, signal }): Promise<InfiniteFeedPage> => {
       if (scope.search && scope.search.length >= 2) {

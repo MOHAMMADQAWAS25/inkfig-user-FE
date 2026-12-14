@@ -11,7 +11,8 @@ type FeedProps = {
   items: FeedWork[]; cacheKey: string; layout?: "list" | "masonry"; listMaxWidth?: number;
   loading: boolean; loadingMore: boolean; error: unknown; hasNextPage: boolean;
   loadMore: () => void; retry: () => void; emptyMessage: string;
-  renderItem: (work: FeedWork, width: number, priority: boolean) => ReactNode;
+  renderItem: (work: FeedWork, width: number, priority: boolean, deferMedia: boolean) => ReactNode;
+  prioritizeFirstRow?: boolean;
   restoreScroll?: boolean;
   /** Optional, always-mounted detail block; ordinary feeds keep their existing geometry. */
   featured?: { key: string; content: ReactNode; minWidth?: number };
@@ -19,7 +20,7 @@ type FeedProps = {
 };
 
 /** Window-scroll virtualization with one frame-coalesced measurement per scroll burst. */
-export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", listMaxWidth = 470, loading, loadingMore, error, hasNextPage, loadMore, retry, emptyMessage, renderItem, restoreScroll = true, featured, label }: FeedProps) {
+export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", listMaxWidth = 470, loading, loadingMore, error, hasNextPage, loadMore, retry, emptyMessage, renderItem, prioritizeFirstRow = false, restoreScroll = true, featured, label }: FeedProps) {
   const { language, t } = useI18n();
   const active = useRouteActivity();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -151,12 +152,42 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
     };
   }, [width, cacheKey, positions, active]);
 
+  // Give the first row a head start only on a fresh home feed. Keep every
+  // measured card and its controls mounted while waiting for those images.
+  const [released, setReleased] = useState(() => !prioritizeFirstRow || Boolean(scrollMemory.get(cacheKey)));
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (released || !container || loading || !width || !items.length || !active) return;
+    const release = () => setReleased(true);
+    const firstRow = container.querySelectorAll<HTMLImageElement>("img.feed-image[fetchpriority=high]");
+    const check = () => {
+      if (Array.from(firstRow).every(image => image.complete)) release();
+    };
+    check();
+    firstRow.forEach(image => {
+      image.addEventListener("load", check);
+      image.addEventListener("error", release);
+    });
+    // A slow or failed origin must never hold up scrolling or the rest of the feed.
+    const timer = window.setTimeout(release, 1000);
+    window.addEventListener("scroll", release, { passive: true, once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", release);
+      firstRow.forEach(image => {
+        image.removeEventListener("load", check);
+        image.removeEventListener("error", release);
+      });
+    };
+  }, [released, active, loading, width, items.length]);
+
   const visible = visiblePositions(positions, range.top, range.bottom);
   if (focusedId && !visible.some(position => position.id === focusedId)) {
     const focused = positions.positions.find(position => position.id === focusedId);
     if (focused) visible.push(focused);
   }
   const firstVisible = visible.find(position => position.y + position.height >= Math.max(0, range.top + Math.max(800, window.innerHeight * 2)))?.index ?? 0;
+  const priorityCount = prioritizeFirstRow ? positions.columns.length : 2;
   const style = (position: Position) => ({ width: position.width, height: position.height,
     transform: `translate3d(${position.x}px, ${position.y}px, 0)` });
 
@@ -170,7 +201,8 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
         : <article className="artwork-card feed-position" key={position.id} style={style(position)}
             aria-posinset={position.index + 1} aria-setsize={hasNextPage ? -1 : items.length}
             onFocusCapture={() => setFocusedId(position.id)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocusedId(null); }}>
-            {renderItem(items[position.index], position.width, position.index >= firstVisible && position.index < firstVisible + 2)}
+            {renderItem(items[position.index], position.width, position.index >= firstVisible && position.index < firstVisible + priorityCount,
+              !released && position.y > 0)}
           </article>)}
     </div>
     {!loading && !error && items.length === 0 && <p className="gallery-state">{emptyMessage}</p>}

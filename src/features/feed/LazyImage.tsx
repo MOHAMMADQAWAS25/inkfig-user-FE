@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FeedWork } from "../works/worksApi";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 
-export function LazyImage({ work, width, priority = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; failureLabel: string }) {
+export function LazyImage({ work, width, priority = false, deferMedia = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; deferMedia?: boolean; failureLabel: string }) {
   const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState<{ source: string; stage: "original" | "failed" }>();
   const ref = useRef<HTMLImageElement>(null);
@@ -17,9 +17,9 @@ export function LazyImage({ work, width, priority = false, failureLabel }: { wor
   const failed = !work.image_url || (recovery?.source === work.image_url && recovery.stage === "failed");
   useEffect(() => {
     setLoaded(Boolean(ref.current?.complete && ref.current.naturalWidth));
-  }, [work.image_url]);
+  }, [work.image_url, deferMedia]);
   return <span className={`feed-media ${loaded ? "is-loaded" : ""}`} style={{ position:"relative", backgroundColor: work.media?.dominantColor ?? "#85866b" }}>
-    {!failed && <img {...artworkImageProtection} key={original ? "original" : "responsive"} ref={ref} className="artwork-image feed-image" src={original ? work.image_url : fallback?.url ?? work.image_url}
+    {!failed && !deferMedia && <img {...artworkImageProtection} key={original ? "original" : "responsive"} ref={ref} className="artwork-image feed-image" src={original ? work.image_url : fallback?.url ?? work.image_url}
       srcSet={!original && candidates.length ? candidates.map(size => `${size.url} ${size.w}w`).join(", ") : undefined}
       sizes={`${Math.ceil(width)}px`} width={work.media?.width} height={work.media?.height}
       alt={work.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
@@ -27,7 +27,7 @@ export function LazyImage({ work, width, priority = false, failureLabel }: { wor
         setLoaded(false);
         setRecovery({ source: work.image_url, stage: !original && candidates.length ? "original" : "failed" });
       }} />}
-    {work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}
+    {!deferMedia && work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}
     {failed && <span className="feed-image-error" role="img" aria-label={`${work.title}: ${failureLabel}`}>{failureLabel}</span>}
   </span>;
 }

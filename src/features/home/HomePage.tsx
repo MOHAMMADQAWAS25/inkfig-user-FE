@@ -11,7 +11,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { setWorkLike, setWorkSave } from "../works/worksApi";
 import type { Work } from "../works/worksApi";
-import { useInfiniteFeed } from "../feed/useInfiniteFeed";
+import { feedViewer, useInfiniteFeed } from "../feed/useInfiniteFeed";
 import { Feed } from "../feed/Feed";
 import { PostCard } from "../feed/PostCard";
 import type { FeedWork } from "../works/worksApi";
@@ -46,7 +46,7 @@ export function HomePage() {
     category: activeCategory === "all" ? undefined : activeCategory,
     search: normalizedArtworkSearch.length >= 3 && normalizedArtworkSearch.length <= 60 ? normalizedArtworkSearch : undefined,
     ownerId: artistId ?? undefined,
-    viewer: session ? `${session.userId}:${session.role}:${session.permissions.join(",")}` : "guest",
+    viewer: feedViewer(session),
   });
   const { items: works, setItems: setWorks } = feed;
   useEffect(() => {
@@ -90,7 +90,7 @@ export function HomePage() {
       setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,saved_by_me:work.saved_by_me}:item));
     }finally{interactionRequests.current.delete(key);}
   }, [session, setWorks]);
-  const renderCard = useCallback((work:FeedWork,width:number,priority:boolean)=><PostCard work={work} width={width} priority={priority} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave]);
+  const renderCard = useCallback((work:FeedWork,width:number,priority:boolean,deferMedia:boolean)=><PostCard deferMedia={deferMedia} work={work} width={width} priority={priority} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave]);
 
   return (
     <main className="gallery-home">
@@ -114,7 +114,7 @@ export function HomePage() {
         <Feed key={feed.cacheKey} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
           error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
           emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
-          renderItem={renderCard} />
+          prioritizeFirstRow renderItem={renderCard} />
 
       </section>
 

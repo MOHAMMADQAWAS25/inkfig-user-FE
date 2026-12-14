@@ -10,12 +10,15 @@ import { ActionSuccessFeedback } from "../features/layout/ActionSuccessFeedback"
 
 interface AppProvidersProps {
   children: ReactNode;
+  client?: QueryClient;
 }
 
-export function AppProviders({ children }: AppProvidersProps) {
-  const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: { queries: { refetchOnWindowFocus: false } },
-  }));
+export function createAppClient() {
+  return new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
+}
+
+export function AppProviders({ children, client }: AppProvidersProps) {
+  const [queryClient] = useState(() => client ?? createAppClient());
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
