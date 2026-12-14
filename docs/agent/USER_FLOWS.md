@@ -47,7 +47,7 @@ Updated: 2026-11-15. [Screens](SCREENS.md), [API](API_OVERVIEW.md).
 ## Exhibitions
 - Current/Upcoming/Past listing; detail banner/schedule/countdown and authorized action bar.
 - Before start, public works remain hidden; participation also requires backend-open window.
-- My submissions show status/rejection/withdrawal state and backend-filtered pages.
+- My submissions show status/rejection/withdrawal state and backend-filtered pages. Participate rechecks eligibility on changes and matching video completion. Retry only checks eligibility.
 - Review managers use same-page preview, review reasons, blocks and approved-withdrawal decisions.
 - Approved public gallery may open exhibition-specific popup with eligibility-gated rating controls.
 - Gallery/leaderboard/submission previews push scoped same-page history; Back closes

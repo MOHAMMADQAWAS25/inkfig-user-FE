@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-14 [Participate eligibility](../collaboration/tasks/INKFIG-PARTICIPATE-1214.md) live from 985afe7. The R2 legacy access notice below remains current.
+
 2026-12-14 [R2 activation](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) supersedes preparation below. Both stacks live on R2 with schema 043. Legacy public copies remain accessible pending approval. Writes resumed. Use R2-compatible rollback only.
 
 2026-12-14 [R2 transfer](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) - Branch storage/r2-cutover-1214 prepared only. Use the operator guide in inkfig-main-system/docs/PRIVATE_MEDIA.md. No production changes.

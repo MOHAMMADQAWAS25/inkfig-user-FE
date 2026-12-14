@@ -20,7 +20,7 @@ label styling/translations and phone navigation visibility remain unchanged.
 | /:language/settings | SettingsPage: profile/avatar/remove, password/recovery, backup email/account status |
 | /:language/exhibition | ExhibitionsPage: Current/Upcoming/Past groups and pagination |
 | /:language/exhibition/:exhibitionId | Details/banner/countdown/actions + approved gallery after start |
-| /:language/exhibition/:exhibitionId/submissions | Personal filtered records, reasons, withdrawal/request |
+| /:language/exhibition/:exhibitionId/submissions | Personal filtered records, reasons, withdrawal/request, Participate and eligibility retry |
 | /:language/exhibition/:exhibitionId/review | Equal-height manager rows per width, centered 38px warnings and compact groups of available actions within fixed sections |
 | /:language/exhibition/:exhibitionId/leaderboard | Public counted-vote rankings/category filter/pages |
 | /:language/admin/users | Permission-gated directory, role/activity/query and mutations |

@@ -18160,3 +18160,64 @@ Commit: Add Participate to My submissions. Push target: origin/main.
 
 ### Notes
 The local preview fixture is outside this commit.
+
+## 2026-12-14 - Refresh Participate in My Submissions
+
+### Request
+
+Fix stale participation after removing an entry or finishing a video and explain eligibility errors.
+
+### Changes
+
+- Recheck the selected exhibition after a successful submission change or matching video publication. Ignore other exhibitions and aborted responses.
+- Keep the link disabled while checking or after failure. Show a localized message and retry just eligibility.
+- Preserve server limits, review behavior, media storage, other tabs and Flutter.
+
+### Repositories
+
+- `inkfig-user-FE` includes the web fixes, tests and release record.
+
+### Files
+
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` refreshes eligibility and offers retry.
+- `src/i18n/resources.ts` adds English and Arabic messages.
+- `tests/exhibitions.test.tsx` covers both slot changes, failure recovery and skipped requests.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md`, `docs/agent/USER_FLOWS.md` and `docs/collaboration/tasks/INKFIG-PARTICIPATE-1214.md` record expected behavior.
+
+### API
+
+No API changes. Reuses `GET /api/v1/exhibitions/eligible` with cursor zero and the current exhibition_id. A successful empty result is distinct from an error.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+The backend checks exhibitions.participate, timing, blocks and the ten pending or approved work limit per user and exhibition. The review page skips this eligibility request.
+
+### Frontend
+
+The toolbar on `/:language/exhibition/:exhibitionId/submissions` opens the existing upload route for an eligible user. Retry leaves the submission list and filter in place.
+
+### Verification
+
+- [failed] vitest run tests/exhibitions.test.tsx before the fix reproduced the three reported issues.
+- [passed] npm test with 126 Node and 597 Vitest tests including four new cases. All five additional in-memory audit checks passed.
+- [passed] npm run build including TypeScript checks. Vite reported the existing chunk size warning.
+- [passed] Live English and Arabic entry pages, exhibition routes, deployed JS byte comparison and both API health checks.
+- [not run] Authenticated live withdrawal or video publication to avoid changing real submissions.
+
+### Deployment
+
+Deployed the frontend directly to Cloudflare. No API deployment or environment changes required.
+
+### Git
+
+- Branch: `fix/submission-eligibility-1214` integrated into `main`
+- Commit: `985afe7`
+- Push: successful
+
+### Notes
+
+Use the same event and success revisions as the submission list. No focus polling or additional WebSocket subscriptions.
