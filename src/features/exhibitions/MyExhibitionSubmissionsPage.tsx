@@ -1,7 +1,7 @@
 import { describeActionError } from "../../api/describeActionError";
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
-import { Check, X, Trash2, Ban, Clock3, Copy } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { Upload, Check, X, Trash2, Ban, Clock3, Copy } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -24,7 +24,7 @@ import "./mySubmissionRows.css";
 import { useExhibitionArtworkNavigation } from "./useExhibitionArtworkNavigation";
 import { SubmissionArtist, SubmissionThumbnail } from "./SubmissionIdentity";
 import "./mySubmissionPopup.css";
-import { getExhibition, getSubmissionArtwork, getSubmissions, reviewSubmission, withdrawSubmission, reviewWithdrawal, blockParticipant, getBlocks, unblockParticipant, type Block, type Exhibition, type Submission } from "./exhibitionApi";
+import { getEligibleExhibitions, getExhibition, getSubmissionArtwork, getSubmissions, reviewSubmission, withdrawSubmission, reviewWithdrawal, blockParticipant, getBlocks, unblockParticipant, type Block, type Exhibition, type Submission } from "./exhibitionApi";
 
 import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
 import { reviewActions, type ReviewAction, type ReviewCounts } from "./exhibitionApi";
@@ -64,6 +64,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [blockCursor, setBlockCursor] = useState<number | null>(null);
   const generation = useRef(0);
   const canManage = Boolean(session && ["supervisor", "admin", "system_administrator"].includes(session.role));
+  const [eligibleExhibition, setEligibleExhibition] = useState<string>();
   const authorized = Boolean(session && (manage ? canManage : hasPermission(session.permissions, "exhibitions.participate")));
   const submissionsSurface = useRef<HTMLElement>(null);
   useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action });
@@ -73,6 +74,17 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const tabs = {pending:t("exhibitions.status.pending"),withdrawals:t("exhibitions.withdrawals"),history:t("exhibitions.history")};
   const requiredReason = action && ["withdraw", "reject", "block", "rejectWithdrawal"].includes(action.kind);
   const [uploadRevision,setUploadRevision]=useState(0);
+  useEffect(() => {
+    setEligibleExhibition(undefined);
+    if (!authorized || manage || !exhibitionId || !exhibition?.participation_open) return;
+    const controller = new AbortController();
+    getEligibleExhibitions(0, exhibitionId, controller.signal).then(page => {
+      if (!controller.signal.aborted && page.items.some(item => item.exhibition_id === exhibitionId)) {
+        setEligibleExhibition(exhibitionId);
+      }
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [authorized, manage, exhibitionId, exhibition?.participation_open, session?.userId]);
   useEffect(() => {
     if (!authorized) return;
     const refresh = (event: Event) => {
@@ -210,7 +222,11 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   if (!session) return <Navigate replace to={`/${language}/login`}/>;
   if (!authorized) return <Navigate replace to={`/${language}/exhibition/${exhibitionId}`}/>;
   return <main ref={submissionsSurface} className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? "" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
-    <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong></ExhibitionNavbar>
+    <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong>
+      {!manage && (eligibleExhibition === exhibitionId && exhibition?.participation_open
+        ? <Link className="primary-button" to={`/${language}/upload?exhibition=${exhibitionId}`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link>
+        : <button type="button" disabled><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</button>)}
+    </ExhibitionNavbar>
     <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p>{exhibition.name}</p>}</div>
       {(!manage || section === "history") && <ThemedSelect label={t(manage ? "exhibitions.allActions" : "exhibitions.filterStatus")}
         value={filter} disabled={busy} onChange={value => { setFilter(value as Status); artworkPopup.close(); }}

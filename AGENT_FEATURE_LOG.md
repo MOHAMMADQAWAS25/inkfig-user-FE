@@ -18122,3 +18122,41 @@ Activate the verified R2 transfer directly, keeping Supabase PostgreSQL and pres
 ### Notes
 
 All 282 Supabase files retained. Legacy access remains open pending separate approval. All six old public R2 video or poster keys and three sampled Supabase links returned HTTP 206. Of the old public Supabase works objects, 111 now have private R2 targets. Close legacy access after fresh inventory and hash checks. CDN caches may outlive revocation. Writes resumed, so roll back only to an R2-compatible release and reconcile any new data. Verify GitHub deployment secrets before using automation.
+
+## 2026-12-14 — Participate from My submissions
+
+### Request
+Add a Participate button to My submissions that opens the existing exhibition upload form.
+
+### Changes
+Show the action in the submissions toolbar. Check exhibition eligibility before enabling it and open the upload form with the exhibition selected.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/exhibitions/MyExhibitionSubmissionsPage.tsx.
+
+### API
+Reuses the exhibition eligibility endpoint.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Requires existing participation access and an open, eligible exhibition.
+
+### Frontend
+Uses the existing localized toolbar button and upload route.
+
+### Verification
+The approved preview opened the exhibition upload form. Frontend tests and production build passed on main.
+
+### Deployment
+Frontend deployment runs through the main-branch workflow.
+
+### Git
+Commit: Add Participate to My submissions. Push target: origin/main.
+
+### Notes
+The local preview fixture is outside this commit.
