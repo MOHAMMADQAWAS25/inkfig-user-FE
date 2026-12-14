@@ -18388,3 +18388,41 @@ Branch fix/center-profile-counts.
 
 ### Notes
 The shared rule applies to both page directions.
+
+## 2026-12-14 - Redesign the deletion request details box
+
+### Request
+Apply the approved local deletion request box redesign to main.
+
+### Changes
+Give the box a distinct header, compact request-status badge, and labeled reason sections.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/exhibitions/MyExhibitionSubmissionsPage.tsx and src/features/exhibitions/mySubmissionPopup.css.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Presentation only within the deletion request details in the submission artwork popup.
+
+### Frontend
+Keeps existing request data, disclosures, and review actions.
+
+### Verification
+126 Node tests and 601 Vitest tests passed. The production build succeeded.
+
+### Deployment
+Frontend workflow on main.
+
+### Git
+Commit: Redesign deletion request details box. Push target: origin/main.
+
+### Notes
+Preserves the current rules for displaying removal and withdrawal information.
