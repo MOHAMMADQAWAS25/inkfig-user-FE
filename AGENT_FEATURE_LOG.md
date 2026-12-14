@@ -18444,6 +18444,23 @@ MyExhibitionSubmissionsPage.tsx, mySubmissionPopup.css, and exhibitions.test.tsx
 ### API
 Reuses the existing withdrawal review endpoint.
 
+## Exhibition leaderboard start availability
+
+### Request
+Disable the leaderboard before the scheduled start and show a clear empty state after it opens.
+
+### Changes
+Reuse the exhibition clock to enable the toolbar link at the start time. Refresh a directly opened leaderboard at that boundary.
+
+### Repositories
+Frontend only.
+
+### Files
+Exhibition toolbar, gallery, leaderboard, translations, and regression tests.
+
+### API
+Existing leaderboard and voting endpoints are used.
+
 ### Database
 No migration required.
 
@@ -18464,3 +18481,20 @@ Commit: Add deletion review actions to artwork popup. Push target: origin/main.
 
 ### Notes
 Review list actions remain available.
+
+The backend remains authoritative for ranking and voting eligibility.
+
+### Frontend
+English and Arabic empty messages distinguish a future exhibition, an unrated exhibition, and an unrated category.
+
+### Verification
+Test the disabled control, automatic transition, and empty messages.
+
+### Deployment
+Local only.
+
+### Git
+Branch fix/exhibition-leaderboard-start.
+
+### Notes
+The shared clock schedules a timeout and rechecks after a hidden tab becomes visible.

@@ -13,6 +13,7 @@ import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { ExhibitionArtworkPopup } from "./ExhibitionArtworkPopup";
 import { useExhibitionArtworkNavigation } from "./useExhibitionArtworkNavigation";
 import { ExhibitionToolbar } from "./ExhibitionToolbar";
+import { useExhibitionClock } from "./useExhibitionGallery";
 import { useAuth } from "../auth/AuthContext";
 import { getWorkTypes } from "../works/worksApi";
 import { ThemedSelect } from "../../components/ThemedSelect";
@@ -46,6 +47,13 @@ export function ExhibitionLeaderboardPage() {
     refetchOnWindowFocus: false, refetchOnReconnect: false, staleTime: 0, retry: false,
   });
   const first = query.data?.pages[0];
+  const start = first?.exhibition.event_at;
+  const now = useExhibitionClock(start);
+  const startReached = Boolean(first && !first.started && start && Date.parse(start) <= now);
+  const { refetch } = query;
+  useEffect(() => {
+    if (startReached) void refetch();
+  }, [startReached, refetch]);
   const seen = new Set<string>();
   const entries = query.data?.pages.flatMap(page => page.items).filter(item => {
     if (seen.has(item.work_id)) return false;
@@ -53,11 +61,11 @@ export function ExhibitionLeaderboardPage() {
   }) ?? [];
   const number = new Intl.NumberFormat(numberLocale(language), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const integer = new Intl.NumberFormat(numberLocale(language));
-  const label = ar ? "لوحة الترتيب" : "Leaderboard";
+  const label = t("exhibitions.leaderboard");
   return <main className="exhibitions-page app-page-with-sidebar exhibition-leaderboard-page">
     <AppSidebar/>
     <div className="exhibitions-shell exhibition-leaderboard">
-      <ExhibitionToolbar id={exhibitionId} manage={false} signedIn={Boolean(session)} available={Boolean(first?.exhibition.participation_open)} backToGallery/>
+      <ExhibitionToolbar id={exhibitionId} manage={false} signedIn={Boolean(session)} available={Boolean(first?.exhibition.participation_open)} started={Boolean(first?.started)} backToGallery/>
       <header className="exhibition-leaderboard-heading">
         <span className="exhibition-leaderboard-emblem"><Trophy aria-hidden="true"/></span>
         <h1>{ar ? "الأعمال الفنية الأعلى تقييمًا" : "Top Rated Artworks"}</h1>
@@ -68,7 +76,9 @@ export function ExhibitionLeaderboardPage() {
       <div ref={rankingPanel} className="exhibition-leaderboard-board" role="region" aria-label={label} tabIndex={0}>
       {query.isPending && <p role="status">{t("works.loading")}</p>}
       {query.isError && <p role="alert">{t("works.loadFailed")} <button type="button" onClick={() => void query.refetch()}>{t("feed.retry")}</button></p>}
-      {first?.started && !entries.length && !query.isError && <p className="exhibition-leaderboard-empty">{ar ? "لا توجد أعمال حصلت على أصوات بعد." : "No artworks have counted votes yet."}</p>}
+      {first && !query.isError && !entries.length && <p className="exhibition-leaderboard-empty" role="status">
+        {t(!first.started ? "exhibitions.leaderboardNotStarted" : category ? "exhibitions.leaderboardCategoryEmpty" : "exhibitions.leaderboardEmpty")}
+      </p>}
       <div className="exhibition-leaderboard-columns" aria-hidden="true"><span>#</span><span>{ar ? "العمل الفني" : "Artwork"}</span><span>{ar ? "الفنان" : "Artist"}</span><span>{ar ? "الفئة" : "Category"}</span><span>{ar ? "التقييم" : "Rating"}</span><span>{ar ? "الأصوات" : "Votes"}</span></div>
       <ol className="exhibition-leaderboard-list" aria-label={label}>
         {entries.map(entry => {

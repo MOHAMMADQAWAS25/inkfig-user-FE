@@ -180,6 +180,22 @@ it("shows nothing below the exhibition card before its scheduled start", async (
   expect(screen.queryByText("No works in this section yet.")).toBeNull();
   expect(api.getSubmissions).not.toHaveBeenCalled();
 });
+it("enables the leaderboard at the scheduled start without refreshing the exhibition page", async () => {
+  const start = Date.parse(exhibition.event_at);
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  try {
+    vi.setSystemTime(start - 5_000);
+    const page = view();
+    await vi.waitFor(() => expect(screen.getByText("Spring collection")).toBeTruthy());
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Leaderboard" }).disabled).toBe(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(start - Date.now()); });
+    expect(screen.getByRole("link", { name: "Leaderboard" }).getAttribute("href")).toBe("/en/exhibition/event/leaderboard");
+    expect(api.getExhibition).toHaveBeenCalledTimes(1);
+    page.unmount();
+  } finally {
+    vi.useRealTimers();
+  }
+});
 function personalView() {
   return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={["/en/exhibition/event/submissions"]}><Routes><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter></QueryClientProvider>);
 }

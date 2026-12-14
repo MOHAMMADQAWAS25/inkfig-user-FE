@@ -60,9 +60,21 @@ it("appends server order, deduplicates moved rows, opens exhibition voting detai
 it("shows a genuine empty state without unrated entries", async () => {
   vi.mocked(requestJson).mockResolvedValue({data:{...page,items:[],total:0,next_cursor:null},status:200});
   mount();
-  await screen.findByText("No artworks have counted votes yet.");
+  await screen.findByText("No artworks have been rated yet.");
+  expect(screen.getByRole("link", { name: "Leaderboard" })).toBeTruthy();
   expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   expect(screen.queryByText("Load more")).toBeNull();
+});
+
+it("shows a distinct message when the leaderboard is opened before the exhibition starts", async () => {
+  vi.mocked(requestJson).mockResolvedValue({data:{
+    ...page, exhibition:{name:"Show",event_at:"2099-01-01T00:00:00Z"}, started:false, voting_open:false,
+    items:[],total:0,next_cursor:null,
+  },status:200});
+  mount();
+  await screen.findByText("The leaderboard opens when the exhibition starts.");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name:"Leaderboard" }).disabled).toBe(true);
+  expect(screen.queryByText("No artworks have been rated yet.")).toBeNull();
 });
 
 it("shows precisely two and a half stars and only the exhibition and leaderboard navigation", async () => {

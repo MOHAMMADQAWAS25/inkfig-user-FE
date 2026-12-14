@@ -8,9 +8,9 @@ import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionNavbar } from "./ExhibitionNavbar";
 import { useExhibitionCounts } from "./useExhibitionCounts";
 
-export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, available, busy, onEdit, onDelete, pendingDetails, backToGallery = false }: {
+export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, available, started, busy, onEdit, onDelete, pendingDetails, backToGallery = false }: {
   id: string; manage: boolean; signedIn: boolean; canParticipate?: boolean; available: boolean;
-  busy?: boolean; onEdit?: () => void; onDelete?: () => void; backToGallery?: boolean; pendingDetails?: boolean;
+  started: boolean; busy?: boolean; onEdit?: () => void; onDelete?: () => void; backToGallery?: boolean; pendingDetails?: boolean;
 }) {
   const { language, t } = useI18n();
   const [open,setOpen]=useState(false);
@@ -23,9 +23,12 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, availa
   useEffect(()=>{if(open)menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();},[open]);
   const counts=useExhibitionCounts()?.items.find(item=>item.exhibition_id===id);
   const pending=(counts?.submissions??0)+(counts?.withdrawals??0);
+  const leaderboardLabel = <><Trophy size={17} aria-hidden="true"/>{t("exhibitions.leaderboard")}</>;
   return <ExhibitionNavbar pending={pendingDetails} label={t("exhibitions.actions")}>
     <ExhibitionBackButton to={`/${language}/exhibition${backToGallery ? `/${id}` : ""}`} label={backToGallery ? (language === "ar" ? "المعرض" : "Exhibition") : (language === "ar" ? "المعارض" : "Exhibitions")} showLabel/>
-    <Link className="exhibition-leaderboard-link" to={`/${language}/exhibition/${id}/leaderboard`}><Trophy size={17} aria-hidden="true"/>{language === "ar" ? "لوحة الترتيب" : "Leaderboard"}</Link>
+    {started
+      ? <Link className="exhibition-leaderboard-link" to={`/${language}/exhibition/${id}/leaderboard`}>{leaderboardLabel}</Link>
+      : <button type="button" className="exhibition-leaderboard-link" disabled>{leaderboardLabel}</button>}
     {!backToGallery && <>
     {manage && <Link to={`/${language}/exhibition/${id}/review`}>{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
     {(!signedIn || canParticipate) && <>
