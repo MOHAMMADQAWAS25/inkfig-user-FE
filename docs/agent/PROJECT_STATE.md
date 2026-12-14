@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-14: [Exhibition popup removal](../collaboration/tasks/INKFIG-EXHIBITION-HISTORY-001.md) live in febc472. Authorized reviewers can remove currently approved entries from gallery, leaderboard and review details.
+
 2026-12-14: [Exhibition review history](../collaboration/tasks/INKFIG-EXHIBITION-HISTORY-001.md) live. Main f1f0cd6 and web 9625fb0, migrations 038 and 039. Decisions are final. Only an approved work can be removed.
 
 2026-12-14: [Review row alignment](../collaboration/tasks/INKFIG-EXHIBITION-REVIEW-ROWS-001.md) live through fde9503. Fixed sections group the visible actions with 8px spacing. Row warnings measure 38px and details warnings remain 44px.

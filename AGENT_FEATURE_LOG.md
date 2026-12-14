@@ -17464,3 +17464,66 @@ Main migrations 038 and 039 applied before the direct AWS main API update (revis
 
 ### Notes
 A new login refreshes permission data. Historical migration uses surviving decisions and available withdrawal audits. Previous overwritten decisions cannot be reconstructed from these sources.
+
+## 2026-12-14 - Remove approved entries from exhibition detail popups
+
+### Request
+
+Show the three-dot removal menu in approved artwork popups for reviewers who can remove exhibition works.
+
+### Changes
+
+- Place the existing menu beside the creator in the gallery, leaderboard, deletion request and history previews.
+- Check membership in this exhibition for public previews and current approval for private previews. Hide the action in personal and duplicate comparison previews.
+- Keep the options inside the native dialog. Escape dismisses the menu or confirmation first. A successful removal closes the preview and refreshes the affected list.
+- Preserve reason validation, existing review decisions, original files, regular artwork actions and Flutter behavior.
+
+### Repositories
+
+- `inkfig-user-FE` - popup integration and regression tests.
+
+### Files
+
+- `src/features/home/ArtworkDetailModal.tsx` - pass through the existing creator action slot.
+- `src/features/exhibitions/ExhibitionArtworkPopup.tsx` - check public membership.
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` - gate reviewer actions by current status.
+- `src/features/exhibitions/ExhibitionWorkMenu.tsx` and `ExhibitionArtworkDialog.tsx` - dialog layering and Escape handling.
+- `tests/exhibition-artwork-popup.test.tsx` and `tests/exhibitions.test.tsx` - permission, membership, confirmation and history cases.
+
+### API
+
+No API changes. Reuses `POST /api/v1/exhibitions/{id}/works/{work_id}/remove` with a required trimmed reason of 3 to 255 characters. A stale approval can return 409.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+The backend verifies `exhibitions.remove_work` and approved membership in the specified exhibition. Supervisors, admins and system administrators hold this permission. Review queues additionally require `exhibitions.manage`. No general artwork deletion or organizational scope changes.
+
+### Frontend
+
+English and Arabic exhibition gallery, leaderboard and review details use the shared confirmation and failure handling. Existing routes, filters, loading and empty states are unchanged.
+
+### Verification
+
+- [passed] npm test - 126 Node tests and 562 Vitest tests.
+- [passed] npm run build - existing Vite chunk size warning.
+- [passed] Local Chrome with synthetic records - eight English desktop and Arabic mobile cases covering cancel, confirm and history across four popup contexts.
+- [passed] Production English and Arabic exhibition JS and CSS matched the tested build byte for byte.
+- [not run] Production removal - no live submissions changed during verification.
+
+### Deployment
+
+Direct Cloudflare Worker release `6ef41610-25aa-40ca-b0cf-aeca149965d4` for inkfig-user-fe. No configuration or backend deployment needed.
+
+### Git
+
+- Branch: `main`
+- Commit: `febc472c701edbb75b93053ba034785488dc4b81`
+- Push: successful
+
+### Notes
+
+Direct removal of an approved entry with an outstanding withdrawal uses the existing direct removal policy. The separate audit question about this behavior remains open.

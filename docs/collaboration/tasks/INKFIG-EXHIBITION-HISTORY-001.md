@@ -10,3 +10,5 @@ The owner approved one final submission decision, retained originals, separate d
 
 Completed and published on main. Main migrations 038 and 039 applied before the direct AWS main API update (revision ffda6a4d-1017-411f-bdf7-c9939811868e), then Cloudflare Worker 7ebbd5f5-7e1c-4fab-b647-a9cb7a77b13c. English and Arabic CSS and JS verified byte for byte. No configuration changes.
 Verified 286 backend tests, isolated PostgreSQL, mypy, SAM, 126 Node and 559 Vitest tests and 56 browser layout combinations. Production imported 31 surviving decisions. Signed-in live mutations intentionally skipped.
+
+2026-12-14 - Popup follow-up febc472 live on Cloudflare 6ef41610-25aa-40ca-b0cf-aeca149965d4. Current approval and exhibitions.remove_work govern removal in gallery, leaderboard and private review popups. Excludes personal and comparison previews. 688 frontend checks, production build and eight local Chrome cases passed. Verified live English and Arabic assets. No API or database changes.
