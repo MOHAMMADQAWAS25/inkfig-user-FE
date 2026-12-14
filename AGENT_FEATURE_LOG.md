@@ -17405,3 +17405,62 @@ Branch fix/feed-artist-name-direction.
 
 ### Notes
 No custom language detection or CSS override.
+
+## 2026-12-14 - Final exhibition decisions, history and scoped removal
+
+### Request
+Keep artwork originals and separate pending reviews, deletion requests and completed decisions. Give supervisors, admins and system administrators exhibition-only removal, with aligned clickable rows in both languages.
+
+### Changes
+- Finalize each submission once. An identical retry creates no duplicate decision. An opposite decision returns 409.
+- Store one record per completed decision with the actor, time, title and applicable reasons. Keep unreviewed deletion requests out of History. A rejected withdrawal leaves the approval in force.
+- Keep original artwork after rejection or removal. Remove participation from public eligibility, voting, leaderboard and matching on accepted withdrawal or direct removal. Existing watermark cleanup is unchanged.
+- Preserve immediate pending withdrawal, the 10-entry limit, duplicate threshold, global deletion rights and mobile app.
+
+### Repositories
+- `inkfig-main-system` — workflow, authorization, migrations, private history and previews.
+- `inkfig-user-FE` — queues, reasons, fixed rows, menus and notifications.
+
+### Files
+- `docs/agent/PROJECT_STATE.md`, `docs/collaboration/tasks/INKFIG-EXHIBITION-HISTORY-001.md`, `AGENT_FEATURE_LOG.md` — handoff.
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx`, `src/features/exhibitions/mySubmissionRows.css` — sections, navigation, reasons, aligned rows and previews.
+- `src/features/exhibitions/ExhibitionWorkMenu.tsx`, `src/features/exhibitions/exhibitionWorkMenu.css`, `src/features/exhibitions/ExhibitionArtworkCard.tsx`, `src/features/exhibitions/ExhibitionLeaderboardPage.tsx` — actions and confirmation.
+- `src/features/exhibitions/exhibitionApi.ts`, `src/features/notifications/notificationApi.ts`, `src/i18n/resources.ts`, `src/api/describeActionError.ts` — data, errors and localization.
+- `tests/exhibitions.test.tsx` — menu, reason and history tests.
+
+### API
+- `GET /api/v1/exhibitions/{id}/submissions` — manage with pending filter, withdrawals and history support private pagination and counts. Filter History by decision. Personal scope supports retained removals. No new public decision data.
+- `GET /api/v1/exhibitions/{id}/submissions/{submission_id}/artwork` — owner or reviewer preview including approved legacy withdrawals.
+- `PATCH /api/v1/exhibitions/{id}/submissions/{submission_id}` and `PATCH /api/v1/exhibitions/{id}/submissions/{submission_id}/withdrawal` — final review and separate withdrawal decisions.
+- `POST /api/v1/exhibitions/{id}/works/{work_id}/remove` — approved entries only, 3 to 255 character reason. Returns 204, 401/403 for unauthorized access, 409 for ineligible status or 422 for invalid reason.
+
+### Database
+- Main migration `20261214_038_exhibition_remove_work_permission.sql` adds three role grants.
+- Main migration `20261214_039_exhibition_submission_history.sql` adds removed status, submission_removed notification type and private decision history with RLS, exhibition cascade, snapshot identifiers, identity key, timestamp default, paging and uniqueness indexes. Existing decisions and withdrawal audits imported. No fabricated events. Rollback needs schema compatibility for removed rows and notification events. Preserve history before any rollback.
+- Applied both migrations. 22 approvals, 4 rejections, 5 declined withdrawal requests imported. No user backend or web migration.
+
+### Permissions and scope
+Backend checks active verified accounts and exhibitions.manage for review, blocking and history, exhibitions.remove_work for direct removal and exhibitions.participate plus ownership for private participation. All three reviewer roles can remove entries across exhibitions. No organizational scope or extra works.delete_any grants.
+
+### Frontend
+Review Submissions has Pending, Deletion requests and History with counts, filters, paging, loading, empty and error states. Both languages support fixed responsive rows, full details and reasons. Three-dot menus on review records, gallery and leaderboard support confirmed removal. Block participant lives in review menus. Personal records keep the original private preview.
+
+### Verification
+- [passed] python -m pytest -q --disable-warnings — 286 passed, 2 opt-in checks skipped. python -m mypy src tests — 124 files.
+- [passed] Isolated PostgreSQL and pgvector workflow with 67 SQL migrations, private previews, duplicate requests, immutable decisions, role checks and fallback after separate deletion. Windows fixture uses built-in UUID support.
+- [passed] sam validate --lint and sam build --cached.
+- [passed] npm test — 126 Node and 559 Vitest tests. npm run build passed with a large chunk warning.
+- [passed] Local headless Chrome with synthetic data — 56 layouts from 320px to 1600px, English and Arabic. Opened and closed details for all four lists. Corrected Arabic reason overflow at 1024px.
+- [passed] Lambda package digest, health, OpenAPI, private scope 401 checks, five public rows and production migration ledger.
+- [not run] Signed-in production changes to avoid acting on real submissions.
+
+### Deployment
+Main migrations 038 and 039 applied before the direct AWS main API update (revision ffda6a4d-1017-411f-bdf7-c9939811868e), then Cloudflare Worker 7ebbd5f5-7e1c-4fab-b647-a9cb7a77b13c. English and Arabic CSS and JS verified byte for byte. No configuration changes.
+
+### Git
+- Branch: `main`
+- Commit: `9625fb036d1c8b2c92ae11fcd0a3cbc71c87adf5`
+- Push: successful
+
+### Notes
+A new login refreshes permission data. Historical migration uses surviving decisions and available withdrawal audits. Previous overwritten decisions cannot be reconstructed from these sources.
