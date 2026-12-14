@@ -17594,3 +17594,76 @@ Branch review only. No deployment or configuration changes. For a future authori
 ### Notes
 
 Seven video posters lack resized variants. Lambda investigation and the video duration plan are documented with the frontend handoff. No changes to the user backend.
+
+## 2026-12-14 - Prioritize home artwork and reuse the first feed request
+
+### Request
+
+Prioritize visible home artwork and start one personalized feed query early. Reduce startup overhead in both Lambda apps and document a future main API move. Branch review only.
+
+### Changes
+
+- The browser reuses one viewer-scoped request on a plain homepage. Subsequent images wait briefly with reserved layout and release on top row completion, failure, scroll or timeout.
+- No deployment, migration, data changes, storage changes or AWS configuration changes. Authentication, ranking and moderation rules are unchanged.
+
+### Repositories
+
+- `inkfig-user-FE` starts the initial request early and prioritizes home cards.
+- `inkfig-main-system` trims the Lambda build and records the EC2 plan.
+- `inkfig-user-system` trims the Lambda build and separates development dependencies.
+
+### Files
+
+- `src/app/AppProviders.tsx` Provide a shared query client.
+- `src/features/auth/AuthContext.tsx` Retain early session expiry until the provider mounts.
+- `src/features/feed/Feed.tsx` Stage first row and release on load, scroll, failure or timeout.
+- `src/features/feed/LazyImage.tsx` Retain reserved geometry while image requests wait.
+- `src/features/feed/PostCard.tsx` Defer later avatars and artwork media.
+- `src/features/feed/useInfiniteFeed.ts` Share viewer-specific query keys and prime the home feed.
+- `src/features/home/HomePage.tsx` Enable first-row loading on Home.
+- `src/main.tsx` Start prefetch before render.
+- `tests/feed.test.tsx` Exercise cache, retry, scope, pagination and row release.
+- `tests/gallery-interactions.test.tsx` Retain real viewer key logic in the test mock.
+- `docs/collaboration/tasks/INKFIG-FEED-LAMBDA-022.md` records measurements and manual checks.
+- `docs/agent/PROJECT_STATE.md` links to the handoff.
+
+### API
+
+No API changes. GET /api/v1/feed still uses the existing cookie-aware request and pagination contract.
+
+### Database
+
+No migration required. No schema or data changes.
+
+### Permissions and scope
+
+Existing backend authentication, role and permission checks remain authoritative. Guest and signed-in viewers use distinct query keys. No new permissions.
+
+### Frontend
+
+Only plain homepage entry starts an early request. Filtered URLs continue using their scoped request. Card dimensions and controls remain mounted, with priority based on the number of columns. Existing retry, empty state, languages and navigation remain in place.
+
+### Verification
+
+- [passed] npm.cmd run build
+- [passed] npm.cmd test (126 Node and 577 Vitest)
+- [passed] python -B -m pytest -q -rs --tb=short -p no:cacheprovider (291 main, 157 user)
+- [not run] Two main opt-in database tests were skipped to avoid database access.
+- [passed] python -B -m mypy src tests (both services, separate local cache directories)
+- [passed] sam build (both services, separate before and after directories)
+- [passed] Six alternating mobile runs per version with one feed request each. Median LCP 4018 to 2438 ms.
+- [not run] AWS Init Duration after the change requires a separately authorized deployment.
+
+### Deployment
+
+No deployment requested or performed. No environment or migration steps for this change. Local development and CI use requirements-dev.txt. Keep the main migration checklist current. The user backend stays on Lambda.
+
+### Git
+
+- Branch: `perf/feed-lambda-1214`
+- Commit: `d981696`
+- Push: successful to feature branch only
+
+### Notes
+
+See the branch handoff for local startup timings and limits. Cold requests that need deferred clients can still incur first-use overhead.

@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-14: [Home feed and Lambda startup](../collaboration/tasks/INKFIG-FEED-LAMBDA-022.md) on perf/feed-lambda-1214 for review only. Keep EC2_MIGRATION.md in inkfig-main-system current when operational requirements change. No deployment or migration.
+
 2026-12-14: [Website performance](../collaboration/tasks/INKFIG-WEB-PERF-020.md) on perf/inkfig-web-media-1214 for review only. No deployment or migration.
 
 2026-12-14: [Exhibition popup removal](../collaboration/tasks/INKFIG-EXHIBITION-HISTORY-001.md) live in febc472. Authorized reviewers can remove currently approved entries from gallery, leaderboard and review details.
