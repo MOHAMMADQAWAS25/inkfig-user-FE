@@ -1,4 +1,4 @@
-import { LogOut, UserRound } from "lucide-react";
+import { LogIn, LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -103,7 +103,21 @@ export function HomePage() {
         <span className="mobile-header-menu" id="mobile-menu-slot" />
         <span className="mobile-header-notifications" id="mobile-notifications-slot" />
         <GallerySearch inFeed />
-        <div className="gallery-header-actions">{session?<SmoothDetails className="gallery-profile-menu" ref={profileMenuRef}><summary aria-label={t("home.profileMenu")} title={t("home.profileMenu")}><ProfileAvatar name={session.fullName} url={profileAvatar} language={language} className=""/></summary><div className="gallery-profile-popover"><Link className="gallery-profile-identity" to={`/${language}/profile`}><ProfileAvatar name={session.fullName} url={profileAvatar} language={language} className=""/><div><strong>{session.fullName}</strong><small><bdi dir="ltr">{session.email}</bdi></small></div></Link><div className="gallery-profile-preferences"><span>{t("home.preferences")}</span><div><LanguageToggle/><ThemeToggle/></div></div><button type="button" onClick={signOut}><LogOut aria-hidden="true" size={18}/>{t("nav.logout")}</button></div></SmoothDetails>:<Link className="gallery-guest-avatar" to={`/${language}/login`} aria-label={t("auth.signIn")} title={t("auth.signIn")}><UserRound aria-hidden="true" size={20}/></Link>}</div>
+        <div className="gallery-header-actions">
+          <SmoothDetails className="gallery-profile-menu" ref={profileMenuRef}>
+            <summary aria-label={t("home.profileMenu")} title={t("home.profileMenu")}>
+              {session ? <ProfileAvatar name={session.fullName} url={profileAvatar} language={language} className=""/> : <UserRound aria-hidden="true" size={20}/>}
+            </summary>
+            <div className="gallery-profile-popover">
+              {session ? <Link className="gallery-profile-identity" to={`/${language}/profile`}>
+                <ProfileAvatar name={session.fullName} url={profileAvatar} language={language} className=""/>
+                <div><strong>{session.fullName}</strong><small><bdi dir="ltr">{session.email}</bdi></small></div>
+              </Link> : <Link to={`/${language}/login`}><LogIn aria-hidden="true" size={18}/>{t("auth.signIn")}</Link>}
+              <div className="gallery-profile-preferences"><span>{t("home.preferences")}</span><div><LanguageToggle/><ThemeToggle/></div></div>
+              {session && <button type="button" onClick={signOut}><LogOut aria-hidden="true" size={18}/>{t("nav.logout")}</button>}
+            </div>
+          </SmoothDetails>
+        </div>
       </header>
 
       <section ref={galleryFeedRef} className="gallery-feed" aria-label={t("home.collectionTitle")}>

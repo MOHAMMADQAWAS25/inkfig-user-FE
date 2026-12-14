@@ -18893,3 +18893,41 @@ Let Admin and System Administrator edit user details from System Administration.
 ### Notes
 
 Existing sessions may require a new sign-in to see the grant. The web build retains a large chunk warning.
+
+## 2026-12-15 - Update account and exhibition controls
+
+### Request
+Open the guest account menu with Sign in, remove the artwork popup hover circle, and release the approved Create exhibition page.
+
+### Changes
+Reuse the account dropdown for guests, animate the artwork ellipsis itself, and open the existing creation form on a dedicated route with a styled back link.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+HomePage.tsx, ArtworkHeader.tsx, ExhibitionWorkMenu styles, AppRouter.tsx, ExhibitionsPage.tsx, exhibitionEditor.css, resources.ts, and affected frontend assertions.
+
+### API
+Uses existing sign-in and exhibition creation flows.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Creation remains restricted to eligible administrators. Guest menus show Sign in and preferences.
+
+### Frontend
+The Create exhibition page includes localized instructions and Select image. Ellipsis animation respects reduced motion.
+
+### Verification
+126 Node and 620 Vitest tests passed. Production build succeeded. Local browser checks verified guest menu navigation and the approved bilingual creation preview.
+
+### Deployment
+Frontend workflow on main.
+
+### Git
+Commit: Update guest account and exhibition controls. Push target: origin/main.
+
+### Notes
+The local preview fixture is outside the commit.

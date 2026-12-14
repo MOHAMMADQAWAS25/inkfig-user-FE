@@ -4,7 +4,7 @@ import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import type { FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   Plus,
   Trophy,
@@ -20,6 +20,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ExhibitionCard } from "./ExhibitionCard";
 import { useExhibitionCounts } from "./useExhibitionCounts";
+import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionToolbar } from "./ExhibitionToolbar";
 import { DeleteExhibitionDialog } from "./DeleteExhibitionDialog";
 import { useExhibitionGallery } from "./useExhibitionGallery";
@@ -46,7 +47,7 @@ function localDate(value: string) {
     .slice(0, 16);
 }
 
-export function ExhibitionsPage() {
+export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {}) {
   const { session } = useAuth();
   const { language, t } = useI18n();
   const { exhibitionId } = useParams();
@@ -54,7 +55,7 @@ export function ExhibitionsPage() {
   const pendingByExhibition = new Map(pendingCounts?.items.map(item => [
     item.exhibition_id, item.submissions + item.withdrawals,
   ]));
-  useLayoutEffect(() => { if (exhibitionId) window.scrollTo({top:0,behavior:"instant"}); }, [exhibitionId]);
+  useLayoutEffect(() => { if (exhibitionId || creating) window.scrollTo({top:0,behavior:"instant"}); }, [exhibitionId, creating]);
   const popupScope = JSON.stringify([exhibitionId, session?.userId ?? "guest"]);
   const artworkPopup = useExhibitionArtworkNavigation(popupScope);
   const exhibitionSurface = useRef<HTMLElement>(null);
@@ -137,7 +138,7 @@ export function ExhibitionsPage() {
     setLoading(!exhibitionId);
     setError("");
     setEditing(false);
-    if (exhibitionId) return;
+    if (exhibitionId || creating) return;
     const request = loadSections().then((page) => {
           if (active) {
             setItems(page.items);
@@ -156,7 +157,7 @@ export function ExhibitionsPage() {
     return () => {
       active = false;
     };
-  }, [exhibitionId]);
+  }, [exhibitionId, creating]);
   useEffect(() => {
     setAvailable(false);
     if (!canParticipate || !exhibitionId || !selected) return;
@@ -239,6 +240,10 @@ export function ExhibitionsPage() {
       setEditing(false);
       setBanner(null); setLogo(null);
       setCreatedId(undefined);
+      if (creating) {
+        navigate(`/${language}/exhibition/${saved.exhibition_id}`, { replace: true });
+        return;
+      }
       setNotice(t("exhibitions.saved"));
       if (exhibitionId) await refresh();
       else {
@@ -292,20 +297,24 @@ export function ExhibitionsPage() {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(value));
+  if (creating && !canAdminister) return <Navigate replace to={`/${language}/exhibition`}/>;
+  const EditorTitle = creating ? "h1" : "h2";
   return (
     <main ref={exhibitionSurface} className={`exhibitions-page app-page-with-sidebar${exhibitionId ? " exhibition-detail-page" : ""}`}>
       <AppSidebar />
       <div className="exhibitions-shell">
+        {creating && <div className="exhibition-create-back"><ExhibitionBackButton to={`/${language}/exhibition`} label={t("exhibitions.title")} showLabel/></div>}
+        {!creating && <>
         {!selected && !exhibitionId && <header className="exhibitions-heading">
           <div>
             <Trophy aria-hidden="true" />
             <h1>{t("exhibitions.title")}</h1>
           </div>
           {canAdminister && !exhibitionId && (
-            <button className="primary-button exhibition-create-button" disabled={busy} onClick={edit}>
+            <Link className="primary-button exhibition-create-button" to={`/${language}/exhibition/create`}>
               <Plus size={20} aria-hidden="true" />
-              <span>{t(selected ? "exhibitions.edit" : "exhibitions.create")}</span>
-            </button>
+              <span>{t("exhibitions.create")}</span>
+            </Link>
           )}
         </header>}
         {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} available={available && !!selected?.participation_open} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
@@ -431,17 +440,18 @@ export function ExhibitionsPage() {
           )
         )}
         {artworkPopup.workId && <ExhibitionArtworkPopup key={`${popupScope}:${artworkPopup.workId}`} workId={artworkPopup.workId} origin={artworkPopup.origin} exhibitionId={exhibitionId} rating={submissions.find(item => item.work_id === artworkPopup.workId)?.rating} votingOpen={Boolean(selected && exhibitionPeriod(selected, now) === "current")} onClose={artworkPopup.close}/>}
-        {editing && canAdminister && (
+        </>}
+        {(creating || editing) && canAdminister && (
           <section className="exhibition-editor">
             <header className="exhibition-editor-heading"><span><CalendarDays size={28} aria-hidden="true"/></span><div>
-              <h2>{t(selected ? "exhibitions.edit" : "exhibitions.create")}</h2>
-              <p>{language === "ar" ? "حدّث تفاصيل معرضك" : "Update the details of your exhibition"}</p>
+              <EditorTitle>{t(creating ? "exhibitions.create" : "exhibitions.edit")}</EditorTitle>
+              <p>{t(creating ? "exhibitions.setDetails" : "exhibitions.updateDetails")}</p>
             </div></header>
             <form className="form-stack exhibition-editor-grid" onSubmit={(event) => void save(event)}>
               <div className="exhibition-editor-banner-panel">
                 <div className="exhibition-editor-preview">
                   {bannerPreview || selected?.banner_url ? <img src={bannerPreview || selected?.banner_url || ""} alt={language === "ar" ? "معاينة صورة المعرض" : "Exhibition banner preview"}/> : <div className="exhibition-editor-image-placeholder"><ImagePlus size={44} aria-hidden="true"/><span>{language === "ar" ? "أضف صورة للمعرض" : "Add an exhibition image"}</span></div>}
-                  <label className="exhibition-editor-image-picker"><ImagePlus size={18} aria-hidden="true"/><span>{language === "ar" ? "تغيير الصورة" : "Change image"}</span>
+                  <label className="exhibition-editor-image-picker"><ImagePlus size={18} aria-hidden="true"/><span>{t(creating ? "exhibitions.selectImage" : "exhibitions.changeImage")}</span>
                     <input className="sr-only" aria-label={t("exhibitions.banner")} type="file" accept={IMAGE_PICKER_ACCEPT} disabled={busy} onChange={event => setBanner(event.target.files?.[0] ?? null)}/>
                   </label>
                 </div>
@@ -537,7 +547,7 @@ export function ExhibitionsPage() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => { setEditing(false); setBanner(null); setLogo(null); }}
+                  onClick={() => { if (creating) navigate(`/${language}/exhibition`); else { setEditing(false); setBanner(null); setLogo(null); } }}
                 >
                   {t("exhibitions.cancel")}
                 </button>

@@ -1,4 +1,4 @@
-import { LogOut, UserRound } from "lucide-react";
+import { LogIn, LogOut, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -21,13 +21,13 @@ export function ArtworkHeader() {
   const profile = useQuery({ queryKey: ["artwork-header-profile", session?.userId], enabled: Boolean(session), queryFn: () => getPublicProfile(session!.userId, session!.userId), staleTime: 60_000 });
   return <header className="artwork-header">
     <GallerySearch />
-    {session ? <SmoothDetails className="gallery-profile-menu artwork-header-menu" ref={menu} onToggle={event => setMenuOpen(event.currentTarget.open)}>
-      <summary aria-label={t("home.profileMenu")} title={t("home.profileMenu")}><ProfileAvatar name={session.fullName || "InkFig"} url={profile.data?.avatar_url} language={language}/></summary>
+    <SmoothDetails className="gallery-profile-menu artwork-header-menu" ref={menu} onToggle={event => setMenuOpen(event.currentTarget.open)}>
+      <summary aria-label={t("home.profileMenu")} title={t("home.profileMenu")}>{session ? <ProfileAvatar name={session.fullName || "InkFig"} url={profile.data?.avatar_url} language={language}/> : <UserRound size={22} aria-hidden="true"/>}</summary>
       {menuOpen && <div className="gallery-profile-popover">
-        <Link className="gallery-profile-identity" to={`/${language}/profile`}><ProfileAvatar name={session.fullName || "InkFig"} url={profile.data?.avatar_url} language={language}/><div><strong>{session.fullName}</strong><small><bdi dir="ltr">{session.email}</bdi></small></div></Link>
+        {session ? <Link className="gallery-profile-identity" to={`/${language}/profile`}><ProfileAvatar name={session.fullName || "InkFig"} url={profile.data?.avatar_url} language={language}/><div><strong>{session.fullName}</strong><small><bdi dir="ltr">{session.email}</bdi></small></div></Link> : <Link to={`/${language}/login`}><LogIn aria-hidden="true" size={18}/>{t("auth.signIn")}</Link>}
         <div className="gallery-profile-preferences"><span>{t("home.preferences")}</span><div><LanguageToggle/><ThemeToggle/></div></div>
-        <button type="button" onClick={signOut}><LogOut aria-hidden="true" size={18}/>{t("nav.logout")}</button>
+        {session && <button type="button" onClick={signOut}><LogOut aria-hidden="true" size={18}/>{t("nav.logout")}</button>}
       </div>}
-    </SmoothDetails> : <Link className="artwork-header-profile gallery-guest-avatar" to={`/${language}/login`} aria-label={t("auth.signIn")}><UserRound size={22} aria-hidden="true"/></Link>}
+    </SmoothDetails>
   </header>;
 }

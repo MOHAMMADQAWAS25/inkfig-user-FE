@@ -48,3 +48,17 @@
 .exhibition-artwork-details:has(.exhibition-work-options) > :nth-child(2) { max-inline-size: calc(100% - 42px); }
 .exhibition-leaderboard-list li:has(.exhibition-work-options) { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
 .exhibition-leaderboard-list:has(.exhibition-work-options) .exhibition-leaderboard-columns { margin-inline-end: 44px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .artwork-modal .exhibition-options-button:hover {
+    background: transparent;
+    border-color: transparent;
+    color: var(--primary);
+  }
+  .artwork-modal .exhibition-options-button > svg { transition: transform 160ms ease; }
+  .artwork-modal .exhibition-options-button:hover > svg { transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .artwork-modal .exhibition-options-button > svg { transition: none; }
+  .artwork-modal .exhibition-options-button:hover > svg { transform: none; }
+}

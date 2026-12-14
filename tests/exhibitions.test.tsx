@@ -901,7 +901,7 @@ it("hides exhibition creation from Supervisors", async () => {
   state.role = "supervisor";
   view("/en/exhibition");
   await screen.findByRole("heading", {name: "Exhibitions"});
-  expect(screen.queryByRole("button", {name: "Create exhibition"})).toBeNull();
+  expect(screen.queryByRole("link", {name: "Create exhibition"})).toBeNull();
 });
 it("hides manager controls from students", async () => {
   view();

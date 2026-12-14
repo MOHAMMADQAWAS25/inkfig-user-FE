@@ -274,7 +274,7 @@ test("serves a public localized artwork gallery as the default experience", () =
   assert.match(feed, /layout = "masonry"/);
   assert.doesNotMatch(appSidebar, /gallery-guest-avatar|gallery-profile-menu|app-sidebar-account/);
   assert.match(homePage, /className="gallery-header-actions"/);
-  assert.match(homePage, /session\?<SmoothDetails[\s\S]*:<Link className="gallery-guest-avatar"/);
+  assert.match(homePage, /<SmoothDetails className="gallery-profile-menu"[\s\S]*<Link to=\{[^\n]*\/login/);
   assert.doesNotMatch(router, /dashboard|welcome|RequireAuth|AppShell/);
   assert.match(styles, /gallery-ivory-background-1672\.webp/);
   assert.match(styles, /@media \(max-width: 768px\)[\s\S]*gallery-ivory-background-1080\.webp/);
@@ -639,7 +639,7 @@ test("places the signed-in profile control at the outer edge of the home header"
 });
 
 test("places the signed-out account control at the outer edge of the home header", () => {
-  assert.match(homePage, /className="gallery-guest-avatar"/);
+  assert.match(homePage, /<SmoothDetails className="gallery-profile-menu"[\s\S]*<UserRound/);
   assert.doesNotMatch(appSidebar, /app-sidebar-guest/);
   assert.match(styles, /\.gallery-profile-menu > summary, \.gallery-guest-avatar \{ width: 40px; height: 40px/);
 });

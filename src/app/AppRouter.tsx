@@ -57,6 +57,7 @@ export function AppRouter() {
       <Route path="/:language/profile" element={<ProfilePage />} />
       <Route path="/:language/profile/:userId" element={<ProfilePage />} />
       <Route path="/:language/exhibition" element={<ExhibitionsPage />} />
+      <Route path="/:language/exhibition/create" element={<ExhibitionsPage key="create-exhibition" creating />} />
       <Route path="/:language/exhibition/:exhibitionId" element={<ExhibitionsPage />} />
       <Route path="/:language/exhibition/:exhibitionId/leaderboard" element={<ExhibitionLeaderboardPage />} />
       <Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage />} />
