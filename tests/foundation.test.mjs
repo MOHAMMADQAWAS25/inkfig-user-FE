@@ -276,7 +276,9 @@ test("serves a public localized artwork gallery as the default experience", () =
   assert.match(homePage, /className="gallery-header-actions"/);
   assert.match(homePage, /session\?<SmoothDetails[\s\S]*:<Link className="gallery-guest-avatar"/);
   assert.doesNotMatch(router, /dashboard|welcome|RequireAuth|AppShell/);
-  assert.match(styles, /gallery-ivory-background\.png/);
+  assert.match(styles, /gallery-ivory-background-1672\.webp/);
+  assert.match(styles, /@media \(max-width: 768px\)[\s\S]*gallery-ivory-background-1080\.webp/);
+  assert.doesNotMatch(styles, /gallery-ivory-background\.png/);
   assert.match(styles, /\.artwork-grid \{ column-count: 4; column-gap: 18px/);
   assert.match(styles, /@media \(max-width: 1100px\) \{ \.artwork-grid \{ column-count: 3; \} \}/);
   assert.match(styles, /@media \(max-width: 820px\)[\s\S]*\.artwork-grid \{ column-count: 2; column-gap: 12px/);
@@ -373,7 +375,8 @@ test("provides an authenticated profile with posts and likes collections", () =>
   assert.match(profilePage, /role="tablist"/);
   assert.match(profilePage, /role="tab"/);
   assert.match(profilePage, /aria-selected/);
-  assert.match(profilePage, /const \[section,setSection\]/);
+  assert.match(profilePage, /const section: Section = ownProfile/);
+  assert.match(profilePage, /setSearchParams\(next==="posts"/);
   assert.match(profilePage, /artworkPath/);
   assert.match(worksApi, /`\/works\/me\$\{cursorSuffix\(cursor\)\}`/);
   assert.match(worksApi, /`\/works\/likes\$\{cursorSuffix\(cursor\)\}`/);

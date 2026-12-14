@@ -7,7 +7,7 @@ import { ProfilePage } from "../src/features/profile/ProfilePage";
 import { translations } from "../src/i18n/resources";
 import { removeProfileAvatar } from "../src/features/profile/profileAvatarUpload";
 import { getPublicProfile } from "../src/features/profile/profileApi";
-import { getOriginalDownload, getUserWorks, getWork } from "../src/features/works/worksApi";
+import { getOriginalDownload, getUserWorks, getWork, getLikedWorks, getSavedWorks } from "../src/features/works/worksApi";
 
 const { session, signOut, artwork } = vi.hoisted(()=>({
   session:{userId:"viewer",fullName:"Viewer",permissions:["profile.read_own","works.upload","works.like","works.save","exhibitions.participate"]},
@@ -32,6 +32,45 @@ function renderProfile(path = "/en/profile") {
 }
 
 describe("mobile profile controls",()=>{
+  it("prioritizes just the top of each column when masonry indexes are nonconsecutive", async () => {
+    vi.mocked(getUserWorks).mockResolvedValueOnce({items: Array.from({length:4}, (_,index) => ({
+      ...artwork,work_id:String(index),media:{url:"/art.png",width:400,height:600,
+        dominantColor:"#123456",sizes:[{w:236,url:"/small.webp"}]},
+    })),next_cursor:null});
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockImplementation(function(this: HTMLElement) {
+      if (!this.matches(".profile-artwork-grid > article")) return rect.call(this);
+      const top = this.previousElementSibling && this.nextElementSibling ? 400 : 100;
+      return {width:180,top} as DOMRect;
+    });
+    const {container}=renderProfile();
+    await waitFor(() => {
+      const cards = [...container.querySelectorAll<HTMLImageElement>(".profile-artwork-grid img.artwork-image")];
+      expect(cards.map(card => card.getAttribute("loading"))).toEqual(["eager","lazy","lazy","eager"]);
+      expect(cards.every(card => card.srcset === "/small.webp 236w" && card.sizes === "180px")).toBe(true);
+    });
+    expect(getLikedWorks).not.toHaveBeenCalled();
+    expect(getSavedWorks).not.toHaveBeenCalled();
+  });
+
+  it("loads only the requested tab, including direct links, and reuses empty results", async () => {
+    renderProfile("/en/profile?section=saved");
+    await screen.findByRole("heading",{name:"Viewer"});
+    const tab=(key: "profile.posts" | "profile.saved" | "profile.likes") =>
+      screen.getByRole("tab",{name:translations.en[key]});
+    await waitFor(()=>expect(tab("profile.saved").textContent).toBe("0"));
+    expect(getUserWorks).not.toHaveBeenCalled();
+    expect(getLikedWorks).not.toHaveBeenCalled();
+    fireEvent.click(tab("profile.likes"));
+    await waitFor(()=>expect(tab("profile.likes").textContent).toBe("0"));
+    fireEvent.click(tab("profile.posts"));
+    await waitFor(()=>expect(tab("profile.posts").textContent).toBe("1"));
+    fireEvent.click(tab("profile.saved"));
+    expect(getSavedWorks).toHaveBeenCalledOnce();
+    expect(getLikedWorks).toHaveBeenCalledOnce();
+    expect(getUserWorks).toHaveBeenCalledOnce();
+  });
+
   it("redirects users without profile permission before making profile or edit requests", async () => {
     const permissions = session.permissions;
     session.permissions = ["works.upload"];
@@ -79,7 +118,7 @@ describe("mobile profile controls",()=>{
   it("keeps avatar upload and removal accessible through the camera menu",async()=>{
     const {container}=renderProfile();
     await screen.findByRole("heading",{name:"Viewer"});
-    for(const [key,count] of [["profile.posts","1"],["profile.saved","0"],["profile.likes","0"]] as const){
+    for(const [key,count] of [["profile.posts","1"],["profile.saved","\u2014"],["profile.likes","\u2014"]] as const){
       const tab=screen.getByRole("tab",{name:translations.en[key]});
       expect(tab.querySelector("svg")?.getAttribute("width")).toBe("28");
       expect(tab.querySelector("span")?.textContent).toBe(count);

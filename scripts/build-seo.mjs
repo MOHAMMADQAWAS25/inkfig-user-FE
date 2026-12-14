@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
@@ -48,6 +48,16 @@ export async function buildSeo(output = new URL("dist/", root)) {
   // Let crawlers read noindex; robots.txt blocking would hide this instruction.
   const privatePaths = ["login", "signup", "verify-email", "reset-password", "upload", "profile", "notifications", "settings", "admin/*", "exhibition/*/submissions", "exhibition/*/review"];
   const headers = languages.flatMap(language => privatePaths.flatMap(path => [`/${language}/${path}\n  X-Robots-Tag: noindex, follow`, ...(!path.includes("*") ? [`/${language}/${path}/\n  X-Robots-Tag: noindex, follow`] : [])]));
+  // Use exact Vite output paths so SPA fallbacks and unversioned files stay revalidatable.
+  const assets = await readdir(new URL("assets/", output)).catch(error => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  for (const name of assets.sort()) {
+    if (/^[\w.-]+-[\w-]{8}\.(?:js|css|woff2?|svg|png|jpe?g|webp|avif)$/.test(name)) {
+      headers.push(`/assets/${name}\n  Cache-Control: public, max-age=31536000, immutable`);
+    }
+  }
   await writeFile(new URL("_headers", output), headers.join("\n\n") + "\n");
 }
 

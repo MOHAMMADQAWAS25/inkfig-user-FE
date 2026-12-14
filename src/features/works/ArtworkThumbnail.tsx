@@ -2,7 +2,11 @@ import { ImageOff } from "lucide-react";
 import { useState, type CSSProperties, type ImgHTMLAttributes } from "react";
 import { artworkImageProtection } from "./artworkImageProtection";
 
+import { usePreviewImage, type PreviewSizes } from "./usePreviewImage";
+
 type Props = {
+  variants?: PreviewSizes;
+  sizes?: string;
   src: string;
   title: string;
   failureLabel: string;
@@ -16,8 +20,9 @@ type Props = {
 };
 
 export function ArtworkThumbnail({
-  src, title, failureLabel, className, backdropClassName, width, height, style, loading = "lazy", enabled = true,
+  src, variants, sizes, title, failureLabel, className, backdropClassName, width, height, style, loading = "lazy", enabled = true,
 }: Props) {
+  const preview = usePreviewImage(src, variants, sizes);
   const [failedSource, setFailedSource] = useState<string>();
   const failed = !src || src === failedSource;
 
@@ -31,9 +36,9 @@ export function ArtworkThumbnail({
   }
 
   return <>
-    {backdropClassName && <img {...artworkImageProtection} className={backdropClassName} src={src} alt="" aria-hidden="true" loading={loading} decoding="async" />}
-    <img {...artworkImageProtection} className={className} src={src} alt={title}
+    {backdropClassName && <img {...artworkImageProtection} className={backdropClassName} {...preview.attributes} alt="" aria-hidden="true" loading={loading} decoding="async" />}
+    <img {...artworkImageProtection} className={className} {...preview.attributes} alt={title}
       width={width} height={height} style={style} loading={loading} decoding="async"
-      onError={() => setFailedSource(src)} />
+      onError={() => preview.onFailure(setFailedSource)} />
   </>;
 }

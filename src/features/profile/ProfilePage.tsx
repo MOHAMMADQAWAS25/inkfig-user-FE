@@ -12,7 +12,6 @@ import { ProfileAvatar } from "./ProfileAvatar";
 import { likeCountLabel } from "../../lib/likeCount";
 import { Bookmark, Camera, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { useMobileViewport } from "../../lib/useMobileViewport";
 import { ProfilePager } from "./ProfilePager";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -50,9 +49,34 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
   onLike:(work:Work)=>void; onSave:(work:Work)=>void; onSelect:(work:Work)=>void;
   t:(key:TranslationKey)=>string; works:FeedWork[];
 }) {
-  const mobile = useMobileViewport();
+  const grid = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState<{ width: number; first: Set<number> }>();
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (!element || !loadMedia || !works.length) return;
+    // CSS columns fill vertically. The first tile in each column can have
+    // a nonconsecutive index, especially with mixed portrait/landscape media.
+    const measure = () => {
+      if (!element.isConnected || !element.childElementCount) return;
+      const cards = Array.from(element.children);
+      const first = new Set<number>();
+      const { top, width } = cards[0].getBoundingClientRect();
+      if (!width) return;
+      cards.forEach((card, index) => {
+        if (Math.abs(card.getBoundingClientRect().top - top) < 1) first.add(index);
+      });
+      setLayout(previous => previous?.width === width && previous.first.size === first.size &&
+        [...first].every(i => previous.first.has(i)) ? previous : {width, first});
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [loadMedia, works]);
+
   if (!works.length) return <div className="profile-empty"><Image size={30}/><p>{empty}</p></div>;
-  return <div className="profile-artwork-grid">{works.map(work=>{
+  return <div className="profile-artwork-grid" ref={grid}>{works.map((work, index)=>{
     const { width, height } = work.media ?? {};
     const aspectRatio = width && height ? `auto ${width} / ${height}` : undefined;
     const canDownload = downloadOwnerId !== undefined && downloadOwnerId === work.owner_user_id;
@@ -60,7 +84,9 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
     return <article className={`artwork-card ${canManage || canDownload ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
       <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
         <ArtworkThumbnail className="artwork-image" src={work.image_url} title={work.title}
-          failureLabel={t("feed.imageFailed")} enabled={loadMedia} loading={mobile ? "eager" : "lazy"}
+          failureLabel={t("feed.imageFailed")} enabled={loadMedia} variants={work.media?.sizes}
+          sizes={layout ? Math.ceil(layout.width) + "px" : "(max-width: 650px) 46vw, 260px"}
+          loading={layout?.first.has(index) ? "eager" : "lazy"}
           width={width} height={height} style={aspectRatio ? { aspectRatio } : undefined} />
         {loadMedia && work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}
       </Link>
@@ -82,7 +108,8 @@ function ArtworkGrid({ canLike, canManage, canSave, downloadOwnerId, empty, lang
   })}</div>;
 }
 
-type ProfileSnapshot = { profile: PublicProfile; posts: Work[]; likes: Work[]; saved: Work[]; cursors: PageCursors; y: number; section: Section };
+const emptyTabs: Section[] = [];
+type ProfileSnapshot = { loaded: Section[]; profile: PublicProfile; posts: Work[]; likes: Work[]; saved: Work[]; cursors: PageCursors; y: number; section: Section };
 export function ProfilePage() {
   const client = useQueryClient(); const navigate = useNavigate(); const location = useLocation();
   const restoreY = useRef<number | null>(null);
@@ -102,7 +129,13 @@ export function ProfilePage() {
   const [likes,setLikes]=useState<Work[]>([]);
   const [saved,setSaved]=useState<Work[]>([]);
   const requested=searchParams.get("section");
-  const [section,setSection]=useState<Section>(requested==="likes"||requested==="saved"?requested:"posts");
+  const section: Section = ownProfile && (requested === "likes" || requested === "saved") ? requested : "posts";
+  const [loaded, setLoaded] = useState<Section[]>(emptyTabs);
+  const [tabError, setTabError] = useState<Section | null>(null);
+  const [retry, setRetry] = useState(0);
+  const generation = useRef(0);
+  const restoredTabs = useRef<Section[]>(emptyTabs);
+  const saveRequests = useRef(new Set<string>());
   const [connectionKind,setConnectionKind]=useState<"followers"|"following"|null>(null);
   const [accounts,setAccounts]=useState<ProfileAccount[]>([]);
   const [connectionsLoading,setConnectionsLoading]=useState(false);
@@ -111,7 +144,7 @@ export function ProfilePage() {
   const [followBusy,setFollowBusy]=useState<string|null>(null);
   const [loading,setLoading]=useState(true);
   const [loadingMore,setLoadingMore]=useState(false);
-  const [paginationFailed,setPaginationFailed]=useState(false);
+  const [paginationFailed,setPaginationFailed]=useState<Section | null>(null);
   const [cursors,setCursors]=useState<PageCursors>({posts:null,likes:null,saved:null});
   const [failed,setFailed]=useState(false);
   const [avatarError,setAvatarError]=useState(false);
@@ -136,56 +169,72 @@ export function ProfilePage() {
     return () => window.removeEventListener("inkfig:artwork-visibility-changed", refresh);
   }, []);
 
-  useLayoutEffect(()=>{
-    if(!routeActive||!session||!canReadProfile)return;
-    const cached=client.getQueryData<ProfileSnapshot>(["profile-gallery",session.userId,profileUserId]);
-    if(cached){
-      setProfile(cached.profile);setPosts(cached.posts);setLikes(cached.likes);setSaved(cached.saved);
-      setCursors(cached.cursors);setSection(cached.section);
-    }
-  },[routeActive,profileUserId,session?.userId,client,canReadProfile]);
-
-  useEffect(()=>{
-    if(!routeActive||!session||!profileUserId||!canReadProfile)return;
-    let active = true;
-    restoreY.current = null;
-    setFailed(false);
-    const cached = client.getQueryData<ProfileSnapshot>(["profile-gallery", session.userId, profileUserId]);
-    if (cached) {
-      setProfile(cached.profile); setPosts(cached.posts); setLikes(cached.likes); setSaved(cached.saved);
-      setCursors(cached.cursors); setSection(cached.section); restoreY.current = cached.y; setLoading(false);
-      void getPublicProfile(profileUserId,session.userId).then(value=>{if(active)setProfile(value);}).catch(()=>undefined);
-      return () => { active=false; };
-    }
-    setLoading(true);setFailed(false);
-    const requests:Promise<unknown>[]=[getPublicProfile(profileUserId,session.userId),getUserWorks(profileUserId)];
-    if(ownProfile)requests.push(getLikedWorks(),getSavedWorks());
-    Promise.all(requests).then(([details,works,liked={items:[],next_cursor:null},savedWorks={items:[],next_cursor:null}])=>{
-      if(!active)return;
-      const postsPage=works as WorkPage;const likesPage=liked as WorkPage;const savedPage=savedWorks as WorkPage;
-      setProfile(details as PublicProfile);setPosts(postsPage.items);
-      setLikes(likesPage.items);setSaved(savedPage.items);
-      setCursors({posts:String(postsPage.next_cursor??"")||null,likes:String(likesPage.next_cursor??"")||null,saved:String(savedPage.next_cursor??"")||null});
-    }).catch(()=>{if(active)setFailed(true);}).finally(()=>{if(active)setLoading(false);});
-    return () => { active=false; };
-  },[ownProfile,profileUserId,session?.userId,routeActive,canReadProfile,visibilityRevision]);
-  useEffect(()=>{
+  useLayoutEffect(() => {
     if (!routeActive || !session || !profileUserId || !canReadProfile) return;
+    const cached = client.getQueryData<ProfileSnapshot>(["profile-gallery", session.userId, profileUserId]);
+    const current = ++generation.current;
+    restoreY.current = cached?.y ?? null;
+    setProfile(cached?.profile ?? null);
+    setPosts(cached?.posts ?? []);
+    setLikes(cached?.likes ?? []);
+    setSaved(cached?.saved ?? []);
+    setCursors(cached?.cursors ?? {posts:null,likes:null,saved:null});
+    restoredTabs.current = cached?.loaded ?? emptyTabs;
+    setLoaded(restoredTabs.current);
+    setLoading(!cached);
+    setTabError(null);
+    setFailed(false);
+    setLoadingMore(false);
+    setPaginationFailed(null);
+    void client.fetchQuery({
+      queryKey: ["profile-header", session.userId, profileUserId, visibilityRevision],
+      queryFn: () => getPublicProfile(profileUserId, session.userId), retry: false, gcTime: 0, staleTime: 0,
+    }).then(value => {
+      if (current === generation.current) setProfile(value);
+    }).catch(() => {
+      if (!cached && current === generation.current) setFailed(true);
+    }).finally(() => {
+      if (current === generation.current) setLoading(false);
+    });
+    return () => { generation.current++; };
+  }, [routeActive, profileUserId, session?.userId, client, canReadProfile, visibilityRevision]);
+
+  useEffect(() => {
+    if (!routeActive || !session || !profileUserId || !canReadProfile || loaded.includes(section)) return;
+    // Layout effects restore cached tabs before passive effects see the new state.
+    if (restoredTabs.current.includes(section)) return;
+    const current = generation.current;
     let active = true;
+    setTabError(null);
+    void client.fetchQuery<WorkPage>({
+      queryKey: ["profile-tab", session.userId, profileUserId, section, visibilityRevision],
+      queryFn: () => section === "posts" ? getUserWorks(profileUserId) :
+        section === "likes" ? getLikedWorks() : getSavedWorks(),
+      retry: false, gcTime: 0, staleTime: 0,
+    }).then(page => {
+      if (!active || current !== generation.current) return;
+      const setItems = section === "posts" ? setPosts : section === "likes" ? setLikes : setSaved;
+      setItems(page.items);
+      setCursors(prev => ({ ...prev, [section]: String(page.next_cursor ?? "") || null }));
+      setLoaded(prev => [...prev, section]);
+    }).catch(() => {
+      if (active && current === generation.current) setTabError(section);
+    });
+    return () => { active = false; };
+  }, [client, routeActive, session?.userId, profileUserId, canReadProfile, section, loaded, visibilityRevision, retry]);
+
+  useEffect(() => {
     const refresh = (event: Event) => {
-      if ((event as CustomEvent<VideoArtworkPublished>).detail.ownerId !== profileUserId) return;
-      void getUserWorks(profileUserId).then(page => {
-        if (!active) return;
-        setPosts(page.items);
-        setCursors(previous => ({ ...previous, posts: String(page.next_cursor ?? "") || null }));
-      }).catch(() => undefined);
+      if ((event as CustomEvent<VideoArtworkPublished>).detail.ownerId === profileUserId) {
+        restoredTabs.current = restoredTabs.current.filter(tab => tab !== "posts");
+        setLoaded(prev => prev.includes("posts") ? prev.filter(tab => tab !== "posts") : prev);
+      }
     };
     window.addEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
-    return () => { active = false; window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh); };
-  },[profileUserId,session?.userId,routeActive,canReadProfile]);
-  useEffect(()=>{const value=searchParams.get("section");if(ownProfile&&(value==="posts"||value==="likes"||value==="saved"))setSection(value);if(!ownProfile)setSection("posts");},[ownProfile,searchParams]);
+    return () => window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
+  }, [profileUserId]);
   useEffect(()=>{setAvatarError(false);setAvatarUploadError(false);},[profileUserId]);
-  useEffect(()=>{if(ownProfile&&canReadProfile)void getWorkTypes().then(setWorkTypes).catch(()=>setWorkTypes([]));},[ownProfile,canReadProfile]);
+  useEffect(()=>{if(editing&&ownProfile&&canReadProfile)void getWorkTypes().then(setWorkTypes).catch(()=>setWorkTypes([]));},[editing,ownProfile,canReadProfile]);
   useEffect(()=>{
     const dismissMenus=(event:PointerEvent)=>{
       if(!(event.target instanceof Node))return;
@@ -218,7 +267,7 @@ export function ProfilePage() {
   if(!canReadProfile)return <Navigate replace to={`/${language}`}/>;
 
   function openArtwork(work: Work, page: Section) {
-    if (profile) client.setQueryData(["profile-gallery", session!.userId, profileUserId], { profile, posts, likes, saved, cursors, y: window.scrollY, section } satisfies ProfileSnapshot);
+    if (profile) client.setQueryData(["profile-gallery", session!.userId, profileUserId], { loaded, profile, posts, likes, saved, cursors, y: window.scrollY, section } satisfies ProfileSnapshot);
     navigate(artworkPath(language, work.work_id), { state: artworkNavigationState(location, { section: ownProfile ? page : "posts", userId: profileUserId }) });
   }
   async function toggleProfileFollow(){
@@ -243,7 +292,6 @@ export function ProfilePage() {
     setPosts(current=>current.map(update));setLikes(current=>next?current.map(update):current.filter(item=>item.work_id!==work.work_id));setSaved(current=>current.map(update));
     try{await setWorkLike(work.work_id,next);}catch{setPosts(current=>current.map(item=>item.work_id===work.work_id?work:item));setSaved(current=>current.map(item=>item.work_id===work.work_id?work:item));if(!next)setLikes(current=>[work,...current.filter(item=>item.work_id!==work.work_id)]);}
   }
-  const saveRequests = useRef(new Set<string>());
   async function toggleSave(work:Work){
     if (saveRequests.current.has(work.work_id)) return;
     saveRequests.current.add(work.work_id);
@@ -261,8 +309,29 @@ export function ProfilePage() {
     catch { apply(!next); }
     finally { saveRequests.current.delete(work.work_id); }
   }
-  async function loadMore(){const cursor=cursors[section];if(!cursor||loadingMore)return;setLoadingMore(true);setPaginationFailed(false);try{const page=section==="posts"?await getUserWorks(profileUserId,cursor):section==="likes"?await getLikedWorks(cursor):await getSavedWorks(cursor);const append=(current:Work[])=>{const known=new Set(current.map(work=>work.work_id));return [...current,...page.items.filter(work=>!known.has(work.work_id))];};if(section==="posts")setPosts(append);else if(section==="likes")setLikes(append);else setSaved(append);setCursors(current=>({...current,[section]:String(page.next_cursor??"")||null}));}catch{setPaginationFailed(true);}finally{setLoadingMore(false)}}
-  function selectSection(next:Section){setSection(next);setSearchParams(next==="posts"?{}:{section:next},{replace:true});}
+  async function loadMore(){
+    const currentGeneration=generation.current;
+    const cursor = cursors[section];
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    setPaginationFailed(null);
+    try {
+      const page = section === "posts" ? await getUserWorks(profileUserId, cursor) :
+        section === "likes" ? await getLikedWorks(cursor) : await getSavedWorks(cursor);
+      if (currentGeneration !== generation.current) return;
+      const setItems = section === "posts" ? setPosts : section === "likes" ? setLikes : setSaved;
+      setItems(current => {
+        const known = new Set(current.map(work => work.work_id));
+        return [...current, ...page.items.filter(work => !known.has(work.work_id))];
+      });
+      setCursors(current => ({...current, [section]: String(page.next_cursor ?? "") || null}));
+    } catch {
+      if (currentGeneration === generation.current) setPaginationFailed(section);
+    } finally {
+      if (currentGeneration === generation.current) setLoadingMore(false);
+    }
+  }
+  function selectSection(next:Section){setPaginationFailed(null);setSearchParams(next==="posts"?{}:{section:next},{replace:true});}
   async function chooseAvatar(file: File | undefined) {
     if (!file) return;
     const selection = ++avatarSelection.current;
@@ -318,11 +387,15 @@ export function ProfilePage() {
         <div><strong>{profile.like_count}</strong><span>{t("profile.totalLikes")}</span></div>
       </div></div>{ownProfile?<button className="profile-logout" type="button" aria-label={t("nav.logout")} onClick={signOut}><LogOut aria-hidden="true" size={18}/><span>{t("nav.logout")}</span></button>:<div className="profile-actions"><button className={`profile-follow-button ${profile.is_following?"following":""}`} disabled={followBusy===profile.user_id} type="button" onClick={toggleProfileFollow}>{t(profile.is_following?"profile.unfollow":"profile.follow")}</button>{hasPermission(session.permissions,"reports.create")&&<button className="profile-report-button" aria-label={t("reports.reportUser")} type="button" onClick={()=>setReportingUser(true)}><Flag aria-hidden="true" size={17}/><span>{t("reports.reportUser")}</span></button>}</div>}</section>
       {ownProfile&&<nav className="profile-tabs" role="tablist" aria-label={t("profile.navigation")} style={{"--profile-tab-index":["posts","saved","likes"].indexOf(section)} as CSSProperties}>
-        <button role="tab" type="button" aria-selected={section==="posts"} className={section==="posts"?"active":""} aria-label={t("profile.posts")} title={t("profile.posts")} onClick={()=>selectSection("posts")}><Grid2X2 className="profile-posts-outline" aria-hidden="true" size={28}/><svg className="profile-posts-filled" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>{posts.length}</span></button>
-        <button role="tab" type="button" aria-selected={section==="saved"} className={section==="saved"?"active":""} aria-label={t("profile.saved")} title={t("profile.saved")} onClick={()=>selectSection("saved")}><Bookmark aria-hidden="true" size={28}/><span>{saved.length}</span></button>
-        <button role="tab" type="button" aria-selected={section==="likes"} className={section==="likes"?"active":""} aria-label={t("profile.likes")} title={t("profile.likes")} onClick={()=>selectSection("likes")}><Heart aria-hidden="true" size={28}/><span>{likes.length}</span></button>
+        <button role="tab" type="button" aria-selected={section==="posts"} className={section==="posts"?"active":""} aria-label={t("profile.posts")} title={t("profile.posts")} onClick={()=>selectSection("posts")}><Grid2X2 className="profile-posts-outline" aria-hidden="true" size={28}/><svg className="profile-posts-filled" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>{loaded.includes("posts") ? posts.length : "\u2014"}</span></button>
+        <button role="tab" type="button" aria-selected={section==="saved"} className={section==="saved"?"active":""} aria-label={t("profile.saved")} title={t("profile.saved")} onClick={()=>selectSection("saved")}><Bookmark aria-hidden="true" size={28}/><span>{loaded.includes("saved") ? saved.length : "\u2014"}</span></button>
+        <button role="tab" type="button" aria-selected={section==="likes"} className={section==="likes"?"active":""} aria-label={t("profile.likes")} title={t("profile.likes")} onClick={()=>selectSection("likes")}><Heart aria-hidden="true" size={28}/><span>{loaded.includes("likes") ? likes.length : "\u2014"}</span></button>
       </nav>}
-      <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{(page, loadMedia)=><><ArtworkGrid loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
+      <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{(page, loadMedia) => !loaded.includes(page) ?
+        (page !== section ? null : tabError === page ?
+          <div role="alert">{t("works.loadFailed")} <button type="button" className="pagination-load-more" onClick={() => setRetry(value => value+1)}>{t("feed.retry")}</button></div> :
+          <p role="status" className="profile-state">{t("profile.loading")}</p>) :
+        <><ArtworkGrid loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed===page&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
     </>}
     <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsCursor!==null&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>

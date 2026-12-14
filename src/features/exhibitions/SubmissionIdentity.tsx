@@ -1,18 +1,20 @@
 import { artworkImageProtection } from "../works/artworkImageProtection";
+import { usePreviewImage, type PreviewSizes } from "../works/usePreviewImage";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 
-export function SubmissionThumbnail({ url, videoUrl }: { url: string; videoUrl?: string | null }) {
+export function SubmissionThumbnail({ url, variants, videoUrl }: { url: string; variants?: PreviewSizes; videoUrl?: string | null }) {
+  const preview = usePreviewImage(url, variants, "(max-width: 720px) 68px, 88px");
   const [loaded, setLoaded] = useState<{ url: string; gaps: boolean } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   return <span className="exhibition-record-thumbnail" aria-hidden="true">
-    {failed !== url && loaded?.url === url && loaded.gaps && <img {...artworkImageProtection} className="record-thumbnail-blur" src={url} alt="" draggable={false}/>}
-    {!url || failed === url ? <ImageOff size={24}/> : <img {...artworkImageProtection} className="record-thumbnail-original" src={url} alt="" loading="lazy" decoding="async" onLoad={event => {
+    {failed !== url && loaded?.url === url && loaded.gaps && <img {...artworkImageProtection} className="record-thumbnail-blur" {...preview.attributes} alt="" draggable={false}/>}
+    {!url || failed === url ? <ImageOff size={24}/> : <img {...artworkImageProtection} className="record-thumbnail-original" {...preview.attributes} alt="" loading="lazy" decoding="async" onLoad={event => {
       const image = event.currentTarget;
       setLoaded({ url, gaps: image.naturalWidth > 0 && image.naturalHeight > 0 && Math.abs(image.naturalWidth - image.naturalHeight) > 1 });
-    }} onError={() => setFailed(url)}/>}
+    }} onError={() => preview.onFailure(setFailed)}/>}
     {videoUrl && <VideoCardPreview key={videoUrl} url={videoUrl} />}
   </span>;
 }

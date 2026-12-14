@@ -1,3 +1,4 @@
+import { usePreviewImage } from "../works/usePreviewImage";
 import { numberLocale } from "../../i18n/numberLocale";
 import { Link } from "react-router-dom";
 import { useState, type ReactNode } from "react";
@@ -25,14 +26,15 @@ export function ExhibitionCard({
   const { language, t } = useI18n();
   const [failedBanner, setFailedBanner] = useState<string>();
   const banner = exhibition.banner_url;
+  const preview = usePreviewImage(banner ?? "", exhibition.banner_sizes, "(max-width: 760px) 95vw, min(44vw, 600px)");
   const Heading = detail ? "h1" : "h3";
   const content = (
     <>
       <div className="exhibition-card-media">
         {banner && failedBanner !== banner ? (
           <>
-            <img className="exhibition-banner-blur" src={banner} alt="" aria-hidden="true" loading="lazy" />
-            <img className="exhibition-banner-original" src={banner} alt="" loading={detail ? "eager" : "lazy"} onError={() => setFailedBanner(banner)} />
+            <img className="exhibition-banner-blur" {...preview.attributes} alt="" aria-hidden="true" loading="lazy" />
+            <img className="exhibition-banner-original" {...preview.attributes} alt="" loading={detail ? "eager" : "lazy"} onError={() => preview.onFailure(setFailedBanner)} />
           </>
         ) : (
           <div className="exhibition-banner-fallback">

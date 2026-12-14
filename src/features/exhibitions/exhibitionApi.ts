@@ -1,4 +1,5 @@
 import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
+import type { PreviewSizes } from "../works/usePreviewImage";
 import type { FeedWork } from "../works/worksApi";
 import type { RatingState } from "./exhibitionRatingTypes";
 
@@ -14,6 +15,7 @@ export type Exhibition = ExhibitionInput & {
   exhibition_id: string;
   creator_user_id: string;
   banner_url: string | null;
+  banner_sizes?: PreviewSizes;
   logo_url?: string | null;
   participation_open: boolean;
   created_at: string;
@@ -46,6 +48,7 @@ export type Submission = {
   type_name_en?: string;
   type_name_ar?: string;
   image_url: string;
+  preview_sizes?: PreviewSizes;
   video_url?: string | null;
   status: string;
   rejection_reason: string | null;

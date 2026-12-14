@@ -237,7 +237,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         setError("");
       }}>
         <div className="exhibition-record-summary">
-          <button className="exhibition-record-open" type="button" aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} videoUrl={item.video_url}/></button>
+          <button className="exhibition-record-open" type="button" aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><SubmissionThumbnail url={item.image_url} variants={item.preview_sizes} videoUrl={item.video_url}/></button>
           {manage ? <div className="exhibition-record-info">
             <strong title={item.title}>{item.title}</strong>
             <SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/>

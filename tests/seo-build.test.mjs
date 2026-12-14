@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -19,6 +19,10 @@ test("generates localized initial HTML, real crawl assets and private-route head
   const output = pathToFileURL(directory + "/");
   try {
     await writeFile(new URL("index.html", output), '<html lang="en" dir="ltr"><head><!-- seo:start -->old<!-- seo:end --></head><body><div id="root"></div><script src="/assets/app.js"></script></body></html>');
+    await mkdir(new URL("assets/", output));
+    for (const name of ["index-B-dRd8or.js","gallery-1080-BkhTFl1Z.webp","index.js","index-B-dRd8or.html"]) {
+      await writeFile(new URL("assets/" + name, output), "");
+    }
     await buildSeo(output);
     for (const language of ["en", "ar"]) for (const suffix of ["", "exhibition/"]) {
       const html = await readFile(new URL(`${language}/${suffix}index.html`, output), "utf8");
@@ -49,6 +53,10 @@ test("generates localized initial HTML, real crawl assets and private-route head
     assert.match(robots, /Sitemap: https:\/\/inkfig-hu.com\/sitemap.xml/);
     assert.doesNotMatch(robots, /Disallow|<html/);
     const headers = await readFile(new URL("_headers", output), "utf8");
+    const cacheRules = headers.trim().split("\n\n").filter(rule => rule.includes("Cache-Control"));
+    assert.deepEqual(cacheRules, ["gallery-1080-BkhTFl1Z.webp", "index-B-dRd8or.js"].map(
+      name => "/assets/" + name + "\n  Cache-Control: public, max-age=31536000, immutable"
+    ));
     for (const language of ["en", "ar"]) {
       for (const path of ["login", "signup", "verify-email", "reset-password", "settings", "profile", "upload", "notifications", "admin/*", "exhibition/*/review", "exhibition/*/submissions"]) {
         assert.ok(headers.includes(`/${language}/${path}\n  X-Robots-Tag: noindex, follow`));

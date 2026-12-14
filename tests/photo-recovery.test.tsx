@@ -56,3 +56,17 @@ it("loads images only for profile tabs that have been opened", () => {
   rerender(example("likes"));
   expect(urls()).toEqual(["/posts.png", "/saved.png", "/likes.png"]);
 });
+
+it("selects matching small previews for both layers and retries only the authorized display URL", () => {
+  const {container} = render(<ArtworkThumbnail src="/marked.webp" title="Work" failureLabel="Failed"
+    variants={[{w:236,url:"/marked-small.webp"}]} sizes="88px" backdropClassName="blur" />);
+  for (const img of container.querySelectorAll("img")) {
+    expect(img.getAttribute("srcset")).toBe("/marked-small.webp 236w");
+    expect(img.sizes).toBe("88px");
+  }
+  fireEvent.error(screen.getByRole("img",{name:"Work"}));
+  for (const img of container.querySelectorAll("img")) {
+    expect(img.getAttribute("srcset")).toBeNull();
+    expect(img.getAttribute("src")).toBe("/marked.webp");
+  }
+});

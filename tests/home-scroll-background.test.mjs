@@ -13,7 +13,7 @@ test("home separates its fixed texture from the original full-page theme tint wi
   assert.match(home, /position: relative; isolation: isolate/);
   assert.match(home, /background: transparent/);
   assert.match(layer, /content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none/);
-  assert.match(layer, /background: url\("\.\/assets\/gallery-ivory-background\.png"\) center top \/ cover/);
+  assert.match(layer, /background: var\(--gallery-background\) center top \/ cover/);
   assert.match(tint, /position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var\(--gallery-tint\)/);
   assert.match(layer, /transform: translateZ\(0\)/);
   assert.doesNotMatch(home + dark, /cover fixed|background-attachment/);
