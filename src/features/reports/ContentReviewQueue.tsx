@@ -105,7 +105,7 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
       <div className="moderation-detail-columns content-review-details">
         <div className="moderation-detail-media" dir={language === "ar" ? "rtl" : "ltr"}>{selected.video_url ?
           <video className="moderation-preview" src={selected.video_url} poster={selected.image_url ?? undefined}
-            controls playsInline preload="metadata" aria-label={selected.title}/> : selected.image_url ?
+            controls playsInline preload="none" aria-label={selected.title}/> : selected.image_url ?
           <img {...artworkImageProtection} className="moderation-preview" src={selected.image_url} alt={selected.title}
             onError={event => { event.currentTarget.hidden = true; }}/>: <FileImage size={30}/>}</div>
         <div className="moderation-detail-content" dir={language === "ar" ? "rtl" : "ltr"}>

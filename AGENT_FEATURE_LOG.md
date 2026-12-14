@@ -17792,3 +17792,66 @@ Local production build deployed directly with Wrangler. No new environment varia
 ### Notes
 
 The release commit skips CI to avoid duplicate deployments. Verify the remote main revision after pushing.
+
+## 2026-12-14 - Stored duration for video badges
+
+### Request
+
+Remove idle video transfers on a new branch. Keep missing durations hidden and leave backfill and release for later.
+
+### Changes
+
+- The badge no longer creates a video element or observes intersections. It rounds positive stored milliseconds up to seconds. Read-only player preload is none.
+- No permission, playback eligibility or storage visibility changes.
+
+### Repositories
+
+- `inkfig-main-system` stores and returns duration.
+- `inkfig-user-FE` renders it without probing media.
+
+### Files
+
+- `src/features/works/VideoDurationBadge.tsx`, `VideoCardPreview.tsx` and `worksApi.ts` handle nullable duration.
+- `src/features/feed/LazyImage.tsx`, `profile/ProfilePage.tsx`, `admin/AdminReportsPage.tsx` and exhibition cards, rows and leaderboard pass the value.
+- `src/features/works/ArtworkPageMedia.tsx` and `src/features/reports/ContentReviewQueue.tsx` avoid read-only metadata preload.
+- `tests/video-card-preview.test.tsx` and `tests/artwork-page-media.test.tsx` cover idle, hover and manual playback.
+- `docs/collaboration/tasks/INKFIG-VIDEO-DURATION-029.md` records the test setup and release instructions.
+
+### API
+
+- `GET /api/v1/feed`, `GET /api/v1/works` and work details, profile, likes, saves, search, related and content-review results include nullable video_duration_ms.
+- `GET /api/v1/exhibitions/{exhibition_id}/submissions` and leaderboard results follow the same contract. Existing scopes, filters, validation and errors remain.
+- `POST /api/v1/works/{work_id}/publish` uses server metadata. No new client input.
+
+### Database
+
+No migration required in this repository. Main backend migration 040 is a separate prerequisite for stored values.
+
+### Permissions and scope
+
+- Backend enforces works.upload, profile.read_own, reports.manage, exhibitions.participate and exhibitions.manage where applicable. Existing public, owner and reviewer scopes are unchanged. No new roles.
+
+### Frontend
+
+- Existing cards render stored duration, preserve hover playback and hide missing badges. No route, language or navigation changes.
+
+### Verification
+
+- [passed] python -m pytest (300 passed, 2 opt-in DB tests skipped) and python -m mypy src tests
+- [passed] npm test (126 Node and 582 Vitest) and npm run build
+- [passed] Chrome mobile scrolling, desktop hover and missing-data checks. See task handoff.
+- [not run] PostgreSQL migration, duration job, live uploads or deployment per request.
+
+### Deployment
+
+- No deployment. Apply migration before main backend, then release web. Existing settings suffice. No automatic duration backfill.
+
+### Git
+
+- Branch: `perf/video-duration-1214`
+- Commit: `c38d36e`
+- Push: successful
+
+### Notes
+
+Local browser measurements used a fixed API fixture with public media. The old site stays unchanged.

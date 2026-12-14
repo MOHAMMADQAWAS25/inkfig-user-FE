@@ -50,6 +50,7 @@ export type Submission = {
   image_url: string;
   preview_sizes?: PreviewSizes;
   video_url?: string | null;
+  video_duration_ms?: number | null;
   status: string;
   rejection_reason: string | null;
   withdrawal_status?: "pending" | "rejected" | null;

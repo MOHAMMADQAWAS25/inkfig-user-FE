@@ -13,6 +13,7 @@ export type ContentReviewItem = {
   preview_sizes?: PreviewSizes;
   has_private_thumbnail?: boolean;
   video_url?: string | null;
+  video_duration_ms?: number | null;
   is_video?: boolean;
   video_timestamp_ms?: number | null;
   status: ContentReviewStatus;

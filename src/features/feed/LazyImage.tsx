@@ -27,7 +27,7 @@ export function LazyImage({ work, width, priority = false, deferMedia = false, f
         setLoaded(false);
         setRecovery({ source: work.image_url, stage: !original && candidates.length ? "original" : "failed" });
       }} />}
-    {!deferMedia && work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} />}
+    {!deferMedia && work.video_url && <VideoCardPreview key={work.video_url} url={work.video_url} durationMs={work.video_duration_ms} />}
     {failed && <span className="feed-image-error" role="img" aria-label={`${work.title}: ${failureLabel}`}>{failureLabel}</span>}
   </span>;
 }

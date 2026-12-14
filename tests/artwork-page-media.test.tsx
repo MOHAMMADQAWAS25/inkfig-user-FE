@@ -154,5 +154,5 @@ it("lets reviewers play a video manually from its cover", () => {
   expect(video.controls).toBe(true);
   expect(video.autoplay).toBe(false);
   expect(video.muted).toBe(false);
-  expect(video.preload).toBe("metadata");
+  expect(video.preload).toBe("none");
 });
