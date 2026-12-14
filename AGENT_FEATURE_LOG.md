@@ -17733,3 +17733,62 @@ None requested. For a future release deploy the main API before the frontend. No
 ### Notes
 
 The profile used a simulated local session. Variable video metadata transfers affect total bytes. See INKFIG-FEED-LAMBDA-022 for the full measurement method.
+
+
+## 2026-12-14 - Direct release of the performance branch
+
+### Request
+
+Release perf/feed-lambda-1214 in user, main and frontend order, using the PC for deployment and GitHub for source control.
+
+### Changes
+
+- Cloudflare Worker and static assets released directly from the PC. Cloudflare version 89501b25-edc2-4d05-a629-441a0f7178d6 replaces 6ef41610-25aa-40ca-b0cf-aeca149965d4 after both backend health checks passed.
+- No extra runtime changes in this release record. No data backfill, infrastructure changes or EC2 cutover.
+
+### Repositories
+
+- `inkfig-user-system` User API startup and package changes.
+- `inkfig-main-system` Main API startup and thumbnail handling.
+- `inkfig-user-FE` Media delivery and loading order.
+
+### Files
+
+- `AGENT_FEATURE_LOG.md` Release record.
+- `docs/agent/PROJECT_STATE.md` Release checkpoint.
+- `docs/collaboration/tasks/INKFIG-FEED-LAMBDA-022.md` Deployment evidence.
+
+### API
+
+No API changes in this operational step. The source changes and contracts are documented in the earlier performance entries.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing backend authentication and reviewer permissions remain in force. No role, tenant or access changes.
+
+### Frontend
+
+Released the tested gallery, profile, exhibition and preview changes. Existing routes and translations remain in place.
+
+### Verification
+
+- [passed] npm run build and wrangler deploy. Vite warned about large chunks. Live page checks follow the release.
+- [not run] Full test suite during the release step. Source test results are in the performance handoff.
+
+### Deployment
+
+Local production build deployed directly with Wrangler. No new environment variables required.
+
+### Git
+
+- Branch: `main`
+- Commit: `b1cbd58` (source release)
+- Push: successful for the source on `perf/feed-lambda-1214`. This release record accompanies main synchronization.
+
+### Notes
+
+The release commit skips CI to avoid duplicate deployments. Verify the remote main revision after pushing.
