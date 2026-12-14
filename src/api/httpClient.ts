@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -51,7 +52,9 @@ export async function requestJson<TData>(
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, getErrorMessage(data));
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    throw new ApiError(response.status, getErrorMessage(data),
+      Number.isSafeInteger(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
   }
 
   return { data, status: response.status };

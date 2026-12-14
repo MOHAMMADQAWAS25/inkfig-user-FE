@@ -10,12 +10,29 @@ import { SignupPage } from "../src/features/auth/SignupPage";
 import { PasswordResetPage } from "../src/features/auth/PasswordResetPage";
 import { VerifyEmailPage } from "../src/features/auth/VerifyEmailPage";
 import { ArtworkMedia } from "../src/features/home/ArtworkMedia";
-import { registerUser } from "../src/features/auth/registrationApi";
+import { registerUser, resendVerification } from "../src/features/auth/registrationApi";
+import { requestJson, userApiBaseUrl } from "../src/api/httpClient";
 import { SearchHints } from "../src/features/home/SearchHints";
 
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:null,setSession:vi.fn()})}));
 vi.mock("../src/features/auth/registrationApi",()=>({registerUser:vi.fn(),verifyEmail:vi.fn(),resendVerification:vi.fn()}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();localStorage.clear();document.documentElement.removeAttribute("data-theme");});
+
+it("uses the server's Retry-After instead of starting a one-hour resend timer on a 429", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+    JSON.stringify({ detail: "Wait before requesting another verification code." }),
+    { status: 429, headers: { "Retry-After": "42" } },
+  )));
+  vi.mocked(resendVerification).mockImplementationOnce(async email =>
+    (await requestJson<Awaited<ReturnType<typeof resendVerification>>>(
+      userApiBaseUrl, "POST", "/auth/resend-verification", { body: { email } },
+    )).data);
+  const route = { pathname: "/en/verify-email", state: { email: "12345678@students.hebron.edu" } };
+  render(<MemoryRouter initialEntries={[route]}><I18nProvider><ThemeProvider><VerifyEmailPage /></ThemeProvider></I18nProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: /resend code/i }));
+  const resend = await screen.findByRole<HTMLButtonElement>("button", { name: /resend available in 42s/i });
+  expect(resend.disabled).toBe(true);
+});
 
 function sizeImage(container: HTMLElement, image: HTMLElement, width: number, height: number, mediaWidth: number, mediaHeight: number) {
   Object.defineProperties(image, {

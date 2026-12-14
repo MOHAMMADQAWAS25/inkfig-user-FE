@@ -152,7 +152,7 @@ export function PasswordResetPage() {
             <p className="muted-text">{t("auth.resetCodeSent")}</p>
             <label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
-            {hourlyLimitReached && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
+            {hourlyLimitReached && cooldown > 0 && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
             <button className="primary-button" disabled={isSubmitting || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verify")}</button>
             <button className="secondary-button" disabled={isSubmitting || cooldown > 0} type="button" onClick={resendCode}>
               {cooldown > 0 ? `${t("auth.resendIn")} ${formatWait(cooldown)}` : t("auth.requestNewCode")}

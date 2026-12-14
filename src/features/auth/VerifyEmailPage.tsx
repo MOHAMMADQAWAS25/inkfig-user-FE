@@ -67,9 +67,8 @@ export function VerifyEmailPage() {
       setCode("");
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 429) {
-        setCooldown(3600);
-        setHourlyLimitReached(true);
-        setError(t("auth.hourlyEmailLimit"));
+        setCooldown(requestError.retryAfterSeconds ?? 60);
+        setHourlyLimitReached(false);
       } else setError(t("auth.resendFailed"));
     } finally {
       setIsResending(false);
@@ -93,7 +92,7 @@ export function VerifyEmailPage() {
             <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
-            {hourlyLimitReached && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
+            {hourlyLimitReached && cooldown > 0 && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
             <button className="primary-button" disabled={isSubmitting || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verify")}</button>
             <button className="secondary-button" disabled={isResending || cooldown > 0 || !email} type="button" onClick={resend}>
               {cooldown > 0 ? `${t("auth.resendIn")} ${formatWait(cooldown)}` : t("auth.resendCode")}
