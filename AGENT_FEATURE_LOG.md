@@ -18026,3 +18026,41 @@ Manual schema 043 and release approval required. Preserve legacy mode through de
 ### Notes
 
 The supplied screenshots show only incomplete multipart cleanup on published and additional uploads/ expiry on staging. Intervals were truncated. Keep durable objects outside uploads/. Legacy public Supabase URLs remain reachable until separately revoked and cache copies can persist afterwards. Simple rollback ends before public R2 retirement or new writes.
+
+## 2026-12-14 — Match blocked participant and review submission rows
+
+### Request
+Match the blocked participant records to the review submission records.
+
+### Changes
+Use the same record shell, responsive thumbnail dimensions, summary grid, and action styling for blocked participants.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/exhibitions/MyExhibitionSubmissionsPage.tsx.
+
+### API
+Uses the existing blocked participant list and unblock action.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Exhibition review access continues to govern the section.
+
+### Frontend
+The block icon occupies the submission thumbnail slot. Participant links, block reasons, and pagination remain available.
+
+### Verification
+All 710 tests passed and the production build succeeded.
+
+### Deployment
+Frontend deployment runs through the main-branch workflow.
+
+### Git
+Commit: Match blocked participant rows to submission review. Push target: origin/main.
+
+### Notes
+Uses the existing responsive review record styles.

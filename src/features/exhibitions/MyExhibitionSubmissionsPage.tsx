@@ -1,6 +1,6 @@
 import { describeActionError } from "../../api/describeActionError";
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { Check, X, Trash2, Ban, Clock3, Copy } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
@@ -280,7 +280,27 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       </article>)}
       {cursor !== null && <button className="pagination-load-more" disabled={busy} onClick={() => void more()}>{t("exhibitions.more")}</button>}
     </section>}
-    {manage && <section className="exhibition-blocks"><h2>{t("exhibitions.blocked")}</h2>{blocks.map(item => <div key={item.user_id}><Link to={`/${language}/profile/${item.user_id}`}>{item.full_name}</Link><p>{item.reason}</p><button disabled={busy} onClick={() => void run(() => unblockParticipant(exhibitionId,item.user_id))}>{t("exhibitions.unblock")}</button></div>)}{!blocks.length && <p>{t("exhibitions.noBlocks")}</p>}{blockCursor !== null && <button disabled={busy} onClick={() => void moreBlocks()}>{t("exhibitions.more")}</button>}</section>}
+    {manage && <section className="exhibition-record-list" aria-labelledby="exhibition-blocked-heading">
+      <h2 id="exhibition-blocked-heading">{t("exhibitions.blocked")}</h2>
+      {blocks.map(item => <article className="exhibition-submission-record" key={item.user_id}>
+        <div className="exhibition-record-summary">
+          <span className="exhibition-record-thumbnail" aria-hidden="true"><Ban size={24}/></span>
+          <div className="exhibition-record-info">
+            <strong title={item.reason}>{item.reason}</strong>
+            <SubmissionArtist name={item.full_name} language={language} userId={item.user_id}/>
+          </div>
+        </div>
+        <div className="exhibition-record-actions">
+          <button className="review-approve" type="button" disabled={busy}
+            onClick={() => void run(() => unblockParticipant(exhibitionId, item.user_id))}>
+            <Check size={16} aria-hidden="true"/>{t("exhibitions.unblock")}
+          </button>
+        </div>
+      </article>)}
+      {!blocks.length && <p className="exhibition-section-empty">{t("exhibitions.noBlocks")}</p>}
+      {blockCursor !== null && <button className="pagination-load-more" type="button" disabled={busy}
+        onClick={() => void moreBlocks()}>{t("exhibitions.more")}</button>}
+    </section>}
     {workLoading && <p role="status">{t("exhibitions.loading")}</p>}
     {selected?.artwork_available === false && <ExhibitionArtworkDialog title={selected.title} onClose={artworkPopup.close}>
       <section className="exhibition-submission-context">
