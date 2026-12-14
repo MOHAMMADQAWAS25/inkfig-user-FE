@@ -1,0 +1,44 @@
+.admin-user-identity .admin-profile-trigger,
+.admin-profile-retry {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  margin-inline-start: auto;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.admin-user-row .admin-user-identity .admin-profile-trigger { width: 44px; padding: 0; }
+.admin-profile-retry { padding-inline: 1rem; }
+.admin-profile-trigger:is(:hover, :focus-visible), .admin-profile-retry:hover {
+  border-color: var(--primary);
+  color: var(--primary-ink);
+  background: var(--primary);
+}
+.admin-profile-fields {
+  display: grid;
+  gap: 14px;
+  border: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+}
+.admin-profile-fields label > span:first-child { font-weight: 600; font-size: .875rem; }
+.admin-profile-fields select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface-raised, var(--surface));
+  font: inherit;
+}
+.confirmation-content .admin-profile-fields :is(input, select) { min-height: 44px; font-size: 1rem; }
+.admin-profile-fields .date-input-shell { min-width: 0; position: relative; }
+.confirmation-content .admin-profile-fields input[type=date] { padding-right: 44px; }
+.admin-profile-fields .field-icon-button { left: auto; right: 0; }

@@ -1,5 +1,16 @@
 import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 import type { AuthSession } from "../../shared/types";
+import type { ProfileSettings } from "../settings/settingsApi";
+
+export type ManagedProfile = Pick<ProfileSettings, "full_name" | "phone_number" | "gender" | "date_of_birth">;
+
+export async function getManagedProfile(id: string, signal: AbortSignal) {
+  return (await requestJson<ManagedProfile>(userApiBaseUrl, "GET", `/admin/users/${id}/profile`, { signal })).data;
+}
+
+export async function updateManagedProfile(id: string, body: ManagedProfile) {
+  return (await requestJson<ManagedProfile>(userApiBaseUrl, "PUT", `/admin/users/${id}/profile`, { body })).data;
+}
 
 export interface ManagedUser { user_id:string; email:string; full_name:string; role:AuthSession["role"]; is_active:boolean; avatar_url?:string|null }
 export interface ManagedUserPage {items:ManagedUser[];next_cursor:number|null;total:number;summary:{total:number;active:number;administrators:number}}

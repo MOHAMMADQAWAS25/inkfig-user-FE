@@ -4,6 +4,8 @@ Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration
 
 ## Latest operational checkpoint
 
+2026-12-15 — INKFIG-ADMIN-PROFILE-EDIT-030. Managed profile editing for administrators. Newly granted permissions appear after a fresh sign-in.
+
 2026-12-14 — INKFIG-ADMIN-REPORT-ACCESS-029. Administrator roles can manage reports but cannot file them. See the task handoff for migration and verification.
 
 2026-12-14 — INKFIG-PARTICIPANT-HISTORY-047. My Submissions separates active entries from participant decisions. Deploy main API before web. No database changes.

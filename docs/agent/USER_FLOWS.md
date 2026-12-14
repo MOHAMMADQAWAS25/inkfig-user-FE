@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-15 — Admins can edit lower-ranked accounts. System administrators can edit other accounts. A duplicate phone returns 409 and keeps the draft. A successful save refreshes the directory and displays confirmation.
+
 2026-12-14 — Users and supervisors can submit reports subject to existing restrictions. Admin and system administrator review and resolve them. Reload the web client to drop old cached administrator filing controls.
 
 2026-12-14 — Current covers pending and approved entries including open deletion requests. Decision notifications open ?tab=history. A rejected attempt links to its successor or offers Resubmit when eligible.

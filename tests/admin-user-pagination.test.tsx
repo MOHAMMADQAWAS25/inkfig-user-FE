@@ -4,20 +4,73 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AdminUsersPage } from "../src/features/admin/AdminUsersPage";
-import { getManagedUsersPage, setManagedUserStatus, type ManagedUserPage } from "../src/features/admin/administrationApi";
+import { getManagedUsersPage, getManagedProfile, updateManagedProfile, setManagedUserStatus, type ManagedUserPage } from "../src/features/admin/administrationApi";
+import { ApiError } from "../src/api/httpClient";
 import { translations } from "../src/i18n/resources";
 
 const auth=vi.hoisted(()=>({role:"system_administrator",permissions:["users.read","users.status.manage"]}));
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"manager",role:auth.role,permissions:auth.permissions}})}));
 vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:"en",t:(key:keyof typeof translations.en)=>translations.en[key]})}));
-vi.mock("../src/features/admin/administrationApi",()=>({getManagedUsersPage:vi.fn(),setManagedUserRole:vi.fn(),setManagedUserStatus:vi.fn()}));
+vi.mock("../src/features/admin/administrationApi",()=>({getManagedUsersPage:vi.fn(),setManagedUserRole:vi.fn(),setManagedUserStatus:vi.fn(),getManagedProfile:vi.fn(),updateManagedProfile:vi.fn()}));
 const clients:QueryClient[]=[];
 const user={user_id:"artist",email:"artist@example.com",full_name:"Remote match",role:"user" as const,is_active:true};
 const page:ManagedUserPage={items:[user],total:31,next_cursor:10,summary:{total:1000,active:800,administrators:5}};
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});clients.push(client);return render(<QueryClientProvider client={client}><MemoryRouter><AdminUsersPage/></MemoryRouter></QueryClientProvider>);}
 beforeEach(()=>{vi.resetAllMocks();auth.role="system_administrator";auth.permissions=["users.read","users.status.manage"];vi.mocked(getManagedUsersPage).mockResolvedValue(page);});
 afterEach(()=>{cleanup();clients.forEach(client=>client.clear());clients.length=0;});
+
+const details = { full_name: user.full_name, phone_number: "0500000000", gender: "female" as const, date_of_birth: "2001-03-04" };
+it.each(["admin", "system_administrator"])("loads a profile only on edit and refreshes after save as %s", async role => {
+  auth.role = role;
+  auth.permissions.push("users.profile.edit");
+  vi.mocked(getManagedProfile).mockResolvedValue(details);
+  vi.mocked(updateManagedProfile).mockResolvedValue({ ...details, full_name: "New Name" });
+  mount();
+  const edit = await screen.findByRole("button", { name: "Edit user profile: Remote match" });
+  expect(getManagedProfile).not.toHaveBeenCalled();
+  fireEvent.click(edit);
+  const name = await screen.findByLabelText("Full name");
+  expect(getManagedProfile).toHaveBeenCalledWith("artist", expect.any(AbortSignal));
+  expect((screen.getByLabelText("Phone number") as HTMLInputElement).value).toBe(details.phone_number);
+  const save = screen.getByRole("button", { name: translations.en["settings.save"] });
+  expect(save.hasAttribute("disabled")).toBe(true);
+  fireEvent.change(name, { target: { value: "New Name" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(updateManagedProfile).toHaveBeenCalledWith("artist", { ...details, full_name: "New Name" }));
+  await waitFor(() => expect(getManagedUsersPage).toHaveBeenCalledTimes(2));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("does not offer admin profile editing without permission, to peers, superiors or self", async () => {
+  const first = mount();
+  await screen.findByText(user.full_name);
+  expect(screen.queryByRole("button", { name: /Edit user profile/ })).toBeNull();
+  first.unmount();
+  auth.role = "admin";
+  auth.permissions.push("users.profile.edit");
+  vi.mocked(getManagedUsersPage).mockResolvedValue({ ...page, items: [
+    { ...user, role: "admin" }, { ...user, user_id: "owner", role: "system_administrator" },
+    { ...user, user_id: "manager", role: "admin" },
+  ] });
+  mount();
+  await screen.findAllByText(user.full_name);
+  expect(screen.queryByRole("button", { name: /Edit user profile/ })).toBeNull();
+  expect(getManagedProfile).not.toHaveBeenCalled();
+});
+
+it("preserves the draft after a phone number conflict", async () => {
+  auth.permissions.push("users.profile.edit");
+  vi.mocked(getManagedProfile).mockResolvedValue(details);
+  vi.mocked(updateManagedProfile).mockRejectedValue(new ApiError(409, "duplicate"));
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: /Edit user profile/ }));
+  const phone = await screen.findByLabelText("Phone number");
+  fireEvent.change(phone, { target: { value: "0500000001" } });
+  fireEvent.click(screen.getByRole("button", { name: translations.en["settings.save"] }));
+  await screen.findByText(translations.en["auth.phoneExists"]);
+  expect((phone as HTMLInputElement).value).toBe("0500000001");
+});
 
 it("requests only the selected server page and uses server totals for page numbers and overview",async()=>{
   mount();await screen.findByText("Remote match");

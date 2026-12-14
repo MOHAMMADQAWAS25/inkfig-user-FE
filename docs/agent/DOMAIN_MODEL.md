@@ -1,5 +1,7 @@
 # Frontend domain vocabulary
 
+2026-12-15 — User migration 030 grants users.profile.edit to admin and system_administrator. No extra profile columns, directory fields or account security changes.
+
 2026-12-14 — User migration 029 removes only the admin and system_administrator reports.create grants. User and supervisor retain filing rights. Existing reports and restrictions remain.
 
 2026-12-14 — Count history by decision ID. The same submission can have multiple decisions. A pending withdrawal stays in current until decided.
