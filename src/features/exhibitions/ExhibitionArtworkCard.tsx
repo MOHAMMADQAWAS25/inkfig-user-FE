@@ -1,4 +1,5 @@
 import { VideoCardPreview } from "../works/VideoCardPreview";
+import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
 import { memo, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -16,6 +17,7 @@ export const ExhibitionArtworkCard = memo(function ExhibitionArtworkCard({ item,
   }}>
     <button type="button" className="exhibition-artwork-media" onClick={open} aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><ArtworkThumbnail src={item.image_url} title="" failureLabel={t("feed.imageFailed")} className="exhibition-artwork-original" backdropClassName="exhibition-artwork-blur"/>{item.video_url && <VideoCardPreview key={item.video_url} url={item.video_url} />}</button>
     <div className="exhibition-artwork-details">
+      <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item}/>
       {(item.type_name_en || item.type_name_ar) && <span className="exhibition-artwork-type">{language === "ar" ? item.type_name_ar : item.type_name_en}</span>}
       <h3><button type="button" className="exhibition-artwork-title" aria-haspopup="dialog" onClick={open}>{item.title}</button></h3>
       <Link className="exhibition-artwork-artist" to={`/${language}/profile/${item.user_id}`}><ProfileAvatar name={item.artist_name} url={item.artist_avatar_url} language={language}/><span>{item.artist_name}</span></Link>

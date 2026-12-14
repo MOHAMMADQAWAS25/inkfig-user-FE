@@ -1,5 +1,6 @@
 import { numberLocale } from "../../i18n/numberLocale";
 import { VideoCardPreview } from "../works/VideoCardPreview";
+import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
@@ -87,6 +88,7 @@ export function ExhibitionLeaderboardPage() {
             <span className="exhibition-leaderboard-votes"><Users size={18} aria-hidden="true"/><span>{integer.format(entry.vote_count)}<span className="exhibition-leaderboard-vote-label"> {ar ? "صوت" : entry.vote_count === 1 ? "vote" : "votes"}</span></span></span>
             <ChevronRight className="exhibition-leaderboard-chevron" size={18} aria-hidden="true"/>
           </button>
+          <ExhibitionWorkMenu exhibitionId={exhibitionId} item={entry}/>
           </li>;
         })}
       </ol>

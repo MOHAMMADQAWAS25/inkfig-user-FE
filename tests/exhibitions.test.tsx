@@ -24,7 +24,7 @@ const state = vi.hoisted(() => ({ role: "user" as string, pending:0, withdrawals
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
-    session: { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate"] : [] },
+    session: { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate"] : ["exhibitions.manage", "exhibitions.remove_work"] },
   }),
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({
@@ -52,6 +52,8 @@ vi.mock("../src/features/exhibitions/exhibitionApi", () => ({
   getSubmissions: vi.fn(),
   getSubmissionArtwork: vi.fn(),
   reviewSubmission: vi.fn(),
+  reviewActions: ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed"],
+  removeExhibitionWork: vi.fn(),
   withdrawSubmission: vi.fn(), reviewWithdrawal: vi.fn(),
   blockParticipant: vi.fn(),
   unblockParticipant: vi.fn(),
@@ -309,13 +311,58 @@ it("groups visible review warnings and actions without inserting placeholder con
   expect(warnings.firstElementChild?.textContent).toBe(translations.en["contentReview.hint"]);
   expect(warnings.lastElementChild?.textContent).toBe(translations.en["exhibitions.possibleDuplicate"]);
   const actions = approved.querySelector(".exhibition-record-actions")!;
-  expect(actions.firstElementChild?.textContent).toBe("Reject");
-  expect(actions.firstElementChild?.nextElementSibling?.textContent).toBe("Block participant");
+  expect(actions.firstElementChild?.textContent).toBe("Approve deletion");
+  expect(within(approved).queryByRole("button", { name: "Reject" })).toBeNull();
+  expect(within(approved).queryByRole("button", { name: "Block participant" })).toBeNull();
+  fireEvent.click(within(approved).getByRole("button", {name: /Artwork actions/}));
+  expect(screen.getByRole("button", {name:"Block participant"})).toBeTruthy();
+  expect(screen.getByRole("button", {name:"Remove from exhibition"})).toBeTruthy();
   expect(within(approved).queryByRole("button", { name: "Approve" })).toBeNull();
   expect(within(approved).getByRole("button", { name: "Approve deletion" }).classList.contains("review-approve-deletion")).toBe(true);
   expect(within(approved).getByRole("button", { name: "Reject deletion" }).classList.contains("review-reject-deletion")).toBe(true);
   expect(within(approved).getByText("Possible duplicate")).toBeTruthy();
   expect(within(approved).getByText(translations.en["contentReview.hint"])).toBeTruthy();
+});
+
+it("keeps separate history decisions for the same submission and opens the clicked reason", async () => {
+  state.role = "supervisor";
+  vi.mocked(api.getSubmissions).mockImplementation(async (_id, scope) => ({
+    items: scope === "history" ? [
+      {...record,status:"removed",history_id:7,action:"withdrawal_approved" as const,withdrawal_reason:"Latest reason",actor_name:"Reviewer"},
+      {...record,status:"removed",history_id:6,action:"withdrawal_rejected" as const,withdrawal_reason:"First request",withdrawal_review_reason:"Earlier decision"},
+    ] : [], next_cursor:null,
+  }));
+  const {container} = view("/en/exhibition/event/review");
+  expect(api.getSubmissions).toHaveBeenCalledWith("event","manage",0,"pending");
+  fireEvent.click(screen.getByRole("button",{name:"Deletion requests"}));
+  await waitFor(() => expect(api.getSubmissions).toHaveBeenCalledWith("event","withdrawals",0,undefined));
+  fireEvent.click(screen.getByRole("button",{name:"History"}));
+  await screen.findByText("Earlier decision");
+  const rows = container.querySelectorAll("article.exhibition-submission-record");
+  expect(rows.length).toBe(2);
+  expect(screen.queryByRole("button",{name:"Approve"})).toBeNull();
+  fireEvent.click(rows[1]);
+  const popup = await screen.findByRole("dialog",{name:"Painting"});
+  expect(within(popup).getByText("First request")).toBeTruthy();
+  expect(within(popup).getByText("Earlier decision")).toBeTruthy();
+  expect(within(popup).queryByText("Latest reason")).toBeNull();
+});
+
+it("requires a reason and only removes exhibition participation", async () => {
+  state.role = "supervisor";
+  vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,status:"approved"}], next_cursor:null});
+  vi.mocked(api.removeExhibitionWork).mockResolvedValue(undefined);
+  view("/en/exhibition/event/review");
+  fireEvent.click(await screen.findByRole("button", {name:/Artwork actions/}));
+  fireEvent.click(screen.getByRole("button", {name:"Remove from exhibition"}));
+  const popup = await screen.findByRole("dialog", {name:"Remove from exhibition"});
+  const confirm = within(popup).getByRole("button", {name:"Remove from exhibition"}) as HTMLButtonElement;
+  expect(confirm.disabled).toBe(true);
+  fireEvent.change(within(popup).getByRole("textbox"),{target:{value:"  Exhibition rules  "}});
+  fireEvent.click(confirm);
+  await waitFor(() => expect(api.removeExhibitionWork).toHaveBeenCalledWith("event","work","Exhibition rules"));
+  expect(api.reviewSubmission).not.toHaveBeenCalled();
+  expect(api.getSubmissionArtwork).not.toHaveBeenCalled();
 });
 
 it("keeps the review row actions separate from the artwork preview", async () => {
@@ -334,7 +381,9 @@ it("renders a horizontal review identity with avatar and distinct action color h
   await screen.findByRole("button",{name:"Approve"});
   expect(screen.getByRole("button",{name:"Approve"}).className).toBe("review-approve");
   expect(screen.getByRole("button",{name:"Reject"}).className).toBe("review-reject");
-  expect(screen.getByRole("button",{name:"Block participant"}).className).toBe("review-block");
+  fireEvent.click(screen.getByRole("button", {name:/Artwork actions/}));
+  expect(screen.getByRole("button",{name:"Block participant"})).toBeTruthy();
+  expect(screen.queryByRole("button",{name:"Remove from exhibition"})).toBeNull();
   expect(container.querySelector(".exhibition-submission-record")?.getAttribute("data-review")).toBe("true");
   expect(container.querySelector(".exhibition-record-artist img")?.getAttribute("src")).toBe("/artist.png");
   expect(container.querySelector(".exhibition-record-thumbnail")).toBeTruthy();
@@ -796,7 +845,7 @@ it("shows deletion history privately and opens an archived record even after the
   expect(within(pending).getByText("Deletion pending")).toBeTruthy();
   expect(within(pending).getByText("Pending request reason")).toBeTruthy();
   expect(within(declined).getByText("Approved")).toBeTruthy();
-  expect(within(declined).queryByText("Private decision reason")).toBeNull();
+  expect(within(declined).getByText("Private decision reason")).toBeTruthy();
 
   fireEvent.click(declined);
   const dialog = await screen.findByRole("dialog", { name: "Painting" });

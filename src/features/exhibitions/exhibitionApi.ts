@@ -19,6 +19,11 @@ export type Exhibition = ExhibitionInput & {
   created_at: string;
 };
 export type Submission = {
+  history_id?: number;
+  action?: ReviewAction;
+  actor_name?: string | null;
+  removal_reason?: string | null;
+  archived_preview?: boolean;
   possible_duplicate?: {
     exhibition_id: string;
     exhibition_name: string;
@@ -102,9 +107,15 @@ export async function getEligibleExhibitions(cursor = 0, exhibitionId?: string, 
   return (await (signal ? requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path, { signal })
     : requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path))).data;
 }
-export async function getSubmissions(id: string, scope: string, cursor = 0, status?: "approved" | "pending" | "rejected") {
+export const reviewActions = ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed"] as const;
+export type ReviewAction = typeof reviewActions[number];
+export type ReviewCounts = { pending: number; withdrawals: number; history: number };
+export async function removeExhibitionWork(id: string, workId: string, reason: string) {
+  await requestJson(mainApiBaseUrl, "POST", `/exhibitions/${id}/works/${workId}/remove`, { body: { reason } });
+}
+export async function getSubmissions(id: string, scope: string, cursor = 0, status?: "approved" | "pending" | "rejected" | "removed" | ReviewAction) {
   return (
-    await requestJson<Page<Submission>>(
+    await requestJson<Page<Submission> & {counts?: ReviewCounts}>(
       mainApiBaseUrl,
       "GET",
       `/exhibitions/${id}/submissions?scope=${scope}&cursor=${cursor}${status ? `&status=${status}` : ""}`,
