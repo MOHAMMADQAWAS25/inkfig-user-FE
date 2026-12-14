@@ -1,3 +1,4 @@
+import { useMediaRenewal, type MediaRef } from "./useMediaRenewal";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VideoDurationBadge } from "./VideoDurationBadge";
 
@@ -10,7 +11,9 @@ function releasePreview(video: HTMLVideoElement | null) {
   video.load();
 }
 
-export function VideoCardPreview({ url, durationMs }: { url: string; durationMs?: number | null }) {
+export function VideoCardPreview({ url, durationMs, mediaRef }: { url: string; mediaRef?: MediaRef; durationMs?: number | null }) {
+  const { fresh, retry } = useMediaRenewal(url, mediaRef);
+  url = fresh?.video_url ?? url;
   const overlay = useRef<HTMLSpanElement>(null);
   const player = useRef<HTMLVideoElement | null>(null);
   const bindPlayer = useCallback((video: HTMLVideoElement | null) => {
@@ -71,7 +74,7 @@ export function VideoCardPreview({ url, durationMs }: { url: string; durationMs?
       onPlaying={event => { setPlaying(true); updateRemaining(event.currentTarget); }}
       onTimeUpdate={event => updateRemaining(event.currentTarget)}
       onEnded={() => setRemaining(0)}
-      onError={resetPreview} />}
+      onError={() => retry(resetPreview)} />}
     <VideoDurationBadge durationMs={durationMs} remaining={playing ? remaining : undefined} />
   </span>;
 }

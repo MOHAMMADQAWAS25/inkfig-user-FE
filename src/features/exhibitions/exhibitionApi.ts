@@ -71,7 +71,8 @@ export async function getNextExhibitionStart(signal?: AbortSignal): Promise<stri
 }
 export async function getSubmissionArtwork(exhibitionId: string, submissionId: string, scope: "mine" | "manage", signal?: AbortSignal): Promise<FeedWork> {
   const path = "/exhibitions/" + encodeURIComponent(exhibitionId) + "/submissions/" + encodeURIComponent(submissionId) + "/artwork?scope=" + scope;
-  return (await requestJson<FeedWork>(mainApiBaseUrl, "GET", path, { signal })).data;
+  const work = (await requestJson<FeedWork>(mainApiBaseUrl, "GET", path, { signal })).data;
+  return { ...work, mediaRef: { workId: work.work_id, exhibitionId, submissionId, scope } };
 }
 export async function listExhibitions(
   cursor = 0,
@@ -198,12 +199,13 @@ async function uploadExhibitionImage(path: string, file: File, isLogo: boolean) 
       { body: { mime_type: file.type, file_size: file.size } },
     )
   ).data;
+  const raw = new URL(signed.upload_url, window.location.origin).searchParams.has("X-Amz-Signature");
   const body = new FormData();
-  body.append("", file);
+  if (!raw) body.append("", file);
   const response = await fetch(signed.upload_url, {
     method: "PUT",
-    headers: { "x-upsert": "false" },
-    body,
+    headers: raw ? { "Content-Type": file.type } : { "x-upsert": "false" },
+    body: raw ? file : body,
   });
   if (!response.ok) throw new Error("Banner upload failed.");
   return signed.object_path;

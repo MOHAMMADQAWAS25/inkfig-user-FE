@@ -11,7 +11,7 @@ export function isValidProfileAvatar(file: File): boolean {
 }
 
 export async function putAvatarFile(upload: AvatarUpload, file: File): Promise<void> {
-  const response=await fetch(upload.upload_url,{method:"PUT",headers:{"Content-Type":file.type,"x-upsert":"false"},body:file});
+  const response=await fetch(upload.upload_url,{method:"PUT",headers:upload.upload_token==="r2"?{"Content-Type":file.type}:{"Content-Type":file.type,"x-upsert":"false"},body:file});
   if(!response.ok)throw new Error("Avatar upload failed");
 }
 

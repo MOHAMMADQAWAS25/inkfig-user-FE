@@ -1,3 +1,4 @@
+import { useMediaRenewal, type MediaRef } from "./useMediaRenewal";
 import { Expand, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { artworkImageProtection } from "./artworkImageProtection";
 
 export type ArtworkImageLabels = { expand: string; close: string; fit: string; actual: string; failed: string };
 
-export function ArtworkImageExpand({ url, title, labels }: { url: string; title: string; labels: ArtworkImageLabels }) {
+export function ArtworkImageExpand({ url, title, labels, mediaRef }: { mediaRef?: MediaRef; url: string; title: string; labels: ArtworkImageLabels }) {
   const location = useLocation(), navigate = useNavigate();
   const open = location.state?.artworkOriginalImage?.url === url;
   const [present, setPresent] = useState(open);
@@ -22,10 +23,11 @@ export function ArtworkImageExpand({ url, title, labels }: { url: string; title:
     state: { ...location.state, artworkOriginalImage: { url } }, replace: open, preventScrollReset: true,
   });
   return <><button type="button" className="artwork-image-expand" aria-label={labels.expand} title={labels.expand} aria-haspopup="dialog" onClick={show}><Expand size={21} aria-hidden="true"/></button>
-    {(open || present) && <OriginalImage key={url} active={open} url={url} title={title} labels={labels} onClose={() => { if (open) navigate(-1); }}/>}</>;
+    {(open || present) && <OriginalImage mediaRef={mediaRef} key={url} active={open} url={url} title={title} labels={labels} onClose={() => { if (open) navigate(-1); }}/>}</>;
 }
 
-function OriginalImage({ active, url, title, labels, onClose }: { active: boolean; url: string; title: string; labels: ArtworkImageLabels; onClose: () => void }) {
+function OriginalImage({ active, url, title, labels, onClose, mediaRef }: { mediaRef?: MediaRef; active: boolean; url: string; title: string; labels: ArtworkImageLabels; onClose: () => void }) {
+  const { fresh, retry } = useMediaRenewal(url, mediaRef);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState(false);
@@ -45,7 +47,7 @@ function OriginalImage({ active, url, title, labels, onClose }: { active: boolea
       onLostPointerCapture={mobile ? pan.end : undefined}
       onClick={event => { if (event.target === event.currentTarget && (!mobile || !pan.dragged.current)) onClose(); }}>
       {failed ? <p role="status">{labels.failed}</p> : <img {...artworkImageProtection} className="artwork-original-image" ref={pan.image}
-        style={mobile && pan.view.scale > 1 ? { transform: `translate(${pan.view.x}px,${pan.view.y}px) scale(${pan.view.scale})` } : undefined} src={url} alt={title} decoding="async" onError={() => setFailed(true)}/>}
+        style={mobile && pan.view.scale > 1 ? { transform: `translate(${pan.view.x}px,${pan.view.y}px) scale(${pan.view.scale})` } : undefined} src={fresh?.image_url ?? url} alt={title} decoding="async" onError={() => retry(() => setFailed(true))}/>}
     </div>
   </dialog>, document.body);
 }
