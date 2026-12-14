@@ -323,7 +323,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       {blocks.map(item => <article className="exhibition-submission-record exhibition-blocked-record" key={item.user_id}>
         <div className="exhibition-record-summary exhibition-blocked-summary">
           <BlockedParticipantIdentity item={item} language={language}/>
-          <ArtworkDisclosure className="exhibition-blocked-reason" kind="description"><p dir="auto">{item.reason}</p></ArtworkDisclosure>
+          <ArtworkDisclosure className="exhibition-blocked-reason" kind="description"><p><bdi>{item.reason}</bdi></p></ArtworkDisclosure>
         </div>
         <div className="exhibition-record-actions">
           <button className="review-approve" type="button" disabled={busy}

@@ -18259,3 +18259,41 @@ Commit: Refine blocked participant row layout. Push target: origin/main.
 
 ### Notes
 The preview fixture is outside this commit.
+
+## 2026-12-14 - Adjust blocked participant spacing
+
+### Request
+Bring names and action buttons inward and move the block reason slightly toward the participant column.
+
+### Changes
+Increase desktop inline padding, shift the reason column, and keep mixed-language reasons aligned with the page while preserving text direction.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/exhibitions/mySubmissionRows.css and src/features/exhibitions/MyExhibitionSubmissionsPage.tsx.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Exhibition review layout only.
+
+### Frontend
+Keeps the responsive stacking and shared Show more control.
+
+### Verification
+126 Node tests and 597 Vitest tests passed. Production build passed.
+
+### Deployment
+Frontend workflow on main.
+
+### Git
+Commit: Adjust blocked participant spacing. Push target: origin/main.
+
+### Notes
+Mixed-direction text is isolated inline so Arabic reasons in the English UI start in the same column.

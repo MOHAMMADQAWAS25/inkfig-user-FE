@@ -342,7 +342,7 @@
 }
 .exhibition-record-summary.exhibition-blocked-summary {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
   gap: var(--blocked-column-gap);
   min-block-size: 88px;
 }
@@ -357,6 +357,9 @@
 }
 .exhibition-blocked-reason p { margin: 0; }
 .exhibition-blocked-record .exhibition-record-actions { justify-self: end; }
+@media (min-width: 721px) {
+  .exhibition-submission-record.exhibition-blocked-record { padding-inline: clamp(22px, 2.2vw, 40px); }
+}
 @media (max-width: 720px) {
   .exhibition-submission-record.exhibition-blocked-record { grid-template-columns: minmax(0, 1fr); }
   .exhibition-record-summary.exhibition-blocked-summary { min-block-size: 68px; }
