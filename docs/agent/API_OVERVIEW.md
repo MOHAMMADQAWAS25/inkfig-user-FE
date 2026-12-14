@@ -1,4 +1,6 @@
 # Frontend API overview
+
+2026-12-14 [R2 transfer](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) - No API changes in the client. Existing work detail and authorized submission routes renew expired grants. No client-side bucket credentials.
 [HTTP helper](../../src/api/httpClient.ts) is the shared request boundary.
 Environment names only: VITE_USER_API_BASE_URL, VITE_MAIN_API_BASE_URL.
 Configured production hosts: user-api.inkfig-hu.com/api/v1 and main-api.inkfig-hu.com/api/v1.

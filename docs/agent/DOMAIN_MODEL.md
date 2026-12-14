@@ -1,4 +1,6 @@
 # Frontend domain vocabulary
+
+2026-12-14 [R2 transfer](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) - No migration required in this repository.
 Updated: 2026-11-15. Backend DTOs/schema own persistence/invariants;
 [API overview](API_OVERVIEW.md) links authoritative sources.
 
