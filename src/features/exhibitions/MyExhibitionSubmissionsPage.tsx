@@ -2,7 +2,7 @@ import { describeActionError } from "../../api/describeActionError";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
-import { Upload, Check, X, Trash2, Ban, Clock3, Copy, History, RotateCcw } from "lucide-react";
+import { Upload, Check, X, Trash2, Ban, Clock3, Copy, History, RotateCcw, ArrowRight } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
 import { getPublicProfile } from "../profile/profileApi";
@@ -236,10 +236,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       <History size={14} aria-hidden="true"/>{t("attempts.retryTag")} #{item.attempt_number}
     </button>;
   }
-  function retryAction(item:Submission) {
+  function retryAction(item: Submission, inPopup = false) {
     if (!personalHistory || item.action !== "submission_rejected" || item.status !== "rejected" || item.artwork_available === false) return null;
-    if (item.next_submission_id) return <button type="button" aria-haspopup="dialog"
-      onClick={()=>setCompare(item.next_submission_id)}>{t("attempts.later")}</button>;
+    if (item.next_submission_id) return <button type="button" className={inPopup ? "attempt-newer" : undefined} aria-haspopup="dialog"
+      onClick={()=>setCompare(item.next_submission_id)}>{t("attempts.later")}{inPopup && <ArrowRight size={17} aria-hidden="true"/>}</button>;
     if (!checkParticipation || eligibility !== "eligible" || !session || !hasPermission(session.permissions,"works.upload")) return null;
     return <Link className="primary-button attempt-resubmit" to={`/${language}/upload?exhibition=${exhibitionId}&resubmit=${item.submission_id}`}>
       <RotateCcw size={16} aria-hidden="true"/>{t("attempts.resubmit")}
@@ -414,7 +414,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               {duplicateBadge(selected)}
               {attemptBadge(selected)}
             </div> : (!hasWithdrawal || personalHistory) && personalStatus(selected)}
-            {!manage && <>{attemptBadge(selected)}{retryAction(selected)}</>}
+            {!manage && <>{attemptBadge(selected)}{retryAction(selected, true)}</>}
             {manage && selected.action && <div className="submission-popup-date">
               <strong>{t("exhibitions.decidedBy")}</strong> <bdi>{selected.actor_name ?? "—"}</bdi>{submittedAt(selected)}
             </div>}

@@ -18719,3 +18719,41 @@ Direct main Lambda update followed by Cloudflare web release. No new settings, m
 ### Notes
 
 History counts decisions, including multiple decisions for one submission. An undecided request creates no history row. The separate category permissions migration on main is unrelated to participant history and was not run for this task.
+
+## 2026-12-14 - Style resubmission and newer-attempt actions
+
+### Request
+Apply the approved styles to Resubmit in the list and popup, and View newer attempt in the popup.
+
+### Changes
+Give Resubmit a padded olive treatment and give the popup navigation action a tinted outline and directional arrow.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/exhibitions/MyExhibitionSubmissionsPage.tsx and src/features/exhibitions/submissionAttempts.css.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Presentation only. Existing eligibility and navigation apply.
+
+### Frontend
+Full-width popup controls, keyboard focus, RTL arrow direction, and reduced-motion support.
+
+### Verification
+126 Node tests and 612 Vitest tests passed. The production build succeeded.
+
+### Deployment
+Frontend workflow on main.
+
+### Git
+Commit: Style exhibition resubmission actions. Push target: origin/main.
+
+### Notes
+The comparison dialog uses its existing route and data.
