@@ -7,6 +7,8 @@
 .admin-categories table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 16px; }
 .admin-categories th, .admin-categories td { padding: 12px; text-align: start; overflow-wrap: anywhere; border-bottom: 1px solid var(--border); }
 .admin-categories th { color: var(--muted); font-size: .9rem; }
+.admin-categories .admin-category-delete-cell { width: clamp(100px, 20%, 180px); text-align: end; }
+.admin-category-delete { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--danger); background: transparent; font: inherit; cursor: pointer; }
 .admin-categories > p:empty { display: none; }
 .admin-category-dialog { width: min(460px, calc(100% - 32px)); border-radius: 18px; padding: 24px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .admin-category-dialog::backdrop { background: rgb(0 0 0 / .62); }

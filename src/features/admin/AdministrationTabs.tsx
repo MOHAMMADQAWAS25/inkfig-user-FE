@@ -1,13 +1,13 @@
 ﻿import { NavLink } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
-import { hasPermission } from "../../lib/permissions";
+import { hasAnyPermission, hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import "./administrationTabs.css";
 
 export function AdministrationTabs() {
   const { session } = useAuth();
   const { language, t } = useI18n();
-  if (!session || !hasPermission(session.permissions, "work_types.create")) return null;
+  if (!session || !hasAnyPermission(session.permissions, ["work_types.create", "work_types.delete"])) return null;
 
   return <header className="administration-header">
     <h1>{t("nav.administration")}</h1>

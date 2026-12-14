@@ -7,7 +7,8 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
-import { createWorkType, getWorkTypes, type WorkType } from "../works/worksApi";
+import { ConfirmationDialog } from "../layout/ConfirmationDialog";
+import { createWorkType, deleteWorkType, getWorkTypes, type WorkType } from "../works/worksApi";
 import { sortWorkTypes } from "../works/workCategories";
 import { AdministrationTabs } from "./AdministrationTabs";
 
@@ -20,7 +21,10 @@ export function AdminWorkTypesPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const allowed = Boolean(session && hasPermission(session.permissions, "work_types.create"));
+  const [deleting, setDeleting] = useState<WorkType | null>(null);
+  const canCreate = Boolean(session && hasPermission(session.permissions, "work_types.create"));
+  const canDelete = Boolean(session && hasPermission(session.permissions, "work_types.delete"));
+  const allowed = canCreate || canDelete;
   const queryKey = ["work-types"] as const;
   const types = useQuery({ queryKey, queryFn: getWorkTypes, enabled: allowed, staleTime: 300_000 });
   const english = t("admin.categoryEnglish");
@@ -32,7 +36,7 @@ export function AdminWorkTypesPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current) return;
+    if (!canCreate || saving.current) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const nameEn = String(fields.get("en") ?? "").trim();
@@ -63,6 +67,26 @@ export function AdminWorkTypesPage() {
     }
   }
 
+  async function confirmDelete() {
+    if (!canDelete || !deleting || saving.current) return;
+    saving.current = true;
+    setPending(true);
+    setNotice("");
+    setError("");
+    try {
+      await deleteWorkType(deleting.type_id);
+      client.setQueryData<WorkType[]>(queryKey, current => current?.filter(type => type.type_id !== deleting.type_id));
+      void client.invalidateQueries({ queryKey });
+      setDeleting(null);
+      setNotice(t("admin.categoryDeleted"));
+    } catch {
+      setError(t("admin.categoryDeleteFailed"));
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
+  }
+
   return <main className="admin-page users-admin-page app-page-with-sidebar">
     <AppSidebar />
     <section className="admin-shell">
@@ -70,18 +94,21 @@ export function AdminWorkTypesPage() {
       <section className="admin-directory admin-categories">
         <header>
           <div><h2>{t("admin.artworkCategories")}</h2><p>{t("admin.artworkCategoriesDescription")}</p></div>
-          <button type="button" className="primary-button" onClick={() => { setError(""); dialog.current?.showModal(); }}>
+          {canCreate && <button type="button" className="primary-button" onClick={() => { setError(""); dialog.current?.showModal(); }}>
             <Plus size={18} aria-hidden="true" />{t("admin.addCategory")}
-          </button>
+          </button>}
         </header>
         {types.isPending && <p role="status">{t("works.loadingTypes")}</p>}
         {types.isError && <div className="admin-error" role="alert">
           <span>{t("admin.categoryLoadFailed")}</span><button type="button" onClick={() => void types.refetch()}>{t("admin.tryAgain")}</button>
         </div>}
         {types.data && <table>
-          <thead><tr>{nameFields.map(field => <th key={field} scope="col">{field === "ar" ? arabic : english}</th>)}</tr></thead>
+          <thead><tr>{nameFields.map(field => <th key={field} scope="col">{field === "ar" ? arabic : english}</th>)}{canDelete && <th className="admin-category-delete-cell" scope="col">{t("admin.categoryActions")}</th>}</tr></thead>
           <tbody>{types.data.map(type => <tr key={type.type_id}>
             {nameFields.map(field => <td key={field}><bdi dir={field === "ar" ? "rtl" : "ltr"}>{field === "ar" ? type.name_ar : type.name_en}</bdi></td>)}
+            {canDelete && <td className="admin-category-delete-cell"><button type="button" className="admin-category-delete"
+              aria-label={t("admin.deleteCategoryNamed").replace("{name}", language === "ar" ? type.name_ar : type.name_en)}
+              onClick={() => { setError(""); setDeleting(type); }}>{t("admin.deleteCategory")}</button></td>}
           </tr>)}</tbody>
         </table>}
         <p role="status">{notice}</p>
@@ -101,5 +128,10 @@ export function AdminWorkTypesPage() {
         </div>
       </form>
     </dialog>
+    {deleting && <ConfirmationDialog danger alert busy={pending} error={error}
+      title={t("admin.deleteCategoryTitle")} description={t("admin.deleteCategoryDescription")}
+      subject={language === "ar" ? deleting.name_ar : deleting.name_en}
+      confirmLabel={t("admin.deleteCategory")} busyLabel={t("admin.applying")}
+      onConfirm={() => void confirmDelete()} onCancel={() => setDeleting(null)} />}
   </main>;
 }

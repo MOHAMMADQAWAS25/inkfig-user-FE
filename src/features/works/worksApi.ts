@@ -71,6 +71,12 @@ export async function getUserWorks(userId:string,cursor?:string): Promise<WorkPa
 export async function getLikedWorks(cursor?:string): Promise<WorkPage> { return (await requestJson<WorkPage>(mainApiBaseUrl,"GET",`/works/likes${cursorSuffix(cursor)}`)).data; }
 export async function getSavedWorks(cursor?:string): Promise<WorkPage> { return (await requestJson<WorkPage>(mainApiBaseUrl,"GET",`/works/saves${cursorSuffix(cursor)}`)).data; }
 let pendingWorkTypes: Promise<WorkType[]> | null = null;
+export async function deleteWorkType(typeId: string): Promise<void> {
+  await requestJson<null>(mainApiBaseUrl, "DELETE", `/works/types/${encodeURIComponent(typeId)}`);
+  await pendingWorkTypes?.catch(() => undefined);
+  const cached = readCachedWorkTypes();
+  if (cached) cacheWorkTypes(cached.filter(type => type.type_id !== typeId));
+}
 export async function createWorkType(nameEn: string, nameAr: string): Promise<WorkType> {
   const { data } = await requestJson<WorkType>(mainApiBaseUrl, "POST", "/works/types", {
     body: { name_en: nameEn, name_ar: nameAr },

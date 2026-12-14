@@ -109,7 +109,7 @@ export function HomePage() {
       <section ref={galleryFeedRef} className="gallery-feed" aria-label={t("home.collectionTitle")}>
         <div className="gallery-filters" role="group" aria-label={t("home.filters")}>
           <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}>{t("home.filter.all")}</button>
-          {workCategories.map((category) => (
+          {workCategories.filter(category => !availableTypes || availableTypes.some(type => type.code === category.code)).map((category) => (
             <button className={activeCategory === category.code ? "active" : ""} type="button" aria-pressed={activeCategory === category.code} key={category.code} onClick={() => selectCategory(category.code)}>{t(category.label)}</button>
           ))}
           {availableTypes?.filter(type => !workCategories.some(category => category.code === type.code)).map(type => (
