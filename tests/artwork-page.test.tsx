@@ -183,6 +183,24 @@ it("closes moderator deletion with Escape without deleting artwork", async () =>
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it.each([false, true])("checks exhibition edit permission on the owner's menu (granted %s)", async granted => {
+  auth.session = { userId: "artist", permissions: granted ? ["works.upload", "exhibition_works.edit"] : ["works.upload"] };
+  vi.mocked(getWork).mockResolvedValue({ ...sample, exhibitions: [{ exhibition_id: "event", name: "Show", year: 2026 }] });
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
+  expect(Boolean(screen.queryByRole("button", { name: "Edit post" }))).toBe(granted);
+  expect(screen.getByRole("button", { name: "Delete post" })).toBeTruthy();
+});
+
+it("never offers editing another artist's exhibition work", async () => {
+  auth.session = { userId: "staff", permissions: ["works.upload", "exhibition_works.edit", "works.delete_any"] };
+  vi.mocked(getWork).mockResolvedValue({ ...sample, has_exhibition: true });
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
+  expect(screen.queryByRole("button", { name: "Edit post" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Delete as administrator" })).toBeTruthy();
+});
+
 it("keeps download visible while grouping edit and delete", async () => {
   auth.session = { userId: "artist", permissions: ["works.upload", "exhibitions.participate"] };
   mount();

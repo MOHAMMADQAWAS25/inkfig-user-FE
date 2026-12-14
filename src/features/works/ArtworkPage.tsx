@@ -5,6 +5,7 @@ import { ArrowLeft, Bookmark, Copy, Flag, Heart, Share2 } from "lucide-react";
 import { ApiError } from "../../api/httpClient";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
+import { canEditWork } from "./workEditAccess";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
@@ -119,7 +120,7 @@ export function ArtworkPage() {
             creatorAction={<>
               {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
               <OpenedArtworkOwnerMenu t={t} busy={deleting || deleteConfirmation.busy}
-              onEdit={own && can("works.upload") ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
+              onEdit={canEditWork(work, session) ? () => navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : undefined}
               onDelete={own && can("works.upload") ? requestDelete : undefined}
               onModerate={can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />
             </>} />

@@ -120,6 +120,18 @@ describe("mobile profile controls",()=>{
     expect(getOriginalDownload).toHaveBeenCalledWith("work");
   });
 
+  it("locks exhibition edits in the profile menu and through the edit deep link", async () => {
+    const post = { ...artwork, has_exhibition: true };
+    vi.mocked(getUserWorks).mockResolvedValueOnce({ items: [post], next_cursor: null });
+    vi.mocked(getWork).mockResolvedValueOnce(post);
+    const { container } = renderProfile("/en/profile?edit=work");
+    await screen.findByRole("link", { name: "View artwork details: My artwork" });
+    expect(getWork).toHaveBeenCalled();
+    expect(container.querySelector(".work-edit-dialog")).toBeNull();
+    fireEvent.click(container.querySelector(".artwork-owner-menu summary")!);
+    expect(screen.queryByRole("button", { name: "Edit post" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete post" })).toBeTruthy();
+  });
   it("keeps the owner menu without exhibition assignment",async()=>{
     vi.spyOn(window,"scrollTo").mockImplementation(()=>undefined);
     const {container}=renderProfile();
