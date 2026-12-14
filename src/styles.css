@@ -2566,7 +2566,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 /* Visible card identities, stable profile controls and framed exhibition media. */
 .feed-post-card { grid-template-rows:minmax(0,1fr) 44px; }
 .feed-card-footer { display:flex; align-items:center; justify-content:space-between; gap:6px; height:44px; min-width:0; }
-.feed-post-card .feed-card-footer .feed-creator { position:static; display:flex; flex:1 1 0; min-width:0; max-width:100%; min-height:40px; height:auto; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text); font-size:.85rem; font-weight:400; opacity:1; pointer-events:auto; transform:none; }
+.feed-post-card .feed-card-footer .feed-creator { position:static; display:flex; flex:0 1 auto; min-width:0; max-width:100%; min-height:40px; height:auto; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text); font-size:.85rem; font-weight:400; opacity:1; pointer-events:auto; transform:none; }
 .feed-post-card .feed-card-footer .feed-creator :is(img,.feed-creator-initial) { width:28px; height:28px; flex:0 0 28px; }
 .feed-card-footer .feed-creator-name { min-width:0; max-width:100%; }
 .gallery-home .feed-card-footer .feed-creator-name { align-self:stretch; align-content:center; }
@@ -2592,7 +2592,9 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .feed-card-like:hover:not(:disabled),:root .feed-card-like:not(.liked):hover:not(:disabled) svg,
   .artwork-modal-actions .artwork-modal-like:hover:not(:disabled),:root .artwork-modal-actions .artwork-modal-like:not(.liked):hover:not(:disabled) svg { color:#e53935; }
 }
-.feed-post-card .feed-card-footer .feed-creator:hover { color:var(--primary); background:transparent; transform:none; }
+.feed-post-card .feed-card-footer .feed-creator:hover { background:transparent; transform:none; }
+.feed-card-footer .feed-creator-name:hover,
+.feed-card-footer .feed-creator:focus-visible .feed-creator-name { color:var(--primary); }
 .profile-page .profile-actions .profile-report-button,.profile-page .profile-intro .profile-logout { flex:0 0 44px; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; gap:0; justify-content:center; border-radius:12px; transform:none; transition:background-color 160ms ease,color 160ms ease,box-shadow 160ms ease; }
 .profile-page .profile-actions .profile-report-button:is(:hover,:focus-visible),.profile-page .profile-intro .profile-logout:is(:hover,:focus-visible) { width:44px; padding:0; gap:0; background:var(--danger); border-color:var(--danger); color:var(--bg); transform:none; box-shadow:0 4px 14px color-mix(in srgb,var(--danger) 18%,transparent); }
 .profile-page .profile-actions .profile-report-button span,.profile-page .profile-intro .profile-logout > span { display:none; }

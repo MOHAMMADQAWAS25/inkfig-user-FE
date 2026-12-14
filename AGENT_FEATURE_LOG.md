@@ -19045,3 +19045,41 @@ Branch fix/deletion-decision-label.
 
 ### Notes
 The catalog replacement is in a separate checkout.
+
+## 2026-12-15 - Fix gallery username hover area
+
+### Request
+Keep the blank space after the username from activating the hover effect.
+
+### Changes
+Size the creator link to its content and apply hover color directly to the username.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/styles.css.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Gallery card footer styling only.
+
+### Frontend
+Preserves avatar and name links, keyboard focus, and long-name truncation.
+
+### Verification
+126 Node and 620 Vitest tests passed. Production build succeeded. Browser pointer check confirmed the blank gap is inactive and the username responds to hover.
+
+### Deployment
+Frontend workflow on main.
+
+### Git
+Commit: Limit gallery username hover to its text. Push target: origin/main.
+
+### Notes
+The likes control retains its location at the end of the row.
