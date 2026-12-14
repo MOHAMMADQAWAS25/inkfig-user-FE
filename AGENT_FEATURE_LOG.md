@@ -18498,3 +18498,41 @@ Branch fix/exhibition-leaderboard-start.
 
 ### Notes
 The shared clock schedules a timeout and rechecks after a hidden tab becomes visible.
+
+## 2026-12-14 - Fill the deletion request action row
+
+### Request
+Make both decisions fill the width of the popup action section.
+
+### Changes
+Use two equal columns and a 48 px minimum button height.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/exhibitions/mySubmissionPopup.css.
+
+### API
+No changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Deletion request popup styling only.
+
+### Frontend
+Both button labels can wrap when needed.
+
+### Verification
+126 Node tests and 603 Vitest tests passed. Production build succeeded.
+
+### Deployment
+Frontend workflow on main.
+
+### Git
+Commit: Expand deletion request action buttons. Push target: origin/main.
+
+### Notes
+The action grid follows the page direction.
