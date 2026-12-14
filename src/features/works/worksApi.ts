@@ -89,7 +89,10 @@ export async function createWorkType(nameEn: string, nameAr: string): Promise<Wo
 }
 export function getWorkTypes(): Promise<WorkType[]> {
   const cached = readCachedWorkTypes();
-  if (cached) return Promise.resolve(cached);
+  return cached ? Promise.resolve(cached) : refreshWorkTypes();
+}
+
+export function refreshWorkTypes(): Promise<WorkType[]> {
   if (!pendingWorkTypes) pendingWorkTypes = requestJson<WorkType[]>(mainApiBaseUrl, "GET", "/works/types")
     .then(({ data }) => {
       const types = sortWorkTypes(data.filter(isAvailableWorkType));

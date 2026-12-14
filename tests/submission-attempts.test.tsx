@@ -13,7 +13,7 @@ vi.mock("../src/features/auth/AuthContext", () => ({
 vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/features/works/worksApi",async imp=>({
   ...await imp<typeof import("../src/features/works/worksApi")>(),
-  getWorkTypes:async()=>[{type_id:"art",code:"art",name_en:"Art",name_ar:"فن"}]
+  refreshWorkTypes:async()=>[{type_id:"art",code:"art",name_en:"Art",name_ar:"فن"}]
 }));
 const original={title:"My picture",description:"My description",type_id:"art",links:[{url:"https://example.com/",label:"Site"}]};
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({
@@ -42,6 +42,29 @@ it("prefills the rejected attempt, prevents unchanged sends and reuses private m
   fireEvent.change(title,{target:{value:"My corrected title"}});
   fireEvent.click(submit);
   await waitFor(()=>expect(api.resubmitOriginal).toHaveBeenCalledWith("show","a",{...original,title:"My corrected title",secondary_type_id:undefined}));
+});
+
+it.each([
+  ["retired", "also-retired", false],
+  ["retired", "art", true],
+  ["art", "retired", true],
+] as const)("keeps only active categories when retrying %s and %s", async (first, second, retained) => {
+  vi.mocked(api.getSubmissionArtwork).mockResolvedValueOnce({
+    ...original, type_id:first, secondary_type_id:second, work_id:"w", image_url:"/test.jpg",
+    owner_user_id:"me", artist_name:"Artist", type_name_en:"First", type_name_ar:"First",
+    created_at:"2026-12-13", mime_type:"image/jpeg", like_count:0, liked_by_me:false, saved_by_me:false,
+  });
+  render(<MemoryRouter initialEntries={["/en/upload?exhibition=show&resubmit=a"]}><I18nProvider><UploadWorkPage/></I18nProvider></MemoryRouter>);
+  await screen.findByDisplayValue("My picture");
+  const art = await screen.findByRole<HTMLInputElement>("checkbox",{name:"Art"});
+  const submit = screen.getByRole<HTMLButtonElement>("button",{name:"Resubmit"});
+  expect(screen.getByText(/Some previous categories/)).toBeTruthy();
+  expect(art.disabled).toBe(false);
+  expect(art.checked).toBe(retained);
+  expect(submit.disabled).toBe(!retained);
+  if (!retained) fireEvent.click(art);
+  fireEvent.click(submit);
+  await waitFor(()=>expect(api.resubmitOriginal).toHaveBeenCalledWith("show","a",{...original,secondary_type_id:undefined}));
 });
 
 it("shows both attempts, decision and changed fields with reviewer scope",async()=>{

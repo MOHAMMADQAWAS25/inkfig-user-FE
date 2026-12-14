@@ -6,7 +6,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from "react-route
 import { CloudUpload, FileText, Image, ImagePlus, Link2, Plus, Trash2, Type, Video, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
-import { getWorkTypes, validateWorkFile, MAX_WORK_FILE_SIZE, WORK_IMAGE_TYPES } from "./worksApi";
+import { getWorkTypes, refreshWorkTypes, validateWorkFile, MAX_WORK_FILE_SIZE, WORK_IMAGE_TYPES } from "./worksApi";
 import { describeActionError } from "../../api/describeActionError";
 import { MAX_WEB_WORK_LINKS, validateWorkLinks } from "./workLinkValidation";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
@@ -185,7 +185,7 @@ function UploadForm() {
    setPreview({file:previewFile,url});
    return()=>URL.revokeObjectURL(url);
  },[previewFile]);
- const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeIds,setTypeIds]=useState<string[]>([]); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState("");
+ const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [selectedIds,setTypeIds]=useState<string[]>([]); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState("");
  function rejectLongVideo() {
    setFile(null);
    setPreviewFile(null);
@@ -291,14 +291,20 @@ function UploadForm() {
    }).catch(cause=>{if(!signal.aborted)setError(describeActionError(cause,t,t("exhibitions.failed")));});
    return ()=>controller.abort();
  },[exhibitionId,sourceId,session?.userId]);
+ // Restored selections may refer to categories retired since the original upload.
+ // Use the same ordered set for the picker, submit validation and every payload.
+ const typeIds = selectedIds.filter(id => types.some(type => type.type_id === id));
  const [typesStatus,setTypesStatus]=useState<"loading"|"ready"|"error">(()=>readCachedWorkTypes() ? "ready" : "loading");
  const [typesRequest,setTypesRequest]=useState(0);
  useEffect(()=>{
-   let active=true;if (!readCachedWorkTypes()) setTypesStatus("loading");
-   getWorkTypes().then(items=>{if(active){setTypes(items);setTypesStatus("ready");}})
+   let active=true;
+   const refresh = Boolean(sourceId || recovered.current);
+   if (refresh || !readCachedWorkTypes()) setTypesStatus("loading");
+   const request = refresh ? refreshWorkTypes() : getWorkTypes();
+   request.then(items=>{if(active){setTypes(items);setTypesStatus("ready");}})
      .catch(()=>{if(active)setTypesStatus("error");});
    return()=>{active=false;};
- },[typesRequest]);
+ },[typesRequest,sourceId]);
  const [exhibitionName,setExhibitionName]=useState("");
  const [exhibitionReady,setExhibitionReady]=useState(false);
  useEffect(()=>{setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language]);
@@ -340,7 +346,7 @@ function UploadForm() {
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
  async function submit(event: FormEvent) {
    event.preventDefault();
-   if (sendingRef.current || (sourceId && (!previous || !exhibitionId)) || convertingAvi || convertingImage || !typeIds.length || (exhibitionId && !exhibitionReady)) return;
+   if (sendingRef.current || typesStatus !== "ready" || (sourceId && (!previous || !exhibitionId)) || convertingAvi || convertingImage || !typeIds.length || (exhibitionId && !exhibitionReady)) return;
    if (title.trim().length < 3 || title.trim().length > 60 || description.length > 1000) { setError(t("validation.artworkText")); return; }
    const used = links.filter(link => link.url.trim() || link.label.trim());
    const linkIssue = validateWorkLinks(used);
@@ -415,6 +421,8 @@ function UploadForm() {
          <small>{t("attempts.retryChange")}</small>
        </section>}
        <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input required minLength={3} maxLength={60} value={title} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/60</small></label>
+       {typesStatus==="ready" && types.length > 0 && typeIds.length < selectedIds.length &&
+         <p className="form-message" role="status">{t("works.retiredSelection")}</p>}
        {typesStatus==="ready"&&(types.length ? <WorkTypePicker types={types} value={typeIds} onChange={setTypeIds} disabled={false}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
        {typesStatus==="loading"&&<WorkTypePickerSkeleton/>}
        {typesStatus==="error"&&<div className="form-message error-message" role="alert"><p>{t("works.loadFailed")}</p><button type="button" className="text-button" onClick={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}>{t("feed.retry")}</button></div>}

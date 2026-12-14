@@ -5,12 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { translations } from "../src/i18n/resources";
 import { UploadWorkPage } from "../src/features/works/UploadWorkPage";
-import { getWorkTypes, type WorkType } from "../src/features/works/worksApi";
+import * as uploads from "../src/features/works/VideoUploadProvider";
+import { getWorkTypes, refreshWorkTypes, type WorkType } from "../src/features/works/worksApi";
 import { cacheWorkTypes } from "../src/features/works/workTypesCache";
 
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { userId: "viewer", permissions: ["works.upload"] } }) }));
 vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => null }));
-vi.mock("../src/features/works/worksApi", async importOriginal => ({ ...await importOriginal<typeof import("../src/features/works/worksApi")>(), getWorkTypes: vi.fn() }));
+vi.mock("../src/features/works/worksApi", async importOriginal => ({ ...await importOriginal<typeof import("../src/features/works/worksApi")>(), getWorkTypes: vi.fn(), refreshWorkTypes: vi.fn() }));
 
 function deferred() {
   let resolve!: (items: WorkType[]) => void;
@@ -43,6 +44,25 @@ it("renders cached official type buttons on the first render rather than waiting
   cacheWorkTypes(types);vi.mocked(getWorkTypes).mockReturnValue(new Promise(()=>{}));
   mount();expect(screen.getByRole("checkbox",{name:"Digital Art"})).toBeTruthy();
   expect(document.querySelector(".work-type-skeleton")).toBeNull();
+});
+
+it("refreshes a stale catalog for a recovered draft and retains the active secondary category", async () => {
+  const old = {type_id:"old", code:"old", name_en:"Old", name_ar:"Old"};
+  cacheWorkTypes([old, ...types]);
+  const request = deferred();
+  vi.mocked(refreshWorkTypes).mockReturnValue(request.promise);
+  vi.spyOn(uploads,"useVideoUpload").mockReturnValue({
+    locked:false, start:vi.fn(), takePhotoDraft:vi.fn().mockReturnValueOnce({
+      title:"Draft", description:"", typeId:"old", secondaryTypeId:"art", links:[]
+    })
+  });
+  mount();
+  expect(vi.mocked(refreshWorkTypes)).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("checkbox",{name:"Old"})).toBeNull();
+  await act(async () => request.resolve(types));
+  expect(screen.getByRole<HTMLInputElement>("checkbox",{name:"Digital Art"}).checked).toBe(true);
+  expect(screen.getByText(translations.en["works.retiredSelection"])).toBeTruthy();
+  expect(screen.getByText(/1 of 2 selected/)).toBeTruthy();
 });
 
 it("shows the empty state only after a successful empty response", async () => {
