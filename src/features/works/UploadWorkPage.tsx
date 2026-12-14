@@ -172,7 +172,7 @@ export function UploadWorkPage() {
    setPreview({file:previewFile,url});
    return()=>URL.revokeObjectURL(url);
  },[previewFile]);
- const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeId,setTypeId]=useState(""); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState("");
+ const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [typeIds,setTypeIds]=useState<string[]>([]); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState("");
  function rejectLongVideo() {
    setFile(null);
    setPreviewFile(null);
@@ -250,7 +250,7 @@ export function UploadWorkPage() {
    setPreviewFile(null);
    setError("");
    if (fileInputRef.current) fileInputRef.current.value = "";
-   setTypeId(draft.typeId);
+   setTypeIds(draft.secondaryTypeId ? [draft.typeId, draft.secondaryTypeId] : [draft.typeId]);
    setTitle(draft.title);
    setDescription(draft.description);
    setLinks(draft.links.length ? draft.links : [{label:"",url:""}]);
@@ -304,7 +304,7 @@ export function UploadWorkPage() {
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
  function submit(event: FormEvent) {
    event.preventDefault();
-   if (convertingAvi || convertingImage || !typeId || (exhibitionId && !exhibitionReady)) return;
+   if (convertingAvi || convertingImage || !typeIds.length || (exhibitionId && !exhibitionReady)) return;
    if (title.trim().length < 3 || title.trim().length > 60 || description.length > 1000) { setError(t("validation.artworkText")); return; }
    const used = links.filter(link => link.url.trim() || link.label.trim());
    const linkIssue = validateWorkLinks(used);
@@ -318,7 +318,7 @@ export function UploadWorkPage() {
      const bytes = Uint8Array.from(atob(poster.split(",")[1]), character => character.charCodeAt(0));
      const video = videoRef.current;
      if (!videoUpload?.start({
-       file, title, description, typeId, links: used,
+       file, title, description, typeId: typeIds[0], secondaryTypeId: typeIds[1], links: used,
        poster: new Blob([bytes], { type: "image/jpeg" }),
        width: nativeFallback ? video?.videoWidth ?? 0 : dimensions.width,
        height: nativeFallback ? video?.videoHeight ?? 0 : dimensions.height,
@@ -334,7 +334,7 @@ export function UploadWorkPage() {
    }
    const message = fileErrorMessage(file);
    if (message) { setError(message); return; }
-   if (!videoUpload?.start({ typeId, title, description, links: used, file, exhibitionId: exhibitionId ?? undefined })) {
+   if (!videoUpload?.start({ typeId: typeIds[0], secondaryTypeId: typeIds[1], title, description, links: used, file, exhibitionId: exhibitionId ?? undefined })) {
      setError(t("works.backgroundBusy"));
      return;
    }
@@ -350,14 +350,14 @@ export function UploadWorkPage() {
      <div className="upload-details-column"><section className="upload-card upload-details">
        <header className="upload-heading"><span className="upload-heading-icon"><ImagePlus size={34} aria-hidden="true"/></span><div><h1 id="upload-title">{t("works.uploadTitle")}</h1><p>{t("works.uploadDescription")}</p></div></header>
        <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input required minLength={3} maxLength={60} value={title} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/60</small></label>
-       {typesStatus==="ready"&&(types.length ? <WorkTypePicker types={types} value={typeId} onChange={setTypeId} disabled={false}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
+       {typesStatus==="ready"&&(types.length ? <WorkTypePicker types={types} value={typeIds} onChange={setTypeIds} disabled={false}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
        {typesStatus==="loading"&&<WorkTypePickerSkeleton/>}
        {typesStatus==="error"&&<div className="form-message error-message" role="alert"><p>{t("works.loadFailed")}</p><button type="button" className="text-button" onClick={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}>{t("feed.retry")}</button></div>}
        <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={1000} value={description} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/1000</small></label>
        {mobile&&relatedLinks}
        {videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
-       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||!file||(isVideo&&!validVideoSelection)||!typeId||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
+       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||!file||(isVideo&&!validVideoSelection)||!typeIds.length||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
      </section>
        {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.limitHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
      </div>

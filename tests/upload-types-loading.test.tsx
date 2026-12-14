@@ -30,18 +30,18 @@ it.each(["en", "ar"] as const)("does not flash an empty/error message while type
   mount(language);
   expect(screen.queryByText(translations[language]["works.noTypes"])).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.getByRole("status").textContent).toBe(translations[language]["works.loadingTypes"]);
   expect(document.querySelectorAll(".work-type-skeleton")).toHaveLength(7);
   expect(screen.getByRole<HTMLButtonElement>("button", { name: translations[language]["works.publish"] }).disabled).toBe(true);
   await act(async () => request.resolve(types));
-  expect(screen.getByRole("radio", { name: language === "en" ? "Digital Art" : "فن رقمي" })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: language === "en" ? "Digital Art" : "فن رقمي" })).toBeTruthy();
   expect(screen.queryByText(translations[language]["works.noTypes"])).toBeNull();
 });
 
 it("renders cached official type buttons on the first render rather than waiting for an effect",()=>{
   cacheWorkTypes(types);vi.mocked(getWorkTypes).mockReturnValue(new Promise(()=>{}));
-  mount();expect(screen.getByRole("radio",{name:"Digital Art"})).toBeTruthy();
+  mount();expect(screen.getByRole("checkbox",{name:"Digital Art"})).toBeTruthy();
   expect(document.querySelector(".work-type-skeleton")).toBeNull();
 });
 
@@ -63,7 +63,7 @@ it("keeps failure distinct from empty data and retries without flashing either m
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByText(translations.en["works.noTypes"])).toBeNull();
   await act(async () => retry.resolve(types));
-  expect(screen.getByRole("radio", { name: "Digital Art" })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Digital Art" })).toBeTruthy();
   expect(getWorkTypes).toHaveBeenCalledTimes(2);
 });
 
@@ -74,7 +74,7 @@ it("ignores a previous page's pending request after unmount", async () => {
   await act(async () => old.resolve([]));
   expect(screen.queryByText(translations.en["works.noTypes"])).toBeNull();
   await act(async () => current.resolve(types));
-  expect(screen.getByRole("radio", { name: "Digital Art" })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Digital Art" })).toBeTruthy();
 });
 it.each([["en",true],["ar",true],["en",false],["ar",false]] as const)("places one editable links section in the correct %s layout (phone=%s)",(language,mobile)=>{
   vi.stubGlobal("matchMedia",()=>({matches:mobile,addEventListener:vi.fn(),removeEventListener:vi.fn()}));

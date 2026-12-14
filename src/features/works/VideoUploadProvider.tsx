@@ -192,15 +192,15 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
             else if (error.status === 404) recovery = job.input.exhibitionId ? "exhibition" : "photo";
           }
           if (recovery === "photo" || recovery === "exhibition") {
-            const { title, description, typeId, links, exhibitionId } = job.input;
-            recoveryDraft.current = { title, description, typeId, links, exhibitionId };
+            const { title, description, typeId, secondaryTypeId, links, exhibitionId } = job.input;
+            recoveryDraft.current = { title, description, typeId, secondaryTypeId, links, exhibitionId };
           }
         }
         if (videoInput) {
           if (error instanceof VideoPreparationError || (error instanceof ApiError && [413, 415, 422].includes(error.status))) {
             recovery = "photo";
-            const { title, description, typeId, links, exhibitionId } = job.input;
-            recoveryDraft.current = { title, description, typeId, links, exhibitionId };
+            const { title, description, typeId, secondaryTypeId, links, exhibitionId } = job.input;
+            recoveryDraft.current = { title, description, typeId, secondaryTypeId, links, exhibitionId };
           } else if (error instanceof ApiError && error.status === 401) {
             recovery = "login";
           } else if (error instanceof ApiError && job.draftId && error.status === 404 &&

@@ -397,7 +397,7 @@ function renderBackgroundUpload(route: string) {
 describe("upload preview and card reset",()=>{
   it("accepts dropped images, rejects unsupported replacements and keeps the selected file",async()=>{
     const {container}=render(<MemoryRouter initialEntries={["/en/upload"]}><UploadWorkPage/></MemoryRouter>);
-    await screen.findByRole("radio",{name:"Digital art"});
+    await screen.findByRole("checkbox",{name:"Digital art"});
     const drop=container.querySelector(".work-file-field")!;
     fireEvent.dragOver(drop);expect(drop.getAttribute("data-dragging")).toBe("true");
     fireEvent.drop(drop,{dataTransfer:{files:[new File(["image"],"dropped.png",{type:"image/png"})]}});
@@ -412,13 +412,13 @@ describe("upload preview and card reset",()=>{
   });
   it.each(["/en/upload","/en/upload?exhibition=event"])("cancels %s back to its own context",async route=>{
     render(<MemoryRouter initialEntries={[route]}><UploadWorkPage/><RouteProbe/></MemoryRouter>);
-    await screen.findByRole("radio",{name:"Digital art"});
+    await screen.findByRole("checkbox",{name:"Digital art"});
     fireEvent.click(screen.getByRole("button",{name:"Cancel"}));
     expect(screen.getByTestId("route").textContent).toBe(route.includes("exhibition")?"/en/exhibition/event":"/en");
   });
   it("explains the five-link limit and allows another link after removing one", async () => {
     render(<MemoryRouter initialEntries={["/en/upload"]}><UploadWorkPage/></MemoryRouter>);
-    await screen.findByRole("radio", { name: "Digital art" });
+    await screen.findByRole("checkbox", { name: "Digital art" });
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Add another link" }));
     expect(screen.getAllByRole("textbox", { name: "Link URL" })).toHaveLength(5);
     expect(screen.queryByRole("button", { name: "Add another link" })).toBeNull();
@@ -437,10 +437,10 @@ describe("upload preview and card reset",()=>{
       };
     }));
     const { container } = renderBackgroundUpload("/en/upload");
-    await screen.findByRole("radio", {name:"Digital art"});
+    await screen.findByRole("checkbox", {name:"Digital art"});
     fireEvent.change(screen.getByLabelText("Artwork file"), {target:{files:[new File(["image"],"photo.png",{type:"image/png"})]}});
     fireEvent.change(screen.getByRole("textbox", {name:translations.en["works.title"]}), {target:{value:"My photo"}});
-    fireEvent.click(screen.getByRole("radio", {name:"Digital art"}));
+    fireEvent.click(screen.getByRole("checkbox", {name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
     expect(screen.getByTestId("route").textContent).toBe("/en");
     await screen.findByText("47%");
@@ -465,7 +465,7 @@ describe("upload preview and card reset",()=>{
     expect(container.querySelector(".upload-media-panel")?.contains(context)).toBe(false);
     fireEvent.change(await screen.findByLabelText("Artwork file"),{target:{files:[new File(["image"],"art.png",{type:"image/png"})]}});
     fireEvent.change(screen.getByRole("textbox",{name:translations.en["works.title"]}),{target:{value:"My painting"}});
-    fireEvent.click(screen.getByRole("radio",{name:"Digital art"}));
+    fireEvent.click(screen.getByRole("checkbox",{name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
     expect(screen.getByTestId("route").textContent).toBe("/en/exhibition/event");
     fireEvent.click(screen.getByRole("button", {name:"Go to settings"}));
@@ -482,12 +482,12 @@ describe("upload preview and card reset",()=>{
   it.each(["/en/upload", "/en/upload?exhibition=event"])("shows the minimum-resolution error without submitting a work in %s", async route => {
     vi.mocked(uploadWork).mockRejectedValueOnce(new WorkImageDimensionsError("too-small"));
     const { container } = renderBackgroundUpload(route);
-    await screen.findByRole("radio", { name:"Digital art" });
+    await screen.findByRole("checkbox", { name:"Digital art" });
     if (route.includes("exhibition")) await screen.findByText("Spring exhibition");
     expect(screen.getByText(translations.en["works.minimumDimensions"])).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Artwork file"), { target:{ files:[new File(["small"], "small.png", { type:"image/png" })] } });
     fireEvent.change(screen.getByRole("textbox", { name:translations.en["works.title"] }), { target:{ value:"Small artwork" } });
-    fireEvent.click(screen.getByRole("radio", { name:"Digital art" }));
+    fireEvent.click(screen.getByRole("checkbox", { name:"Digital art" }));
     fireEvent.submit(container.querySelector("form")!);
     await screen.findByText(translations.en["works.imageTooSmall"]);
     expect(screen.getByTestId("route").textContent).toBe(route.includes("exhibition") ? "/en/exhibition/event" : "/en");
@@ -584,7 +584,7 @@ describe("upload preview and card reset",()=>{
     expect(screen.getByAltText("Cover preview")).toBeTruthy();
     expect(container.querySelectorAll(".video-trim-frames img")).toHaveLength(1);
     fireEvent.change(screen.getByLabelText(/Work title/), { target: { value: "Clip" } });
-    fireEvent.click(await screen.findByRole("radio", { name: "Digital art" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Digital art" }));
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Upload and publish" }).disabled).toBe(false);
     unmount();
     expect(worker.terminate).toHaveBeenCalled();
@@ -698,7 +698,7 @@ it.each(["video", "photo"].flatMap(media =>
   try {
     const route = "/" + language + "/upload" + (exhibition ? "?exhibition=event" : "");
     const {container} = render(<MemoryRouter initialEntries={[route]}><UploadWorkPage/><RouteProbe/></MemoryRouter>);
-    const category = await screen.findByRole("radio");
+    const category = await screen.findByRole("checkbox");
     if(exhibition) await screen.findByText("Spring exhibition");
     const file = media === "video" ? new File(["video"], "clip.mp4", {type:"video/mp4"}) :
       new File(["photo"], "photo.png", {type:"image/png"});

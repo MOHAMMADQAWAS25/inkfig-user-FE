@@ -9,7 +9,7 @@ export type WorkExhibition = { exhibition_id: string; name: string; year: number
 export type WorkType = { type_id: string; code: string; name_en: string; name_ar: string };
 export type WorkLink = { url: string; label: string | null };
 export type ImageMedia = { url: string; width: number; height: number; dominantColor: string; sizes: { w: number; url: string }[] };
-export type Work = { exhibition_rating?: WorkRatingSummary | null; has_exhibition?: boolean; exhibitions?: WorkExhibition[]; work_id: string; owner_user_id: string; artist_name: string; artist_avatar_url?: string | null; type_id: string; type_name_en: string; type_name_ar: string; title: string; description: string; links: WorkLink[]; image_url: string; video_url?: string; video_duration_ms?: number | null; mime_type: string; like_count: number; liked_by_me: boolean; saved_by_me: boolean; created_at: string; search_rank?: number | null; similarity_score?: number | null };
+export type Work = { exhibition_rating?: WorkRatingSummary | null; has_exhibition?: boolean; exhibitions?: WorkExhibition[]; work_id: string; owner_user_id: string; artist_name: string; artist_avatar_url?: string | null; type_id: string; secondary_type_id?: string | null; secondary_type_name_en?: string | null; secondary_type_name_ar?: string | null; type_name_en: string; type_name_ar: string; title: string; description: string; links: WorkLink[]; image_url: string; video_url?: string; video_duration_ms?: number | null; mime_type: string; like_count: number; liked_by_me: boolean; saved_by_me: boolean; created_at: string; search_rank?: number | null; similarity_score?: number | null };
 export type FeedWork = Work & { media?: ImageMedia | null };
 export type WorkPage = { items: FeedWork[]; next_cursor: string | number | null };
 export type InfiniteFeedPage = { items: FeedWork[]; nextCursor: string | number | null; hasNextPage: boolean };
@@ -101,7 +101,7 @@ export async function getOriginalDownload(workId: string): Promise<string> {
 
 const validatedPhotos = new WeakSet<File>();
 
-export async function uploadWork(input: {typeId:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onReview?:()=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
+export async function uploadWork(input: {typeId:string; secondaryTypeId?:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onReview?:()=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
   if (input.poster) {
     if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {
       throw new Error("The compressed video must fit within 6 MiB.");
@@ -116,7 +116,7 @@ export async function uploadWork(input: {typeId:string; title:string; descriptio
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
   input.signal?.throwIfAborted();
-  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|"pending_review"|null; video_state?:"published"|"pending_review"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
+  const prepared = (await requestJson<{work_id:string; upload_url:string; poster_upload_url?:string|null; photo_state?:"uploaded"|"published"|"pending_review"|null; video_state?:"published"|"pending_review"|null; upload_format?:"raw"|"multipart"}>(mainApiBaseUrl, "POST", "/works/uploads", {signal:input.signal,body:{type_id:input.typeId,secondary_type_id:input.secondaryTypeId,title:input.title,description:input.description,links,file_name:input.file.name,mime_type:input.file.type,file_size:input.file.size,poster_size:input.poster?.size,exhibition_id:input.exhibitionId,video_upload_key:input.videoUploadKey,photo_upload_key:input.photoUploadKey,photo_draft_id:input.photoDraftId}})).data;
   if (input.videoUploadKey) input.onVideoPrepared?.(prepared.work_id);
   if (input.videoUploadKey && prepared.video_state) {
     if (prepared.video_state === "pending_review") input.onReview?.();
@@ -216,10 +216,10 @@ function waitForPhotoPublication(delay: number, signal?: AbortSignal): Promise<v
 
 export async function setWorkLike(id:string, liked:boolean):Promise<void> { await requestJson<null>(mainApiBaseUrl, liked ? "PUT" : "DELETE", `/works/${id}/like`); }
 export async function setWorkSave(id:string, saved:boolean):Promise<void> { await requestJson<null>(mainApiBaseUrl, saved ? "PUT" : "DELETE", `/works/${id}/save`); }
-export async function updateWork(id:string,input:{typeId:string;title:string;description:string;links:WorkLink[]}):Promise<void>{
+export async function updateWork(id:string,input:{typeId:string;secondaryTypeId?:string|null;title:string;description:string;links:WorkLink[]}):Promise<void>{
   const links=input.links.filter(link=>link.url.trim()).map(link=>({url:link.url.trim(),label:link.label?.trim()||null}));
   if(links.length>10||links.some(link=>!isValidWorkUrl(link.url))||new Set(links.map(link=>link.url)).size!==links.length)throw new Error("Invalid work links");
-  await requestJson<null>(mainApiBaseUrl,"PATCH",`/works/${id}`,{body:{type_id:input.typeId,title:input.title.trim(),description:input.description.trim(),links}});
+  await requestJson<null>(mainApiBaseUrl,"PATCH",`/works/${id}`,{body:{type_id:input.typeId,secondary_type_id:input.secondaryTypeId,title:input.title.trim(),description:input.description.trim(),links}});
 }
 export async function deleteWork(id:string):Promise<void>{await requestJson<null>(mainApiBaseUrl,"DELETE",`/works/${id}`);}
 export async function deleteWorkAsModerator(id:string,reason:string):Promise<void>{await requestJson<null>(mainApiBaseUrl,"DELETE",`/works/${id}/moderation`,{body:{reason:reason.trim()}});}

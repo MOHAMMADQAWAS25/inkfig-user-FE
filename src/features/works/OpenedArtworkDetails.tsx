@@ -44,6 +44,7 @@ export function OpenedArtworkDetails({
     <ArtworkDisclosure key={work.work_id} kind="tags">
       <div className="artwork-page-tags artwork-opened-tags">
         <span className="artwork-page-category">{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
+        {work.secondary_type_id && <span className="artwork-page-category">{language === "ar" ? work.secondary_type_name_ar : work.secondary_type_name_en}</span>}
         {showExhibitionTags && <WorkExhibitionBadge exhibitions={work.exhibitions} compact />}
       </div>
     </ArtworkDisclosure>

@@ -12,6 +12,7 @@ export type VideoUploadInput = {
   title: string;
   description: string;
   typeId: string;
+  secondaryTypeId?: string;
   links: { label: string; url: string }[];
   exhibitionId?: string;
 };
@@ -65,6 +66,7 @@ export async function sendLocalVideo(input: VideoUploadInput, file: File, key: s
   const response = await sendWithUploadProgress("/api/videos", {
     method: "POST", headers: { "Content-Type": "application/json" }, signal,
     body: JSON.stringify({ name: input.file.name, video, poster, duration: input.duration, typeId: input.typeId,
+      secondaryTypeId: input.secondaryTypeId,
       title: input.title, description: input.description, links: input.links, client_upload_id: key }),
     onProgress: (loaded, total) => onProgress(total ? Math.min(100, Math.floor(loaded / total * 100)) : null),
     onSent,

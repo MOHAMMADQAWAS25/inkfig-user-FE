@@ -2055,6 +2055,8 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .work-type-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
 .work-type-options .work-type-option { position: relative; display: flex; align-items: center; gap: 9px; min-height: 52px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); cursor: pointer; transition: border-color 150ms ease,background-color 150ms ease; }
 .work-type-option input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.work-type-selection-count { margin: 0 0 8px; color: var(--muted); font-size: .85rem; }
+.work-type-option:has(input:disabled) { opacity: .55; cursor: default; }
 .work-type-option > svg { flex-shrink: 0; color: var(--muted); }
 .work-type-option > span:not(.work-type-indicator) { min-width: 0; font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
 .work-type-indicator { flex: 0 0 14px; width: 14px; height: 14px; margin-inline-start: auto; border: 1px solid var(--muted); border-radius: 50%; }
