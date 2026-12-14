@@ -143,11 +143,11 @@ export async function getEligibleExhibitions(cursor = 0, exhibitionId?: string, 
 }
 export const reviewActions = ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed"] as const;
 export type ReviewAction = typeof reviewActions[number];
-export type ReviewCounts = { pending: number; withdrawals: number; history: number };
+export type ReviewCounts = { pending?: number; withdrawals?: number; current?: number; history: number };
 export async function removeExhibitionWork(id: string, workId: string, reason: string) {
   await requestJson(mainApiBaseUrl, "POST", `/exhibitions/${id}/works/${workId}/remove`, { body: { reason } });
 }
-export async function getSubmissions(id: string, scope: string, cursor = 0, status?: "approved" | "pending" | "rejected" | "removed" | ReviewAction) {
+export async function getSubmissions(id: string, scope: string, cursor = 0, status?: "approved" | "pending" | "rejected" | "removed" | "withdrawal_pending" | ReviewAction) {
   return (
     await requestJson<Page<Submission> & {counts?: ReviewCounts}>(
       mainApiBaseUrl,

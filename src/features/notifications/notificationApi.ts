@@ -10,6 +10,6 @@ export async function getWebSocketTicket():Promise<WebSocketTicket>{return (awai
 export async function getUnreadNotificationCount(){return (await requestJson<{unread_count:number}>(userApiBaseUrl,"GET","/notifications/unread-count")).data;}
 
 export function notificationTarget(item:NotificationItem,language:string){
-  if(item.event_type.startsWith("submission_")||item.event_type.startsWith("withdrawal_"))return item.exhibition_id?`/${language}/exhibition/${item.exhibition_id}/submissions`:`/${language}/exhibition`;
+  if(item.event_type.startsWith("submission_")||item.event_type.startsWith("withdrawal_"))return item.exhibition_id?`/${language}/exhibition/${item.exhibition_id}/submissions?tab=history`:`/${language}/exhibition`;
   return item.event_type==="like"&&item.work_id?`/${language}/artwork/${item.work_id}`:`/${language}/profile/${item.actor_user_id}`;
 }

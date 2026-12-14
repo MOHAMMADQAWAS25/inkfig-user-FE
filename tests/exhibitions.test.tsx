@@ -24,7 +24,7 @@ const state = vi.hoisted(() => ({ role: "user" as string, pending:0, withdrawals
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
-    session: { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate"] : ["exhibitions.manage", "exhibitions.remove_work"] },
+    session: { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload"] : ["exhibitions.manage", "exhibitions.remove_work"] },
   }),
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({
@@ -529,6 +529,47 @@ it("does not allow blocked or full exhibitions to offer an upload link", async (
   expect(screen.queryByRole("link", { name: "Participate" })).toBeNull();
   expect((screen.getByRole("button", { name: "Participate" }) as HTMLButtonElement).disabled).toBe(true);
 });
+it("keeps decisions separate for the same work and only offers a new attempt on the latest rejection", async () => {
+  const rejected = { ...record, status: "rejected", rejection_reason: "Fix the title", action: "submission_rejected" as const };
+  vi.mocked(api.getSubmissions).mockImplementation(async (_, scope, cursor) => ({
+    counts: { current: 1, history: 4 },
+    items: scope === "current" ? [record] : cursor ? [
+      { ...rejected, submission_id: "old", history_id: 1, next_submission_id: "entry" },
+    ] : [
+      { ...rejected, history_id: 4 },
+      { ...record, submission_id: "second", status: "deleted", action: "work_removed" as const, history_id: 3 },
+      { ...record, submission_id: "second", status: "approved", action: "submission_approved" as const, history_id: 2 },
+    ],
+    next_cursor: scope === "my_history" && !cursor ? 20 : null,
+  }));
+  const { container } = personalView();
+  await screen.findByText("Painting");
+  fireEvent.click(screen.getByRole("button", { name: /History.*4/ }));
+  const retry = await screen.findByRole("link", { name: "Resubmit" });
+  expect(retry.getAttribute("href")).toBe("/en/upload?exhibition=event&resubmit=entry");
+  expect(api.getSubmissions).toHaveBeenCalledWith("event", "my_history", 0, undefined);
+  expect(container.querySelectorAll("article.exhibition-submission-record")).toHaveLength(3);
+  expect(container.querySelector(".exhibition-record-actions .danger")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+  await screen.findByRole("button", { name: "View newer attempt" });
+  expect(screen.getAllByRole("link", { name: "Resubmit" })).toHaveLength(1);
+  fireEvent.click(screen.getAllByText("Painting")[0]);
+  await waitFor(() => expect(api.getSubmissionArtwork).toHaveBeenCalledWith("event", "entry", "mine", expect.any(AbortSignal)));
+  await screen.findByText("Decision date");
+});
+
+it("keeps a rejection visible without a retry link when participation is blocked", async () => {
+  vi.mocked(api.getEligibleExhibitions).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(api.getSubmissions).mockImplementation(async (_, scope) => ({
+    items: scope === "current" ? [] : [{ ...record, history_id: 1, action: "submission_rejected" as const, status: "rejected" }],
+    next_cursor: null,
+  }));
+  personalView();
+  fireEvent.click(screen.getByRole("button", { name: /History/ }));
+  await screen.findByText("Painting");
+  expect(screen.queryByRole("link", { name: "Resubmit" })).toBeNull();
+});
+
 it("filters one personal record list with server-side status pagination", async () => {
   vi.mocked(api.getSubmissions).mockImplementation(async (_id, _scope, cursor = 0, status) => ({
     items: status === "pending" ? [{ submission_id: "pending", work_id: "work", user_id: "me", artist_name: "Me", title: "Pending painting", image_url: "/art.jpg", status: "pending", rejection_reason: null, created_at: "2026-10-18T12:00:00Z" }] : [],
@@ -543,10 +584,10 @@ it("filters one personal record list with server-side status pagination", async 
   expect(back.getAttribute("href")).toBe("/en/exhibition/event");
   expect(back.textContent).toBe("");
   await within(pending).findByText("Pending painting");
-  expect(api.getSubmissions).toHaveBeenCalledWith("event", "mine", 0, undefined);
-  expect(api.getSubmissions).toHaveBeenCalledWith("event", "mine", 0, "pending");
+  expect(api.getSubmissions).toHaveBeenCalledWith("event", "current", 0, undefined);
+  expect(api.getSubmissions).toHaveBeenCalledWith("event", "current", 0, "pending");
   fireEvent.click(within(pending).getByRole("button", { name: "Load more" }));
-  await waitFor(() => expect(api.getSubmissions).toHaveBeenCalledWith("event", "mine", 20, "pending"));
+  await waitFor(() => expect(api.getSubmissions).toHaveBeenCalledWith("event", "current", 20, "pending"));
 });
 it("layers a decorative blurred banner behind the uncropped original", () => {
   const { container } = render(

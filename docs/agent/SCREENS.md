@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-14 — My Submissions has separate current and history tabs with counts, filters and pagination. Private details and attempt comparisons continue using mine.
+
 2026-12-14 (046) My Submissions offers Resubmit for eligible latest rejections. The blue attempt badge opens private comparisons in submissions, review and history. It can coexist with duplicate and content warnings.
 
 2026-12-14 [Exhibition edits](../collaboration/tasks/INKFIG-EXHIBITION-EDIT-044.md) - Profile Posts, the profile edit link and artwork detail hide exhibition edits unless the owner has works.upload and exhibition_works.edit. No media replacement or edit-any action.

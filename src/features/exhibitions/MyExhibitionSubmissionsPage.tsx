@@ -1,7 +1,7 @@
 import { describeActionError } from "../../api/describeActionError";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { Upload, Check, X, Trash2, Ban, Clock3, Copy, History, RotateCcw } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
@@ -32,7 +32,7 @@ import { getEligibleExhibitions, getExhibition, getSubmissionArtwork, getSubmiss
 import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
 import { reviewActions, type ReviewAction, type ReviewCounts } from "./exhibitionApi";
 
-type Status = "all" | "approved" | "pending" | "rejected" | "removed" | ReviewAction;
+type Status = "all" | "approved" | "pending" | "withdrawal_pending" | ReviewAction;
 type Section = "pending" | "withdrawals" | "history";
 const recordKey = (item: Submission) => item.history_id == null ? item.submission_id : "history:" + item.history_id;
 type Action = { item: Submission; kind: "withdraw" | "pendingWithdraw" | "reject" | "block" | "approveWithdrawal" | "rejectWithdrawal" };
@@ -53,20 +53,25 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [exhibition, setExhibition] = useState<Exhibition | null>(null);
   const [items, setItems] = useState<Submission[]>([]);
   const [compare,setCompare] = useState<string>();
-  const [filter, setFilter] = useState<Status>("all");
   const [section, setSection] = useState<Section>("pending");
+  const [params, setParams] = useSearchParams();
+  const personalHistory = !manage && params.get("tab") === "history";
+  const history = manage ? section === "history" : personalHistory;
+  const queue = manage ? (section === "pending" ? "manage" : section) : personalHistory ? "my_history" : "current";
+  const [selection,setSelection] = useState<{queue:string;value:Status}>();
+  const filter = selection?.queue === queue ? selection.value : "all";
   const [counts, setCounts] = useState<ReviewCounts>();
   const [cursor, setCursor] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-  const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", manage, section, filter]));
+  const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", queue, filter]));
   const previewMatch = manage && artworkPopup.workId?.startsWith("duplicate:");
   const selected = items.find(item => previewMatch
     ? item.possible_duplicate && `duplicate:${item.submission_id}:${item.possible_duplicate.submission_id}` === artworkPopup.workId
     : recordKey(item) === artworkPopup.workId) ?? null;
-  const hasWithdrawal = Boolean(selected && (selected.withdrawal_status === "pending" || selected.withdrawal_reason || (selected.status === "deleted" && !selected.removal_reason)));
+  const hasWithdrawal = Boolean(selected && (selected.withdrawal_status === "pending" || selected.withdrawal_reason || (selected.status === "deleted" && !selected.removal_reason && selected.action !== "work_removed")));
   const match = previewMatch ? selected?.possible_duplicate : null;
   const previewExhibition = match?.exhibition_id ?? exhibitionId;
   const previewSubmission = match?.submission_id ?? selected?.submission_id;
@@ -84,11 +89,12 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const submissionsSurface = useRef<HTMLElement>(null);
   useWheelGlide(submissionsSurface, { enabled: authorized && !artworkPopup.workId && !action && !compare });
   const scope = manage ? "manage" : "mine";
-  const queue = !manage ? "mine" : section === "pending" ? "manage" : section;
   const status = manage && section === "pending" ? "pending" : filter === "all" ? undefined : filter;
   const tabs = {pending:t("exhibitions.status.pending"),withdrawals:t("exhibitions.withdrawals"),history:t("exhibitions.history")};
   const requiredReason = action && ["withdraw", "reject", "block", "rejectWithdrawal"].includes(action.kind);
   const [uploadRevision,setUploadRevision]=useState(0);
+  const lastList = useRef("");
+  const listKey = JSON.stringify([exhibitionId, session?.userId, queue, filter, language]);
   const checkParticipation = authorized && !manage && exhibition?.exhibition_id === exhibitionId
     && exhibition.participation_open;
   useEffect(() => {
@@ -116,6 +122,11 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   }, [exhibitionId, authorized]);
   const label = (status: string) => t(status === "approved" ? "exhibitions.status.approved" : status === "rejected" ? "exhibitions.status.rejected" : "exhibitions.status.pending");
   const personalStatus = (item: Submission) => {
+    if (item.action) {
+      const tone = item.action === "work_removed" || item.action === "withdrawal_approved" ? "deleted"
+        : item.action.endsWith("rejected") ? "rejected" : "approved";
+      return <span className={`exhibition-status ${tone}`}>{t(`exhibitions.${item.action}`)}</span>;
+    }
     const tone = item.status === "deleted" ? "deleted" : item.withdrawal_status === "pending" ? "deletion-pending" : item.status;
     const text = tone === "deleted" ? t("exhibitions.status.deleted") : tone === "deletion-pending" ? t("exhibitions.status.deletionPending") : label(item.status);
     return <span className={`exhibition-status ${tone}`}>{text}</span>;
@@ -133,14 +144,16 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     if (!authorized) return;
     let active = true;
     generation.current += 1;
-    if(manage || uploadRevision===0){setLoading(true);setItems([]);setCursor(null);} setError("");
-    const pages=!manage && uploadRevision?Math.max(1,Math.ceil(items.length/20)):1;
+    const refresh = !manage && uploadRevision > 0 && lastList.current === listKey;
+    lastList.current = listKey;
+    if(!refresh){setLoading(true);setItems([]);setCursor(null);} setError("");
+    const pages=refresh?Math.max(1,Math.ceil(items.length/20)):1;
     const load=async()=>{
       let next:number|null=0;const loaded:Submission[]=[];
       for(let index=0;index<pages&&next!==null;index++){
         const page=await getSubmissions(exhibitionId,queue,next,status);
         if(!active)return null;
-        if (manage && index === 0) setCounts(page.counts);
+        if (index === 0) setCounts(page.counts);
         loaded.push(...page.items);next=page.next_cursor;
       }
       return {items:[...new Map(loaded.map(item=>[recordKey(item),item])).values()],next_cursor:next};
@@ -150,7 +163,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       if (active) { setItems(page.items); setCursor(page.next_cursor); }
     }).catch(cause => { if (active) setError(message(cause)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; generation.current += 1; };
-  }, [exhibitionId, queue, status, manage, revision, authorized, language, uploadRevision]);
+  }, [exhibitionId, queue, status, manage, revision, authorized, language, uploadRevision, listKey]);
   useEffect(() => {
     if (!manage || !authorized) return;
     let active = true;
@@ -224,7 +237,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     </button>;
   }
   function retryAction(item:Submission) {
-    if (manage || item.status !== "rejected" || item.artwork_available === false) return null;
+    if (!personalHistory || item.action !== "submission_rejected" || item.status !== "rejected" || item.artwork_available === false) return null;
     if (item.next_submission_id) return <button type="button" aria-haspopup="dialog"
       onClick={()=>setCompare(item.next_submission_id)}>{t("attempts.later")}</button>;
     if (!checkParticipation || eligibility !== "eligible" || !session || !hasPermission(session.permissions,"works.upload")) return null;
@@ -263,16 +276,27 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         : <button type="button" disabled><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</button>)}
     </ExhibitionNavbar>
     <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p>{exhibition.name}</p>}</div>
-      {(!manage || section === "history") && <ThemedSelect label={t(manage ? "exhibitions.allActions" : "exhibitions.filterStatus")}
-        value={filter} disabled={busy} onChange={value => { setFilter(value as Status); artworkPopup.close(); }}
-        options={manage ? [{value:"all",label:t("exhibitions.allActions")}, ...reviewActions.map(action => ({value:action,label:t(`exhibitions.${action}`)}))]
-          : (["all","approved","rejected","pending","removed"] as const).map(value => ({value,label:value === "all" ? t("exhibitions.allStatuses") : value === "removed" ? t("exhibitions.work_removed") : label(value)}))}/>}
+      {(!manage || history) && <ThemedSelect label={t(history ? "exhibitions.allActions" : "exhibitions.filterStatus")}
+        value={filter} disabled={busy} onChange={value => { setSelection({queue,value:value as Status}); artworkPopup.close(); }}
+        options={history ? [{value:"all",label:t("exhibitions.allActions")}, ...reviewActions.map(action => ({value:action,label:t(`exhibitions.${action}`)}))]
+          : (["all","approved","pending","withdrawal_pending"] as const).map(value => ({value,label:value === "all" ? t("exhibitions.allStatuses") : value === "withdrawal_pending" ? t("exhibitions.status.deletionPending") : label(value)}))}/>}
     </header>
-    {manage && <nav className="review-queues" aria-label={t("exhibitions.reviewQueue")}>
+    {manage ? <nav className="review-queues" aria-label={t("exhibitions.reviewQueue")}>
       {(["pending","withdrawals","history"] as const).map(tab =>
         <button key={tab} type="button" aria-pressed={section === tab} disabled={busy}
-          onClick={() => { if (section !== tab) { setItems([]); setLoading(true); setFilter("all"); setSection(tab); } }}>
+          onClick={() => { if (section !== tab) { setItems([]); setLoading(true); setSelection(undefined); setSection(tab); } }}>
           {tabs[tab]}{counts && <span>{counts[tab]}</span>}
+        </button>)}
+    </nav> : <nav className="review-queues personal-queues" aria-label={t("exhibitions.mySubmissions")}>
+      {(["current","history"] as const).map(tab =>
+        <button key={tab} type="button" aria-pressed={tab === "history" ? personalHistory : !personalHistory} disabled={busy}
+          onClick={() => {
+            if ((tab === "history") === personalHistory) return;
+            setSelection(undefined); setItems([]); setCursor(null); setLoading(true);
+            setParams(tab === "history" ? {tab:"history"} : {}, {preventScrollReset:true});
+          }}>
+          {t(tab === "history" ? "exhibitions.history" : "exhibitions.currentSubmissions")}
+          {counts?.[tab] != null && <span>{counts[tab]}</span>}
         </button>)}
     </nav>}
     {checkParticipation && eligibility === "failed" && (
@@ -283,7 +307,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     )}
     {error && !action && <p className="error-message" role="alert">{error}</p>}
     {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className="exhibition-record-list" data-review={manage} aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
-      {!items.length && <p className="exhibition-section-empty">{t(!manage ? "exhibitions.noSubmissions" : section === "history" ? "exhibitions.noHistory" : section === "withdrawals" ? "exhibitions.noRequests" : "exhibitions.noPending")}</p>}
+      {!items.length && !error && <p className="exhibition-section-empty">{t(history ? "exhibitions.noHistory" : !manage ? "exhibitions.noSubmissions" : section === "withdrawals" ? "exhibitions.noRequests" : "exhibitions.noPending")}</p>}
       {items.map(item => <article className="exhibition-submission-record" data-review={manage} data-personal={!manage} data-queue={queue} key={recordKey(item)} onClick={event => {
         if (event.defaultPrevented || !(event.target instanceof Element)) return;
         const trigger = event.currentTarget.querySelector<HTMLButtonElement>(".exhibition-record-open");
@@ -332,8 +356,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           </> : <>
             {reasonPreview(item)}
             {retryAction(item)}
-            {item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
-            {item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
+            {!history && item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
+            {!history && item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
           </>}
         </div>
       </article>)}
@@ -362,14 +386,14 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       <section className="exhibition-submission-context">
         <button className="artwork-modal-close" type="button" aria-label={t("exhibitions.backToExhibition")} onClick={artworkPopup.close}><X/></button>
         <h2>{selected.title}</h2><p>{decisionLabel(selected)}</p>
-        <p>{selected.actor_name}</p>{submittedAt(selected)}
+        {selected.actor_name && <p>{selected.actor_name}</p>}{submittedAt(selected)}
         {selected.withdrawal_reason && <p>{t("exhibitions.deletionReason")} · {selected.withdrawal_reason}</p>}
         {(selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason) && <p>
-          {t("exhibitions.withdrawalDecisionReason")} · {selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}
+          {t(selected.removal_reason ? "exhibitions.removalReason" : selected.rejection_reason ? "exhibitions.rejectionReason" : "exhibitions.withdrawalDecisionReason")} · {selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}
         </p>}
       </section></ExhibitionArtworkDialog>}
     {selected && selected.artwork_available !== false && work && work.work_id === (match?.work_id ?? selected.work_id) && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
-      <ArtworkDetailModal containedInDialog historyPreview readOnly={manage} showReactions={false}
+      <ArtworkDetailModal containedInDialog historyPreview readOnly={manage || history} showReactions={false}
         creatorAction={manage && !match && selected.status === "approved" &&
           <ExhibitionWorkMenu exhibitionId={exhibitionId} item={selected} disabled={busy}
             onRemoved={() => { artworkPopup.close(); setRevision(value => value + 1); }} />}
@@ -389,7 +413,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               </>}
               {duplicateBadge(selected)}
               {attemptBadge(selected)}
-            </div> : !hasWithdrawal && personalStatus(selected)}
+            </div> : (!hasWithdrawal || personalHistory) && personalStatus(selected)}
             {!manage && <>{attemptBadge(selected)}{retryAction(selected)}</>}
             {manage && selected.action && <div className="submission-popup-date">
               <strong>{t("exhibitions.decidedBy")}</strong> <bdi>{selected.actor_name ?? "—"}</bdi>{submittedAt(selected)}
@@ -397,7 +421,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             {selected.removal_reason && <div className="submission-decision-reason">
               <h3>{t("exhibitions.removalReason")}</h3><ArtworkDisclosure kind="description"><p>{selected.removal_reason}</p></ArtworkDisclosure>
             </div>}
-            {!manage && <div className="submission-popup-date"><strong>{t(selected.status === "deleted" && !selected.archived_preview ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
+            {!manage && <div className="submission-popup-date"><strong>{t(personalHistory ? "exhibitions.decisionDate" : selected.status === "deleted" && !selected.archived_preview ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
             {selected.rejection_reason && <div className="submission-decision-reason">
               <h3>{t("exhibitions.rejectionReason")}</h3>
               {manage ? <p>{selected.rejection_reason}</p> : <ArtworkDisclosure kind="description"><p>{selected.rejection_reason}</p></ArtworkDisclosure>}

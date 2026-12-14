@@ -69,6 +69,6 @@ it("does not request admin counters for students",async()=>{
 });
 it("links student decisions to their own submission list, with a safe deleted-exhibition fallback",()=>{
   const item={event_type:"withdrawal_approved",exhibition_id:"event"} as NotificationItem;
-  expect(notificationTarget(item,"ar")).toBe("/ar/exhibition/event/submissions");
+  expect(notificationTarget(item,"ar")).toBe("/ar/exhibition/event/submissions?tab=history");
   expect(notificationTarget({...item,exhibition_id:null},"en")).toBe("/en/exhibition");
 });

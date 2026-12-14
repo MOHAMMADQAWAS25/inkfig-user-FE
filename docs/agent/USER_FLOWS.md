@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-14 — Current covers pending and approved entries including open deletion requests. Decision notifications open ?tab=history. A rejected attempt links to its successor or offers Resubmit when eligible.
+
 2026-12-14 (046) Open a rejected submission, correct metadata or replace media, then resubmit. The server checks participation, ownership, blocks, deadlines, permission and capacity again. Only the new pending entry receives a decision.
 
 2026-12-14 [R2 transfer](../collaboration/tasks/INKFIG-R2-CUTOVER-043.md) - Use raw signed uploads for R2 while preserving legacy upload envelopes. Renew signed thumbnails, artwork and video URLs in their original access context after expiry.
