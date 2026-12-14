@@ -18221,3 +18221,41 @@ Deployed the frontend directly to Cloudflare. No API deployment or environment c
 ### Notes
 
 Use the same event and success revisions as the submission list. No focus polling or additional WebSocket subscriptions.
+
+## 2026-12-14 - Refine blocked participant rows
+
+### Request
+Apply the approved blocked participant preview to main.
+
+### Changes
+Place the participant avatar and name at the start of each row, the reason in a consistent middle column, and the unblock action at the end.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/exhibitions/MyExhibitionSubmissionsPage.tsx and src/features/exhibitions/mySubmissionRows.css.
+
+### API
+Uses the existing public profile endpoint for avatar URLs and the existing exhibition block endpoints for the block list and unblock action.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Existing exhibition review authorization applies.
+
+### Frontend
+Initials appear when a participant photo is unavailable. Long reasons use the shared Show more control. Narrow screens stack the columns.
+
+### Verification
+126 Node tests and 597 Vitest tests passed. The production build succeeded. The localhost preview confirmed equal row edge insets and expandable reasons.
+
+### Deployment
+Push to main for frontend deployment.
+
+### Git
+Commit: Refine blocked participant row layout. Push target: origin/main.
+
+### Notes
+The preview fixture is outside this commit.

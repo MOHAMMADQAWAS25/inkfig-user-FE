@@ -331,3 +331,36 @@
 .exhibition-record-list .review-approve-deletion { background: var(--surface-raised); border-color: var(--border); }
 .exhibition-record-list .review-reject-deletion { background: var(--surface-raised); border-color: var(--border); }
 .exhibition-record-list .exhibition-status.removed { background: var(--surface-raised); color: var(--danger); }
+
+
+.exhibition-submission-record.exhibition-blocked-record {
+  --blocked-column-gap: clamp(12px, 2vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  justify-content: center;
+  column-gap: var(--blocked-column-gap);
+}
+.exhibition-record-summary.exhibition-blocked-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--blocked-column-gap);
+  min-block-size: 88px;
+}
+.exhibition-blocked-summary > .submission-artist-profile {
+  justify-self: start;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.exhibition-blocked-reason {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.exhibition-blocked-reason p { margin: 0; }
+.exhibition-blocked-record .exhibition-record-actions { justify-self: end; }
+@media (max-width: 720px) {
+  .exhibition-submission-record.exhibition-blocked-record { grid-template-columns: minmax(0, 1fr); }
+  .exhibition-record-summary.exhibition-blocked-summary { min-block-size: 68px; }
+}
+@media (max-width: 420px) {
+  .exhibition-record-summary.exhibition-blocked-summary { grid-template-columns: minmax(0, 1fr); }
+}

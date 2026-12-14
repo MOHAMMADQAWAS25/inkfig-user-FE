@@ -1,9 +1,11 @@
 import { describeActionError } from "../../api/describeActionError";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Upload, Check, X, Trash2, Ban, Clock3, Copy } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
+import { getPublicProfile } from "../profile/profileApi";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
@@ -33,6 +35,15 @@ type Status = "all" | "approved" | "pending" | "rejected" | "removed" | ReviewAc
 type Section = "pending" | "withdrawals" | "history";
 const recordKey = (item: Submission) => item.history_id == null ? item.submission_id : "history:" + item.history_id;
 type Action = { item: Submission; kind: "withdraw" | "pendingWithdraw" | "reject" | "block" | "approveWithdrawal" | "rejectWithdrawal" };
+
+function BlockedParticipantIdentity({ item, language }: { item: Block; language: string }) {
+  const { data } = useQuery({
+    queryKey: ["blocked-participant-profile", item.user_id],
+    queryFn: () => getPublicProfile(item.user_id),
+    staleTime: 60_000,
+  });
+  return <SubmissionArtist name={item.full_name} avatar={data?.avatar_url} language={language} userId={item.user_id}/>;
+}
 
 function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const { session } = useAuth();
@@ -309,13 +320,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     </section>}
     {manage && <section className="exhibition-record-list" aria-labelledby="exhibition-blocked-heading">
       <h2 id="exhibition-blocked-heading">{t("exhibitions.blocked")}</h2>
-      {blocks.map(item => <article className="exhibition-submission-record" key={item.user_id}>
-        <div className="exhibition-record-summary">
-          <span className="exhibition-record-thumbnail" aria-hidden="true"><Ban size={24}/></span>
-          <div className="exhibition-record-info">
-            <strong title={item.reason}>{item.reason}</strong>
-            <SubmissionArtist name={item.full_name} language={language} userId={item.user_id}/>
-          </div>
+      {blocks.map(item => <article className="exhibition-submission-record exhibition-blocked-record" key={item.user_id}>
+        <div className="exhibition-record-summary exhibition-blocked-summary">
+          <BlockedParticipantIdentity item={item} language={language}/>
+          <ArtworkDisclosure className="exhibition-blocked-reason" kind="description"><p dir="auto">{item.reason}</p></ArtworkDisclosure>
         </div>
         <div className="exhibition-record-actions">
           <button className="review-approve" type="button" disabled={busy}
