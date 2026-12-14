@@ -18064,3 +18064,61 @@ Commit: Match blocked participant rows to submission review. Push target: origin
 
 ### Notes
 Uses the existing responsive review record styles.
+
+## 2026-12-14 - Activate Cloudflare R2 for InkFig media
+
+### Request
+
+Activate the verified R2 transfer directly, keeping Supabase PostgreSQL and preserving all Supabase files.
+
+### Changes
+
+- InkFig is live on R2. Release commits on main are inkfig-user-system fb23294, inkfig-main-system f1d71cd and inkfig-user-FE b3a2107. Both AWS stacks use MediaStorageMode=r2. Cloudflare web version 5af6caf8-c47d-4a28-b1f5-be5e54e1d204 includes the newer blocked-participant rows. Both schedules and all five Lambda concurrency settings were restored.
+- Backed up the database and media before copying. Kept the storage switch separate from deployment. Preserved the email-code and exhibition UI changes.
+
+### Repositories
+
+- `inkfig-user-system` serves avatars and runs cleanup.
+- `inkfig-main-system` handles media, permissions, verification and storage mode.
+- `inkfig-user-FE` handles uploads, media renewal and exhibition views.
+
+### Files
+
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` retains blocked-participant rows. `src/features/works/useMediaRenewal.ts` and `src/features/profile/profileAvatarUpload.ts` handle renewal and uploads.
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-R2-CUTOVER-043.md` record the production checkpoint.
+
+### API
+
+- No API changes in the frontend. It uses the signed PUT grant and refreshes expired watermarks through the authorized detail route.
+
+### Database
+
+- No migration required in the frontend. Server migrations 027, 028, 041, 042 and manual 043 were applied.
+
+### Permissions and scope
+
+- Backend authorization still enforces profile.read_own, works.upload, exhibitions.participate, exhibitions.manage and reports.manage in the corresponding owner or reviewer flows. Public exhibition delivery requires approval, release time and an eligible participant. Signed exhibition media expires in five minutes.
+
+### Frontend
+
+- The web app uses the selected upload provider and refreshes signed links. No new screens or Flutter changes.
+
+### Verification
+
+- [passed] npm test (126 Node and 593 Vitest passed) and npm run build (large chunks warning).
+- [passed] Verified 396 objects (114,959,917 bytes) against the frozen backup with SHA-256. Copied 288 and retained 108 in place. Public media host returned 206 for 174 public keys and 404 for 222 private target paths. Signed watermark image, preview and video range probes succeeded. Removing the signature returned HTTP 400 without media. Both health endpoints, feed, five exhibition galleries and five leaderboards responded successfully.
+- [not run] Live authenticated upload, destructive lifecycle and rollback tests.
+
+### Deployment
+
+- Applied SQL before activating R2 and verified both AWS services and the Cloudflare frontend directly. No additional deployment required for this log.
+
+### Git
+
+- Branch: `release/r2-1214` integrated into `main`
+- Commit: `b3a2107`
+- Push: successful
+
+### Notes
+
+All 282 Supabase files retained. Legacy access remains open pending separate approval. All six old public R2 video or poster keys and three sampled Supabase links returned HTTP 206. Of the old public Supabase works objects, 111 now have private R2 targets. Close legacy access after fresh inventory and hash checks. CDN caches may outlive revocation. Writes resumed, so roll back only to an R2-compatible release and reconcile any new data. Verify GitHub deployment secrets before using automation.
