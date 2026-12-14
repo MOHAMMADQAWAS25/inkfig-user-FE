@@ -1157,7 +1157,7 @@ img { max-width: 100%; image-rendering: auto; }
 .artwork-modal-artist:hover { color: #617d2b; text-decoration: underline; }
 .profile-identity { min-width: 0; flex: 1; }
 .profile-social-stats { display: flex; align-items: stretch; gap: clamp(12px,3vw,30px); margin-top: 20px; }
-.profile-social-stats button,.profile-social-stats > div { display: grid; min-width: 70px; padding: 0; border: 0; background: transparent; color: inherit; gap: 3px; text-align: start; }
+.profile-social-stats button,.profile-social-stats > div { display: grid; min-width: 70px; padding: 0; border: 0; background: transparent; color: inherit; gap: 3px; text-align: center; }
 .profile-social-stats button { cursor: pointer; }
 .profile-social-stats strong { color: #39431c; font-size: 1.15rem; font-weight: 900; }
 .profile-social-stats span { color: #707654; font-size: .78rem; font-weight: 750; }

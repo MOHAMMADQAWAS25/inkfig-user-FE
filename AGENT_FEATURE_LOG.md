@@ -18044,6 +18044,23 @@ src/features/exhibitions/MyExhibitionSubmissionsPage.tsx.
 ### API
 Uses the existing blocked participant list and unblock action.
 
+## Profile stat alignment
+
+### Request
+Center each profile count above its label.
+
+### Changes
+Center text within the three existing profile stats.
+
+### Repositories
+Frontend only.
+
+### Files
+src/styles.css.
+
+### API
+No API changes.
+
 ### Database
 No migration required.
 
@@ -18354,3 +18371,20 @@ No migration required in the frontend. Main backend migration 044 supplies the p
 ### Notes
 
 Exhibition association is independent of public release and watermark visibility.
+
+Shared profile header for public and own profiles.
+
+### Frontend
+Existing gaps, padding, typography, and interactions are preserved.
+
+### Verification
+Frontend tests and production build.
+
+### Deployment
+Local only.
+
+### Git
+Branch fix/center-profile-counts.
+
+### Notes
+The shared rule applies to both page directions.
