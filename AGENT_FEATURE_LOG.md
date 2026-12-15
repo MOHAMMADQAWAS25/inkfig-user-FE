@@ -19767,3 +19767,38 @@ Deploy the artwork API to the production origin and the frontend to Cloudflare. 
 
 ### Git
 This entry accompanies the homepage banner commit on main. Push and deployment are separate checkpoints.
+
+## 2026-12-15 - Adjust homepage banner height and autoplay
+
+### Request
+Make both homepage banners taller, hide the signed-in upcoming exhibition button when registration is closed, and keep the six-second slideshow running after either arrow is used.
+
+### Changes
+Increase the shared responsive banner height. Reset the rotation interval on slide changes, and allow rotation while the arrows hold focus.
+
+### Repositories
+inkfig-user-FE only. Both backend repositories were checked.
+
+### Files
+HomeTypographyHero.tsx, homeTypographyHero.css, homeGalleryWall.css, and gallery-interactions.test.tsx.
+
+### API
+Uses the existing participation eligibility API.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Signed-in users see Participate on an upcoming exhibition when registration is open and they are eligible. Backend checks continue to govern participation.
+
+### Frontend
+Signed-in upcoming slides omit the button outside the open window. Guest sign-in, exhibition exploration, reduced motion, and focus inside slide content retain their behavior.
+
+### Verification
+Production build passed. All 126 Node tests and 661 Vitest tests passed after resolving the overlap with the artwork preview and participation updates. The new regression covers participation and manual navigation.
+
+### Deployment
+Cloudflare deployment runs after pushing main. Deployment is verified separately.
+
+### Git
+This entry accompanies the banner adjustment commit on main.

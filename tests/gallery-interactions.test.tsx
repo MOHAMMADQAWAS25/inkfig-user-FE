@@ -15,7 +15,7 @@ import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
 import { getGalleryWallWorks, getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
-import { getEligibleExhibitions, listExhibitions } from "../src/features/exhibitions/exhibitionApi";
+import { getEligibleExhibitions, listExhibitions, type Exhibition } from "../src/features/exhibitions/exhibitionApi";
 import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { requestJson } from "../src/api/httpClient";
 import { searchProfiles, searchProfilesPage } from "../src/features/profile/profileApi";
@@ -25,8 +25,9 @@ vi.mock("../src/api/httpClient", async importOriginal => ({
 }));
 
 const locale = vi.hoisted(() => ({ current: "en" }));
+const viewer = vi.hoisted(() => ({ canParticipate: false }));
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:locale.current,t:(key:keyof typeof translations.en)=>translations.en[key]})}));
-vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"student",permissions:["works.upload","works.like","works.save"],fullName:"Viewer",email:"viewer@example.com"},signOut:vi.fn()})}));
+vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"student",permissions:["works.upload","works.like","works.save", ...(viewer.canParticipate ? ["exhibitions.participate"] : [])],fullName:"Viewer",email:"viewer@example.com"},signOut:vi.fn()})}));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[],unread_count:0,next_cursor:null}),getUnreadNotificationCount:vi.fn().mockResolvedValue({unread_count:0}),notificationTarget:()=>"/en/exhibition",getWebSocketTicket:vi.fn().mockRejectedValue(new Error("offline")),markNotificationsRead:vi.fn()}));
@@ -47,7 +48,7 @@ beforeEach(()=>{
   vi.mocked(getWorkTypes).mockResolvedValue([{type_id:"art",code:"digital-art",name_en:"Digital art",name_ar:"فن رقمي"}]);
   vi.mocked(useInfiniteFeed).mockReturnValue({items:[],setItems:vi.fn(),cacheKey:"test",loading:false,loadingMore:false,error:null,hasNextPage:false,loadMore:vi.fn(),retry:vi.fn()} as unknown as ReturnType<typeof useInfiniteFeed>);
 });
-afterEach(()=>{cleanup();vi.unstubAllGlobals();locale.current="en";});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();locale.current="en";viewer.canParticipate=false;});
 function RouteProbe(){const location=useLocation();return <output data-testid="route">{location.pathname}</output>;}
 
 describe("home and panel interactions",()=>{
@@ -137,8 +138,8 @@ describe("home and panel interactions",()=>{
     }], next_cursor: null});
     render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, {wrapper: GalleryQueryProvider});
     fireEvent.click(await screen.findByRole("button", { name: "Next banner" }));
-    const link = await screen.findByRole("link", { name: "Explore exhibition" });
-    expect(link.getAttribute("href")).toBe("/en/exhibition/upcoming");
+    const heading = await screen.findByRole("heading", { name: "Upcoming art" });
+    expect(heading.closest("section")?.querySelector("a")).toBeNull();
     expect(listExhibitions).toHaveBeenCalledExactlyOnceWith(0, "featured", expect.any(AbortSignal));
     expect(getEligibleExhibitions).not.toHaveBeenCalled();
     expect(document.querySelector(".home-exhibition-logo")?.getAttribute("srcset")).toContain("/preview.webp");
@@ -154,6 +155,41 @@ describe("home and panel interactions",()=>{
     expect(picture.closest("button, a")).toBeNull();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "moonlight" } });
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+  it("shows Participate only during open registration and keeps rotating with an arrow focused", async () => {
+    viewer.canParticipate = true;
+    const hour = 3_600_000;
+    const now = Date.now();
+    const date = (offset: number) => new Date(now + offset * hour).toISOString();
+    const open: Exhibition = {
+      exhibition_id: "open", name: "Open studio", description: "", creator_user_id: "curator",
+      event_at: date(12), participation_opens_at: date(-5), participation_closes_at: date(5),
+      participation_open: true, created_at: date(-24), banner_url: null,
+    };
+    const closed: Exhibition = { ...open, exhibition_id: "closed", name: "Closed studio",
+      participation_open: false, participation_closes_at: date(-1) };
+    vi.mocked(listExhibitions).mockResolvedValueOnce({ items: [open, closed], next_cursor: null });
+    vi.mocked(getEligibleExhibitions).mockResolvedValueOnce({ items: [open], next_cursor: null });
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    const next = await screen.findByRole("button", { name: "Next banner" });
+    const previous = screen.getByRole("button", { name: "Previous banner" });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      act(() => next.focus());
+      fireEvent.click(next);
+      const participate = await screen.findByRole("link", { name: "Participate" });
+      expect(participate.getAttribute("href")).toBe("/en/upload?exhibition=open");
+      act(() => vi.advanceTimersByTime(6_000));
+      expect(screen.getByRole("heading", { name: "Closed studio" }).closest("section")?.querySelector("a")).toBeNull();
+      act(() => previous.focus());
+      fireEvent.click(previous);
+      expect(screen.getByRole("heading", { name: "Open studio" })).toBeTruthy();
+      act(() => vi.advanceTimersByTime(6_000));
+      expect(screen.getByRole("heading", { name: "Closed studio" })).toBeTruthy();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
   });
   it("places the creator and like control below the artwork and falls back when the avatar fails",()=>{
     const work={work_id:"work",title:"Art",artist_name:"Ahmad",artist_avatar_url:"/ahmad.png",owner_user_id:"ahmad",type_name_en:"Digital art",mime_type:"image/png",image_url:"/art.png",like_count:0} as FeedWork;

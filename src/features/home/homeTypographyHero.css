@@ -22,7 +22,7 @@
   display: grid;
   isolation: isolate;
   overflow: hidden;
-  min-block-size: clamp(230px, 39svh, 350px);
+  min-block-size: clamp(295px, 48svh, 435px);
   margin-block-end: 14px;
   border: 1px solid color-mix(in srgb, var(--hero-soft-ink) 18%, transparent);
   border-radius: 20px;
@@ -161,7 +161,7 @@
 .home-hero-slides:dir(rtl) .home-exhibition-copy a svg { transform: scaleX(-1); }
 #home-artwork-filters { scroll-margin-block-start: 88px; }
 @media (max-width: 767px) {
-  .home-hero-slides { min-block-size: auto; border-radius: 15px; --wash-size: 23%; }
+  .home-hero-slides { min-block-size: clamp(290px, 48svh, 395px); border-radius: 15px; --wash-size: 23%; }
   .home-hero-slides > section { padding-block: clamp(14px, 4vw, 20px); }
   .home-typography-copy h1 { max-inline-size: none; }
   .home-hero-ink, .home-hero-paper::after { display: none; }

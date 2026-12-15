@@ -1,5 +1,4 @@
 .home-hero-slides:has(.home-gallery-wall) {
-  min-block-size: clamp(230px, 39svh, 350px);
   --wall-gap: clamp(.55rem, 1.15vw, 1.2rem);
   --wall-frame-ink: #403329;
   --wall-frame-light: #7e694e;
@@ -95,7 +94,6 @@
   .home-wall-frame:nth-child(n + 5) { display: none; }
 }
 @media (max-width: 767px) {
-  .home-hero-slides:has(.home-gallery-wall) { min-block-size: auto; }
   .home-hero-slides > .home-typography-hero:has(.home-gallery-wall) { grid-template-columns: minmax(0, 1fr); gap: 13px; }
   .home-typography-hero .home-typography-copy { grid-row: 1; }
   .home-gallery-wall { --frame-limit: clamp(3.5rem, 19vw, 6.5rem); grid-row: 2; }

@@ -106,7 +106,7 @@ export function HomeTypographyHero() {
       }
     }, 6_000);
     return () => window.clearInterval(timer);
-  }, [slideOrder, reducedMotion, focusWithin]);
+  }, [slideOrder, slideId, reducedMotion, focusWithin]);
 
   function move(direction: number) {
     setNow(Date.now());
@@ -126,15 +126,8 @@ export function HomeTypographyHero() {
     staleTime: 15_000,
   });
   const canParticipate = checkEligibility && eligible;
-  const exhibitionPath = exhibit && `/${language}/exhibition/${exhibit.exhibition_id}`;
-  const guestUpcoming = !session && Boolean(exhibit && exhibitionPeriod(exhibit, now) === "upcoming");
-  const actionPath = guestUpcoming ? `/${language}/login`
-    : open && canParticipate ? `/${language}/upload?exhibition=${exhibit?.exhibition_id}` : exhibitionPath;
-  const actionLabel = guestUpcoming ? t("auth.signIn")
-    : open && canParticipate ? t("exhibitions.participateAction") : t("home.hero.exploreExhibition");
-
   return (
-    <div className="home-hero-slides" onFocus={() => setFocusWithin(true)} onBlur={event => {
+    <div className="home-hero-slides" onFocus={event => setFocusWithin(!event.target.closest(".home-hero-arrows"))} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
     }}>
       <section className="home-typography-hero" aria-labelledby={headingId} data-active={!exhibit}
@@ -158,6 +151,11 @@ export function HomeTypographyHero() {
         const period = exhibitionPeriod(event, now);
         const deadline = Date.parse(event.participation_closes_at);
         const eventPath = `/${language}/exhibition/${event.exhibition_id}`;
+        const action = period !== "upcoming" ? { path: eventPath, label: t("home.hero.exploreExhibition") }
+          : !session ? { path: `/${language}/login`, label: t("auth.signIn") }
+          : active && canParticipate
+            ? { path: `/${language}/upload?exhibition=${event.exhibition_id}`, label: t("exhibitions.participateAction") }
+            : null;
         return (
           <section key={event.exhibition_id} className="home-exhibition-slide" data-active={active}
             inert={!active} aria-hidden={!active}>
@@ -174,9 +172,9 @@ export function HomeTypographyHero() {
                     : t("exhibitions.closed")}
                 </p>
               )}
-              <Link className="home-typography-cta" to={active ? actionPath ?? eventPath : eventPath}>
-                {active ? actionLabel : t("home.hero.exploreExhibition")}<ArrowRight aria-hidden="true" size={17}/>
-              </Link>
+              {action && <Link className="home-typography-cta" to={action.path}>
+                {action.label}<ArrowRight aria-hidden="true" size={17}/>
+              </Link>}
             </div>
             <ExhibitionImage event={event} active={active}/>
           </section>
