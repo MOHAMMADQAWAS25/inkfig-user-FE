@@ -7,13 +7,14 @@ import { useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
+import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import {
-  createWorkType, deleteWorkType, getWorkTypes, editWorkType, getWorkTypeGroups, saveWorkTypeGroup,
+  createWorkType, deleteWorkType, getWorkTypes, editWorkType, getWorkTypeGroups, saveWorkTypeGroup, deleteWorkTypeGroup,
   type WorkType, type WorkTypeGroup,
 } from "../works/worksApi";
 import { sortWorkTypes } from "../works/workCategories";
@@ -29,6 +30,7 @@ export function AdminWorkTypesPage() {
   const [error, setError] = useState("");
 
   const [deleting, setDeleting] = useState<WorkType | null>(null);
+  const [deletingGroup, setDeletingGroup] = useState<WorkTypeGroup | null>(null);
   const [editing, setEditing] = useState<WorkType | null>(null);
   const [groupForm, setGroupForm] = useState<{ group?: WorkTypeGroup } | null>(null);
   const canCreate = Boolean(session && hasPermission(session.permissions, "work_types.create"));
@@ -125,6 +127,27 @@ export function AdminWorkTypesPage() {
     }
   }
 
+  async function confirmGroupDelete() {
+    if (!canManageGroups || !deletingGroup || saving.current) return;
+    saving.current = true;
+    setPending(true);
+    setError("");
+    try {
+      await deleteWorkTypeGroup(deletingGroup.group_id);
+      client.setQueryData<WorkTypeGroup[]>(groupsKey, current => current?.filter(group => group.group_id !== deletingGroup.group_id));
+      void client.invalidateQueries({ queryKey: groupsKey });
+      setDeletingGroup(null);
+      showActionSuccess(t("admin.categoryGroupDeleted"));
+    } catch (cause) {
+      setError(cause instanceof ApiError && cause.status === 409
+        ? t("admin.categoryGroupNotEmpty")
+        : describeFormError(cause, t, t("admin.categoryGroupDeleteFailed")));
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
+  }
+
   return <main className="admin-page users-admin-page app-page-with-sidebar">
     <AppSidebar />
     <section className="admin-shell">
@@ -188,6 +211,11 @@ export function AdminWorkTypesPage() {
         </label>}
         {error && <p role="alert" className="form-message error-message">{error}</p>}
         <div className="admin-category-actions">
+          {groupForm?.group && <button type="button" className="admin-category-delete" disabled={pending} onClick={() => {
+            setDeletingGroup(groupForm.group ?? null);
+            setError("");
+            dialog.current?.close();
+          }}>{t("admin.deleteCategoryGroup")}</button>}
           <button type="button" disabled={pending} onClick={() => dialog.current?.close()}>{t("exhibitions.cancel")}</button>
           <button type="submit" className="primary-button" disabled={pending || (!groupForm && !groups.data?.length && !(editing && !canManageGroups && editing.group))}>{t(pending ? "admin.applying" : groupForm ? "admin.saveCategoryGroup" : editing ? "admin.saveCategory" : "admin.addCategory")}</button>
         </div>
@@ -198,5 +226,10 @@ export function AdminWorkTypesPage() {
       subject={<WorkTypeLabel code={deleting.code} nameEn={deleting.name_en} label={language === "ar" ? deleting.name_ar : deleting.name_en} />}
       confirmLabel={t("admin.deleteCategory")} busyLabel={t("admin.applying")}
       onConfirm={() => void confirmDelete()} onCancel={() => setDeleting(null)} />}
+    {deletingGroup && <ConfirmationDialog danger alert busy={pending} error={error}
+      title={t("admin.deleteCategoryGroup")} description={t("admin.deleteCategoryGroupDescription")}
+      subject={language === "ar" ? deletingGroup.name_ar : deletingGroup.name_en}
+      confirmLabel={t("admin.deleteCategoryGroup")} busyLabel={t("admin.applying")}
+      onConfirm={() => void confirmGroupDelete()} onCancel={() => setDeletingGroup(null)} />}
   </main>;
 }

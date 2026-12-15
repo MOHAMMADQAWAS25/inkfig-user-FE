@@ -20164,3 +20164,7 @@ The Cloudflare deployment is tracked separately from the push to main.
 
 ### Git
 This entry accompanies the banner layout commit on main.
+
+### 2026-12-15 - Delete empty artwork category groups
+
+- Added bilingual confirmation and error feedback for group deletion in System administration. Verified with the admin category tests and TypeScript. No frontend migration required.

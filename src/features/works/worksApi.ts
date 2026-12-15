@@ -130,6 +130,10 @@ export async function getWorkTypeGroups(): Promise<WorkTypeGroup[]> {
   return (await requestJson<WorkTypeGroup[]>(mainApiBaseUrl, "GET", "/works/types/groups")).data;
 }
 
+export async function deleteWorkTypeGroup(groupId: string): Promise<void> {
+  await requestJson<null>(mainApiBaseUrl, "DELETE", `/works/types/groups/${encodeURIComponent(groupId)}`);
+}
+
 export async function saveWorkTypeGroup(group: Omit<WorkTypeGroup, "group_id">, groupId?: string): Promise<WorkTypeGroup> {
   const path = groupId ? `/works/types/groups/${encodeURIComponent(groupId)}` : "/works/types/groups";
   const { data } = await requestJson<WorkTypeGroup>(mainApiBaseUrl, groupId ? "PATCH" : "POST", path, { body: group });
