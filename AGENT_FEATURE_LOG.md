@@ -19554,3 +19554,65 @@ Direct AWS API release followed by Cloudflare web. No migration, configuration o
 ### Notes
 
 An all-exhibitions block only prevents new submissions and resubmissions. Current single-event restrictions remain in effect independently.
+
+## 2026-12-15 - Dynamic all-exhibitions action
+
+### Request
+
+Show the specific block or unblock action in the three-dot review menu according to the current global participation restriction.
+
+### Changes
+
+- Read participation_blocked only for the selected participant when the authorized menu opens. Reuse the result for confirmation and send the selected target state.
+- Keep the single-exhibition action independent. Leave reviewer permissions and existing submission and voting rules unchanged.
+
+### Repositories
+
+- `inkfig-user-FE` implements the menu, confirmation and regression tests.
+
+### Files
+
+- `src/features/exhibitions/ExhibitionWorkMenu.tsx` loads the global status on demand and selects the action and icon.
+- `src/features/admin/RestrictionsDialog.tsx` confirms the selected action without a duplicate lookup.
+- `src/i18n/resources.ts` adds English and Arabic labels and guidance.
+- `tests/exhibitions.test.tsx` covers both states, independent scopes, admin roles, denied access, retry and request counts.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md` and `docs/collaboration/tasks/INKFIG-GLOBAL-BLOCK-MENU-069.md` record the behavior.
+
+### API
+
+No API changes. The existing GET and PUT /api/v1/admin/users/{id}/restrictions read the status and apply the participation scope with an explicit blocked boolean.
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- Reviewers need exhibitions.manage. Only admins and system administrators with users.status.manage see the global action for other eligible accounts. The user backend checks actor and target permissions.
+
+### Frontend
+
+- Review Submissions displays one global action in English or Arabic. Loading disables that option. Denied or missing targets omit it. Other failures allow retry. Unblocking explains that single-event restrictions remain. Existing routes and responsive layout are unchanged.
+
+### Verification
+
+- [passed] npm.cmd run build
+- [passed] npm.cmd test -- --maxWorkers=3 (Node tests and 653 Vitest tests)
+- [passed] git diff --cached --check
+- [failed] First post-deployment check still returned a previous asset reference.
+- [passed] On recheck, English and Arabic home and exhibition pages returned HTTP 200. Live JS and CSS SHA256 matched the build.
+- [not run] Changing a real participant's restrictions in production. Automated tests used mocked account data.
+
+### Deployment
+
+- Deployed inkfig-user-FE directly to Cloudflare. No backend release, settings or migration needed.
+
+### Git
+
+- Branch: `fix/all-exhibitions-action-1215` integrated into `main`
+- Commit: `9a8eae2`
+- Push: successful
+
+### Notes
+
+Reopening the menu refreshes the global restriction. An open confirmation retains the action the reviewer selected.
