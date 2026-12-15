@@ -1,4 +1,6 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useRouteActivity } from "../../app/RouteActivity";
+import { usePageScrollLocked } from "../layout/usePageScrollLock";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarDays, Trophy } from "lucide-react";
@@ -47,6 +49,19 @@ function ExhibitionImage({ event, active }: { event: Exhibition; active: boolean
 
 export function HomeTypographyHero() {
   const headingId = useId();
+  const hero = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  const routeActive = useRouteActivity();
+  const locked = usePageScrollLocked();
+  const paused = locked || !routeActive || !inView;
+  useEffect(() => {
+    if (!hero.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setInView(entry.isIntersecting);
+    });
+    observer.observe(hero.current);
+    return () => observer.disconnect();
+  }, []);
   const { language, t } = useI18n();
   const { session } = useAuth();
   const [slideId, setSlideId] = useState<string | null>(null);
@@ -88,15 +103,16 @@ export function HomeTypographyHero() {
 
   useEffect(() => {
     const ids: (string | null)[] = JSON.parse(slideOrder);
-    if (ids.length < 2 || reducedMotion || focusWithin) return;
+    if (ids.length < 2 || reducedMotion || focusWithin || paused) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) {
+      // Native dialogs such as Edit post can be open without locking the page.
+      if (!document.hidden && !document.querySelector('dialog[open], [aria-modal="true"]')) {
         setNow(Date.now());
         setSlideId(id => ids[(Math.max(0, ids.indexOf(id)) + 1) % ids.length]);
       }
     }, 6_000);
     return () => window.clearInterval(timer);
-  }, [slideOrder, slideId, reducedMotion, focusWithin]);
+  }, [slideOrder, slideId, reducedMotion, focusWithin, paused]);
 
   function move(direction: number) {
     setNow(Date.now());
@@ -117,7 +133,8 @@ export function HomeTypographyHero() {
   });
   const canParticipate = checkEligibility && eligible;
   return (
-    <div className="home-hero-slides" onFocus={event => setFocusWithin(!event.target.closest(".home-hero-arrows"))} onBlur={event => {
+    <div ref={hero} className="home-hero-slides" data-motion-paused={paused}
+      onFocus={event => setFocusWithin(!event.target.closest(".home-hero-arrows"))} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
     }}>
       <section className="home-typography-hero" aria-labelledby={headingId} data-active={!exhibit}
@@ -161,10 +178,10 @@ export function HomeTypographyHero() {
               </Link>}
             </div>
             <ExhibitionImage event={event} active={active}/>
-            {period === "current" && <ExhibitionCountdown key="end" eventAt={exhibitionEnd(event)} kind="end" active={active}/>}
+            {period === "current" && <ExhibitionCountdown key="end" eventAt={exhibitionEnd(event)} kind="end" active={active && !paused}/>}
             {period === "upcoming" && <ExhibitionCountdown key={registrationOpen ? "participation" : "start"}
               eventAt={registrationOpen ? event.participation_closes_at : event.event_at}
-              kind={registrationOpen ? "participation" : "start"} active={active}/>}
+              kind={registrationOpen ? "participation" : "start"} active={active && !paused}/>}
           </section>
         );
       })}

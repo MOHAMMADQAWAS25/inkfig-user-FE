@@ -994,6 +994,7 @@ img { max-width: 100%; image-rendering: auto; }
 .account-discovery-input { display: flex; min-height: 46px; align-items: center; gap: 10px; margin-top: 20px; padding-inline: 14px; border: 1px solid rgb(57 67 28 / .2); border-radius: 12px; background: #f7f3d9; color: #617d2b; }
 .account-discovery-input:focus-within { border-color: #779439; box-shadow: 0 0 0 3px rgb(119 148 57 / .14); }
 .account-discovery-input input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #39431c; font: inherit; }
+.account-discovery-results, .notifications-list { min-block-size: 0; overscroll-behavior-y: contain; }
 .account-discovery-results { overflow-y: auto; display: grid; align-content: start; gap: 6px; margin-top: 14px; padding: 2px; }
 .account-discovery-results > p { margin: 14px 8px; color: #747a58; line-height: 1.55; }
 .account-discovery-results > a { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; color: #39431c; text-decoration: none; }
@@ -2025,6 +2026,11 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .search-hints > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: search-hint-first 6s ease-in-out infinite; }
 .search-hints > span + span { animation-name: search-hint-second; }
 .search-hints[data-visible="false"], .gallery-search-field:focus-within .search-hints { opacity: 0; }
+/* Stop only decorative loops behind the foreground panel. Keep its transitions and progress indicators running. */
+body:has(dialog[open], [aria-modal="true"]) :is(.home-hero-slides, .search-hints),
+.mobile-route-background .search-hints,
+.home-hero-slides[data-motion-paused="true"] { --background-motion: paused; }
+.search-hints > span { animation-play-state: var(--background-motion, running); }
 .search-hints[data-visible="false"] > span, .gallery-search-field:focus-within .search-hints > span { animation-play-state: paused; }
 .search-hints[data-artist-selected="true"] > span { animation: none; }
 :root[data-theme="dark"] .search-hints { color: #b9bea4; }

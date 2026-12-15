@@ -1,7 +1,8 @@
 import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { usePageScrollLock } from "../src/features/layout/usePageScrollLock";
+import { usePageScrollLock, usePageScrollLocked } from "../src/features/layout/usePageScrollLock";
+function MotionProbe(){return <output>{usePageScrollLocked() ? "paused" : "running"}</output>;}
 function Lock({active}:{active:boolean}){usePageScrollLock(active);return null;}
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks();document.body.style.overflow="";});
 it("keeps nested layers locked until the last owner releases and restores the original scroll",()=>{
@@ -15,6 +16,19 @@ it("keeps nested layers locked until the last owner releases and restores the or
   view.rerender(<><Lock active={false}/><Lock active={false}/></>);
   expect(document.body.style.overflow).toBe("auto");expect(document.body.style.position).toBe("");
   expect(scroll).toHaveBeenCalledExactlyOnceWith({top:120,behavior:"instant"});
+});
+it("resumes background motion only when the final overlay closes, in either order",()=>{
+  vi.spyOn(window,"scrollTo").mockImplementation(()=>{});
+  const layers=(first:boolean,second:boolean)=><React.StrictMode><MotionProbe/><Lock active={first}/><Lock active={second}/></React.StrictMode>;
+  const view=render(layers(false,false));
+  for (const first of [true,false]) {
+    view.rerender(layers(true,true));
+    expect(view.container.textContent).toBe("paused");
+    view.rerender(layers(first,!first));
+    expect(view.container.textContent).toBe("paused");
+    view.rerender(layers(false,false));
+    expect(view.container.textContent).toBe("running");
+  }
 });
 it("locks a phone without fixing the body or forcing a scroll on release",()=>{
   vi.stubGlobal("matchMedia",()=>({matches:true}));

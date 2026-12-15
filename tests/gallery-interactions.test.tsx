@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VideoUploadProvider } from "../src/features/works/VideoUploadProvider";
 import React from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translations } from "../src/i18n/resources";
@@ -170,6 +170,36 @@ describe("home and panel interactions",()=>{
     expect(window.scrollTo).toHaveBeenCalledTimes(2);
     expect(window.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "smooth" }));
     expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0]).toMatchObject({ category: "art", search: "sun" });
+  });
+  it.each(["Notifications", "Find users"])("suspends banner rotation through %s exit and resumes on the same slide", async name => {
+    const date = (offset: number) => new Date(Date.now() + offset).toISOString();
+    vi.mocked(listExhibitions).mockResolvedValueOnce({items: [{
+      exhibition_id: "studio", name: "Studio", description: "", creator_user_id: "creator",
+      created_at: date(-90000), event_at: date(90000), participation_opens_at: date(-60000),
+      participation_closes_at: date(60000), participation_open: true, banner_url: null,
+    }], next_cursor: null});
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, {wrapper: GalleryQueryProvider});
+    const next = await screen.findByRole("button", { name: "Next banner" });
+    const trigger = within(document.querySelector<HTMLElement>(".app-sidebar")!).getByRole("button", {name, exact: true});
+    const hero = document.querySelector(".home-hero-slides")!;
+    const slide = hero.querySelector(".home-exhibition-slide")!;
+    vi.useFakeTimers({toFake: ["setInterval", "clearInterval"]});
+    try {
+      fireEvent.click(next);
+      fireEvent.click(trigger);
+      expect(hero.getAttribute("data-motion-paused")).toBe("true");
+      act(() => vi.advanceTimersByTime(6000));
+      expect(slide.getAttribute("data-active")).toBe("true");
+      fireEvent.click(trigger);
+      expect(hero.getAttribute("data-motion-paused")).toBe("true");
+      await waitFor(() => expect(hero.getAttribute("data-motion-paused")).toBe("false"));
+      expect(slide.getAttribute("data-active")).toBe("true");
+      act(() => vi.advanceTimersByTime(6000));
+      expect(slide.getAttribute("data-active")).toBe("false");
+      expect(listExhibitions).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("requests featured events and skips eligibility when the viewer has no participation permission", async () => {
     const date = (offset: number) => new Date(Date.now() + offset).toISOString();

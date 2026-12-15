@@ -197,6 +197,11 @@
   .home-exhibition-slide[data-active="true"]::before,
   .home-typography-hero[data-active="true"]:has(.home-gallery-wall)::before { animation: home-exhibition-drift 14s ease-in-out infinite alternate; }
   .home-exhibition-slide[data-active="true"] .home-exhibition-logo { animation: home-exhibition-float 8s ease-in-out infinite; }
+  .home-exhibition-slide[data-active="true"]::before,
+  .home-typography-hero[data-active="true"]:has(.home-gallery-wall)::before,
+  .home-exhibition-slide[data-active="true"] .home-exhibition-logo {
+    animation-play-state: var(--background-motion, running);
+  }
 }
 @keyframes home-exhibition-drift {
   from { transform: translate(-5%, 5%); }

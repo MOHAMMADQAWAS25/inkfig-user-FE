@@ -1,13 +1,30 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 let locks = 0;
 let restore: (() => void) | undefined;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export function usePageScrollLocked() {
+  return useSyncExternalStore(subscribe, () => locks > 0, () => false);
+}
+
+function unlock() {
+  if (--locks !== 0) return;
+  restore?.();
+  restore = undefined;
+  listeners.forEach(notify => notify());
+}
 
 export function usePageScrollLock(active: boolean) {
   useLayoutEffect(() => {
     if (!active) return;
     locks += 1;
-    if (locks > 1) return () => { if (--locks === 0) { restore?.(); restore = undefined; } };
+    if (locks > 1) return unlock;
     const y = window.scrollY;
     const body = document.body;
     const saved = { overflow: body.style.overflow, position: body.style.position, top: body.style.top, width: body.style.width };
@@ -46,6 +63,7 @@ export function usePageScrollLock(active: boolean) {
       document.documentElement.style.overscrollBehavior = rootOverscroll;
       if (!mobile || window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" });
     };
-    return () => { if (--locks === 0) { restore?.(); restore = undefined; } };
+    listeners.forEach(notify => notify());
+    return unlock;
   }, [active]);
 }

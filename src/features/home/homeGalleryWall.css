@@ -109,6 +109,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .home-typography-hero[data-active="true"] .home-wall-frame:not(.home-wall-placeholder) {
     animation: home-wall-drift var(--frame-duration, 8s) ease-in-out var(--frame-delay, 0s) infinite alternate;
+    animation-play-state: var(--background-motion, running);
   }
   .home-wall-frame:nth-child(1) { --frame-x: 4px; --frame-y: -6px; }
   .home-wall-frame:nth-child(2) { --frame-x: -4px; --frame-y: 4px; --frame-duration: 11s; --frame-delay: -2s; }
