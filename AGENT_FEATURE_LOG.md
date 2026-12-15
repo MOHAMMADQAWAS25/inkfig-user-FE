@@ -19271,3 +19271,72 @@ No migration required. Read-only aggregates use the existing visibility view and
 
 ### Notes
 Likes on the profile tab count artworks the owner liked. The header still counts likes received.
+
+
+## 2026-12-15 - Website feedback and retries
+
+### Request
+
+Standardize how the InkFig website communicates failed actions, form problems, loading failures and successes in English and Arabic.
+
+### Changes
+
+- Added shared six-second action errors, two-second success notices and a localized loading error with a retry button.
+- Retained optimistic rollback on failed likes, saves and follows. Explained failures in search history, notifications and downloads.
+- Distinguished network, service and throttling errors from credential and verification errors. Kept correctable form errors in context.
+- Preserved interactive upload recovery controls until handled. Left API contracts, authorization, database, mobile app and notification read rules unchanged.
+
+### Repositories
+
+- `inkfig-user-FE` web feedback, tests and handoff.
+
+### Files
+
+- `src/features/layout/FeedbackToast.tsx`, `ActionSuccessFeedback.tsx`, `ConfirmationDialog.tsx`, `interactionFeedback.ts`, `LoadError.tsx`, `feedback.css` and `confirmation.css` define shared messages, timing, alerts and retry controls.
+- `src/api/describeActionError.ts` and `src/i18n/resources.ts` handle error selection and bilingual text.
+- `src/features/auth/`, `settings/`, `works/` and `profile/ProfilePage.tsx` handle validation, interactions, recovery and failed reads.
+- `src/features/feed/Feed.tsx`, `home/`, `navigation/AppSidebar.tsx` and `notifications/useNotificationInbox.ts` handle galleries, recent searches and inbox failures.
+- `src/features/exhibitions/`, `admin/` and `reports/ContentReviewQueue.tsx` handle review, submission, management and rating feedback.
+- `tests/feedback.test.tsx`, `tests/foundation.test.mjs` and the artwork, admin and exhibition tests cover timing, retry, error mapping and shared feedback.
+- `docs/agent/` and `docs/collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md` record the web decisions and handoff.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+- No new permissions. Guests see public and authentication feedback. Signed-in users, supervisors, admins and system administrators retain their existing actions, role checks and ownership limits.
+- Retries use the same endpoints and backend authorization. No tenant or distribution scope applies.
+
+### Frontend
+
+- Existing routes only. Shared errors and success messages support English and Arabic, RTL, mobile and desktop. Failed reads stay distinct from empty results.
+- Dialogs retain inputs on recoverable failures. Interactive upload recovery remains available beyond the standard notice duration.
+
+### Verification
+
+- [passed] npm.cmd test — 126 Node tests and 643 Vitest tests.
+- [passed] npm.cmd run build — TypeScript and production build. Vite warned about a chunk above 500 kB.
+- [passed] git diff --cached --check
+- [passed] Local production build in Chrome with mocked API failures — English desktop and Arabic mobile profile retry, like rollback, successful like and sign-in outage.
+- [passed] Live Chrome check — English and Arabic homepages and unauthenticated profile redirects loaded the deployed bundle without page errors.
+- [not run] Separate lint and live authenticated failure injection — tested failure scenarios locally.
+
+### Deployment
+
+- Published the web frontend directly with Wrangler. No configuration, backend release or migration required.
+
+### Git
+
+- Branch: `fix/web-feedback-1215` to `main`
+- Commit: `ce689cb`
+- Push: successful
+
+### Notes
+
+Chrome failure scenarios used simulated responses. Live checks used public and signed-out views only.
