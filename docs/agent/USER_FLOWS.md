@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-16 - [INKFIG-WEB-DETECTION-086](../collaboration/tasks/INKFIG-WEB-DETECTION-086.md). Only pending Review Submissions shows Found online. Open details for up to five full or partial external matches. No fetching previews, automatic decisions or polling. Reopen the queue to see completed checks.
+
 2026-12-16 - [INKFIG-BANNER-084](../collaboration/tasks/INKFIG-BANNER-084.md). Open a framed work from Home or use the arrows, dots, keyboard or horizontal swipes to browse exhibitions. Rotation advances every six seconds when active. Reduced motion keeps manual navigation and skips automatic changes.
 
 2026-12-15 - [INKFIG-QUIET-ACTIONS-078](../collaboration/tasks/INKFIG-QUIET-ACTIONS-078.md). Successful likes, saves, follows and their reversals use button state only. Failures identify the action and roll back. Other confirmations still show the outcome for two seconds.
