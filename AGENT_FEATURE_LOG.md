@@ -20625,3 +20625,64 @@ Deployed directly to Cloudflare as `66d6a95f-ab55-4f04-80bf-88b592fc66bd`. Verif
 ### Notes
 
 The ranking and upcoming exhibition count can change with public data. Reduced motion disables autoplay.
+
+## 2026-12-16 - Keep the homepage banner during search
+
+### Request
+
+Keep the carousel visible while typing and scroll to works on Enter just like selecting a group or category.
+
+### Changes
+
+- Removed the draft search callback and conditional banner rendering. Both search headers now use the existing feed scroll target when submitting a valid search.
+- Preserved search validation, artist selection, category scope, feed ranking, history, reduced motion and the live banner design.
+
+### Repositories
+
+- `inkfig-user-FE` updated web search and tests.
+
+### Files
+
+- `src/features/home/HomePage.tsx` always mounts the carousel on Home.
+- `src/features/home/GallerySearch.tsx` keeps typing local and requests feed alignment on submission.
+- `tests/foundation.test.mjs` and `tests/gallery-interactions.test.tsx` cover repeated submissions, typing, clearing, artist search and thumbnail persistence.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/USER_FLOWS.md` and `docs/collaboration/tasks/INKFIG-SEARCH-085.md` document current behavior.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Guest and authenticated search scope is unchanged. No new permissions. Existing backend visibility checks remain authoritative.
+
+### Frontend
+
+Home in English and Arabic retains its banner above filtered results. Enter from Home or an artwork opens results below the sticky header. Reduced motion uses instant scrolling.
+
+### Verification
+
+- [passed] git diff --cached --check
+- [passed] npm.cmd run build
+- [passed] npm.cmd test -- --maxWorkers=3 (126 Node and 697 Vitest tests)
+- [passed] Chrome on the production build and live site, English desktop and Arabic mobile emulation. Typing preserved position and the same banner remained mounted through search and clearing. Enter, repeated Enter, group and category aligned filters within 1 px of the 12 px target. Reduced motion aligned instantly.
+- [passed] Chrome on the build checked artwork header searches in both languages.
+- [not run] Physical mobile keyboard checks were unavailable.
+
+### Deployment
+
+Direct Cloudflare release `4b138c63-e4c2-49c9-85c1-ea1d865e628a` served `index-02o8Orif.js` on both live routes. No configuration changes.
+
+### Git
+
+- Branch: `fix/search-banner-085` to `main`
+- Commit: `e0267c5`
+- Push: successful
+
+### Notes
+
+The banner scrolls above the viewport and remains accessible by scrolling up. The artwork-only frame preview is local.
