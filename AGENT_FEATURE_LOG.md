@@ -19488,3 +19488,9 @@ Let reviewers choose permanent file deletion when rejecting a flagged exhibition
 ### Notes
 
 A removal marker stops new links immediately. Existing signed URLs may remain usable until physical deletion or expiry. No production submissions were rejected during testing.
+
+### 2026-12-15 - Update English sensitive content wording
+
+- Use Sensitive Content in the artwork report reason and sensitive content in moderation hints, upload review messages, and removal notifications.
+- Preserve Arabic copy, report reason keys, and compatibility with existing backend notification records.
+- Verified with 89 frontend tests. No migration required.
