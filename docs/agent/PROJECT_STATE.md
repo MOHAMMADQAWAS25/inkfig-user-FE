@@ -1,4 +1,7 @@
 # Project state - inkfig-user-FE
+
+2026-12-15 - [INKFIG-REJECTION-MEDIA-067](../collaboration/tasks/INKFIG-REJECTION-MEDIA-067.md). Flagged exhibition rejection can permanently remove private files. Keep the history and require a replacement file for a new attempt.
+
 Updated: 2026-11-27. Evidence: synchronized mainc910a7e and immediate navigation labels.
 Start with [instructions](../../AGENTS.md) and [active handoff](../collaboration/tasks/INKFIG-NAV-TOOLTIPS-009.md).
 

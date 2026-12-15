@@ -350,6 +350,7 @@ function UploadForm() {
    if(fileInputRef.current)fileInputRef.current.value="";
  }
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
+ const needsReplacement = previous?.attempt.media_removed === true;
  async function submit(event: FormEvent) {
    event.preventDefault();
    setLinkError("");
@@ -362,6 +363,7 @@ function UploadForm() {
      setLinkError(t(linkIssue));
      return;
    }
+   if (!file && needsReplacement) { setError(t("attempts.newFile")); return; }
    if (!file && previous && exhibitionId && sourceId) {
      const input = {title:title.trim(),description:description.trim(),type_id:typeIds[0],secondary_type_id:typeIds[1],
        links:used.map(link=>({url:link.url.trim(), label:link.label.trim()||null}))};
@@ -428,7 +430,7 @@ function UploadForm() {
        {previous && <section className="attempt-notice">
          <strong>{t("attempts.attempt")} #{previous.attempt.attempt_number+1} · {exhibitionName}</strong>
          <p>{t("exhibitions.rejectionReason")} · <bdi>{previous.attempt.rejection_reason}</bdi></p>
-         <small>{t("attempts.retryChange")}</small>
+         <small>{t(needsReplacement ? "attempts.newFile" : "attempts.retryChange")}</small>
        </section>}
        <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input required minLength={3} maxLength={60} value={title} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/60</small></label>
        {typesStatus==="ready" && types.length > 0 && typeIds.length < selectedIds.length &&
@@ -440,14 +442,14 @@ function UploadForm() {
        {mobile&&relatedLinks}
        {videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
-       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||sending||(!file&&!previous)||(isVideo&&!validVideoSelection)||!typeIds.length||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(sourceId?"attempts.resubmit":exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
+       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||sending||(!file&&(!previous||needsReplacement))||(isVideo&&!validVideoSelection)||!typeIds.length||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(sourceId?"attempts.resubmit":exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
      </section>
        {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.limitHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
      </div>
      <aside className="upload-media-panel">
        <div className="work-file-field" data-dragging={dragging} onDragOver={event=>{event.preventDefault();setDragging(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);const selected=event.dataTransfer.files[0];if(selected)void chooseFile(selected);}}>
          <label htmlFor="artwork-file"><ImagePlus size={18} aria-hidden="true"/>{t("works.file")}</label>
-         <button className="work-file-preview" type="button" aria-describedby="upload-file-hint" aria-label={previous?t("works.changeFile"):previewFile?`${t("works.changeFile")}: ${previewFile.name}`:t("works.chooseFile")} onClick={()=>fileInputRef.current?.click()}>
+         <button className="work-file-preview" type="button" aria-describedby="upload-file-hint" aria-label={previous&&!needsReplacement?t("works.changeFile"):previewFile?`${t("works.changeFile")}: ${previewFile.name}`:t("works.chooseFile")} onClick={()=>fileInputRef.current?.click()}>
            {previewUrl?(isVideo?<span className="upload-video-stack" data-playing={playing || nativeFallback}>
            <video key={nativeFallback ? "native-" + previewUrl : previewUrl} ref={videoRef} src={previewUrl} muted playsInline
              preload={nativeFallback ? "auto" : "metadata"} aria-label={previewFile?.name}
@@ -463,11 +465,11 @@ function UploadForm() {
              onError={nativeFallback ? ()=>setError(t(file&&isMkvSource(file)?"works.mkvProcessingFailed":file&&isMovSource(file)?"works.movProcessingFailed":"works.unsupportedFile")) : undefined}
              onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} />
            {frame&&<img className="upload-video-still" src={frame} alt={language==="ar"?"معاينة الفيديو":"Video preview frame"}/>}
-           </span>:<img key={previewUrl} src={previewUrl} alt={previewFile?.name??""} onError={rejectImagePreview}/>):previous?<AttemptMedia work={previous.work} posterOnly/>:<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
-           {(previewFile||previous)&&<span className="work-file-change">{t("works.changeFile")}</span>}
+           </span>:<img key={previewUrl} src={previewUrl} alt={previewFile?.name??""} onError={rejectImagePreview}/>):previous&&!needsReplacement?<AttemptMedia work={previous.work} posterOnly/>:<span><CloudUpload size={54} aria-hidden="true"/><strong>{t("works.dropFile")}</strong><small>{t("works.browseFile")}</small></span>}
+           {(previewFile||(previous&&!needsReplacement))&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
          <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" accept={IMAGE_PICKER_ACCEPT + ",video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,video/x-msvideo,.mov,.mkv,.avi"} type="file" onChange={handleFileChange}/>
-         {file && previous && <button type="button" className="upload-cancel" onClick={()=>{setError("");setFile(null);setPreviewFile(null);if(fileInputRef.current)fileInputRef.current.value="";}}>{t("attempts.reuse")}</button>}
+         {file && previous && !needsReplacement && <button type="button" className="upload-cancel" onClick={()=>{setError("");setFile(null);setPreviewFile(null);if(fileInputRef.current)fileInputRef.current.value="";}}>{t("attempts.reuse")}</button>}
          <ul className="work-file-requirements" id="upload-file-hint">
            <li><Image size={18} aria-hidden="true"/><span>{t("works.imageFormats")}</span></li>
            <li><Video size={18} aria-hidden="true"/><span>{t("works.videoFormats")}</span></li>

@@ -953,6 +953,34 @@ it("prevents participation when the window is closed", async () => {
     ).disabled,
   ).toBe(true);
 });
+it("offers irreversible deletion only for a flagged exhibition rejection and resets on cancel", async () => {
+  state.role = "supervisor";
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+  const item = {
+    submission_id: "flag", work_id: "work", user_id: "student", artist_name: "Student",
+    title: "Painting", image_url: "/art.jpg", status: "pending", rejection_reason: null,
+    possible_explicit_content: true, exhibition_upload: true, created_at: "2026-10-18T12:00:00Z",
+  };
+  vi.mocked(api.getSubmissions).mockImplementation(async (_id, scope) => ({
+    items: scope === "manage" ? [item] : [], next_cursor: null,
+  }));
+  vi.mocked(api.reviewSubmission).mockResolvedValue(undefined);
+  view("/en/exhibition/event/review");
+  const reopen = async () => fireEvent.click(await screen.findByRole("button", {name: "Reject"}));
+  const box = () => screen.getByRole("checkbox", {name: "Permanently delete the artwork files"}) as HTMLInputElement;
+  await reopen();
+  expect(box().checked).toBe(false);
+  fireEvent.click(box());
+  expect((screen.getByRole("button", {name: "Reject and delete files"}) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", {name: "Cancel"}));
+  await reopen();
+  expect(box().checked).toBe(false);
+  fireEvent.click(box());
+  fireEvent.change(screen.getByRole("textbox", {name: "Reason (required)"}), {target: {value: "Content policy"}});
+  fireEvent.click(screen.getByRole("button", {name: "Reject and delete files"}));
+  await waitFor(() => expect(api.reviewSubmission).toHaveBeenCalledWith("event", "flag", "rejected", "Content policy", true));
+});
+
 it("requires a reason in the supervisor rejection dialog and sends the decision", async () => {
   state.role = "supervisor";
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
@@ -981,6 +1009,7 @@ it("requires a reason in the supervisor rejection dialog and sends the decision"
     (screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
+  expect(screen.queryByRole("checkbox", { name: "Permanently delete the artwork files" })).toBeNull();
   fireEvent.change(screen.getByRole("textbox", { name: "Reason (required)" }), {
     target: { value: "Please follow the exhibition theme." },
   });

@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-15 - [INKFIG-REJECTION-MEDIA-067](../collaboration/tasks/INKFIG-REJECTION-MEDIA-067.md). Submission review PATCH accepts delete_media only as a boolean, default false. True requires a flagged rejection. Private submissions and attempts expose media_removed. A removed file cannot be reused or previewed.
+
 2026-12-15 - [INKFIG-ASYNC-MEDIA-SES-061](../collaboration/tasks/INKFIG-ASYNC-MEDIA-SES-061.md). POST /works/{id}/publish?background=true can return 202 queued or processing. Poll GET /works/{id}/publication with the existing authenticated client. Legacy 204 and pending_review remain supported.
 
 2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). No API changes. Distinguish network, service and rate limit failures from invalid credentials and verification codes.

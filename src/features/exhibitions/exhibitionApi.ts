@@ -21,6 +21,7 @@ export type Exhibition = ExhibitionInput & {
   created_at: string;
 };
 export type SubmissionAttempt = {
+  media_removed?: boolean;
   submission_id: string;
   attempt_number: number;
   resubmitted_from_id: string | null;
@@ -65,6 +66,7 @@ export type Submission = {
   possible_explicit_content?: boolean;
   content_flag_timestamp_ms?: number | null;
   artwork_available?: boolean;
+  media_removed?: boolean;
   exhibition_upload?: boolean;
   rating?: RatingState;
   submission_id: string;
@@ -167,12 +169,13 @@ export async function reviewSubmission(
   submissionId: string,
   status: string,
   reason?: string,
+  deleteMedia = false,
 ) {
   await requestJson(
     mainApiBaseUrl,
     "PATCH",
     `/exhibitions/${id}/submissions/${submissionId}`,
-    { body: { status, reason } },
+    { body: { status, reason, ...(status === "rejected" && deleteMedia ? { delete_media: true } : {}) } },
   );
 }
 type ExhibitionBlockOption = Pick<Exhibition, "exhibition_id" | "name" | "event_at"> & { reason: string | null };

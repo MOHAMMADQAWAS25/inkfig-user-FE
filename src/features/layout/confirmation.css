@@ -27,6 +27,33 @@
 .confirmation-description { color: var(--muted); }
 .confirmation-content label { display: grid; gap: 6px; min-width: 0; color: var(--text); }
 .confirmation-content :is(textarea, input) { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised, var(--surface)); color: var(--text); font: inherit; }
+.confirmation-content .rejection-delete-media {
+  margin-block-start: 14px;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 14px;
+}
+.confirmation-content .rejection-delete-media label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.confirmation-content .rejection-delete-media input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--danger, #b83636);
+}
+.rejection-delete-media small {
+  display: block;
+  margin-block-start: 6px;
+  padding-inline-start: 28px;
+  color: var(--text-muted, var(--text));
+  line-height: 1.5;
+}
 .confirmation-content textarea { min-height: 90px; resize: vertical; }
 .confirmation-content fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .confirmation-content .exhibition-choices label { display: flex; align-items: center; }

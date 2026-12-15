@@ -31,6 +31,23 @@ it("requires more than whitespace and recognizes category and link edits",()=>{
   expect(changedMetadata(original,{...original,links:[{...original.links[0],label:"Portfolio"}]})).toBe(true);
 });
 
+it("keeps text after deletion but requires replacement media",async()=>{
+  vi.mocked(api.getAttempts).mockResolvedValueOnce([{
+    submission_id:"a", attempt_number:1, status:"rejected", rejection_reason:"Policy",
+    reviewer_name:null, reviewed_at:null, created_at:"2026-12-13", media_replaced:false,
+    resubmitted_from_id:null, next_submission_id:null, media_removed:true
+  }]);
+  render(<MemoryRouter initialEntries={["/en/upload?exhibition=show&resubmit=a"]}><I18nProvider><UploadWorkPage/></I18nProvider></MemoryRouter>);
+  fireEvent.change(await screen.findByDisplayValue("My picture"),{target:{value:"New title"}});
+  expect(screen.getByText("Upload a new file to resubmit this artwork.")).toBeTruthy();
+  expect(screen.queryByText("Keep the original file")).toBeNull();
+  expect(document.querySelector('img[src="/test.jpg"]')).toBeNull();
+  const submit=screen.getByRole("button",{name:"Resubmit"}) as HTMLButtonElement;
+  expect(submit.disabled).toBe(true);
+  fireEvent.submit(submit.form!);
+  expect(api.resubmitOriginal).not.toHaveBeenCalled();
+});
+
 it("prefills the rejected attempt, prevents unchanged sends and reuses private media",async()=>{
   render(<MemoryRouter initialEntries={["/en/upload?exhibition=show&resubmit=a"]}><I18nProvider><UploadWorkPage/></I18nProvider></MemoryRouter>);
   const title=await screen.findByDisplayValue("My picture");

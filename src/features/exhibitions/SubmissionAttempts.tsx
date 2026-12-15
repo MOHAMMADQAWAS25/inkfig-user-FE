@@ -47,7 +47,7 @@ function VersionCard({version,previous}:{version:Version;previous?:FeedWork}){
       <span>{attempt.status==="removed"?t("exhibitions.status.deleted"):t(`exhibitions.status.${attempt.status}`)}</span>
     </header>
     <div data-changed={Boolean(previous && attempt.media_replaced)}>
-      <AttemptMedia key={work.work_id} work={work}/>
+      {attempt.media_removed ? <p>{t("exhibitions.mediaRemoved")}</p> : <AttemptMedia key={work.work_id} work={work}/>}
       {previous && <small>{t(attempt.media_replaced?"attempts.mediaChanged":"attempts.reuse")}</small>}
     </div>
     <dl>
