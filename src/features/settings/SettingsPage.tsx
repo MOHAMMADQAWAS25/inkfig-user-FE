@@ -9,6 +9,8 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
+import { LanguageToggle } from "../../i18n/LanguageToggle";
+import { ThemeToggle } from "../../theme/ThemeToggle";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { useAuth } from "../auth/AuthContext";
 import { DateOfBirthField, latestBirthDate } from "../auth/DateOfBirthField";
@@ -58,7 +60,7 @@ export function SettingsPage() {
     setProfileLoaded(false); setLoadFailed(false);
     loadProfileSettings().then(value => { if (!cancelled) { setProfile(value); setProfileLoaded(true); } }).catch(() => { if (!cancelled) setLoadFailed(true); });
     return () => { cancelled = true; };
-  }, [session, t, retry]);
+  }, [session, retry]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -202,6 +204,10 @@ export function SettingsPage() {
           else navigate(`/${language}`, { replace: true });
         }}><ArrowLeft aria-hidden="true" size={22} /></button>
         <h1>{t("nav.settings")}</h1>
+        <div className="settings-preferences" role="group" aria-label={t("home.preferences")}>
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </div>
       {tabs.map(({ key, icon: Icon, mobileIcon: MobileIcon, label }) => (
         <button className={section === key ? "active" : ""} key={key} type="button"

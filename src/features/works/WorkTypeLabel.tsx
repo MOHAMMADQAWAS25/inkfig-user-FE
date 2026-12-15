@@ -1,5 +1,5 @@
 import {
-  Blend, Box, Brush, Camera, CircleDot, Clapperboard, Droplet, Ellipsis,
+  Blend, Box, Brush, Camera, CircleDot, Clapperboard, Droplet,
   Feather, Film, Grid3X3, Layers, LayoutTemplate, Monitor, PaintBucket,
   PenLine, Pencil, PencilLine, PencilRuler, PenTool, Play, Shapes, Square,
   Stamp, SwatchBook, Type, Video, WandSparkles,
@@ -35,11 +35,11 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   "ai-art": WandSparkles,
   video: Play,
   animation: Clapperboard,
-  other: Ellipsis,
 };
 
 export function WorkTypeIcon({ code, nameEn }: { code?: string; nameEn?: string | null }) {
   const key = nameEn?.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || code;
+  if (code === "other" || key === "other") return null;
   const Icon = key && Object.hasOwn(icons, key) ? icons[key] : Shapes;
   return <Icon className="work-type-icon" size="1em" color="currentColor" aria-hidden="true" focusable="false" />;
 }

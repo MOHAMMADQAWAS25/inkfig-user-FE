@@ -49,6 +49,20 @@
 .exhibition-leaderboard-list li:has(.exhibition-work-options) { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
 .exhibition-leaderboard-list:has(.exhibition-work-options) .exhibition-leaderboard-columns { margin-inline-end: 44px; }
 
+.artwork-modal .artwork-page-creator > .exhibition-work-options {
+  position: relative;
+  /* Center the trigger on the name above the date line. */
+  inset-block-start: -.65rem;
+}
+.artwork-modal .exhibition-options-button {
+  background: transparent;
+  border-color: transparent;
+}
+.artwork-modal .exhibition-options-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .artwork-modal .exhibition-options-button:hover {
     background: transparent;

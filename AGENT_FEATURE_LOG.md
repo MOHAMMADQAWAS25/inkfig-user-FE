@@ -20402,3 +20402,38 @@ Direct Cloudflare Worker release `120582cd-a26c-4044-bd34-c32de093b581`. Verifie
 ### Notes
 
 Browser checks used guest sessions and emulated screen sizes. The partner Arabic exhibition label from b42c91b is included.
+
+## 2026-12-15 - Polish exhibition artwork menus and Settings controls
+
+### Request
+Align the exhibition artwork menu with the username, remove its persistent hover background, add theme and language controls to Settings, and remove the ellipsis from Other work labels.
+
+### Changes
+Aligned the menu trigger with the creator name and kept the keyboard focus outline. Reused the existing preference controls in Settings and preserved in-progress form edits during a language switch. Removed the Other icon through the shared work type component.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+Exhibition menu CSS, Settings page and styles, shared work type label, and Settings and category picker tests.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Menu actions retain existing permissions.
+
+### Frontend
+The Settings controls work in English and Arabic. Other remains available as a text label.
+
+### Verification
+Build, Node tests and 690 Vitest checks passed after rebasing. Chrome checked menu alignment, open-state background, Other labels and both Settings controls at desktop, tablet and phone widths with simulated accounts.
+
+### Deployment
+Production deployment is tracked separately from the push.
+
+### Git
+This entry accompanies the frontend update on main.

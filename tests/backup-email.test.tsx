@@ -117,3 +117,22 @@ it("opens Security directly through the first-login reminder deep link", async (
   render(<MemoryRouter initialEntries={["/en/settings?section=security"]}><I18nProvider><ThemeProvider><SettingsPage /></ThemeProvider></I18nProvider></MemoryRouter>);
   expect(await screen.findByRole("heading", { name: "Backup email" })).toBeTruthy();
 });
+
+it("offers theme and language controls in Settings and keeps the selected section", async () => {
+  auth.session = { email: profile.email };
+  vi.mocked(loadProfileSettings).mockResolvedValue(profile);
+  const previousTheme = localStorage.getItem("inkfig.theme");
+  localStorage.setItem("inkfig.theme", "light");
+  try {
+    render(<MemoryRouter initialEntries={["/en/settings?section=security"]}><I18nProvider><ThemeProvider><SettingsPage /></ThemeProvider></I18nProvider></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Backup email" });
+    fireEvent.click(screen.getByRole("button", { name: "Use dark theme" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Arabic" }));
+    expect(document.documentElement.dir).toBe("rtl");
+    expect(screen.getByRole("heading", { name: "البريد الإلكتروني الاحتياطي" })).toBeTruthy();
+  } finally {
+    if (previousTheme === null) localStorage.removeItem("inkfig.theme");
+    else localStorage.setItem("inkfig.theme", previousTheme);
+  }
+});
