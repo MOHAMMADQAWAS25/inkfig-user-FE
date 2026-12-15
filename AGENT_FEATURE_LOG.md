@@ -20339,3 +20339,66 @@ Use «من المعارض» on the homepage exhibition slides. The English label
 - Verification: Build passed. All 86 gallery interaction tests passed. Chrome checked the Arabic and English banner labels.
 - Deployment: Cloudflare status tracked after the push.
 - Git: Main branch.
+
+## 2026-12-15 - Align home filters and searches with the artwork feed
+
+### Request
+
+Show the works when selecting a group or filter and starting a search, without jumping back to the welcome banner.
+
+### Changes
+
+- Align the filters 12 px below the measured sticky header for group, category, All works and submitted searches. Reserve room for short feeds.
+- Scroll once when typing starts. Keep input focus, existing search visibility rules, carousel state during filtering and browser history restoration.
+
+### Repositories
+
+- `inkfig-user-FE` homepage scrolling, tests and handoff.
+
+### Files
+
+- `src/app/usePageScroll.ts` handles fresh feed navigation above the route override.
+- `src/features/home/homeFeedScroll.ts` measures the target.
+- `src/features/home/HomePage.tsx` and `src/features/home/GallerySearch.tsx` signal selections and search actions.
+- `src/features/home/homeTypographyHero.css` keeps short feeds reachable.
+- `tests/gallery-interactions.test.tsx` and `tests/page-scroll.test.tsx` cover typing, selections, submit and history.
+- `docs/agent/USER_FLOWS.md` and `docs/collaboration/tasks/INKFIG-FEED-081.md` record the behavior.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permissions. Guests and signed-in users share the UI. Backend access checks remain unchanged.
+
+### Frontend
+
+English and Arabic home routes. Explicit Home navigation still resets the page. Search submission and mobile keyboard dismissal keep their existing behavior.
+
+### Verification
+
+- [failed] Initial Chrome group check. Nested Routes reported POP and left the page at zero. Moved navigation handling above the location override and added integration coverage.
+- [passed] npm.cmd test -- --maxWorkers=3 (126 Node and 689 Vitest tests).
+- [passed] npm.cmd run build including TypeScript checks with existing Vite chunk warning. git diff --check passed.
+- [passed] Chrome local and live 1440 px English and 375 px Arabic. Group and type HTTP 200. Filter tops 97 and 77 px under 85 and 65 px headers. First typing retained input focus. Simulated submitted search response.
+- [passed] Local Chrome tablet 820 px, including browser Back and Forward.
+- [not run] No separate lint script defined.
+
+### Deployment
+
+Direct Cloudflare Worker release `120582cd-a26c-4044-bd34-c32de093b581`. Verified live bundle `index-DLgx5nOE.js`. No environment changes.
+
+### Git
+
+- Branch: `fix/feed-scroll-081` to `main`
+- Commit: `a8d6388`
+- Push: successful
+
+### Notes
+
+Browser checks used guest sessions and emulated screen sizes. The partner Arabic exhibition label from b42c91b is included.

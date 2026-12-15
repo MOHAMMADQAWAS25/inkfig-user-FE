@@ -39,6 +39,7 @@ Updated: 2026-11-15. [Screens](SCREENS.md), [API](API_OVERVIEW.md).
 
 ## Discovery
 - Home group and category filters keep the banner mounted. Text and artist searches hide it. Text uses backend semantic rank. See [INKFIG-BANNER-080](../collaboration/tasks/INKFIG-BANNER-080.md).
+- [Home feed scrolling](../collaboration/tasks/INKFIG-FEED-081.md) aligns filters under the sticky header on selection, first typing and search submission. History restores saved positions.
 - Typing @ opens account suggestions; selection scopes artwork search. Selected account
   alone returns that account's works; unselected plain text is not a trusted account ID.
 - Find users sidebar supports live debounced name search without @ and paginated results.
