@@ -3,7 +3,8 @@ import { useRouteActivity } from "../../app/RouteActivity";
 import { usePageScrollLocked } from "../layout/usePageScrollLock";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CalendarDays, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Pause, Play } from "lucide-react";
+import inkfigLogo from "../../assets/inkfig-logo.svg";
 import { getEligibleExhibitions, listExhibitions, type Exhibition } from "../exhibitions/exhibitionApi";
 import { ExhibitionCountdown } from "../exhibitions/ExhibitionCountdown";
 import { exhibitionEnd, exhibitionPeriod } from "../exhibitions/exhibitionPeriod";
@@ -12,6 +13,7 @@ import { usePreviewImage } from "../works/usePreviewImage";
 import { useAuth } from "../auth/AuthContext";
 import { HomeGalleryWall } from "./HomeGalleryWall";
 import { HomeHeroPaper } from "./HomeHeroPaper";
+import { scrollToHomeFeed } from "./homeFeedScroll";
 import { useI18n } from "../../i18n/I18nProvider";
 import "./homeTypographyHero.css";
 
@@ -36,15 +38,33 @@ function isParticipationOpen(exhibition: Exhibition, now: number) {
     && now < Date.parse(exhibition.participation_closes_at);
 }
 
-function ExhibitionImage({ event, active }: { event: Exhibition; active: boolean }) {
+function ExhibitionTicket({ event, active }: { event: Exhibition; active: boolean }) {
+  const { language, t } = useI18n();
   const image = event.logo_url || event.banner_url;
   const [failed, setFailed] = useState<string>();
   const preview = usePreviewImage(image || "", event.logo_url ? null : event.banner_sizes,
-    "(max-width: 767px) 32vw, (max-width: 1200px) 40vw, 510px");
-  return image && failed !== image
-    ? <img className="home-exhibition-logo" {...preview.attributes} alt="" loading={active ? "eager" : "lazy"}
-        decoding="async" draggable={false} onError={() => preview.onFailure(setFailed)}/>
-    : null;
+    "(max-width: 720px) 42vw, (max-width: 1650px) 22vw, 325px");
+  const parts = useMemo(() => new Intl.DateTimeFormat(numberLocale(language), {
+    month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Hebron",
+  }).formatToParts(new Date(event.event_at)), [event.event_at, language]);
+  return <div className="hero-stage" aria-hidden="true">
+    <div className="hero-ticket-shadow"><div className="hero-ticket">
+      <div className="hero-ticket-main">
+        <span>{t("home.hero.university")}</span>
+        {image && failed !== image
+          ? <img className="home-exhibition-logo" {...preview.attributes} alt="" loading={active ? "eager" : "lazy"}
+              decoding="async" draggable={false} onError={() => preview.onFailure(setFailed)}/>
+          : <img className="home-exhibition-logo" src={inkfigLogo} alt=""/>}
+        <span>{t("home.hero.ticket")}</span>
+      </div>
+      <div className="hero-ticket-stub">
+        <b>{parts.find(p => p.type === "month")?.value}</b>
+        <strong>{parts.find(p => p.type === "day")?.value}</strong>
+        <span>{parts.find(p => p.type === "year")?.value}</span>
+      </div>
+    </div></div>
+    <span className="hero-sparks"/>
+  </div>;
 }
 
 export function HomeTypographyHero() {
@@ -67,6 +87,10 @@ export function HomeTypographyHero() {
   const [slideId, setSlideId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   const [focusWithin, setFocusWithin] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [reverse, setReverse] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   const { data: exhibitions = [] } = useQuery({
     queryKey: ["home-banner-exhibitions"],
@@ -79,6 +103,8 @@ export function HomeTypographyHero() {
     .sort((a, b) => Date.parse(exhibitionEnd(b)) - Date.parse(exhibitionEnd(a)));
   const events = scheduled.length ? scheduled : past.slice(0, 1);
   const exhibit = events.find(event => event.exhibition_id === slideId);
+  const current = exhibit ? events.indexOf(exhibit) + 1 : 0;
+  const dotStart = Math.max(0, Math.min(current - 2, events.length - 4));
   const slideOrder = JSON.stringify([null, ...events.map(event => event.exhibition_id)]);
 
   useEffect(() => {
@@ -103,18 +129,22 @@ export function HomeTypographyHero() {
 
   useEffect(() => {
     const ids: (string | null)[] = JSON.parse(slideOrder);
-    if (ids.length < 2 || reducedMotion || focusWithin || paused) return;
+    if (ids.length < 2 || reducedMotion || focusWithin || paused || stopped || hovered) return;
     const timer = window.setInterval(() => {
       // Native dialogs such as Edit post can be open without locking the page.
       if (!document.hidden && !document.querySelector('dialog[open], [aria-modal="true"]')) {
+        setReverse(false);
         setNow(Date.now());
         setSlideId(id => ids[(Math.max(0, ids.indexOf(id)) + 1) % ids.length]);
       }
     }, 6_000);
     return () => window.clearInterval(timer);
-  }, [slideOrder, slideId, reducedMotion, focusWithin, paused]);
+  }, [slideOrder, slideId, reducedMotion, focusWithin, paused, stopped, hovered]);
 
   function move(direction: number) {
+    if (!direction || !events.length) return;
+    setHovered(false);
+    setReverse(direction < 0);
     setNow(Date.now());
     const ids: (string | null)[] = JSON.parse(slideOrder);
     setSlideId(id => ids[(Math.max(0, ids.indexOf(id)) + direction + ids.length) % ids.length]);
@@ -133,27 +163,58 @@ export function HomeTypographyHero() {
   });
   const canParticipate = checkEligibility && eligible;
   return (
-    <div ref={hero} className="home-hero-slides" data-motion-paused={paused}
-      onFocus={event => setFocusWithin(!event.target.closest(".home-hero-arrows"))} onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
-    }}>
+    <div ref={hero} className="home-hero-slides" data-motion-paused={paused} data-reverse={reverse}
+      role="region" aria-label={t("home.hero.slides")}
+      onPointerOver={event => {
+        if (event.pointerType === "mouse") setHovered(Boolean((event.target as Element).closest(".home-wall-frame, .home-typography-cta")));
+      }}
+      onPointerLeave={() => setHovered(false)}
+      onTouchStart={event => {
+        const first = event.touches[0];
+        touch.current = event.touches.length === 1 ? { x: first.clientX, y: first.clientY } : null;
+      }}
+      onTouchCancel={() => { touch.current = null; }}
+      onTouchEnd={event => {
+        const start = touch.current;
+        touch.current = null;
+        if (!start || event.touches.length || !event.changedTouches.length) return;
+        const dx = event.changedTouches[0].clientX - start.x;
+        const dy = event.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) move((dx < 0) === (language === "en") ? 1 : -1);
+      }}
+      onKeyDown={event => {
+        if (!events.length || event.altKey || event.metaKey || event.ctrlKey ||
+            (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+        event.preventDefault();
+        const forward = (event.key === "ArrowRight") === (language === "en");
+        const arrows = hero.current?.querySelectorAll<HTMLButtonElement>(".home-hero-arrows > button");
+        arrows?.[forward ? 1 : 0]?.focus({ preventScroll: true });
+        move(forward ? 1 : -1);
+      }}
+      onFocus={event => setFocusWithin(!event.target.closest(".home-hero-arrows"))}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
+      }}>
+      <HomeHeroPaper/>
       <section className="home-typography-hero" aria-labelledby={headingId} data-active={!exhibit}
         inert={Boolean(exhibit)} aria-hidden={Boolean(exhibit)}>
-        <HomeHeroPaper/>
         <div className="home-typography-copy">
+          <div className="hero-eyebrow">{t("home.hero.university")}<span>/</span>{t("home.hero.gallery")}</div>
           <h1 id={headingId}>
             <span>{t("home.hero.headlineLead")}</span>{" "}
-            <span><strong>{t("home.hero.headlineAccent")}</strong>{" "}{t("home.hero.headlineEnd")}</span>
+            <span>{t("home.hero.headlineAccent")}{" "}<em>{t("home.hero.headlineEnd")}</em></span>
           </h1>
           <p>{t("home.hero.description")}</p>
           <div className="home-wall-actions">
-            <a className="home-typography-cta" href="#home-artwork-filters">{t("home.hero.explore")}</a>
+            <button type="button" className="home-typography-cta" onClick={scrollToHomeFeed}>
+              {t("home.hero.explore")}<ArrowRight aria-hidden="true" size={18}/>
+            </button>
             {!session && <Link to={`/${language}/login`} className="home-typography-cta">{t("auth.signIn")}</Link>}
           </div>
         </div>
         <HomeGalleryWall/>
       </section>
-      {events.map(event => {
+      {events.map((event, index) => {
         const active = event.exhibition_id === exhibit?.exhibition_id;
         const period = exhibitionPeriod(event, now);
         const registrationOpen = isParticipationOpen(event, now);
@@ -164,24 +225,26 @@ export function HomeTypographyHero() {
             ? { path: `/${language}/upload?exhibition=${event.exhibition_id}`, label: t("exhibitions.participateAction") }
             : null;
         return (
-          <section key={event.exhibition_id} className="home-exhibition-slide" data-active={active}
+          <section key={event.exhibition_id} className="home-exhibition-slide" data-active={active} data-tone={index % 3}
             inert={!active} aria-hidden={!active}>
-            <p className="home-exhibition-kicker"><Trophy aria-hidden="true" size={16}/>{t("home.hero.exhibition")}</p>
             <div className="home-exhibition-copy">
+              <div className="home-exhibition-kicker">
+                <span className="hero-eyebrow">{t("home.hero.exhibition")}</span>
+                <span className="home-exhibition-period" data-period={period}>
+                  {t(period === "current" ? "exhibitions.currentBadge" : period === "upcoming" ? "home.hero.upcoming" : "exhibitions.pastBadge")}
+                </span>
+              </div>
               <h2><bdi>{event.name}</bdi></h2>
-              <span className="home-exhibition-period" data-period={period}>
-                {t(period === "current" ? "exhibitions.currentBadge" : period === "upcoming" ? "home.hero.upcoming" : "exhibitions.pastBadge")}
-              </span>
               <p><CalendarDays aria-hidden="true" size={17}/><time dateTime={event.event_at}>{date.format(new Date(event.event_at))}</time></p>
+              {period === "current" && <ExhibitionCountdown key="end" eventAt={exhibitionEnd(event)} kind="end" active={active && !paused}/>}
+              {period === "upcoming" && <ExhibitionCountdown key={registrationOpen ? "participation" : "start"}
+                eventAt={registrationOpen ? event.participation_closes_at : event.event_at}
+                kind={registrationOpen ? "participation" : "start"} active={active && !paused}/>}
               {action && <Link className="home-typography-cta" to={action.path}>
                 {action.label}<ArrowRight aria-hidden="true" size={17}/>
               </Link>}
             </div>
-            <ExhibitionImage event={event} active={active}/>
-            {period === "current" && <ExhibitionCountdown key="end" eventAt={exhibitionEnd(event)} kind="end" active={active && !paused}/>}
-            {period === "upcoming" && <ExhibitionCountdown key={registrationOpen ? "participation" : "start"}
-              eventAt={registrationOpen ? event.participation_closes_at : event.event_at}
-              kind={registrationOpen ? "participation" : "start"} active={active && !paused}/>}
+            <ExhibitionTicket event={event} active={active}/>
           </section>
         );
       })}
@@ -189,9 +252,21 @@ export function HomeTypographyHero() {
         <button type="button" aria-label={t("home.hero.previous")} onClick={() => move(-1)}>
           <ArrowLeft aria-hidden="true" size={19}/>
         </button>
+        <div className="hero-dots">
+          {Array.from({ length: Math.min(5, events.length + 1) }, (_, offset) => {
+            const index = dotStart + offset;
+            return <button key={offset} type="button" aria-current={index === current ? "true" : undefined}
+              aria-label={index ? events[index - 1].name : t("home.hero.featuredWorks")}
+              onClick={() => move(index - current)}/>;
+          })}
+        </div>
         <button type="button" aria-label={t("home.hero.next")} onClick={() => move(1)}>
           <ArrowRight aria-hidden="true" size={19}/>
         </button>
+        {!reducedMotion && <button type="button" aria-label={t(stopped ? "home.hero.play" : "home.hero.pause")}
+          onClick={() => setStopped(value => !value)}>
+          {stopped ? <Play aria-hidden="true" size={15}/> : <Pause aria-hidden="true" size={15}/>}
+        </button>}
       </div>}
     </div>
   );

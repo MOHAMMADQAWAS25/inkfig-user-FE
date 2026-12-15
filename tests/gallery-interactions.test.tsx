@@ -225,9 +225,56 @@ describe("home and panel interactions",()=>{
     render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
     const picture = await screen.findByRole("img", { name: "Moonlight, artwork by Student" });
     expect(picture.getAttribute("src")).toBe("/moonlight.webp");
-    expect(picture.closest("button, a")).toBeNull();
+    expect(picture.closest("a")?.getAttribute("href")).toBe("/en/artwork/featured");
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "moonlight" } });
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+  it("links only the top three thumbnails and updates ranks after a change in likes", async () => {
+    const client = new QueryClient();
+    const entries = [9, 7, 3, 2].map((like_count, index) => ({
+      work_id: String(index), title: "Photo " + index, artist_name: "Artist", width: 400, height: 500,
+      sizes: [{ w: 236, url: "/photo" + index + ".webp" }], like_count,
+    }));
+    client.setQueryData(["home-wall-most-liked"], entries);
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/en"]}><HomePage/><RouteProbe/></MemoryRouter></QueryClientProvider>);
+    const links = () => Array.from(document.querySelectorAll(".home-gallery-wall a"),a=>a.getAttribute("href"));
+    await waitFor(() => expect(links()).toEqual(["/en/artwork/0", "/en/artwork/1", "/en/artwork/2"]));
+    act(() => { client.setQueryData(["home-wall-most-liked"], [{...entries[3],like_count:12},...entries.slice(0,3)]); });
+    await waitFor(() => expect(links()).toEqual(["/en/artwork/3", "/en/artwork/0", "/en/artwork/1"]));
+    fireEvent.click(screen.getByRole("img",{name:"Photo 3, artwork by Artist"}));
+    expect(screen.getByTestId("route").textContent).toBe("/en/artwork/3");
+  });
+  it("pauses, resumes at six seconds, and ignores vertical touch scrolling",async()=>{
+    const date = (offset: number) => new Date(Date.now() + offset).toISOString();
+    vi.mocked(listExhibitions).mockResolvedValueOnce({items: [{
+      exhibition_id: "test", name: "Spring", description: "", creator_user_id: "artist",
+      created_at: date(-90000), event_at: date(90000), participation_opens_at: date(-60000),
+      participation_closes_at: date(60000), participation_open: true, banner_url: null,
+    }], next_cursor: null});
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    const pause = await screen.findByRole("button", {name:"Pause automatic rotation"});
+    const hero = document.querySelector(".home-hero-slides")!;
+    const slide = hero.querySelector(".home-exhibition-slide")!;
+    vi.useFakeTimers({toFake:["setInterval","clearInterval"]});
+    try {
+      fireEvent.click(pause);
+      act(()=>vi.advanceTimersByTime(12000));
+      expect(slide.getAttribute("data-active")).toBe("false");
+      fireEvent.click(screen.getByRole("button",{name:"Resume automatic rotation"}));
+      act(()=>vi.advanceTimersByTime(5999));
+      expect(slide.getAttribute("data-active")).toBe("false");
+      act(()=>vi.advanceTimersByTime(1));
+      expect(slide.getAttribute("data-active")).toBe("true");
+      for(const y of [220,22]){
+        fireEvent.touchStart(hero,{touches:[{clientX:140,clientY:20}]});
+        fireEvent.touchEnd(hero,{touches:[],changedTouches:[{clientX:60,clientY:y}]});
+        expect(slide.getAttribute("data-active")).toBe(String(y===220));
+      }
+      fireEvent.click(screen.getByRole("button",{name:"Spring"}));
+      expect(slide.getAttribute("data-active")).toBe("true");
+      fireEvent.keyDown(hero,{key:"ArrowLeft"});
+      expect(slide.getAttribute("data-active")).toBe("false");
+    } finally {vi.useRealTimers();}
   });
   it("shows Participate only during open registration and keeps rotating with an arrow focused", async () => {
     viewer.canParticipate = true;
