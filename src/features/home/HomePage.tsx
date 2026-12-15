@@ -2,11 +2,11 @@ import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LayoutGrid, LogIn, LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useScrollHeader } from "./useScrollHeader";
-import { prepareHomeFeedScroll, scrollToHomeFeed } from "./homeFeedScroll";
+import { prepareHomeFeedScroll } from "./homeFeedScroll";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { HomeTypographyHero } from "./HomeTypographyHero";
 import { GallerySearch, artworkQuery } from "./GallerySearch";
@@ -48,15 +48,6 @@ export function HomePage() {
   const artistId = searchParams.get("artist");
   const submittedAccount = artistId ? { full_name: searchParams.get("artistName") ?? "" } : null;
   const normalizedArtworkSearch = artworkQuery(searchParams.get("q") ?? "", submittedAccount);
-  const [searchActive, setSearchActive] = useState(false);
-  const wasSearching = useRef(false);
-  const hasSubmittedSearch = Boolean(artistId || searchParams.get("q")?.trim());
-  useLayoutEffect(() => {
-    if (searchActive && !wasSearching.current && !hasSubmittedSearch) {
-      scrollToHomeFeed();
-    }
-    wasSearching.current = searchActive;
-  }, [searchActive, hasSubmittedSearch]);
   const profileMenuRef = useRef<HTMLDetailsElement>(null);
   const galleryFeedRef = useRef<HTMLElement>(null);
   const interactionRequests = useRef(new Set<string>());
@@ -118,7 +109,7 @@ export function HomePage() {
       <header className="gallery-header">
         <span className="mobile-header-menu" id="mobile-menu-slot" />
         <span className="mobile-header-notifications" id="mobile-notifications-slot" />
-        <GallerySearch inFeed onSearchActiveChange={setSearchActive} />
+        <GallerySearch inFeed />
         <div className="gallery-header-actions">
           <SmoothDetails className="gallery-profile-menu" ref={profileMenuRef}>
             <summary aria-label={t("home.profileMenu")} title={t("home.profileMenu")}>
@@ -137,9 +128,7 @@ export function HomePage() {
       </header>
 
       <section ref={galleryFeedRef} className="gallery-feed" aria-label={t("home.collectionTitle")}>
-        {!searchActive && !hasSubmittedSearch && (
-          <HomeTypographyHero/>
-        )}
+        <HomeTypographyHero/>
         <div id="home-artwork-filters" className="gallery-filters" role="group" aria-label={t("home.filters")}>
           <div className="gallery-filter-row">
           <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}><LayoutGrid aria-hidden="true" />{t("home.filter.all")}</button>

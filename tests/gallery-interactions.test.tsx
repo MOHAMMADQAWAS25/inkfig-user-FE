@@ -155,20 +155,29 @@ describe("home and panel interactions",()=>{
       vi.mocked(window.scrollTo).mockClear();
     }
   });
-  it("aligns the works on the first search character and submission without interrupting typing", async () => {
+  it("keeps the banner and scroll position while typing and aligns the works on each submission", async () => {
     render(<MemoryRouter initialEntries={["/en"]}><HomeWithScroll/></MemoryRouter>, { wrapper: GalleryQueryProvider });
     const input = screen.getByRole("combobox");
     fireEvent.click(await screen.findByRole("button", { name: "Digital art" }));
+    const banner = document.querySelector(".home-hero-slides")!;
+    expect(banner).toBeTruthy();
+    const filters = document.getElementById("home-artwork-filters")!;
+    vi.spyOn(filters, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 780, 800, 60));
+    Object.defineProperty(document.querySelector(".gallery-header")!, "offsetHeight", { value: 80 });
     act(() => input.focus());
     vi.mocked(window.scrollTo).mockClear();
     fireEvent.change(input, { target: { value: "s" } });
-    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(banner.isConnected).toBe(true);
     fireEvent.change(input, { target: { value: "sun" } });
     expect(document.activeElement).toBe(input);
-    expect(window.scrollTo).toHaveBeenCalledTimes(1);
-    fireEvent.submit(screen.getByRole("search"));
-    expect(window.scrollTo).toHaveBeenCalledTimes(2);
-    expect(window.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "smooth" }));
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    for (const count of [1, 2]) {
+      fireEvent.submit(screen.getByRole("search"));
+      expect(window.scrollTo).toHaveBeenCalledTimes(count);
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 688, behavior: "smooth" });
+      expect(document.querySelector(".home-hero-slides")).toBe(banner);
+    }
     expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0]).toMatchObject({ category: "art", search: "sun" });
   });
   it.each(["Notifications", "Find users"])("suspends banner rotation through %s exit and resumes on the same slide", async name => {
@@ -217,7 +226,7 @@ describe("home and panel interactions",()=>{
     expect(getEligibleExhibitions).not.toHaveBeenCalled();
     expect(document.querySelector(".home-exhibition-logo")?.getAttribute("srcset")).toContain("/preview.webp");
   });
-  it("shows public gallery-wall thumbnails and hides the banner during a search", async () => {
+  it("keeps public gallery-wall thumbnails mounted through search and clearing", async () => {
     vi.mocked(getGalleryWallWorks).mockResolvedValueOnce([
       { work_id: "featured", title: "Moonlight", artist_name: "Student", width: 400, height: 600,
         sizes: [{ w: 236, url: "/moonlight.webp" }], like_count: 10 },
@@ -227,7 +236,12 @@ describe("home and panel interactions",()=>{
     expect(picture.getAttribute("src")).toBe("/moonlight.webp");
     expect(picture.closest("a")?.getAttribute("href")).toBe("/en/artwork/featured");
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "moonlight" } });
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    fireEvent.submit(screen.getByRole("search"));
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(picture.isConnected).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: translations.en["home.clearSearch"] }));
+    expect(picture.isConnected).toBe(true);
+    expect(getGalleryWallWorks).toHaveBeenCalledOnce();
   });
   it("links only the top three thumbnails and updates ranks after a change in likes", async () => {
     const client = new QueryClient();
@@ -504,6 +518,7 @@ describe("home and panel interactions",()=>{
     vi.mocked(searchProfiles).mockResolvedValue([{user_id:"ahmad",full_name:"Ahmad Ishaq",avatar_url:"https://example.com/avatar.png"}]);
     vi.mocked(requestJson).mockResolvedValue({data:[],status:200});
     const {container}=render(<MemoryRouter><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
+    const banner = container.querySelector(".home-hero-slides")!;
     const input=screen.getByRole("combobox");
     fireEvent.change(input,{target:{value:"@ahmad"}});
     await screen.findByRole("option",{name:"Ahmad Ishaq"});
@@ -515,6 +530,7 @@ describe("home and panel interactions",()=>{
     fireEvent.change(input,{target:{value:"black"}});
     fireEvent.submit(input.closest("form")!);
     await waitFor(()=>expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0]).toMatchObject({ownerId:"ahmad",search:"black"}));
+    expect(banner.isConnected).toBe(true);
     expect(container.querySelector(".search-user-badge img")?.getAttribute("src")).toBe("https://example.com/avatar.png");
     await waitFor(()=>expect(vi.mocked(requestJson).mock.calls.some(call=>call[1]==="POST"&&JSON.stringify(call[3]?.body).includes("@Ahmad Ishaq black"))).toBe(true));
     fireEvent.click(screen.getByRole("button",{name:"Remove selected user"}));

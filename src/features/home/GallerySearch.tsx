@@ -24,7 +24,7 @@ function accountFromSearch(params: URLSearchParams): ProfileSearchResult | null 
   return userId ? { user_id: userId, full_name: params.get("artistName") ?? "", avatar_url: null } : null;
 }
 
-export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed?: boolean; onSearchActiveChange?: (active: boolean) => void }) {
+export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   const { language, t } = useI18n();
   const { session } = useAuth();
   const location = useLocation();
@@ -56,9 +56,6 @@ export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed
   const historyItems = visibleSearchHistory(history.items, searchQuery);
   const showHistory = historyOpen && mentionQuery === null && !history.loading && historyItems.length > 0;
   const displayedSearch = selectedAccount ? searchQuery.replace(`@${selectedAccount.full_name}`, "").replace(/^\s+/, "") : searchQuery;
-
-  const searchActive = Boolean(searchQuery.trim() || selectedAccount);
-  useEffect(() => { onSearchActiveChange?.(searchActive); }, [onSearchActiveChange, searchActive]);
 
   function openHistory() {
     if (historyOpen) return;
@@ -117,10 +114,11 @@ export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed
     if(account){next.set("artist",account.user_id);next.set("artistName",account.full_name);}
     else{next.delete("artist");next.delete("artistName");}
     next.delete("work");
+    const options = { state: { scrollToFeed: true } };
     if (inFeed) {
       prepareHomeFeedScroll();
-      setSearchParams(next, { state: { scrollToFeed: true } });
-    } else navigate(`/${language}${next.size ? `?${next}` : ""}`);
+      setSearchParams(next, options);
+    } else navigate(`/${language}${next.size ? `?${next}` : ""}`, options);
     setMentionQuery(null);
   }
   async function selectRecent(entry:SearchEntry){
@@ -138,7 +136,6 @@ export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed
   }
   function updateSearch(event: ChangeEvent<HTMLInputElement>) {
     const typed = event.target.value;
-    if (inFeed && !searchActive && typed.trim()) prepareHomeFeedScroll();
     if (selectedAccount) {
       setSearchQuery(typed ? `@${selectedAccount.full_name} ${typed}` : `@${selectedAccount.full_name}`);
       setMentionQuery(null);
