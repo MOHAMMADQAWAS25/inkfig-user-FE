@@ -6,7 +6,22 @@ import type { RatingTotals, WorkRatingSummary } from "../exhibitions/exhibitionR
 import { sendWithUploadProgress } from "./uploadTransport";
 export type WorkExhibition = { exhibition_id: string; name: string; year: number; rating?: RatingTotals };
 
-export type WorkType = { type_id: string; code: string; name_en: string; name_ar: string };
+export type WorkTypeGroup = { group_id: string; name_en: string; name_ar: string; position: number };
+export type WorkType = {
+  type_id: string;
+  code: string;
+  name_en: string;
+  name_ar: string;
+  group?: WorkTypeGroup;
+  position?: number;
+  direct_selection?: boolean;
+};
+
+const categoryIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+function setCategoryFilter(query: URLSearchParams, category?: string) {
+  if (category) query.set(categoryIdPattern.test(category) ? "type_id" : "type_code", category);
+}
 export type WorkLink = { url: string; label: string | null };
 export type ImageMedia = { url: string; width: number; height: number; dominantColor: string; sizes: { w: number; url: string }[] };
 export type Work = { exhibition_rating?: WorkRatingSummary | null; has_exhibition?: boolean; exhibitions?: WorkExhibition[]; work_id: string; owner_user_id: string; artist_name: string; artist_avatar_url?: string | null; type_id: string; secondary_type_id?: string | null; secondary_type_name_en?: string | null; secondary_type_name_ar?: string | null; type_name_en: string; type_name_ar: string; title: string; description: string; links: WorkLink[]; image_url: string; video_url?: string; video_duration_ms?: number | null; mime_type: string; like_count: number; liked_by_me: boolean; saved_by_me: boolean; created_at: string; search_rank?: number | null; similarity_score?: number | null };
@@ -16,7 +31,7 @@ export type InfiniteFeedPage = { items: FeedWork[]; nextCursor: string | number 
 
 export async function getFeed(typeCode?: string, cursor?: string, ownerUserId?: string, signal?: AbortSignal): Promise<InfiniteFeedPage> {
   const query = new URLSearchParams({ limit: "20" });
-  if (typeCode) query.set("type_code", typeCode);
+  setCategoryFilter(query, typeCode);
   if (cursor) query.set("cursor", cursor);
   if (ownerUserId) query.set("owner_user_id", ownerUserId);
   const page = (await requestJson<InfiniteFeedPage>(mainApiBaseUrl, "GET", `/feed?${query}`, { signal })).data;
@@ -60,7 +75,7 @@ export async function getGalleryWallWorks(signal: AbortSignal): Promise<GalleryW
 
 export async function getWorks(typeCode?: string, cursor?: string, ownerUserId?: string): Promise<WorkPage> {
   const query = new URLSearchParams();
-  if (typeCode) query.set("type_code", typeCode);
+  setCategoryFilter(query, typeCode);
   if (cursor) query.set("before", cursor);
   if (ownerUserId) query.set("owner_user_id", ownerUserId);
   const suffix=query.size?`?${query.toString()}`:"";
@@ -73,7 +88,7 @@ export async function getWork(id: string, signal?: AbortSignal, exhibitionId?: s
 }
 export async function searchWorks(queryText: string, typeCode?: string, cursor?: number, ownerUserId?: string, signal?:AbortSignal): Promise<WorkPage> {
   const query = new URLSearchParams({ query: queryText });
-  if (typeCode) query.set("type_code", typeCode);
+  setCategoryFilter(query, typeCode);
   if (cursor !== undefined) query.set("cursor", String(cursor));
   if (ownerUserId) query.set("owner_user_id", ownerUserId);
   const page = (await requestJson<WorkPage>(mainApiBaseUrl, "GET", `/works/search?${query.toString()}`, {signal})).data;
@@ -91,23 +106,36 @@ export async function deleteWorkType(typeId: string): Promise<void> {
   const cached = readCachedWorkTypes();
   if (cached) cacheWorkTypes(cached.filter(type => type.type_id !== typeId));
 }
-export async function createWorkType(nameEn: string, nameAr: string): Promise<WorkType> {
-  return saveWorkType(nameEn, nameAr);
+export async function createWorkType(nameEn: string, nameAr: string, groupId: string): Promise<WorkType> {
+  return saveWorkType(nameEn, nameAr, groupId);
 }
 
-export async function editWorkType(typeId: string, nameEn: string, nameAr: string): Promise<WorkType> {
-  return saveWorkType(nameEn, nameAr, typeId);
+export async function editWorkType(typeId: string, nameEn: string, nameAr: string, groupId: string): Promise<WorkType> {
+  return saveWorkType(nameEn, nameAr, groupId, typeId);
 }
 
-async function saveWorkType(nameEn: string, nameAr: string, typeId?: string): Promise<WorkType> {
+async function saveWorkType(nameEn: string, nameAr: string, groupId: string, typeId?: string): Promise<WorkType> {
   const path = typeId ? `/works/types/${encodeURIComponent(typeId)}` : "/works/types";
   const { data } = await requestJson<WorkType>(mainApiBaseUrl, typeId ? "PATCH" : "POST", path, {
-    body: { name_en: nameEn, name_ar: nameAr },
+    body: { name_en: nameEn, name_ar: nameAr, group_id: groupId },
   });
   // Finish any earlier read before publishing the updated catalog to the cache.
   await pendingWorkTypes?.catch(() => undefined);
   const cached = readCachedWorkTypes();
   if (cached) cacheWorkTypes(sortWorkTypes([...cached.filter(type => type.type_id !== data.type_id), data]));
+  return data;
+}
+
+export async function getWorkTypeGroups(): Promise<WorkTypeGroup[]> {
+  return (await requestJson<WorkTypeGroup[]>(mainApiBaseUrl, "GET", "/works/types/groups")).data;
+}
+
+export async function saveWorkTypeGroup(group: Omit<WorkTypeGroup, "group_id">, groupId?: string): Promise<WorkTypeGroup> {
+  const path = groupId ? `/works/types/groups/${encodeURIComponent(groupId)}` : "/works/types/groups";
+  const { data } = await requestJson<WorkTypeGroup>(mainApiBaseUrl, groupId ? "PATCH" : "POST", path, { body: group });
+  await pendingWorkTypes?.catch(() => undefined);
+  const cached = readCachedWorkTypes();
+  if (cached) cacheWorkTypes(sortWorkTypes(cached.map(type => type.group?.group_id === data.group_id ? { ...type, group: data } : type)));
   return data;
 }
 export function getWorkTypes(): Promise<WorkType[]> {

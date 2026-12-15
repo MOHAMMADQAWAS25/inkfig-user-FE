@@ -19802,3 +19802,10 @@ Cloudflare deployment runs after pushing main. Deployment is verified separately
 
 ### Git
 This entry accompanies the banner adjustment commit on main.
+
+### 2026-12-15 - Use stored artwork category groups
+
+- System administration supports creating and editing bilingual groups and choosing a required group when creating or editing a category.
+- The upload picker reads group membership and ordering from the catalog, keeps Other directly selectable, and preserves the one-to-two selection limit.
+- Homepage links use category UUIDs and continue to handle legacy category codes.
+- No frontend migration required. Release depends on the Main API and its category group migration 054.

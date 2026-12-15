@@ -1,24 +1,9 @@
 import { LayoutGrid } from "lucide-react";
 import { useId, useState } from "react";
 import { WorkTypeIcon } from "./WorkTypeLabel";
-import type { WorkType } from "./worksApi";
+import type { WorkType, WorkTypeGroup } from "./worksApi";
 import { useI18n } from "../../i18n/I18nProvider";
 import { sortWorkTypes, workCategories } from "./workCategories";
-
-const uploadGroups = [
-  { code: "digital-art", label: "home.filter.digitalArt", types: [
-    "flat-art", "mesh-art", "blend-art", "typography", "brand-design", "3d-modeling", "character-model-sheet",
-  ] },
-  { code: "hand-art", label: "home.filter.handArt", types: [
-    "graphite-drawing", "colored-pencil-drawing", "hand-drawn-line-art", "stippling-art", "watercolor-painting",
-    "chinese-ink-drawing", "charcoal-drawing", "gouache-painting", "acrylic-painting",
-  ] },
-  { code: "video", label: "home.filter.video", types: [
-    "shooting-video", "motion-graphics", "2d-animation-video", "3d-animation-video", "hybrid-video",
-  ] },
-] as const;
-
-const groupedCodes = new Set<string>(uploadGroups.flatMap(group => [...group.types]));
 
 export function WorkTypePickerSkeleton() {
   const { t } = useI18n();
@@ -39,7 +24,7 @@ export function WorkTypePicker({ types, value, onChange, disabled, grouped = fal
   grouped?: boolean;
 }) {
   const { language, t } = useI18n();
-  const [openGroup, setOpenGroup] = useState<string>("digital-art");
+  const [openGroup, setOpenGroup] = useState<string>();
   const panelId = useId();
 
   function renderType(type: WorkType) {
@@ -52,33 +37,44 @@ export function WorkTypePicker({ types, value, onChange, disabled, grouped = fal
     </label>;
   }
 
-  const byCode = new Map(types.map(type => [type.code, type]));
-  const groups = uploadGroups.map(group => ({
-    ...group,
-    options: group.types.flatMap(code => {
-      const type = byCode.get(code);
-      return type ? [type] : [];
-    }),
-  })).filter(group => group.options.length > 0);
-  const activeGroup = groups.find(group => group.code === openGroup) ?? groups[0];
-  const other = byCode.get("other");
-  const ungrouped = sortWorkTypes(types.filter(type => type.code !== "other" && !groupedCodes.has(type.code)));
+  const sortedTypes = sortWorkTypes(types);
+  const groups = new Map<string, { group: WorkTypeGroup; options: WorkType[] }>();
+  const directTypes: WorkType[] = [];
+  const ungrouped: WorkType[] = [];
+  if (grouped) {
+    for (const type of sortedTypes) {
+      if (type.direct_selection) {
+        directTypes.push(type);
+      } else if (type.group) {
+        const existing = groups.get(type.group.group_id);
+        if (existing) existing.options.push(type);
+        else groups.set(type.group.group_id, { group: type.group, options: [type] });
+      } else {
+        ungrouped.push(type);
+      }
+    }
+  }
+  const availableGroups = [...groups.values()];
+  const activeGroup = (openGroup ? groups.get(openGroup) : undefined) ?? availableGroups[0];
+  const groupLabel = (group: WorkTypeGroup) => language === "ar" ? group.name_ar : group.name_en;
 
   return <fieldset className="work-type-picker" disabled={disabled}>
     <legend><LayoutGrid size={18} aria-hidden="true"/>{t("works.type")} <span aria-hidden="true">*</span></legend>
     <p className="work-type-selection-count" role="status">{t("works.typeSelectionCount").replace("{count}", String(value.length))}</p>
     {grouped ? <>
-      {(groups.length > 0 || other) && <div className="work-type-options upload-type-groups">
-        {groups.map(({ code, label }) => <button type="button" className="work-type-option upload-type-group"
-          key={code} aria-pressed={activeGroup?.code === code} aria-controls={panelId} onClick={() => setOpenGroup(code)}>
-          <WorkTypeIcon code={code}/><span>{t(label)}</span>
+      {(groups.size > 0 || directTypes.length > 0) && <div className="work-type-options upload-type-groups">
+        {availableGroups.map(({ group }) => <button type="button" className="work-type-option upload-type-group"
+          key={group.group_id} aria-pressed={activeGroup?.group.group_id === group.group_id} aria-controls={panelId} onClick={() => setOpenGroup(group.group_id)}>
+          <WorkTypeIcon nameEn={group.name_en}/><span>{directTypes.some(type => type.group?.group_id === group.group_id)
+            ? t("works.categoriesInGroup").replace("{group}", groupLabel(group))
+            : groupLabel(group)}</span>
         </button>)}
-        {other && renderType(other)}
+        {directTypes.map(renderType)}
       </div>}
-      {activeGroup && <div id={panelId} role="group" aria-label={t(activeGroup.label)} className="work-type-options upload-type-panel">
+      {activeGroup && <div id={panelId} role="group" aria-label={groupLabel(activeGroup.group)} className="work-type-options upload-type-panel">
         {activeGroup.options.map(renderType)}
       </div>}
       {ungrouped.length > 0 && <div className="work-type-options upload-type-extra">{ungrouped.map(renderType)}</div>}
-    </> : <div className="work-type-options">{sortWorkTypes(types).map(renderType)}</div>}
+    </> : <div className="work-type-options">{sortedTypes.map(renderType)}</div>}
   </fieldset>;
 }

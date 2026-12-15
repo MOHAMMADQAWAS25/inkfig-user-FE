@@ -412,7 +412,8 @@ test("filters the homepage by all canonical artwork categories", () => {
   assert.match(homePage, /className="gallery-filters"/);
   assert.match(homePage, /aria-pressed/);
   assert.match(homePage, /searchParams.get\("category"\)/);
-  assert.match(worksApi, /query\.set\("type_code", typeCode\)/);
+  assert.match(homePage, /selectCategory\(type\.type_id\)/);
+  assert.match(worksApi, /query\.set\(categoryIdPattern\.test\(category\) \? "type_id" : "type_code", category\)/);
   assert.match(styles, /:root\[data-theme="dark"\] \.gallery-filters button/);
   for (const key of ["photography", "digitalArt", "handArt", "aiArt", "video", "animation", "other"]) {
     assert.equal([...resources.matchAll(new RegExp(`"home\\.filter\\.${key}"`, "g"))].length, 2);

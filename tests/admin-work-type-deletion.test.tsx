@@ -6,19 +6,22 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AdminWorkTypesPage } from "../src/features/admin/AdminWorkTypesPage";
 import { deleteWorkType, getWorkTypes, editWorkType } from "../src/features/works/worksApi";
 
+const group = { group_id: "group", name_en: "Group", name_ar: "مجموعة", position: 0 };
+const nextGroup = { ...group, group_id: "next", name_en: "New group", position: 1 };
 const permissions = vi.hoisted(() => ({ current: ["work_types.create"] }));
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { permissions: permissions.current } }) }));
 vi.mock("../src/i18n/I18nProvider", () => ({ useI18n: () => ({ language: "en", t: (key: string) => key }) }));
 vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => null }));
 vi.mock("../src/features/works/worksApi", () => ({
   getWorkTypes: vi.fn(),
+  getWorkTypeGroups: vi.fn(async () => [group, nextGroup]),
   editWorkType: vi.fn(),
   createWorkType: vi.fn(), deleteWorkType: vi.fn().mockResolvedValue(undefined),
 }));
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getWorkTypes).mockResolvedValue([{ type_id: "old", code: "old", name_en: "Old category", name_ar: "Old category" }]);
+  vi.mocked(getWorkTypes).mockResolvedValue([{ type_id: "old", code: "old", name_en: "Old category", name_ar: "Old category", group }]);
 });
 
 function mount() {
@@ -54,7 +57,27 @@ it("prefills and saves both names with edit-only access", async () => {
   vi.mocked(getWorkTypes).mockResolvedValue([updated]);
   fireEvent.click(screen.getByRole("button", { name: "admin.saveCategory" }));
   expect(await screen.findByText(updated.name_en)).toBeTruthy();
-  expect(editWorkType).toHaveBeenCalledWith("old", updated.name_en, updated.name_ar);
+  expect(editWorkType).toHaveBeenCalledWith("old", updated.name_en, updated.name_ar, group.group_id);
+});
+
+it("saves a different category group when the editor has group management access", async () => {
+  permissions.current = ["work_types.edit", "work_type_groups.manage"];
+  const updated = { type_id: "old", code: "old", name_en: "Old category", name_ar: "Old category", group: nextGroup };
+  vi.mocked(editWorkType).mockResolvedValue(updated);
+  const { container } = mount();
+  const dialog = container.querySelector("dialog")!;
+  dialog.showModal = () => dialog.setAttribute("open", "");
+  dialog.close = () => dialog.removeAttribute("open");
+  await screen.findByRole("button", { name: "New group" });
+  fireEvent.click(await screen.findByRole("button", { name: "admin.editCategory" }));
+  const select = within(dialog).getByLabelText<HTMLSelectElement>("admin.categoryGroup");
+  expect(select.required).toBe(true);
+  expect(select.value).toBe(group.group_id);
+  fireEvent.change(select, { target: { value: nextGroup.group_id } });
+  vi.mocked(getWorkTypes).mockResolvedValue([updated]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "admin.saveCategory" }));
+  await screen.findByText("admin.categoryUpdated");
+  expect(editWorkType).toHaveBeenCalledWith("old", updated.name_en, updated.name_ar, nextGroup.group_id);
 });
 
 it("requires confirmation before deleting a category with delete-only access", async () => {

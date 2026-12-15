@@ -33,8 +33,17 @@ it("keeps selected categories removable at the two-category limit", () => {
 });
 
 it("orders upload categories within groups and shares the selection limit with Other", () => {
-  const types = ["Mesh Art", "Flat Art", "Shooting Video", "Other"].map(name => ({
-    type_id: name, code: name.toLowerCase().replaceAll(" ", "-"), name_en: name, name_ar: name,
+  const digital = { group_id: "digital", name_en: "Digital Art", name_ar: "فن رقمي", position: 0 };
+  const video = { group_id: "video", name_en: "Video", name_ar: "فيديو", position: 1 };
+  const other = { group_id: "other", name_en: "Other", name_ar: "أخرى", position: 2 };
+  const types = [
+    { name: "Mesh Art", group: digital, position: 2 },
+    { name: "Flat Art", group: digital, position: 1 },
+    { name: "Shooting Video", group: video, position: 1 },
+    { name: "Other", group: other, position: 0, direct_selection: true },
+    { name: "Digital Line Art", group: other, position: 1 },
+  ].map(({ name, ...type }) => ({
+    ...type, type_id: name, code: name.toLowerCase().replaceAll(" ", "-"), name_en: name, name_ar: name,
   }));
   function Form() {
     const [selected, setSelected] = useState<string[]>([]);
@@ -44,11 +53,11 @@ it("orders upload categories within groups and shares the selection limit with O
   expect(screen.getAllByRole<HTMLInputElement>("checkbox").map(input => input.value)).toEqual(["Other", "Flat Art", "Mesh Art"]);
   fireEvent.click(screen.getByRole("checkbox", { name: "Flat Art" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
-  fireEvent.click(screen.getByRole("button", { name: "home.filter.video" }));
+  fireEvent.click(screen.getByRole("button", { name: "Video" }));
   expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Shooting Video" }).disabled).toBe(true);
   fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Shooting Video" }));
-  fireEvent.click(screen.getByRole("button", { name: "home.filter.digitalArt" }));
+  fireEvent.click(screen.getByRole("button", { name: "Digital Art" }));
   expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Flat Art" }).checked).toBe(true);
   expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Mesh Art" }).disabled).toBe(true);
 });

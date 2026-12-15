@@ -8,12 +8,18 @@ export const workCategories = [
   { code: "other", label: "home.filter.other" },
 ] as const;
 
-export function sortWorkTypes<T extends { code: string }>(types: readonly T[]): T[] {
+export function sortWorkTypes<T extends { code: string; group?: { group_id: string; position: number }; position?: number }>(types: readonly T[]): T[] {
   const rank = (code: string) => {
     const index = workCategories.findIndex(category => category.code === code);
     return index < 0 ? workCategories.length : index;
   };
-  return [...types].sort((a, b) => rank(a.code) - rank(b.code));
+  return [...types].sort((a, b) => {
+    if (a.group && b.group) {
+      return a.group.position - b.group.position || a.group.group_id.localeCompare(b.group.group_id)
+        || (a.position ?? 0) - (b.position ?? 0);
+    }
+    return Number(Boolean(b.group)) - Number(Boolean(a.group)) || rank(a.code) - rank(b.code);
+  });
 }
 
 const retiredWorkTypes = new Set(["audio", "games", "interactive", "vr-ar"]);

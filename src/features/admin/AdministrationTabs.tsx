@@ -7,7 +7,7 @@ import "./administrationTabs.css";
 export function AdministrationTabs() {
   const { session } = useAuth();
   const { language, t } = useI18n();
-  if (!session || !hasAnyPermission(session.permissions, ["work_types.create", "work_types.edit", "work_types.delete"])) return null;
+  if (!session || !hasAnyPermission(session.permissions, ["work_types.create", "work_types.edit", "work_types.delete", "work_type_groups.manage"])) return null;
 
   return <header className="administration-header">
     <h1>{t("nav.administration")}</h1>
