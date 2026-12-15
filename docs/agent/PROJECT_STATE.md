@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-15 - [INKFIG-GLOBAL-BLOCK-MENU-069](../collaboration/tasks/INKFIG-GLOBAL-BLOCK-MENU-069.md). The all-exhibitions action reads the selected participant’s global restriction when an authorized reviewer opens the row menu.
+
 2026-12-15 - [INKFIG-PARTICIPANT-MENU-068](../collaboration/tasks/INKFIG-PARTICIPANT-MENU-068.md). Reviewer actions reflect the current event block separately from global participation restrictions.
 
 2026-12-15 - [INKFIG-REJECTION-MEDIA-067](../collaboration/tasks/INKFIG-REJECTION-MEDIA-067.md). Flagged exhibition rejection can permanently remove private files. Keep the history and require a replacement file for a new attempt.

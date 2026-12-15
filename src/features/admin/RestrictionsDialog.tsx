@@ -9,11 +9,11 @@ import { blockParticipant, getParticipantBlocks, unblockParticipant } from "../e
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { setReporterRestriction } from "../reports/reportsApi";
-import { getRestrictions, setManagedUserStatus, setRestriction } from "./administrationApi";
+import { getRestrictions, setManagedUserStatus, setRestriction, type Restrictions } from "./administrationApi";
 import "./restrictions.css";
 
 type Scope = "publishing" | "participation" | "reporting" | "single" | "account";
-type Props = { userId: string; name: string; participationOnly?: boolean; onClose: () => void };
+type Props = { userId: string; name: string; participationOnly?: Restrictions; onClose: () => void };
 
 export function RestrictionsDialog({userId, name, participationOnly, onClose}: Props) {
   const { session } = useAuth();
@@ -26,11 +26,13 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
   const [error, setError] = useState("");
   const grants = session?.permissions ?? [];
   const access = useQuery({
+    enabled: !participationOnly,
     queryKey: ["user-restrictions", session?.userId, userId],
     queryFn: ({signal}) => getRestrictions(userId, signal),
     gcTime: 0, retry: false, refetchOnWindowFocus: false,
   });
-  const state = access.data;
+  // Confirm the exact action selected in the reviewer menu, even if another admin acts.
+  const state = participationOnly ?? access.data;
   const canReport = state && ["user", "supervisor"].includes(state.role) && hasPermission(grants, "reports.manage");
   const canBlockOne = hasPermission(grants, "exhibitions.manage");
   const exhibitions = useInfiniteQuery({
@@ -79,12 +81,14 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
     } finally { setBusy(false); }
   }
 
-  return <ConfirmationDialog title={t("blocks.title")} subject={name}
+  return <ConfirmationDialog title={participationOnly
+    ? t(participationOnly.participation_blocked ? "blocks.unblockAll" : "blocks.blockAll")
+    : t("blocks.title")} subject={name}
     confirmLabel={ready ? label : t("exhibitions.confirm")} confirmDisabled={!ready}
     busy={busy} danger={!!ready && !blocked} onConfirm={() => void save()} onCancel={onClose}
     error={error}>
-    {access.isPending && <p role="status">{t("admin.loading")}</p>}
-    {access.isError && <LoadError message={describeActionError(access.error, t, t("admin.loadFailed"))}
+    {!participationOnly && access.isPending && <p role="status">{t("admin.loading")}</p>}
+    {!participationOnly && access.isError && <LoadError message={describeActionError(access.error, t, t("admin.loadFailed"))}
       label={t("admin.tryAgain")} busy={access.isFetching} retry={() => void access.refetch()}/>}
     {state && <fieldset disabled={busy} className="restriction-options">
       {scopes.map(key => <label key={key} className="restriction-option">
@@ -111,6 +115,7 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
       </>}
       {scope && <p className="confirmation-description">{scope === "account"
         ? t(blocked ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription").replace("{name}", name)
+        : scope === "participation" && blocked ? t("blocks.unblockAllHint")
         : t(`blocks.${scope}Hint`)}</p>}
     </fieldset>}
   </ConfirmationDialog>;

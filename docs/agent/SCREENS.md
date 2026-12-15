@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-15 - [INKFIG-GLOBAL-BLOCK-MENU-069](../collaboration/tasks/INKFIG-GLOBAL-BLOCK-MENU-069.md). Review Submissions shows Block in all exhibitions or Unblock in all exhibitions after the permission check. Keep the single-event action independent. The confirmation uses the selected action.
+
 2026-12-15 - [INKFIG-ASYNC-MEDIA-SES-061](../collaboration/tasks/INKFIG-ASYNC-MEDIA-SES-061.md). English and Arabic processing feedback permits browsing. Display the existing review notice for moderated uploads. The email logo is a static asset.
 
 2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). Use LoadError for failed reads, FeedbackToast for action results and inline alerts for fields. Keep dialog feedback visible above the modal.

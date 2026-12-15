@@ -1,6 +1,9 @@
-import { Ban, CircleCheck, Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Ban, CircleCheck, Ellipsis, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ApiError } from "../../api/httpClient";
+import { getRestrictions, type Restrictions } from "../admin/administrationApi";
 import { describeActionError } from "../../api/describeActionError";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
@@ -13,6 +16,32 @@ import { WorkEditDialog } from "../works/WorkEditDialog";
 import { getWork, type FeedWork } from "../works/worksApi";
 import { getSubmissionArtwork, removeExhibitionWork } from "./exhibitionApi";
 import "./exhibitionWorkMenu.css";
+
+function AllExhibitionsAction({ actorId, userId, onSelect }: {
+  actorId: string;
+  userId: string;
+  onSelect: (state: Restrictions) => void;
+}) {
+  const { t } = useI18n();
+  const access = useQuery({
+    queryKey: ["user-restrictions", actorId, userId],
+    queryFn: ({signal}) => getRestrictions(userId, signal),
+    gcTime: 0, retry: false, refetchOnWindowFocus: false,
+  });
+  if (access.isFetching || access.isPending) {
+    return <button type="button" disabled aria-busy="true">{t("blocks.checkAll")}</button>;
+  }
+  if (access.isError) {
+    if (access.error instanceof ApiError && [403, 404].includes(access.error.status)) return null;
+    return <button type="button" onClick={() => void access.refetch()}>
+      <RefreshCw size={17}/>{t("blocks.retryAll")}</button>;
+  }
+  return <button type="button" onClick={() => onSelect(access.data)}>
+    {access.data.participation_blocked
+      ? <><CircleCheck size={17}/>{t("blocks.unblockAll")}</>
+      : <><Ban size={17}/>{t("blocks.blockAll")}</>}
+  </button>;
+}
 
 type Props = {
   exhibitionId: string;
@@ -37,7 +66,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
   const panel = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const [restrict, setRestrict] = useState(false);
+  const [restrict, setRestrict] = useState<Restrictions>();
   const manageAll = block && item.user_id && session && session.userId !== item.user_id &&
     ["admin", "system_administrator"].includes(session.role) && hasPermission(session.permissions, "users.status.manage");
   const [reason, setReason] = useState("");
@@ -119,9 +148,8 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
         {item.blocked_in_exhibition
           ? <><CircleCheck size={17}/>{t("blocks.unblockOne")}</>
           : <><Ban size={17}/>{t("exhibitions.block")}</>}</button>}
-      {manageAll && <button type="button" onClick={() => {
-        setAnchor(null); trigger.current?.focus(); setRestrict(true);
-      }}><Ban size={17}/>{t("blocks.allMenu")}</button>}
+      {manageAll && item.user_id && session && <AllExhibitionsAction actorId={session.userId} userId={item.user_id}
+        onSelect={state => { setAnchor(null); trigger.current?.focus(); setRestrict(state); }}/>}
       {canRemove && <button type="button" className="remove-entry" onClick={() => {
         setAnchor(null); trigger.current?.focus(); setError(""); setReason(""); setConfirm(true);
       }}><Trash2 size={17}/>{t("exhibitions.removeWork")}</button>}
@@ -130,7 +158,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       <WorkEditDialog editing={editing} exhibition onClose={() => setEditing(undefined)} onSaved={onEdited}/>,
       document.body)}
     {restrict && manageAll && item.user_id && <RestrictionsDialog userId={item.user_id} name={item.artist_name ?? item.title}
-      participationOnly onClose={() => setRestrict(false)}/>}
+      participationOnly={restrict} onClose={() => setRestrict(undefined)}/>}
     {confirm && <ConfirmationDialog title={t("exhibitions.removeWork")} subject={item.title}
       description={t("exhibitions.removeDescription")} confirmLabel={t("exhibitions.removeWork")}
       danger busy={busy} error={error} confirmDisabled={reason.trim().length < 3}
