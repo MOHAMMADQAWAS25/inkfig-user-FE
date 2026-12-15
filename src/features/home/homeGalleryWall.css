@@ -79,6 +79,7 @@
   opacity: 0;
   pointer-events: none;
 }
+.home-wall-frame:hover .home-wall-caption,
 .home-wall-frame:focus-visible .home-wall-caption { opacity: 1; }
 .home-wall-frame:focus-visible { z-index: 2; }
 .home-wall-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }

@@ -92,7 +92,7 @@ export function WorkEditDialog({ editing, exhibition, onClose, onSaved }: Props)
       client.removeQueries({ queryKey: ["profile-gallery"], type: "inactive" });
       void client.invalidateQueries({ predicate: query => {
         const key = query.queryKey[0];
-        return key === "artwork-feed" || key === "related-artworks" ||
+        return key === "artwork-feed" || key === "home-wall-most-liked" || key === "related-artworks" ||
           (isExhibition && (key === "exhibition-public-works" || key === "exhibition-leaderboard"));
       }});
       onSaved?.({ ...editing, ...metadata });

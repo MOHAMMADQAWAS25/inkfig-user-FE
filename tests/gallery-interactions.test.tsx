@@ -15,7 +15,7 @@ import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
 import { getGalleryWallWorks, getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
-import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
+import { getEligibleExhibitions, listExhibitions } from "../src/features/exhibitions/exhibitionApi";
 import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { requestJson } from "../src/api/httpClient";
 import { searchProfiles, searchProfilesPage } from "../src/features/profile/profileApi";
@@ -108,6 +108,40 @@ describe("home and panel interactions",()=>{
     expect(input.value).toBe("landscape");
     fireEvent.change(input,{target:{value:""}});
     expect(container.querySelector(".search-hints")?.getAttribute("data-visible")).toBe("true");
+  });
+  it("renews a failed signed thumbnail and updates its caption without changing frame order", async () => {
+    const client = new QueryClient();
+    const first = { work_id: "one", title: "Original", artist_name: "Artist", width: 400, height: 600,
+      sizes: [{ w: 236, url: "/old.webp" }], like_count: 4 };
+    const other = { ...first, work_id: "two", title: "Second", sizes: [{ w: 236, url: "/second.webp" }] };
+    client.setQueryData(["home-wall-most-liked"], [first, other]);
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter></QueryClientProvider>);
+    fireEvent.error(await screen.findByRole("img", { name: "Original, artwork by Artist" }));
+    act(() => {
+      client.setQueryData(["home-wall-most-liked"], [other, { ...first, title: "Updated", sizes: [{ w: 236, url: "/new.webp" }] }]);
+    });
+    const updated = await screen.findByRole("img", { name: "Updated, artwork by Artist" });
+    expect(updated.getAttribute("src")).toBe("/new.webp");
+    expect(updated.closest("figure")?.previousElementSibling).toBeNull();
+    act(() => { client.setQueryData(["home-wall-most-liked"], [other]); });
+    await waitFor(() => expect(updated.isConnected).toBe(false));
+    expect(screen.getByRole("img", {name:"Second, artwork by Artist"})).toBeTruthy();
+  });
+  it("requests featured events and skips eligibility when the viewer has no participation permission", async () => {
+    const date = (offset: number) => new Date(Date.now() + offset).toISOString();
+    vi.mocked(listExhibitions).mockResolvedValueOnce({items: [{
+      exhibition_id: "upcoming", name: "Upcoming art", description: "", creator_user_id: "creator",
+      created_at: date(-90000), event_at: date(90000), participation_opens_at: date(-60000),
+      participation_closes_at: date(60000), participation_open: true, banner_url: "/banner.webp",
+      banner_sizes: [{ w: 236, url: "/preview.webp" }],
+    }], next_cursor: null});
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, {wrapper: GalleryQueryProvider});
+    fireEvent.click(await screen.findByRole("button", { name: "Next banner" }));
+    const link = await screen.findByRole("link", { name: "Explore exhibition" });
+    expect(link.getAttribute("href")).toBe("/en/exhibition/upcoming");
+    expect(listExhibitions).toHaveBeenCalledExactlyOnceWith(0, "featured", expect.any(AbortSignal));
+    expect(getEligibleExhibitions).not.toHaveBeenCalled();
+    expect(document.querySelector(".home-exhibition-logo")?.getAttribute("srcset")).toContain("/preview.webp");
   });
   it("shows public gallery-wall thumbnails and hides the banner during a search", async () => {
     vi.mocked(getGalleryWallWorks).mockResolvedValueOnce([

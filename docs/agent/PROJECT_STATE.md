@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-15 - [INKFIG-GALLERY-073](../collaboration/tasks/INKFIG-GALLERY-073.md). The homepage retains frame positions during refresh, updates signed artwork URLs before expiry and hides removed work. Eligibility requests require exhibitions.participate and an active registration window. Only a visible countdown needs one-second updates.
+
 2026-12-15 - [INKFIG-RESTRICTIONS-070](../collaboration/tasks/INKFIG-RESTRICTIONS-070.md). Shared DB requires user 032 and main 053. Restriction dialogs now share duration choices and bilingual notices. Closed board ranks survive redaction.
 
 2026-12-15 - [INKFIG-GLOBAL-BLOCK-MENU-069](../collaboration/tasks/INKFIG-GLOBAL-BLOCK-MENU-069.md). The all-exhibitions action reads the selected participant’s global restriction when an authorized reviewer opens the row menu.

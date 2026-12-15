@@ -5,7 +5,7 @@ import { exhibitionScheduleChanged, getNextExhibitionStart } from "./exhibitionA
 const scheduleKey = ["next-exhibition-start"] as const;
 
 const publicArtworkQueries = new Set([
-  "artwork-feed", "artwork-detail", "related-artworks",
+  "artwork-feed", "artwork-detail", "related-artworks", "home-wall-most-liked",
 ]);
 const exhibitionArtworkQueries = new Set(["exhibition-public-works", "exhibition-leaderboard"]);
 

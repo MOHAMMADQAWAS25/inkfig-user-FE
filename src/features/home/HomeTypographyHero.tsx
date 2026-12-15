@@ -1,10 +1,11 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarDays, Trophy } from "lucide-react";
 import { getEligibleExhibitions, listExhibitions, type Exhibition } from "../exhibitions/exhibitionApi";
 import { exhibitionEnd, exhibitionPeriod } from "../exhibitions/exhibitionPeriod";
 import { numberLocale } from "../../i18n/numberLocale";
+import { usePreviewImage } from "../works/usePreviewImage";
 import { useAuth } from "../auth/AuthContext";
 import { HomeGalleryWall } from "./HomeGalleryWall";
 import { HomeHeroPaper } from "./HomeHeroPaper";
@@ -19,7 +20,7 @@ async function loadExhibitions(signal: AbortSignal) {
     signal.throwIfAborted();
     if (cursors.has(cursor)) throw new Error("The exhibition list repeated a page.");
     cursors.add(cursor);
-    const page = await listExhibitions(cursor);
+    const page = await listExhibitions(cursor, "featured", signal);
     for (const exhibition of page.items) exhibitions.set(exhibition.exhibition_id, exhibition);
     cursor = page.next_cursor;
   }
@@ -40,6 +41,17 @@ function participationRemaining(closesAt: number, now: number, language: string)
   if (!days) return clock;
   const day = new Intl.NumberFormat(numberLocale(language), { style: "unit", unit: "day", unitDisplay: "short" });
   return `${day.format(days)} ${clock}`;
+}
+
+function ExhibitionImage({ event, active }: { event: Exhibition; active: boolean }) {
+  const image = event.logo_url || event.banner_url;
+  const [failed, setFailed] = useState<string>();
+  const preview = usePreviewImage(image || "", event.logo_url ? null : event.banner_sizes,
+    "(max-width: 767px) 32vw, (max-width: 1200px) 40vw, 510px");
+  return image && failed !== image
+    ? <img className="home-exhibition-logo" {...preview.attributes} alt="" loading={active ? "eager" : "lazy"}
+        decoding="async" draggable={false} onError={() => preview.onFailure(setFailed)}/>
+    : null;
 }
 
 export function HomeTypographyHero() {
@@ -64,9 +76,17 @@ export function HomeTypographyHero() {
   const slideOrder = JSON.stringify([null, ...events.map(event => event.exhibition_id)]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
-    return () => window.clearInterval(timer);
-  }, []);
+    // Only tick every second for a visible participation countdown.
+    const boundaries = exhibitions.flatMap(event => [
+      event.event_at, exhibitionEnd(event), event.participation_opens_at, event.participation_closes_at,
+    ]).map(value => Date.parse(value)).filter(value => value > now);
+    const deadline = exhibit && Date.parse(exhibit.participation_closes_at);
+    const next = Math.min(...boundaries, deadline && deadline > now ? now + 1_000 : Infinity);
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => setNow(Date.now()),
+      Math.min(2_147_483_647, Math.max(0, next - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [exhibitions, exhibit, now]);
 
   useEffect(() => {
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -80,25 +100,32 @@ export function HomeTypographyHero() {
     const ids: (string | null)[] = JSON.parse(slideOrder);
     if (ids.length < 2 || reducedMotion || focusWithin) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) setSlideId(id => ids[(Math.max(0, ids.indexOf(id)) + 1) % ids.length]);
+      if (!document.hidden) {
+        setNow(Date.now());
+        setSlideId(id => ids[(Math.max(0, ids.indexOf(id)) + 1) % ids.length]);
+      }
     }, 6_000);
     return () => window.clearInterval(timer);
   }, [slideOrder, reducedMotion, focusWithin]);
 
   function move(direction: number) {
+    setNow(Date.now());
     const ids: (string | null)[] = JSON.parse(slideOrder);
     setSlideId(id => ids[(Math.max(0, ids.indexOf(id)) + direction + ids.length) % ids.length]);
   }
 
-  const date = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "long", timeZone: "Asia/Hebron" });
+  const date = useMemo(() => new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "long", timeZone: "Asia/Hebron" }), [language]);
   const open = Boolean(exhibit && isParticipationOpen(exhibit, now));
   const userId = session?.userId;
-  const { data: canParticipate } = useQuery({
+  const checkEligibility = Boolean(userId && open && session?.permissions.includes("exhibitions.participate"));
+  const { data: eligible } = useQuery({
     queryKey: ["home-banner-eligibility", userId, exhibit?.exhibition_id],
     queryFn: async ({ signal }) => Boolean((await getEligibleExhibitions(0, exhibit?.exhibition_id, signal)).items.length),
-    enabled: Boolean(userId && open),
+    enabled: checkEligibility,
+    retry: false,
     staleTime: 15_000,
   });
+  const canParticipate = checkEligibility && eligible;
   const exhibitionPath = exhibit && `/${language}/exhibition/${exhibit.exhibition_id}`;
   const guestUpcoming = !session && Boolean(exhibit && exhibitionPeriod(exhibit, now) === "upcoming");
   const actionPath = guestUpcoming ? `/${language}/login`
@@ -130,7 +157,6 @@ export function HomeTypographyHero() {
         const active = event.exhibition_id === exhibit?.exhibition_id;
         const period = exhibitionPeriod(event, now);
         const deadline = Date.parse(event.participation_closes_at);
-        const image = event.logo_url || event.banner_url;
         const eventPath = `/${language}/exhibition/${event.exhibition_id}`;
         return (
           <section key={event.exhibition_id} className="home-exhibition-slide" data-active={active}
@@ -152,8 +178,7 @@ export function HomeTypographyHero() {
                 {active ? actionLabel : t("home.hero.exploreExhibition")}<ArrowRight aria-hidden="true" size={17}/>
               </Link>
             </div>
-            {image && <img className="home-exhibition-logo" src={image} alt="" loading={active ? "eager" : "lazy"}
-              decoding="async" draggable={false}/>}
+            <ExhibitionImage event={event} active={active}/>
           </section>
         );
       })}

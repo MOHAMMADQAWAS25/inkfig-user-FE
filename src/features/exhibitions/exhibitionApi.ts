@@ -111,13 +111,15 @@ export async function getSubmissionArtwork(exhibitionId: string, submissionId: s
 }
 export async function listExhibitions(
   cursor = 0,
-  period: "all" | "current" | "upcoming" | "past" = "all",
+  period: "all" | "current" | "upcoming" | "past" | "featured" = "all",
+  signal?: AbortSignal,
 ) {
   return (
     await requestJson<Page<Exhibition>>(
       mainApiBaseUrl,
       "GET",
       `/exhibitions?cursor=${cursor}&period=${period}`,
+      { signal },
     )
   ).data;
 }
