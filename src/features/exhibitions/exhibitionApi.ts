@@ -48,6 +48,10 @@ export async function resubmitOriginal(id: string, source: string, body: {
 }
 
 export type Submission = {
+  web_check?: {
+    status: "matched" | "clear" | "pending" | "retrying" | "unavailable";
+    sources: {kind: "full" | "partial"; url: string; image_url?: string | null}[];
+  };
   resubmitted_from_id?: string;
   next_submission_id?: string;
   attempt_number?: number;

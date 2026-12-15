@@ -366,6 +366,26 @@ it("opens only the matched private preview from the badge and keeps the submitte
   expect(api.reviewSubmission).not.toHaveBeenCalled();
 });
 
+const webCheck = { status: "matched" as const, sources: [
+  { kind: "full" as const, url: "https://museum.example/art", image_url: "https://museum.example/photo.jpg" },
+  { kind: "partial" as const, url: "https://gallery.example/post" },
+  { kind: "partial" as const, url: "javascript:alert(1)" },
+] };
+
+it("shows reviewer-only external matches without loading the images or taking a decision", async () => {
+  state.role = "supervisor";
+  vi.mocked(api.getSubmissions).mockResolvedValue({items: [{...record, web_check: webCheck}], next_cursor: null});
+  view("/en/exhibition/event/review");
+  fireEvent.click(await screen.findByRole("button", {name: "Found online"}));
+  const popup = within(await screen.findByRole("dialog", { name: "Painting" }));
+  expect(popup.getByText("Full match")).toBeTruthy();
+  expect(popup.getByText("Partial match")).toBeTruthy();
+  expect(popup.getByRole("link", {name: "museum.example"}).getAttribute("rel")).toContain("noreferrer");
+  expect(popup.getByRole("link", {name: "Image"}).getAttribute("href")).toBe("https://museum.example/photo.jpg");
+  expect(document.querySelector('img[src*="museum.example"],a[href^="javascript:"]')).toBeNull();
+  expect(api.reviewSubmission).not.toHaveBeenCalled();
+});
+
 it("opens the match from review details and returns to the flagged submission before the queue", async () => {
   state.role = "admin";
   const entry = { ...record, possible_duplicate: duplicate, possible_explicit_content: true };
@@ -393,13 +413,15 @@ it("opens the match from review details and returns to the flagged submission be
 });
 
 it("does not render duplicate information in My Submissions", async () => {
-  vi.mocked(api.getSubmissions).mockResolvedValue({items: [{ ...record, possible_duplicate: duplicate }], next_cursor: null});
+  vi.mocked(api.getSubmissions).mockResolvedValue({items: [{ ...record, possible_duplicate: duplicate, web_check: webCheck }], next_cursor: null});
   personalView();
   await screen.findByRole("button", { name: "Delete submission" });
   fireEvent.click(screen.getByRole("button", { name: /: Painting$/ }));
   await screen.findByRole("dialog", { name: "Painting" });
   expect(screen.queryByText("Possible duplicate")).toBeNull();
   expect(screen.queryByText("Winter collection")).toBeNull();
+  expect(screen.queryByText("Found online")).toBeNull();
+  expect(screen.queryByText("museum.example")).toBeNull();
 });
 
 it("groups visible review warnings and actions without inserting placeholder controls", async () => {

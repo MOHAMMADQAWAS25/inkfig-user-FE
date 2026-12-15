@@ -1,0 +1,38 @@
+.web-match-badge, .web-match-details {
+  color: #473681;
+  background: #f2eeff;
+  border: 1px solid #b6a6de;
+}
+:root[data-theme="dark"] :is(.web-match-badge, .web-match-details) {
+  color: #e4dcff;
+  background: #2c2540;
+  border-color: #8070aa;
+}
+.web-match-badge, .web-match-details strong, .web-match-details > div {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+.web-match-badge {
+  order: 1;
+  cursor: pointer;
+  border-radius: 999px;
+  max-inline-size: 100%;
+  font: inherit;
+  font-weight: 700;
+  font-size: .72rem;
+  padding: .3rem .42rem;
+  min-block-size: 1.85rem;
+  justify-content: center;
+}
+.web-match-badge:hover, .web-match-badge:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.web-match-details, .web-check-state {
+  font-size: .85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.web-match-details { padding: .8rem; border-radius: .85rem; }
+.web-match-details p { margin-block: .4rem; }
+.web-match-details > div { flex-wrap: wrap; column-gap: .6rem; padding-block: .28rem; }
+.web-match-details a { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
+.web-match-details svg { vertical-align: middle; flex-shrink: 0; }

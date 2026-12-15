@@ -1,4 +1,5 @@
 import { BlockDuration, Deadline, type Duration } from "../admin/BlockDuration";
+import { WebMatchBadge, WebMatchDetails } from "./WebMatch";
 import { BlockLevelPicker, RestrictionBadge, type BlockChoice } from "./ExhibitionRestriction";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LoadError } from "../layout/LoadError";
@@ -366,6 +367,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             </div>
             <div className="content-review-row-status">
               <div className="review-statuses">
+                {queue === "manage" && item.status === "pending" && item.web_check?.status === "matched" &&
+                  <WebMatchBadge onClick={() => artworkPopup.open(recordKey(item))}/>}
                 <span className={`exhibition-status ${item.action?.endsWith("rejected") ? "rejected" : item.action?.endsWith("approved") ? "approved" : item.status}`}>{decisionLabel(item)}</span>
                 {item.action && <div className="review-byline"><bdi>{item.actor_name}</bdi>{submittedAt(item)}</div>}
                 {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.status.deletionPending")}</small>}
@@ -476,6 +479,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               {duplicateBadge(selected)}
               {attemptBadge(selected)}
             </div> : (!hasWithdrawal || personalHistory) && personalStatus(selected)}
+            {queue === "manage" && selected.status === "pending" && selected.web_check &&
+              <WebMatchDetails check={selected.web_check}/>}
             {!manage && <>{attemptBadge(selected)}{retryAction(selected, true)}</>}
             {manage && selected.action && <div className="submission-popup-date">
               <strong>{t("exhibitions.decidedBy")}</strong> <bdi>{selected.actor_name ?? "—"}</bdi>{submittedAt(selected)}
