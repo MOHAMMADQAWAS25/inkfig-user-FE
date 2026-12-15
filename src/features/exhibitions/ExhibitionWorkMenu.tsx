@@ -1,4 +1,4 @@
-import { Ban, Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { Ban, CircleCheck, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { describeActionError } from "../../api/describeActionError";
@@ -16,7 +16,7 @@ import "./exhibitionWorkMenu.css";
 
 type Props = {
   exhibitionId: string;
-  item: {work_id: string; title: string; user_id?: string; artist_name?: string | null};
+  item: {work_id: string; title: string; user_id?: string; artist_name?: string | null; blocked_in_exhibition?: boolean};
   approved?: boolean;
   reviewSubmissionId?: string;
   artwork?: FeedWork;
@@ -116,7 +116,9 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       {canEdit && <button type="button" onClick={() => void edit()}>
         <Pencil size={17}/>{t("works.editPost")}</button>}
       {block && <button type="button" onClick={() => { setAnchor(null); trigger.current?.focus(); block(); }}>
-        <Ban size={17}/>{t("exhibitions.block")}</button>}
+        {item.blocked_in_exhibition
+          ? <><CircleCheck size={17}/>{t("blocks.unblockOne")}</>
+          : <><Ban size={17}/>{t("exhibitions.block")}</>}</button>}
       {manageAll && <button type="button" onClick={() => {
         setAnchor(null); trigger.current?.focus(); setRestrict(true);
       }}><Ban size={17}/>{t("blocks.allMenu")}</button>}

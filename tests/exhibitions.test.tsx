@@ -20,6 +20,11 @@ import { getWork } from "../src/features/works/worksApi";
 import * as api from "../src/features/exhibitions/exhibitionApi";
 import { translations, type TranslationKey } from "../src/i18n/resources";
 
+import { getRestrictions, setRestriction } from "../src/features/admin/administrationApi";
+vi.mock("../src/features/admin/administrationApi", () => ({
+  getRestrictions:vi.fn(), setRestriction:vi.fn(), setManagedUserStatus:vi.fn(),
+}));
+
 const state = vi.hoisted(() => ({ role: "user" as string, language: "en" as "en" | "ar", pending:0, withdrawals:0 }));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
@@ -513,6 +518,42 @@ it("keeps the review row actions separate from the artwork preview", async () =>
   expect(getWork).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog", { name: "Painting" })).toBeNull();
 });
+it.each(["en", "ar"] as const)("unblocks a participant outside the first blocks page in %s", async language => {
+  state.role = "supervisor";
+  state.language = language;
+  const t = translations[language];
+  vi.mocked(api.getBlocks).mockResolvedValue({items:[], next_cursor:20});
+  vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist",blocked_in_exhibition:true}],next_cursor:null});
+  vi.mocked(api.unblockParticipant).mockResolvedValue(undefined);
+  const {container}=view("/"+language+"/exhibition/event/review");
+  await screen.findByRole("button",{name:t["exhibitions.approve"]});
+  fireEvent.click(container.querySelector(".exhibition-options-button")!);
+  expect(screen.queryByRole("button",{name:t["exhibitions.block"]})).toBeNull();
+  expect(screen.queryByRole("button",{name:t["blocks.allMenu"]})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:t["blocks.unblockOne"]}));
+  const popup = screen.getByRole("dialog",{name:t["blocks.unblockOne"]});
+  expect(within(popup).queryByRole("textbox")).toBeNull();
+  fireEvent.click(within(popup).getByRole("button",{name:t["blocks.restore"]}));
+  await waitFor(()=>expect(api.unblockParticipant).toHaveBeenCalledWith("event","artist"));
+  expect(api.blockParticipant).not.toHaveBeenCalled();
+});
+
+it("keeps the all-exhibition unblock independent of the single-event block", async () => {
+  state.role = "admin";
+  vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist",blocked_in_exhibition:true}],next_cursor:null});
+  vi.mocked(getRestrictions).mockResolvedValue({
+    role:"user", is_active:true, publishing_blocked:false, reporting_blocked:false, participation_blocked:true,
+  });
+  view("/en/exhibition/event/review");
+  fireEvent.click(await screen.findByRole("button",{name:/Artwork actions/}));
+  expect(screen.getByRole("button",{name:translations.en["blocks.unblockOne"]})).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:translations.en["blocks.allMenu"]}));
+  fireEvent.click(await screen.findByRole("button",{name:"Unblock"}));
+  await waitFor(()=>expect(setRestriction).toHaveBeenCalledWith("artist","participation",false));
+  expect(api.unblockParticipant).not.toHaveBeenCalled();
+  expect(api.blockParticipant).not.toHaveBeenCalled();
+});
+
 it("renders a horizontal review identity with avatar and distinct action color hooks",async()=>{
   state.role="admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist",status:"pending",artist_avatar_url:"/artist.png"}],next_cursor:null});

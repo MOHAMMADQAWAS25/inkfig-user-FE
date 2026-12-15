@@ -68,6 +68,7 @@ export type Submission = {
   artwork_available?: boolean;
   media_removed?: boolean;
   exhibition_upload?: boolean;
+  blocked_in_exhibition?: boolean;
   rating?: RatingState;
   submission_id: string;
   work_id: string;

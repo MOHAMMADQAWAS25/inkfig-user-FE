@@ -37,7 +37,7 @@ import { reviewActions, type ReviewAction, type ReviewCounts } from "./exhibitio
 type Status = "all" | "approved" | "pending" | "withdrawal_pending" | ReviewAction;
 type Section = "pending" | "withdrawals" | "history";
 const recordKey = (item: Submission) => item.history_id == null ? item.submission_id : "history:" + item.history_id;
-type Action = { item: Submission; kind: "withdraw" | "pendingWithdraw" | "reject" | "block" | "approveWithdrawal" | "rejectWithdrawal" };
+type Action = { item: Submission; kind: "withdraw" | "pendingWithdraw" | "reject" | "block" | "unblock" | "approveWithdrawal" | "rejectWithdrawal" };
 
 function BlockedParticipantIdentity({ item, language }: { item: Block; language: string }) {
   const { data } = useQuery({
@@ -235,6 +235,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         else await reviewSubmission(exhibitionId, item.submission_id, "rejected", reason);
       }
       else if (kind === "block") await blockParticipant(exhibitionId, item.user_id, reason);
+      else if (kind === "unblock") await unblockParticipant(exhibitionId, item.user_id);
       else await reviewWithdrawal(exhibitionId, item.submission_id, kind === "approveWithdrawal" ? "approved" : "rejected", reason.trim() || undefined);
     });
   }
@@ -376,7 +377,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item} disabled={busy} approved={item.status === "approved"}
               reviewSubmissionId={item.status === "pending" || item.status === "approved" ? item.submission_id : undefined}
               onEdited={() => setRevision(value => value + 1)}
-              block={item.user_id === session.userId ? undefined : () => ask(item, "block")} onRemoved={() => setRevision(value => value + 1)}/>
+              block={item.user_id === session.userId ? undefined : () => ask(item, item.blocked_in_exhibition ? "unblock" : "block")} onRemoved={() => setRevision(value => value + 1)}/>
           </> : <>
             {reasonPreview(item)}
             {retryAction(item)}
@@ -498,9 +499,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         } />
     </ExhibitionArtworkDialog>}
     {action && <ConfirmationDialog
-      title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
-      subject={action.item.title} description={action.kind === "block" ? t("blocks.singleHint") : ["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
-      danger={action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t(deletingFiles ? "exhibitions.rejectAndDelete" : "exhibitions.confirm")}
+      title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "unblock" ? "blocks.unblockOne" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
+      subject={action.kind === "unblock" ? action.item.artist_name || action.item.title : action.item.title} description={action.kind === "unblock" ? t("blocks.unblockOneHint") : action.kind === "block" ? t("blocks.singleHint") : ["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
+      danger={action.kind !== "unblock" && action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t(action.kind === "unblock" ? "blocks.restore" : deletingFiles ? "exhibitions.rejectAndDelete" : "exhibitions.confirm")}
       confirmDisabled={Boolean(requiredReason && (reason.trim().length < 3 || reason.trim().length > 255))} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
       {action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}
       {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required minLength={3} maxLength={255} value={reason}
