@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-15 - [INKFIG-ASYNC-MEDIA-SES-061](../collaboration/tasks/INKFIG-ASYNC-MEDIA-SES-061.md). The server job continues if the tab closes. Toast tracking lasts while this session stays mounted. Retrying the same draft reuses a running job.
+
 2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). Retry the affected view or page. Keep existing items on pagination failures and distinguish failed read receipts from an empty inbox.
 
 2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). On profile entry load just the selected gallery. Successful likes, saves and deletions adjust private counts without opening the affected tabs.

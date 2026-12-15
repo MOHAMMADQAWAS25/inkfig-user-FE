@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-15 - [INKFIG-ASYNC-MEDIA-SES-061](../collaboration/tasks/INKFIG-ASYNC-MEDIA-SES-061.md). POST /works/{id}/publish?background=true can return 202 queued or processing. Poll GET /works/{id}/publication with the existing authenticated client. Legacy 204 and pending_review remain supported.
+
 2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). No API changes. Distinguish network, service and rate limit failures from invalid credentials and verification codes.
 
 2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). GET /profiles/{user_id} includes section_counts with posts, saved and likes only when the authenticated viewer owns the profile. The owner response uses private, no-store.

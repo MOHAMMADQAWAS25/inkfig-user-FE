@@ -18,6 +18,23 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+it.each(["published", "pending_review"])("polls after a single publish until %s", async status => {
+  vi.useFakeTimers();
+  const onReview = vi.fn();
+  vi.mocked(requestJson)
+    .mockResolvedValueOnce({status:202, data:{status:"queued"}})
+    .mockResolvedValueOnce({status:200, data:{status:"processing"}})
+    .mockResolvedValueOnce({status:200, data:{status}});
+  const result = publishUploadedWork("work", undefined, "video", onReview);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(await result).toBe("work");
+  expect(vi.mocked(requestJson).mock.calls.map(call => call.slice(1,3))).toEqual([
+    ["POST", "/works/work/publish?background=true"],
+    ["GET", "/works/work/publication"], ["GET", "/works/work/publication"],
+  ]);
+  expect(onReview).toHaveBeenCalledTimes(status === "pending_review" ? 1 : 0);
+});
+
 const file = () => new File(["image"], "work.png", { type: "image/png" });
 
 it.each([[200,300], [201,301], [500,300]])("accepts %i × %i including the exact minimum", async (width,height) => {
@@ -70,7 +87,7 @@ it("PUTs video and poster bytes to R2 before publishing", async () => {
     .resolves.toBe("clip");
   expect(send).toHaveBeenCalledWith("https://r2.test/clip", { method:"PUT", headers:{"Content-Type":"video/mp4"}, body:video });
   expect(send).toHaveBeenCalledWith("https://r2.test/poster", { method:"PUT", headers:{"Content-Type":"image/jpeg"}, body:poster });
-  expect(requestJson).toHaveBeenLastCalledWith("/api", "POST", "/works/clip/publish");
+  expect(requestJson).toHaveBeenLastCalledWith("/api", "POST", "/works/clip/publish?background=true");
 });
 
 
@@ -114,7 +131,7 @@ it("waits for overlapping photo publication, then retries only the publish call"
   await expect(result).resolves.toBe("photo");
   expect(requestJson).toHaveBeenCalledTimes(2);
   expect(vi.mocked(requestJson).mock.calls.every(([, method, path]) =>
-    method === "POST" && path === "/works/photo/publish")).toBe(true);
+    method === "POST" && path === "/works/photo/publish?background=true")).toBe(true);
 });
 
 it("cancels a pending publication check without another request", async () => {

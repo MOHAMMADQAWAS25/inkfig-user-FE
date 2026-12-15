@@ -179,13 +179,35 @@ async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipa
   if (!response.ok) throw new Error("Upload failed");
 }
 
+type PublicationState = { status: "queued" | "processing" | "pending_review" | "published" };
+
+export async function waitForPublication(id: string, signal?: AbortSignal): Promise<PublicationState["status"]> {
+  let delay = 1000;
+  const deadline = Date.now() + 50 * 60_000;
+  while (Date.now() < deadline) {
+    await waitForPhotoPublication(delay, signal);
+    signal?.throwIfAborted();
+    const { data } = await requestJson<PublicationState>(mainApiBaseUrl, "GET",
+      `/works/${encodeURIComponent(id)}/publication`, { signal });
+    if (data?.status === "pending_review" || data?.status === "published") return data.status;
+    if (data?.status !== "queued" && data?.status !== "processing") break;
+    delay = Math.min(delay * 2, 15000);
+  }
+  throw new ApiError(503, "Could not confirm publication. Please retry.");
+}
+
 export async function publishUploadedWork(id:string, signal?:AbortSignal, recoverPhoto: boolean | "video" = false, onReview?: () => void):Promise<string> {
-  const path = `/works/${encodeURIComponent(id)}/publish`;
+  const path = `/works/${encodeURIComponent(id)}/publish?background=true`;
   async function publish(): Promise<void> {
     const result = signal
-      ? await requestJson<{ status?: "pending_review" } | null>(mainApiBaseUrl, "POST", path, { signal })
-      : await requestJson<{ status?: "pending_review" } | null>(mainApiBaseUrl, "POST", path);
-    if (result.status === 202 && result.data?.status === "pending_review") onReview?.();
+      ? await requestJson<PublicationState | null>(mainApiBaseUrl, "POST", path, { signal })
+      : await requestJson<PublicationState | null>(mainApiBaseUrl, "POST", path);
+    if (result.status !== 202) return;
+    const status = result.data?.status;
+    if (status === "pending_review") onReview?.();
+    else if (status === "queued" || status === "processing") {
+      if (await waitForPublication(id, signal) === "pending_review") onReview?.();
+    } else throw new ApiError(503, "Could not confirm publication. Please retry.");
   }
   if (recoverPhoto) {
     const busy = recoverPhoto === "video" ? "Video publication is in progress." : "Photo publication is in progress.";
