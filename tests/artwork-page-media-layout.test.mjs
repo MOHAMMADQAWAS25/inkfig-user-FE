@@ -21,8 +21,10 @@ test("restored image sizing contains portrait images on both axes without forced
   assert.doesNotMatch(css, /video[^{}]*\{[^}]*object-fit:scale-down/);
   assert.doesNotMatch(css, /\.artwork-page-media-original \{[^}]*position:absolute/);
   const media=readFileSync(new URL("../src/features/works/ArtworkPageMedia.tsx",import.meta.url),"utf8");
-  assert.match(media,/natural.height > natural.width \? Math.min\(width \/ natural.width, height \/ natural.height\)/);
-  assert.match(media,/Math.min\(width \/ natural.width, height \/ natural.height, 1\)/);
+  assert.match(media,/const fit = Math\.min\(width \/ natural\.width, height \/ natural\.height\)/);
+  assert.match(media,/const canEnlarge = isVideo \|\| natural\.height > natural\.width \|\|\s*\(width - natural\.width > 2 && height - natural\.height > 2\)/);
+  assert.match(media,/const scale = canEnlarge \? fit : Math\.min\(fit, 1\)/);
+  assert.doesNotMatch(media,/maxHeight:\s*["']none["']/);
   assert.doesNotMatch(media,/Math.max\(fittedScale, width \/ natural.width\)/);
   assert.match(media,/const width = element.clientWidth, height = element.clientHeight/);
   assert.match(css,/overflow-y:auto; overscroll-behavior:auto/);

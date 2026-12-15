@@ -82,7 +82,7 @@ label styling/translations and phone navigation visibility remain unchanged.
   actions/voting/share on right with independent desktop scroll. Mobile stacks;
   origin zoom retained and leaderboard presentation unchanged.
 - Opened artwork page/popups use responsive portrait baselines and shorter wide frames, centered
-  height-fitted portraits/shrink-only landscapes, and scrollable details.
+  photos constrained by both frame dimensions, and scrollable details. See [INKFIG-ARTWORK-FIT-076](../collaboration/tasks/INKFIG-ARTWORK-FIT-076.md).
   Desktop/tablet wide images retain side-by-side details; phone regions stack and
   freeze pixel sizing until width changes. Wide height now uses image/details bounds;
   phone wide media is shorter; long metadata scrolls without changing columns.

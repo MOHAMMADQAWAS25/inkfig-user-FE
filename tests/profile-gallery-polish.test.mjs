@@ -14,4 +14,5 @@ test("exhibition backgrounds blur independently while the original image stays s
  assert.match(css,/\.exhibition-artwork-blur \{[^}]*filter:blur\(24px\) saturate\(1\.15\)/);
  assert.match(css,/\.exhibition-artwork-original \{ position:relative; z-index:1/);
  assert.doesNotMatch(css,/\.exhibition-artwork-original[^{}]*\{[^}]*filter:blur/);
+ assert.doesNotMatch(css,/\.exhibition-artwork-card:hover[^{}]*\.exhibition-artwork-original[^{}]*\{[^}]*scale\(/);
 });

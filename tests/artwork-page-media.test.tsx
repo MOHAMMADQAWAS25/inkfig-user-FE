@@ -84,7 +84,12 @@ it("reserves intrinsic image dimensions and drops the loading placeholder once r
   expect(container.querySelector(".artwork-page-media")?.getAttribute("data-ready")).toBe("true");
 });
 
-it.each([[200,300,400,600,false,false],[300,200,400,800/3,true,true],[400,600,400,600,false,false],[100,1000,60,600,true,false],[300,400,400,1600/3,true,false],[200,200,400,400,true,true],[398,200,398,200,true,false],[500,200,400,160,true,false]])("fits %sx%s and fills width only for four-sided gaps",(width,height,expectedWidth,expectedHeight,gaps,fourSideFill)=>{
+it.each([
+  [200, 300, 400, 600, false], [300, 200, 400, 800/3, true],
+  [400, 600, 400, 600, false], [100, 1000, 60, 600, true],
+  [300, 400, 400, 1600/3, true], [200, 200, 400, 400, true],
+  [398, 200, 398, 200, true], [500, 200, 400, 160, true],
+])("fits %sx%s and preserves the two-pixel enlargement tolerance", (width, height, expectedWidth, expectedHeight, gaps) => {
   vi.spyOn(HTMLElement.prototype,"clientWidth","get").mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype,"clientHeight","get").mockReturnValue(600);
   const view=render(<ArtworkPageMedia url="/art.png" title="Art" mimeType="image/png" failureLabel="Failed"/>);
@@ -92,8 +97,35 @@ it.each([[200,300,400,600,false,false],[300,200,400,800/3,true,true],[400,600,40
   Object.defineProperties(image,{naturalWidth:{value:width},naturalHeight:{value:height}});
   fireEvent.load(image);
   expect(parseFloat(image.style.width)).toBeCloseTo(expectedWidth);expect(parseFloat(image.style.height)).toBeCloseTo(expectedHeight);
-  expect(image.style.maxHeight).toBe(fourSideFill?"none":"");
+  expect(image.style.maxHeight).toBe("");
   expect(Boolean(view.container.querySelector(".artwork-frame-color"))).toBe(gaps);
+});
+
+it.each(["page", "popup"] as const)("keeps every edge inside the %s frame as its shape changes", variant => {
+  let width = 690, height = 511;
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => height);
+  const view = render(<ArtworkPageMedia url="/test.webp" title="Art" variant={variant} mimeType="image/webp" failureLabel="Failed"/>);
+  const image = screen.getByRole("img");
+  // The first case reproduces the small near-square exhibition image on desktop.
+  for (const [naturalWidth, naturalHeight] of [[391, 377], [200, 200], [300, 200], [200, 300], [4961, 3508], [960, 1200]]) {
+    Object.defineProperties(image, {
+      naturalWidth: { value: naturalWidth, configurable: true },
+      naturalHeight: { value: naturalHeight, configurable: true },
+    });
+    fireEvent.load(image);
+    for (const frame of [[690, 511], [635, 508], [354, 366], [800, 240], [320, 660], [690, 520]]) {
+      [width, height] = frame;
+      fireEvent(window, new Event("resize"));
+      const scale = Math.min(width / naturalWidth, height / naturalHeight);
+      expect(parseFloat(image.style.width)).toBeCloseTo(naturalWidth * scale);
+      expect(parseFloat(image.style.height)).toBeCloseTo(naturalHeight * scale);
+      expect(image.style.maxHeight).toBe("");
+      expect(Boolean(view.container.querySelector(".artwork-image-backdrop"))).toBe(
+        width - naturalWidth * scale > 2 || height - naturalHeight * scale > 2,
+      );
+    }
+  }
 });
 
 it.each([[100,420],[450,496],[1000,680]])("sizes wide frames around %spx details and removes the override for a portrait",(detailsHeight,expected)=>{

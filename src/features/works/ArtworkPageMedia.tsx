@@ -41,7 +41,7 @@ function ArtworkPageMediaSource({ mediaRef, renew = failed => failed(), url, tit
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [natural, setNatural] = useState(dimensions);
-  const [fitting, setFitting] = useState<{ width: number; height: number; gaps: boolean; fourSideFill: boolean }>();
+  const [fitting, setFitting] = useState<{ width: number; height: number; gaps: boolean }>();
   const mobile = useMobileViewport();
   const frame = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -76,15 +76,18 @@ function ArtworkPageMediaSource({ mediaRef, renew = failed => failed(), url, tit
       const width = element.clientWidth, height = element.clientHeight;
       if (!width || !height) return;
       const isVideo = mimeType.startsWith("video/");
-      const baselineScale = isVideo ? Math.min(width / natural.width, height / natural.height)
-        : natural.height > natural.width ? Math.min(width / natural.width, height / natural.height)
-        : Math.min(width / natural.width, height / natural.height, 1);
-      // Qualify using the unchanged baseline, never the already-enlarged result.
-      const fourSideFill = !isVideo && width - natural.width * baselineScale > 2 && height - natural.height * baselineScale > 2;
-      const scale = fourSideFill ? width / natural.width : baselineScale;
-      const next = { width: natural.width * scale, height: natural.height * scale,
-        gaps: width - natural.width * scale > 2 || height - natural.height * scale > 2, fourSideFill };
-      setFitting(previous => previous && Math.abs(previous.width-next.width)<.5 && Math.abs(previous.height-next.height)<.5 && previous.gaps===next.gaps && previous.fourSideFill===next.fourSideFill ? previous : next);
+      // Small landscapes and squares enlarge only when there is space on all four sides.
+      // Both axes constrain the scale, even in a short, wide dialog.
+      const fit = Math.min(width / natural.width, height / natural.height);
+      const canEnlarge = isVideo || natural.height > natural.width ||
+        (width - natural.width > 2 && height - natural.height > 2);
+      const scale = canEnlarge ? fit : Math.min(fit, 1);
+      const fittedWidth = natural.width * scale;
+      const fittedHeight = natural.height * scale;
+      const gaps = width - fittedWidth > 2 || height - fittedHeight > 2;
+      setFitting(previous => previous && Math.abs(previous.width - fittedWidth) < .5 &&
+        Math.abs(previous.height - fittedHeight) < .5 && previous.gaps === gaps
+        ? previous : { width: fittedWidth, height: fittedHeight, gaps });
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
@@ -131,7 +134,7 @@ function ArtworkPageMediaSource({ mediaRef, renew = failed => failed(), url, tit
     {failed ? <p className="artwork-page-media-error" role="status">{failureLabel}</p>
       : mimeType.startsWith("video/")
         ? <video className={imageClass} style={videoSize} src={url} poster={poster} aria-label={title} controls autoPlay={!readOnly} playsInline preload={readOnly ? "none" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => renew(() => setFailed(true))} />
-        : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height, ...(fitting.fourSideFill ? {maxHeight:"none"} : {}) } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => renew(() => setFailed(true))} />}
+        : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => renew(() => setFailed(true))} />}
     {exhibitionWatermark && !url.includes("/exhibition-media/") && !failed && (ready || (poster && mimeType.startsWith("video/"))) &&
       <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={isVideo}>
         <span style={{ maskImage: `url(${JSON.stringify(inkfigLogo)})` }} />
