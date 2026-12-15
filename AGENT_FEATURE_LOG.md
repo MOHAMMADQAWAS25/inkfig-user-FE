@@ -20437,3 +20437,63 @@ Production deployment is tracked separately from the push.
 
 ### Git
 This entry accompanies the frontend update on main.
+
+## 2026-12-15 - Smooth scrolling to the homepage artwork feed
+
+### Request
+
+Slide smoothly to the artwork section on Enter and category selection.
+
+### Changes
+
+- Use native smooth scrolling for first typing, search submission and filter actions. Keep the existing 12 px header gap, reduced-motion support and instant history restoration.
+- Preserve scroll height during virtual feed replacement. Release it on scrollend or after a 1.5 second fallback.
+
+### Repositories
+
+- `inkfig-user-FE` homepage scrolling and regression tests.
+
+### Files
+
+- `src/features/home/homeFeedScroll.ts` provides motion and temporary height handling.
+- `src/app/usePageScroll.ts`, `src/features/home/GallerySearch.tsx` and `src/features/home/HomePage.tsx` coordinate search and category selections.
+- `tests/gallery-interactions.test.tsx` and `tests/page-scroll.test.tsx` cover smooth motion, reduced motion, cleanup and history.
+- `docs/agent/USER_FLOWS.md` and `docs/collaboration/tasks/INKFIG-SCROLL-082.md` record the behavior.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permissions. The same behavior applies to guest and authenticated home feeds. Backend authorization remains unchanged.
+
+### Frontend
+
+English and Arabic home feeds, including groups, individual categories, All works and repeated search submissions. No change to ranking or banner visibility.
+
+### Verification
+
+- [failed] Initial deep search motion check exposed a jump as the outgoing feed collapsed. Reserved the current height and repeated the check.
+- [passed] npm.cmd test -- --maxWorkers=3 (126 Node and 692 Vitest).
+- [passed] npm.cmd run build including TypeScript checks, with an existing Vite chunk warning. git diff --check passed.
+- [passed] Chrome local and live, 1440 px English and 375 px Arabic. Confirmed intermediate scroll positions, Enter from 1800 px, repeated Enter, instant reduced motion, temporary style cleanup and 12 px final gap.
+- [not run] No separate lint script defined.
+
+### Deployment
+
+Direct Cloudflare Worker release `8f5ad994-4d5c-4607-b61b-a3e0a4e2105e`, verified live bundle `index-x2YnsUam.js`. No configuration changes.
+
+### Git
+
+- Branch: `fix/smooth-feed-082` to `main`
+- Commit: `2cae74d`
+- Push: successful
+
+### Notes
+
+Chrome checks used signed-out sessions with emulated screen sizes. Browser settings determine the animation duration.
