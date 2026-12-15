@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AdminWorkTypesPage } from "../src/features/admin/AdminWorkTypesPage";
-import { deleteWorkType, getWorkTypes, editWorkType } from "../src/features/works/worksApi";
+import { ApiError } from "../src/api/httpClient";
+import { deleteWorkType, deleteWorkTypeGroup, getWorkTypeGroups, refreshWorkTypes, editWorkType } from "../src/features/works/worksApi";
 
 const group = { group_id: "group", name_en: "Group", name_ar: "مجموعة", position: 0 };
 const nextGroup = { ...group, group_id: "next", name_en: "New group", position: 1 };
@@ -13,7 +14,8 @@ vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: 
 vi.mock("../src/i18n/I18nProvider", () => ({ useI18n: () => ({ language: "en", t: (key: string) => key }) }));
 vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => null }));
 vi.mock("../src/features/works/worksApi", () => ({
-  getWorkTypes: vi.fn(),
+  refreshWorkTypes: vi.fn(),
+  deleteWorkTypeGroup: vi.fn(),
   getWorkTypeGroups: vi.fn(async () => [group, nextGroup]),
   editWorkType: vi.fn(),
   createWorkType: vi.fn(), deleteWorkType: vi.fn().mockResolvedValue(undefined),
@@ -21,7 +23,7 @@ vi.mock("../src/features/works/worksApi", () => ({
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getWorkTypes).mockResolvedValue([{ type_id: "old", code: "old", name_en: "Old category", name_ar: "Old category", group }]);
+  vi.mocked(refreshWorkTypes).mockResolvedValue([{ type_id: "old", code: "old", name_en: "Old category", name_ar: "Old category", group }]);
 });
 
 function mount() {
@@ -54,7 +56,7 @@ it("prefills and saves both names with edit-only access", async () => {
   expect(arabic.value).toBe("Old category");
   fireEvent.change(english, { target: { value: updated.name_en } });
   fireEvent.change(arabic, { target: { value: updated.name_ar } });
-  vi.mocked(getWorkTypes).mockResolvedValue([updated]);
+  vi.mocked(refreshWorkTypes).mockResolvedValue([updated]);
   fireEvent.click(screen.getByRole("button", { name: "admin.saveCategory" }));
   expect(await screen.findByText(updated.name_en)).toBeTruthy();
   expect(editWorkType).toHaveBeenCalledWith("old", updated.name_en, updated.name_ar, group.group_id);
@@ -74,7 +76,7 @@ it("saves a different category group when the editor has group management access
   expect(select.required).toBe(true);
   expect(select.value).toBe(group.group_id);
   fireEvent.change(select, { target: { value: nextGroup.group_id } });
-  vi.mocked(getWorkTypes).mockResolvedValue([updated]);
+  vi.mocked(refreshWorkTypes).mockResolvedValue([updated]);
   fireEvent.click(within(dialog).getByRole("button", { name: "admin.saveCategory" }));
   await screen.findByText("admin.categoryUpdated");
   expect(editWorkType).toHaveBeenCalledWith("old", updated.name_en, updated.name_ar, nextGroup.group_id);
@@ -86,9 +88,46 @@ it("requires confirmation before deleting a category with delete-only access", a
   expect(screen.queryByRole("button", { name: "admin.addCategory" })).toBeNull();
   fireEvent.click(await screen.findByRole("button", { name: "admin.deleteCategoryNamed" }));
   expect(deleteWorkType).not.toHaveBeenCalled();
-  vi.mocked(getWorkTypes).mockResolvedValue([]);
+  vi.mocked(refreshWorkTypes).mockResolvedValue([]);
   fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "admin.deleteCategory" }));
   await screen.findByText("admin.categoryDeleted");
   expect(deleteWorkType).toHaveBeenCalledWith("old");
   expect(screen.queryByText("Old category")).toBeNull();
 });
+
+async function openGroupDeletion() {
+  permissions.current = ["work_type_groups.manage"];
+  const { container } = mount();
+  const dialog = container.querySelector("dialog")!;
+  dialog.showModal = () => dialog.setAttribute("open", "");
+  dialog.close = () => dialog.removeAttribute("open");
+  fireEvent.click(await screen.findByRole("button", { name: "New group" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "admin.deleteCategoryGroup" }));
+  expect(deleteWorkTypeGroup).not.toHaveBeenCalled();
+  return within(screen.getByRole("alertdialog")).getByRole("button", { name: "admin.deleteCategoryGroup" });
+}
+
+it("removes only the confirmed empty group and keeps categories", async () => {
+  const confirm = await openGroupDeletion();
+  vi.mocked(deleteWorkTypeGroup).mockResolvedValueOnce(undefined);
+  vi.mocked(getWorkTypeGroups).mockResolvedValueOnce([group]);
+  fireEvent.click(confirm);
+  await screen.findByText("admin.categoryGroupDeleted");
+  expect(deleteWorkTypeGroup).toHaveBeenCalledExactlyOnceWith(nextGroup.group_id);
+  expect(screen.queryByRole("button", { name: "New group" })).toBeNull();
+  expect(screen.getByText("Old category", { selector: 'bdi[dir="ltr"]' })).toBeTruthy();
+  expect(deleteWorkType).not.toHaveBeenCalled();
+});
+
+it.each([[409, "admin.categoryGroupNotEmpty"], [404, "admin.categoryGroupMissing"]] as const)(
+  "refreshes both lists on group deletion conflict %i", async (status, message) => {
+    const confirm = await openGroupDeletion();
+    vi.mocked(deleteWorkTypeGroup).mockRejectedValueOnce(new ApiError(status, ""));
+    fireEvent.click(confirm);
+    await screen.findByText(message);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(getWorkTypeGroups).toHaveBeenCalledTimes(2);
+    expect(refreshWorkTypes).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("admin.categoryGroupDeleted")).toBeNull();
+  },
+);

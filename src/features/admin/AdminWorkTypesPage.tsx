@@ -1,6 +1,6 @@
 import { WorkTypeIcon, WorkTypeLabel } from "../works/WorkTypeLabel";
 import { LoadError } from "../layout/LoadError";
-import { showActionSuccess } from "../layout/ActionSuccessFeedback";
+import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { describeFormError } from "../../api/describeActionError";
 import { Plus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
@@ -14,7 +14,7 @@ import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import {
-  createWorkType, deleteWorkType, getWorkTypes, editWorkType, getWorkTypeGroups, saveWorkTypeGroup, deleteWorkTypeGroup,
+  createWorkType, deleteWorkType, refreshWorkTypes, editWorkType, getWorkTypeGroups, saveWorkTypeGroup, deleteWorkTypeGroup,
   type WorkType, type WorkTypeGroup,
 } from "../works/worksApi";
 import { sortWorkTypes } from "../works/workCategories";
@@ -40,7 +40,7 @@ export function AdminWorkTypesPage() {
   const allowed = canCreate || canEdit || canDelete || canManageGroups;
   const queryKey = ["work-types"] as const;
   const groupsKey = ["work-type-groups"] as const;
-  const types = useQuery({ queryKey, queryFn: getWorkTypes, enabled: allowed, staleTime: 300_000 });
+  const types = useQuery({ queryKey, queryFn: refreshWorkTypes, enabled: allowed, staleTime: 300_000 });
   const groups = useQuery({ queryKey: groupsKey, queryFn: getWorkTypeGroups, enabled: canCreate || canEdit || canManageGroups, staleTime: 300_000 });
   const english = t("admin.categoryEnglish");
   const arabic = t("admin.categoryArabic");
@@ -136,12 +136,19 @@ export function AdminWorkTypesPage() {
       await deleteWorkTypeGroup(deletingGroup.group_id);
       client.setQueryData<WorkTypeGroup[]>(groupsKey, current => current?.filter(group => group.group_id !== deletingGroup.group_id));
       void client.invalidateQueries({ queryKey: groupsKey });
+      void client.invalidateQueries({ queryKey });
       setDeletingGroup(null);
       showActionSuccess(t("admin.categoryGroupDeleted"));
     } catch (cause) {
-      setError(cause instanceof ApiError && cause.status === 409
-        ? t("admin.categoryGroupNotEmpty")
-        : describeFormError(cause, t, t("admin.categoryGroupDeleteFailed")));
+      if (cause instanceof ApiError && (cause.status === 404 || cause.status === 409)) {
+        // Another administrator may have removed the group or changed its membership.
+        void client.invalidateQueries({ queryKey: groupsKey });
+        void client.invalidateQueries({ queryKey });
+        setDeletingGroup(null);
+        showActionError(t(cause.status === 404 ? "admin.categoryGroupMissing" : "admin.categoryGroupNotEmpty"));
+      } else {
+        setError(describeFormError(cause, t, t("admin.categoryGroupDeleteFailed")));
+      }
     } finally {
       saving.current = false;
       setPending(false);
@@ -209,7 +216,7 @@ export function AdminWorkTypesPage() {
             {groups.data?.map(group => <option key={group.group_id} value={group.group_id}>{language === "ar" ? group.name_ar : group.name_en}</option>)}
           </select>
         </label>}
-        {error && <p role="alert" className="form-message error-message">{error}</p>}
+        {error && !deletingGroup && !deleting && <p role="alert" className="form-message error-message">{error}</p>}
         <div className="admin-category-actions">
           {groupForm?.group && <button type="button" className="admin-category-delete" disabled={pending} onClick={() => {
             setDeletingGroup(groupForm.group ?? null);
