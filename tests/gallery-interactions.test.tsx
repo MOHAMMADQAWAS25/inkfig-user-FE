@@ -14,7 +14,7 @@ import { HomePage } from "../src/features/home/HomePage";
 import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
-import { getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
+import { getGalleryWallWorks, getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
 import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
 import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { requestJson } from "../src/api/httpClient";
@@ -31,10 +31,10 @@ vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCou
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[],unread_count:0,next_cursor:null}),getUnreadNotificationCount:vi.fn().mockResolvedValue({unread_count:0}),notificationTarget:()=>"/en/exhibition",getWebSocketTicket:vi.fn().mockRejectedValue(new Error("offline")),markNotificationsRead:vi.fn()}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfiles:vi.fn().mockResolvedValue([]),searchProfilesPage:vi.fn().mockResolvedValue({items:[],next_cursor:null})}));
-vi.mock("../src/features/works/worksApi",async importOriginal=>({...await importOriginal<typeof import("../src/features/works/worksApi")>(),getWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
+vi.mock("../src/features/works/worksApi",async importOriginal=>({...await importOriginal<typeof import("../src/features/works/worksApi")>(),getGalleryWallWorks:vi.fn().mockResolvedValue([]),getWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
 vi.mock(import("../src/features/feed/useInfiniteFeed"), async original => ({...await original(), useInfiniteFeed: vi.fn()}));
 vi.mock("../src/features/feed/Feed",()=>({Feed:()=>null}));
-vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getEligibleExhibitions:vi.fn().mockResolvedValue({items:[{name:"Spring exhibition"}],next_cursor:null})}));
+vi.mock("../src/features/exhibitions/exhibitionApi",()=>({listExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getEligibleExhibitions:vi.fn().mockResolvedValue({items:[{name:"Spring exhibition"}],next_cursor:null})}));
 vi.mock("../src/features/feed/LazyImage",()=>({LazyImage:()=> <img alt="Artwork"/>}));
 vi.mock("../src/i18n/LanguageToggle",()=>({LanguageToggle:()=>null}));
 vi.mock("../src/theme/ThemeToggle",()=>({ThemeToggle:()=>null}));
@@ -108,6 +108,18 @@ describe("home and panel interactions",()=>{
     expect(input.value).toBe("landscape");
     fireEvent.change(input,{target:{value:""}});
     expect(container.querySelector(".search-hints")?.getAttribute("data-visible")).toBe("true");
+  });
+  it("shows public gallery-wall thumbnails and hides the banner during a search", async () => {
+    vi.mocked(getGalleryWallWorks).mockResolvedValueOnce([
+      { work_id: "featured", title: "Moonlight", artist_name: "Student", width: 400, height: 600,
+        sizes: [{ w: 236, url: "/moonlight.webp" }], like_count: 10 },
+    ]);
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    const picture = await screen.findByRole("img", { name: "Moonlight, artwork by Student" });
+    expect(picture.getAttribute("src")).toBe("/moonlight.webp");
+    expect(picture.closest("button, a")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "moonlight" } });
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
   it("places the creator and like control below the artwork and falls back when the avatar fails",()=>{
     const work={work_id:"work",title:"Art",artist_name:"Ahmad",artist_avatar_url:"/ahmad.png",owner_user_id:"ahmad",type_name_en:"Digital art",mime_type:"image/png",image_url:"/art.png",like_count:0} as FeedWork;

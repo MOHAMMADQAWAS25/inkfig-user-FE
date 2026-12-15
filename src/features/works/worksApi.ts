@@ -44,6 +44,20 @@ export function isValidWorkUrl(value: string): boolean {
     return false;
   }
 }
+export type GalleryWallWork = {
+  work_id: string;
+  title: string;
+  artist_name: string;
+  width: number;
+  height: number;
+  sizes: ImageMedia["sizes"];
+  like_count: number;
+};
+
+export async function getGalleryWallWorks(signal: AbortSignal): Promise<GalleryWallWork[]> {
+  return (await requestJson<GalleryWallWork[]>(mainApiBaseUrl, "GET", "/works/most-liked", { signal })).data;
+}
+
 export async function getWorks(typeCode?: string, cursor?: string, ownerUserId?: string): Promise<WorkPage> {
   const query = new URLSearchParams();
   if (typeCode) query.set("type_code", typeCode);

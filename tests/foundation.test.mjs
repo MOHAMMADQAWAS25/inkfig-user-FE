@@ -478,7 +478,7 @@ test("starts the homepage directly with filters and artwork cards", () => {
   assert.match(styles, /\.gallery-feed > \.gallery-filters \{ margin-top: 0/);
 });
 test("builds a searchable icon-first homepage header", () => {
-  assert.match(homePage, /<GallerySearch inFeed \/>/);
+  assert.match(homePage, /<GallerySearch inFeed onSearchActiveChange=\{setSearchActive\} \/>/);
   assert.doesNotMatch(homePage, /gallery-nav|gallery-language/);
   assert.match(homePage, /<LanguageToggle\/>/);
   assert.match(gallerySearch, /className="gallery-search"/);

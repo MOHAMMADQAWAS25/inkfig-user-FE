@@ -19732,3 +19732,38 @@ Migrations recorded and both AWS stacks updated directly. Verified Lambda fallba
 ### Notes
 
 During the SQLAlchemy integration rehearsal, the raw connection applied DDL before the test transaction. Test data rolled back. Verified schema objects, grants and migration records for all three files and reconciled the ledger without replaying DDL. Confirmed no synthetic accounts remained and repeated both opt-in workflows with rollback. Closed exhibitions use a baseline from the available data. Scheduler invocations can vary within the minute.
+
+## 2026-12-15 - Add the homepage gallery wall and exhibition banners
+
+### Request
+Publish the approved local homepage banner and its exhibition slideshow.
+
+### Changes
+Place the compact gallery wall between the search header and artwork filters. Use six ranked public photos with individual frame motion and stable membership. Show current and upcoming exhibitions or the latest past one when the schedule is empty. Rotate every six seconds, offer arrow controls, and honor reduced motion.
+
+### Repositories
+inkfig-user-FE presents the banners. inkfig-main-system supplies the ranked thumbnails. inkfig-user-system is unchanged.
+
+### Files
+The homepage, search integration, banner components, CSS, works client, translations and frontend regression tests contain the change.
+
+### API
+GET /api/v1/works/most-liked supplies thumbnails. The existing exhibitions list and eligibility APIs supply dates, logos and authorized participation links.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Guests can explore artwork or sign in. Eligible signed-in users see Participate while upcoming registration is open. Existing backend participation rules remain authoritative.
+
+### Frontend
+Supports English and Arabic, light and dark themes, participation countdowns and compact responsive layouts. The banner is hidden while searching.
+
+### Verification
+The production build passed. All 126 Node tests and 658 Vitest tests passed. The existing Vite bundle-size warning remains.
+
+### Deployment
+Deploy the artwork API to the production origin and the frontend to Cloudflare. Verify the API response and homepage in both languages. The backend GitHub Actions job failed before executing any steps at the initial release attempt.
+
+### Git
+This entry accompanies the homepage banner commit on main. Push and deployment are separate checkpoints.

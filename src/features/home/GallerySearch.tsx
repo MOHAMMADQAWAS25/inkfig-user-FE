@@ -23,7 +23,7 @@ function accountFromSearch(params: URLSearchParams): ProfileSearchResult | null 
   return userId ? { user_id: userId, full_name: params.get("artistName") ?? "", avatar_url: null } : null;
 }
 
-export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
+export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed?: boolean; onSearchActiveChange?: (active: boolean) => void }) {
   const { language, t } = useI18n();
   const { session } = useAuth();
   const location = useLocation();
@@ -55,6 +55,9 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   const historyItems = visibleSearchHistory(history.items, searchQuery);
   const showHistory = historyOpen && mentionQuery === null && !history.loading && historyItems.length > 0;
   const displayedSearch = selectedAccount ? searchQuery.replace(`@${selectedAccount.full_name}`, "").replace(/^\s+/, "") : searchQuery;
+
+  const searchActive = Boolean(searchQuery.trim() || selectedAccount);
+  useEffect(() => { onSearchActiveChange?.(searchActive); }, [onSearchActiveChange, searchActive]);
 
   function openHistory() {
     if (historyOpen) return;
