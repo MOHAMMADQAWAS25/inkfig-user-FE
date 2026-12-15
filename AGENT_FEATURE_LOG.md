@@ -20000,3 +20000,70 @@ Cloudflare release is tracked separately from the main push.
 
 ### Git
 This entry accompanies the homepage banner refinements on main.
+
+## 2026-12-15 - Preserve scroll only for history navigation
+
+### Request
+
+Open newly selected pages at the top, retain the reading position on Back, Forward and popup close, and avoid jumping while loading more artwork.
+
+### Changes
+
+- Track the vertical offset for up to 100 history entries in memory. A new page, navbar selection or feed filter starts at zero. Same-page preview entries and internal tabs retain their own behavior.
+- Stop the Home feed and profile data cache from overriding navigation. While restoring a short page, retry on layout growth until the position is available, the user interacts, navigation changes or ten seconds elapse.
+- Exclude the pagination sentinel, live status text and homepage footer from browser scroll anchoring. Preserve existing wheel handling, API requests and artwork access.
+
+### Repositories
+
+- `inkfig-user-FE` only.
+
+### Files
+
+- `src/app/AppRouter.tsx` and `src/app/usePageScroll.ts` manage navigation and restoration.
+- `src/features/home/HomePage.tsx` and `src/features/profile/ProfilePage.tsx` defer scroll placement to the router.
+- `src/features/navigation/AppSidebar.tsx` and `src/features/navigation/MobileNavigation.tsx` mark explicit visits.
+- `src/styles.css` excludes end-of-feed elements from anchoring.
+- `tests/page-scroll.test.tsx` covers navigation, history, dialogs and delayed growth.
+- `docs/agent/USER_FLOWS.md`, `docs/collaboration/tasks/INKFIG-ROUTE-SCROLL-077.md` and `AGENT_FEATURE_LOG.md` record behavior and checks.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permission. All web routes retain existing backend authorization checks.
+
+### Frontend
+
+Desktop and mobile, Arabic and English. No changes to translations, authentication, forms or backend data.
+
+### Verification
+
+- [failed] Initial production reproduction. Exhibitions inherited the Home offset of 900px. Home then restored the cached 900px on a fresh navbar visit.
+- [failed] Initial Node test matched the original JSX prop order. Restored that order without changing the assertion.
+- [passed] npm.cmd run build including TypeScript and SEO. Vite's existing large bundle warning remains.
+- [passed] npm.cmd test -- --maxWorkers=3 with 126 Node and 670 Vitest tests after integrating 24f3204.
+- [passed] Production-build Chrome checks for fresh navigation, Back, Forward, popup close and gallery restoration. A follow-up animation frame corrected a 6px browser adjustment on desktop.
+- [failed] First live smoke during rollout served the previous bundle to one phone-sized session and timed out waiting for cards in the tablet session.
+- [passed] Live Chrome at 1366x768, 820x1024 and 390x844 using index-BRlBdwgu.js. Fresh Exhibitions and Home at zero, history restored 900px and 250px. Gallery restored 210px after leaderboard. Artwork Back and popup close preserved their respective starting offsets. Pagination held 2760px, 4058px and 2547px while the page grew.
+- [passed] Live English and Arabic home and exhibition HTML referenced the new assets. Live JS and CSS matched the build byte for byte.
+- [not run] Physical device and live authenticated checks. Profile behavior covered through automated tests.
+
+### Deployment
+
+Direct Cloudflare version 24be1bad-1ffb-4c94-8b99-a03958783777. No backend deployment, migrations or environment changes.
+
+### Git
+
+- Branch: `fix/route-scroll-077` to `main`
+- Commit: `c1f2df5`
+- Push: successful
+
+### Notes
+
+The build includes the concurrent homepage gallery and countdown changes from 24f3204. History positions live in the mounted router only. Restoring a deep offset requires enough content to load.
