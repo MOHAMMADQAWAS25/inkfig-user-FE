@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-BANNER-084](../collaboration/tasks/INKFIG-BANNER-084.md). Home now links to the top three public photos and presents exhibitions as tickets. Signed URL refresh preserves placement for ties. New like rankings take precedence.
+
 2026-12-15 - [INKFIG-CATEGORY-079](../collaboration/tasks/INKFIG-CATEGORY-079.md). Applied main 055. Group filters cover both categories. Active and archived members prevent deletion. The main API and web client are live.
 
 2026-12-15 - [INKFIG-GALLERY-073](../collaboration/tasks/INKFIG-GALLERY-073.md). The homepage retains frame positions during refresh, updates signed artwork URLs before expiry and hides removed work. Eligibility requests require exhibitions.participate and an active registration window. Only a visible countdown needs one-second updates.

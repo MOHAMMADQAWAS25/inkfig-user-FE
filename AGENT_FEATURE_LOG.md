@@ -20561,3 +20561,67 @@ Direct Cloudflare release `a254c489-c0c6-4cf6-9416-d8f804fa2d25` verified with `
 ### Notes
 
 Timings measure simulated gestures in throttled Chrome. Actual device latency can vary.
+
+## 2026-12-16 - Homepage gallery and exhibition banners
+
+### Request
+
+Apply the approved gallery and exhibition designs with smooth timed navigation across phones, tablets and desktops.
+
+### Changes
+
+- Link the three highest ranked public photos in center, left and right frames. Keep stable placement for ties during signed URL updates.
+- Show exhibition tickets with artwork, dates, status and existing countdown and eligibility actions. Keep the feed in place when slides change.
+- Support six-second rotation, pause and resume, direction-aware swipes and keyboard arrows, dots, and reduced motion. Keep overlay pauses and existing feed filters.
+
+### Repositories
+
+- `inkfig-user-FE` updated the homepage only.
+
+### Files
+
+- `src/features/home/HomeGalleryWall.tsx` and `src/features/home/homeGalleryWall.css` render ranked links and captions.
+- `src/features/home/HomeTypographyHero.tsx` and `src/features/home/homeTypographyHero.css` handle tickets, responsive layouts, transitions and controls.
+- `src/features/home/HomeHeroPaper.tsx` simplifies the paper texture.
+- `src/i18n/resources.ts` supplies English and Arabic labels.
+- `tests/gallery-interactions.test.tsx` exercises ranking and carousel controls.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/USER_FLOWS.md` and `docs/collaboration/tasks/INKFIG-BANNER-084.md` record the handoff.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Guests and signed-in users see public works. The backend enforces artwork visibility and participation eligibility. The participation check still requires `exhibitions.participate` and an open window. No role or scope changes.
+
+### Frontend
+
+English and Arabic home routes share a single grid. The mobile layout stacks the artwork above the text. Empty galleries use the InkFig logo and failed frames keep their title link.
+
+### Verification
+
+- [passed] npm.cmd run build
+- [passed] npm.cmd test -- --maxWorkers=3 (126 Node and 697 Vitest tests)
+- [passed] git diff --cached --check
+- [passed] Playwright Chrome on the build and live site in EN and AR at 320, 390, 721, 768, 820, 1024, 1440 and 1920 px. Checked slide height, clipping, controls, ranking and links.
+- [passed] Chrome touch emulation checked automatic advance, pause, intermediate opacity, reverse swipe, dots and opening the leading work.
+- [not run] Physical device tests were unavailable.
+
+### Deployment
+
+Deployed directly to Cloudflare as `66d6a95f-ab55-4f04-80bf-88b592fc66bd`. Verified `index-Co5yATr7.js` on both languages. No configuration or backend changes.
+
+### Git
+
+- Branch: `feat/gallery-banners-084` to `main`
+- Commit: `dc0f06d`
+- Push: successful
+
+### Notes
+
+The ranking and upcoming exhibition count can change with public data. Reduced motion disables autoplay.

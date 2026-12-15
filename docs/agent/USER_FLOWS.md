@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-16 - [INKFIG-BANNER-084](../collaboration/tasks/INKFIG-BANNER-084.md). Open a framed work from Home or use the arrows, dots, keyboard or horizontal swipes to browse exhibitions. Rotation advances every six seconds when active. Reduced motion keeps manual navigation and skips automatic changes.
+
 2026-12-15 - [INKFIG-QUIET-ACTIONS-078](../collaboration/tasks/INKFIG-QUIET-ACTIONS-078.md). Successful likes, saves, follows and their reversals use button state only. Failures identify the action and roll back. Other confirmations still show the outcome for two seconds.
 
 2026-12-15 - [INKFIG-ROUTE-SCROLL-077](../collaboration/tasks/INKFIG-ROUTE-SCROLL-077.md). Fresh page and navbar visits start at the top. Back and Forward restore the individual history entry. Closing a preview and appending cards preserve the reading position.
