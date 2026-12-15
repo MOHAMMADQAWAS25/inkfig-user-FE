@@ -55,9 +55,6 @@ export function HomePage() {
     viewer: feedViewer(session),
   });
   const { items: works, setItems: setWorks } = feed;
-  useEffect(() => {
-    if (location.state?.resetHome) window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [location.key, location.state]);
   function selectCategory(category:string){
     const next=new URLSearchParams(searchParams);
     if(category==="all")next.delete("category");else next.set("category",category);
@@ -139,7 +136,7 @@ export function HomePage() {
               key={type.type_id} onClick={() => selectCategory(type.type_id)}><WorkTypeLabel code={type.code} nameEn={type.name_en} label={language === "ar" ? type.name_ar : type.name_en} /></button>;
           })}
         </div>
-        <Feed key={feed.cacheKey} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
+        <Feed key={feed.cacheKey} restoreScroll={false} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
           error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
           emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
           prioritizeFirstRow renderItem={renderCard} />

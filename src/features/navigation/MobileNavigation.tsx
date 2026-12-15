@@ -86,7 +86,7 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
 
   const menu = <button ref={menuButton} className="mobile-tool" type="button" aria-label={menuLabel} aria-expanded={drawer && !closing} aria-controls="mobile-menu" onClick={() => { if (drawer) close(); else setDrawer(true); }}><Menu aria-hidden="true" /></button>;
   const notifications = <button className="mobile-tool app-sidebar-panel-button" type="button" aria-label={t("nav.notifications")} aria-controls="notifications-panel" aria-expanded={notificationsOpen} onClick={onNotifications}><Bell aria-hidden="true" />{unreadCount > 0 && <span className="notification-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}</button>;
-  function go(path: string) { close(() => navigate(`/${language}/${path}`)); }
+  function go(path: string) { close(() => navigate(`/${language}/${path}`, { state: { resetScroll: true } })); }
   function handlePreferences(event: MouseEvent<HTMLElement>) {
     if ((event.target as Element).closest(".language-toggle")) {
       event.preventDefault(); event.stopPropagation();
@@ -96,9 +96,9 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
   return <>
     {slots && <>{createPortal(menu, slots.menu)}{createPortal(notifications, slots.notifications)}</>}
     <nav className="mobile-bottom-nav" dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
-      <NavLink to={homePath} end state={{ resetHome: true }} aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
-      <NavLink to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
-      <NavLink to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
+      <NavLink state={{ resetScroll: true }} to={homePath} end aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
+      <NavLink state={{ resetScroll: true }} to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
+      <NavLink state={{ resetScroll: true }} to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
     </nav>
     {drawer && createPortal(<div className={`mobile-drawer-layer${closing ? " is-closing" : ""}`}>
       <button className="mobile-drawer-backdrop" type="button" aria-label={closeLabel} onClick={() => close()} tabIndex={-1} />

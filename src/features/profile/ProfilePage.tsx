@@ -143,10 +143,9 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
 }
 
 const emptyTabs: Section[] = [];
-type ProfileSnapshot = { loaded: Section[]; profile: PublicProfile; posts: Work[]; likes: Work[]; saved: Work[]; cursors: PageCursors; y: number; section: Section };
+type ProfileSnapshot = { loaded: Section[]; profile: PublicProfile; posts: Work[]; likes: Work[]; saved: Work[]; cursors: PageCursors; section: Section };
 export function ProfilePage() {
   const client = useQueryClient(); const navigate = useNavigate(); const location = useLocation();
-  const restoreY = useRef<number | null>(null);
   const routeActive = useRouteActivity();
   const {session,signOut}=useAuth();
   const canReadProfile=Boolean(session&&hasPermission(session.permissions,"profile.read_own"));
@@ -205,7 +204,6 @@ export function ProfilePage() {
     if (!routeActive || !session || !profileUserId || !canReadProfile) return;
     const cached = client.getQueryData<ProfileSnapshot>(["profile-gallery", session.userId, profileUserId]);
     const current = ++generation.current;
-    restoreY.current = cached?.y ?? null;
     setProfile(cached?.profile ?? null);
     setPosts(cached?.posts ?? []);
     setLikes(cached?.likes ?? []);
@@ -284,9 +282,6 @@ export function ProfilePage() {
     document.addEventListener("pointerdown",dismissMenus,true);
     return()=>document.removeEventListener("pointerdown",dismissMenus,true);
   },[]);
-  useLayoutEffect(() => {
-    if (!loading && restoreY.current !== null) { window.scrollTo({ top: restoreY.current, behavior: "instant" }); restoreY.current = null; }
-  }, [loading]);
   useEffect(() => {
     const id = searchParams.get("edit");
     if (!id || !ownProfile || !session || !canReadProfile || !hasPermission(session.permissions,"works.upload")) return;
@@ -305,7 +300,7 @@ export function ProfilePage() {
   if(!canReadProfile)return <Navigate replace to={`/${language}`}/>;
 
   function openArtwork(work: Work, page: Section) {
-    if (profile) client.setQueryData(["profile-gallery", session!.userId, profileUserId], { loaded, profile, posts, likes, saved, cursors, y: window.scrollY, section } satisfies ProfileSnapshot);
+    if (profile) client.setQueryData(["profile-gallery", session!.userId, profileUserId], { loaded, profile, posts, likes, saved, cursors, section } satisfies ProfileSnapshot);
     navigate(artworkPath(language, work.work_id), { state: artworkNavigationState(location, { section: ownProfile ? page : "posts", userId: profileUserId }) });
   }
   async function toggleProfileFollow(){

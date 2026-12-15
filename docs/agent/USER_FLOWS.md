@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-15 - [INKFIG-ROUTE-SCROLL-077](../collaboration/tasks/INKFIG-ROUTE-SCROLL-077.md). Fresh page and navbar visits start at the top. Back and Forward restore the individual history entry. Closing a preview and appending cards preserve the reading position.
+
 2026-12-15 - [INKFIG-RESTRICTIONS-070](../collaboration/tasks/INKFIG-RESTRICTIONS-070.md). Participation-only stops new submissions and resubmissions. Full additionally hides work across the affected exhibitions, suspends voting, review and withdrawal actions, and preserves media. Overlaps keep the stronger effect. Suspended pending submissions at close expire in history. Frozen positions remain stable when entries are subsequently hidden.
 
 2026-12-15 - [INKFIG-ASYNC-MEDIA-SES-061](../collaboration/tasks/INKFIG-ASYNC-MEDIA-SES-061.md). The server job continues if the tab closes. Toast tracking lasts while this session stays mounted. Retrying the same draft reuses a running job.
