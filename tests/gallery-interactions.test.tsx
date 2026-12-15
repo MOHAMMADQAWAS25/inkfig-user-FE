@@ -11,6 +11,7 @@ import * as uploadQueue from "../src/features/works/VideoUploadProvider";
 import { UploadWorkPage } from "../src/features/works/UploadWorkPage";
 import { WorkImageDimensionsError } from "../src/features/works/workImageDimensions";
 import { HomePage } from "../src/features/home/HomePage";
+import { usePageScroll } from "../src/app/usePageScroll";
 import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
@@ -50,6 +51,12 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();vi.unstubAllGlobals();locale.current="en";viewer.canParticipate=false;});
 function RouteProbe(){const location=useLocation();return <output data-testid="route">{location.pathname}</output>;}
+
+function HomeWithScroll() {
+  const location = useLocation();
+  usePageScroll(null);
+  return <Routes location={location}><Route path="/en" element={<HomePage/>}/></Routes>;
+}
 
 describe("home and panel interactions",()=>{
   it.each(["/en","/en/exhibition","/en/artwork/example","/en/settings"])("shows icon-only desktop navigation with hover tooltips on %s",route=>{
@@ -133,15 +140,35 @@ describe("home and panel interactions",()=>{
       type_id: "art", code: "digital-art", name_en: "Digital art", name_ar: "فن رقمي",
       group: { group_id: "visual", name_en: "Visual arts", name_ar: "فنون بصرية", position: 1 },
     }]);
-    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    render(<MemoryRouter initialEntries={["/en"]}><HomeWithScroll/></MemoryRouter>, { wrapper: GalleryQueryProvider });
     const bannerHeading = screen.getByRole("heading", { level: 1 });
+    const filters = document.getElementById("home-artwork-filters")!;
+    vi.spyOn(filters, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 780, 800, 60));
+    Object.defineProperty(document.querySelector(".gallery-header")!, "offsetHeight", { value: 80 });
     for (const [name, category] of [
       ["Visual arts", "group:visual"], ["Digital art", "art"], [translations.en["home.filter.all"], undefined],
     ] as const) {
       fireEvent.click(await screen.findByRole("button", { name }));
       expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0].category).toBe(category);
       expect(screen.queryByRole("heading", { level: 1 })).toBe(bannerHeading);
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 688, behavior: "instant" });
+      vi.mocked(window.scrollTo).mockClear();
     }
+  });
+  it("aligns the works on the first search character and submission without interrupting typing", async () => {
+    render(<MemoryRouter initialEntries={["/en"]}><HomeWithScroll/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    const input = screen.getByRole("combobox");
+    fireEvent.click(await screen.findByRole("button", { name: "Digital art" }));
+    act(() => input.focus());
+    vi.mocked(window.scrollTo).mockClear();
+    fireEvent.change(input, { target: { value: "s" } });
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    fireEvent.change(input, { target: { value: "sun" } });
+    expect(document.activeElement).toBe(input);
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    fireEvent.submit(screen.getByRole("search"));
+    expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0]).toMatchObject({ category: "art", search: "sun" });
   });
   it("requests featured events and skips eligibility when the viewer has no participation permission", async () => {
     const date = (offset: number) => new Date(Date.now() + offset).toISOString();

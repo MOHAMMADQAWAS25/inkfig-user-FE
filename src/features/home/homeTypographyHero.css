@@ -166,6 +166,8 @@
 }
 .home-hero-slides:dir(rtl) .home-exhibition-copy a svg { transform: scaleX(-1); }
 #home-artwork-filters { scroll-margin-block-start: 88px; }
+/* Keep the filters reachable below the header even for an empty category. */
+.home-hero-slides ~ .home-feed-results { min-block-size: calc(100dvh - 150px); }
 @media (max-width: 767px) {
   .home-hero-slides { min-block-size: max(360px, calc(100svh - 210px)); border-radius: 15px; --wash-size: 23%; }
   .home-hero-slides > section { padding-block: clamp(14px, 4vw, 20px); }

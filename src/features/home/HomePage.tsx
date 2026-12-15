@@ -2,10 +2,11 @@ import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LayoutGrid, LogIn, LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useScrollHeader } from "./useScrollHeader";
+import { homeFeedTop } from "./homeFeedScroll";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { HomeTypographyHero } from "./HomeTypographyHero";
 import { GallerySearch, artworkQuery } from "./GallerySearch";
@@ -48,6 +49,14 @@ export function HomePage() {
   const submittedAccount = artistId ? { full_name: searchParams.get("artistName") ?? "" } : null;
   const normalizedArtworkSearch = artworkQuery(searchParams.get("q") ?? "", submittedAccount);
   const [searchActive, setSearchActive] = useState(false);
+  const wasSearching = useRef(false);
+  const hasSubmittedSearch = Boolean(artistId || searchParams.get("q")?.trim());
+  useLayoutEffect(() => {
+    if (searchActive && !wasSearching.current && !hasSubmittedSearch) {
+      window.scrollTo({ top: homeFeedTop(), behavior: "instant" });
+    }
+    wasSearching.current = searchActive;
+  }, [searchActive, hasSubmittedSearch]);
   const profileMenuRef = useRef<HTMLDetailsElement>(null);
   const galleryFeedRef = useRef<HTMLElement>(null);
   const interactionRequests = useRef(new Set<string>());
@@ -63,7 +72,7 @@ export function HomePage() {
   function selectCategory(category:string){
     const next=new URLSearchParams(searchParams);
     if(category==="all")next.delete("category");else next.set("category",category);
-    setSearchParams(next);
+    setSearchParams(next, { state: { scrollToFeed: true } });
   }
   useEffect(()=>{function closeProfileMenu(event:PointerEvent){const menu=profileMenuRef.current;if(menu?.open&&event.target instanceof Node&&!menu.contains(event.target))menu.removeAttribute("open");}document.addEventListener("pointerdown",closeProfileMenu);return()=>document.removeEventListener("pointerdown",closeProfileMenu);},[]);
   useEffect(()=>{let active=true;if(!session){setProfileAvatar(null);return;}getPublicProfile(session.userId, session.userId).then(profile=>{if(active)setProfileAvatar(profile.avatar_url)}).catch(()=>{if(active)setProfileAvatar(null)});return()=>{active=false};},[session]);
@@ -127,7 +136,7 @@ export function HomePage() {
       </header>
 
       <section ref={galleryFeedRef} className="gallery-feed" aria-label={t("home.collectionTitle")}>
-        {!searchActive && !artistId && !searchParams.get("q")?.trim() && (
+        {!searchActive && !hasSubmittedSearch && (
           <HomeTypographyHero/>
         )}
         <div id="home-artwork-filters" className="gallery-filters" role="group" aria-label={t("home.filters")}>
@@ -158,10 +167,12 @@ export function HomePage() {
             ))}
           </div>}
         </div>
-        <Feed key={feed.cacheKey} restoreScroll={false} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
-          error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
-          emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
-          prioritizeFirstRow renderItem={renderCard} />
+        <div className="home-feed-results">
+          <Feed key={feed.cacheKey} restoreScroll={false} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
+            error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
+            emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
+            prioritizeFirstRow renderItem={renderCard} />
+        </div>
 
       </section>
 

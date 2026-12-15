@@ -116,7 +116,7 @@ export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed
     if(account){next.set("artist",account.user_id);next.set("artistName",account.full_name);}
     else{next.delete("artist");next.delete("artistName");}
     next.delete("work");
-    if (inFeed) setSearchParams(next);
+    if (inFeed) setSearchParams(next, { state: { scrollToFeed: true } });
     else navigate(`/${language}${next.size ? `?${next}` : ""}`);
     setMentionQuery(null);
   }
