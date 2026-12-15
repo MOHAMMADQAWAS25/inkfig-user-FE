@@ -22,7 +22,7 @@
   display: grid;
   isolation: isolate;
   overflow: hidden;
-  min-block-size: clamp(295px, 48svh, 435px);
+  min-block-size: max(395px, calc(100svh - 228px));
   margin-block-end: 14px;
   border: 1px solid color-mix(in srgb, var(--hero-soft-ink) 18%, transparent);
   border-radius: 20px;
@@ -161,7 +161,7 @@
 .home-hero-slides:dir(rtl) .home-exhibition-copy a svg { transform: scaleX(-1); }
 #home-artwork-filters { scroll-margin-block-start: 88px; }
 @media (max-width: 767px) {
-  .home-hero-slides { min-block-size: clamp(290px, 48svh, 395px); border-radius: 15px; --wash-size: 23%; }
+  .home-hero-slides { min-block-size: max(360px, calc(100svh - 210px)); border-radius: 15px; --wash-size: 23%; }
   .home-hero-slides > section { padding-block: clamp(14px, 4vw, 20px); }
   .home-typography-copy h1 { max-inline-size: none; }
   .home-hero-ink, .home-hero-paper::after { display: none; }
@@ -226,6 +226,27 @@
   padding-inline: max(34px, var(--hero-padding));
 }
 
-.home-exhibition-countdown bdi { font-variant-numeric: tabular-nums; color: var(--hero-ink); font-weight: 700; }
+.home-exhibition-slide > .exhibition-countdown {
+  grid-column: 1 / -1;
+  inline-size: min(100%, 48rem);
+  margin-block-start: 0;
+  color: var(--hero-ink);
+}
+.home-exhibition-slide .exhibition-countdown-units { gap: clamp(2px, 1vw, 8px); }
+.home-exhibition-slide .exhibition-countdown-units small { overflow-wrap: anywhere; text-align: center; }
 .home-exhibition-kicker { flex-wrap: wrap; margin-block-start: 0; }
-.home-exhibition-copy .home-exhibition-period { margin-block: 8px 0; color: var(--hero-soft-ink); font-weight: 650; }
+.home-exhibition-period {
+  display: inline-block;
+  margin-block-start: 10px;
+  padding: .3em .8em;
+  border-radius: 999px;
+  background: #f5e5bd;
+  color: #614214;
+  font-size: .86rem;
+  font-weight: 650;
+}
+.home-exhibition-period[data-period="current"] { background: #dfebcd; color: #35521f; }
+.home-exhibition-period[data-period="past"] { background: #eadff1; color: #553466; }
+:root[data-theme="dark"] .home-exhibition-period { background: #59441f; color: #ffe8b4; }
+:root[data-theme="dark"] .home-exhibition-period[data-period="current"] { background: #354c27; color: #e3f5ce; }
+:root[data-theme="dark"] .home-exhibition-period[data-period="past"] { background: #4b3757; color: #f1e1fa; }

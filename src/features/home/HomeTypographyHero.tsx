@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarDays, Trophy } from "lucide-react";
 import { getEligibleExhibitions, listExhibitions, type Exhibition } from "../exhibitions/exhibitionApi";
+import { ExhibitionCountdown } from "../exhibitions/ExhibitionCountdown";
 import { exhibitionEnd, exhibitionPeriod } from "../exhibitions/exhibitionPeriod";
 import { numberLocale } from "../../i18n/numberLocale";
 import { usePreviewImage } from "../works/usePreviewImage";
@@ -31,16 +32,6 @@ function isParticipationOpen(exhibition: Exhibition, now: number) {
   return exhibitionPeriod(exhibition, now) === "upcoming"
     && now >= Date.parse(exhibition.participation_opens_at)
     && now < Date.parse(exhibition.participation_closes_at);
-}
-
-function participationRemaining(closesAt: number, now: number, language: string) {
-  const remaining = Math.max(0, Math.ceil((closesAt - now) / 1_000));
-  const days = Math.floor(remaining / 86_400);
-  const format = new Intl.NumberFormat(numberLocale(language), { minimumIntegerDigits: 2 });
-  const clock = [Math.floor(remaining / 3_600) % 24, Math.floor(remaining / 60) % 60, remaining % 60].map(value => format.format(value)).join(":");
-  if (!days) return clock;
-  const day = new Intl.NumberFormat(numberLocale(language), { style: "unit", unit: "day", unitDisplay: "short" });
-  return `${day.format(days)} ${clock}`;
 }
 
 function ExhibitionImage({ event, active }: { event: Exhibition; active: boolean }) {
@@ -76,17 +67,16 @@ export function HomeTypographyHero() {
   const slideOrder = JSON.stringify([null, ...events.map(event => event.exhibition_id)]);
 
   useEffect(() => {
-    // Only tick every second for a visible participation countdown.
+    // Countdown components update independently between schedule boundaries.
     const boundaries = exhibitions.flatMap(event => [
       event.event_at, exhibitionEnd(event), event.participation_opens_at, event.participation_closes_at,
     ]).map(value => Date.parse(value)).filter(value => value > now);
-    const deadline = exhibit && Date.parse(exhibit.participation_closes_at);
-    const next = Math.min(...boundaries, deadline && deadline > now ? now + 1_000 : Infinity);
+    const next = Math.min(...boundaries);
     if (!Number.isFinite(next)) return;
     const timer = window.setTimeout(() => setNow(Date.now()),
       Math.min(2_147_483_647, Math.max(0, next - Date.now())));
     return () => window.clearTimeout(timer);
-  }, [exhibitions, exhibit, now]);
+  }, [exhibitions, now]);
 
   useEffect(() => {
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -149,7 +139,7 @@ export function HomeTypographyHero() {
       {events.map(event => {
         const active = event.exhibition_id === exhibit?.exhibition_id;
         const period = exhibitionPeriod(event, now);
-        const deadline = Date.parse(event.participation_closes_at);
+        const registrationOpen = isParticipationOpen(event, now);
         const eventPath = `/${language}/exhibition/${event.exhibition_id}`;
         const action = period !== "upcoming" ? { path: eventPath, label: t("home.hero.exploreExhibition") }
           : !session ? { path: `/${language}/login`, label: t("auth.signIn") }
@@ -162,21 +152,18 @@ export function HomeTypographyHero() {
             <p className="home-exhibition-kicker"><Trophy aria-hidden="true" size={16}/>{t("home.hero.exhibition")}</p>
             <div className="home-exhibition-copy">
               <h2><bdi>{event.name}</bdi></h2>
-              <p className="home-exhibition-period">
+              <span className="home-exhibition-period" data-period={period}>
                 {t(period === "current" ? "exhibitions.currentBadge" : period === "upcoming" ? "home.hero.upcoming" : "exhibitions.pastBadge")}
-              </p>
+              </span>
               <p><CalendarDays aria-hidden="true" size={17}/><time dateTime={event.event_at}>{date.format(new Date(event.event_at))}</time></p>
-              {period === "upcoming" && Number.isFinite(deadline) && (
-                <p className="home-exhibition-countdown">
-                  {deadline > now ? <>{t("home.hero.closesIn")} <bdi>{participationRemaining(deadline, now, language)}</bdi></>
-                    : t("exhibitions.closed")}
-                </p>
-              )}
               {action && <Link className="home-typography-cta" to={action.path}>
                 {action.label}<ArrowRight aria-hidden="true" size={17}/>
               </Link>}
             </div>
             <ExhibitionImage event={event} active={active}/>
+            {period === "upcoming" && <ExhibitionCountdown key={registrationOpen ? "participation" : "start"}
+              eventAt={registrationOpen ? event.participation_closes_at : event.event_at}
+              participation={registrationOpen} active={active}/>}
           </section>
         );
       })}

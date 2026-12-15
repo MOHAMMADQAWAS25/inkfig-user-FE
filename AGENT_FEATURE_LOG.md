@@ -19965,3 +19965,38 @@ Direct Cloudflare release 9c2de732-f0cb-4989-b305-63d6b7dc8830 verified at 100% 
 ### Notes
 
 The former width-only enlargement hid 77 pixels at each vertical edge in the reproduced desktop case. Existing signed links and source files were preserved.
+
+## 2026-12-15 - Refine homepage frames and exhibition countdowns
+
+### Request
+Fit frames to the artwork, make the banners taller, and show exhibition countdowns and colorful status badges.
+
+### Changes
+Remove frame mats and pointer-hover captions. Size each banner against the viewport with room for the feed beneath it. Reuse the existing four-unit countdown and switch from the participation deadline to the exhibition start when registration is no longer open.
+
+### Repositories
+inkfig-user-FE only. Both backend repositories were checked.
+
+### Files
+HomeTypographyHero.tsx, homeTypographyHero.css, homeGalleryWall.css, ExhibitionCountdown.tsx, and gallery-interactions.test.tsx.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Guests can sign in from upcoming exhibition slides. Signed-in users see Participate during open registration if eligible. The existing eligibility API remains authoritative.
+
+### Frontend
+Upcoming, current and past badges are display-only. Countdown labels and units use the existing English and Arabic translations.
+
+### Verification
+Build, 126 Node tests, and 665 Vitest tests passed. Chrome checked frame fit, hover, countdowns and layout at 320, 390, 768 and 1440 pixels in both themes and languages.
+
+### Deployment
+Cloudflare release is tracked separately from the main push.
+
+### Git
+This entry accompanies the homepage banner refinements on main.

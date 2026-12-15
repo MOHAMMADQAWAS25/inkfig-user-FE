@@ -179,8 +179,12 @@ describe("home and panel interactions",()=>{
       fireEvent.click(next);
       const participate = await screen.findByRole("link", { name: "Participate" });
       expect(participate.getAttribute("href")).toBe("/en/upload?exhibition=open");
+      expect(screen.getByRole("timer").textContent).toContain("Participation closes in");
+      expect(screen.getByRole("timer").querySelectorAll("strong")).toHaveLength(4);
       act(() => vi.advanceTimersByTime(6_000));
       expect(screen.getByRole("heading", { name: "Closed studio" }).closest("section")?.querySelector("a")).toBeNull();
+      expect(screen.getByRole("timer").textContent).toContain("Exhibition starts in");
+      expect(screen.getByRole("timer").querySelectorAll("strong")).toHaveLength(4);
       act(() => previous.focus());
       fireEvent.click(previous);
       expect(screen.getByRole("heading", { name: "Open studio" })).toBeTruthy();
