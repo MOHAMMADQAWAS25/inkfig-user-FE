@@ -20067,3 +20067,65 @@ Direct Cloudflare version 24be1bad-1ffb-4c94-8b99-a03958783777. No backend deplo
 ### Notes
 
 The build includes the concurrent homepage gallery and countdown changes from 24f3204. History positions live in the mounted router only. Restoring a deep offset requires enough content to load.
+
+## 2026-12-15 - Quiet social interactions and clearer web action messages
+
+### Request
+
+Remove success popups for likes, saves and follows and make the other action messages specific in English and Arabic.
+
+### Changes
+
+- Use button state and existing counts for all six social changes. On failure, identify the attempted action, display the reason when available and rethrow for rollback. Preserve incoming notifications.
+- Distinguish submission, withdrawal, rejection, media removal and reviewer decisions. Explain immediate pending withdrawal separately from an approved work removal request.
+- Specify restriction scope, report outcome, account status and creation versus editing. Keep existing feedback timing.
+
+### Repositories
+
+- `inkfig-user-FE` only.
+
+### Files
+
+- `src/features/layout/interactionFeedback.ts` and `src/i18n/resources.ts` handle quiet success and bilingual messages.
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx`, `ExhibitionWorkMenu.tsx` and `ExhibitionsPage.tsx` select the result of the actual action.
+- `src/features/admin/AdminUsersPage.tsx`, `AdminReportsPage.tsx`, `AdminWorkTypesPage.tsx` and `RestrictionsDialog.tsx` identify the decision and scope.
+- `tests/feedback.test.tsx`, `docs/agent/USER_FLOWS.md`, `docs/collaboration/tasks/INKFIG-QUIET-ACTIONS-078.md` and `AGENT_FEATURE_LOG.md` cover verification and handoff.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permissions. Existing backend checks on signed-in interactions, management and reviewer access remain authoritative. No changes to roles or visibility.
+
+### Frontend
+
+Home, profiles and connection lists, artwork details, related works, exhibition previews and submissions use shared social feedback. Other success messages retain the two-second timer. Failure notices last six seconds.
+
+### Verification
+
+- [passed] npm.cmd test -- --maxWorkers=3 with 126 Node and 682 Vitest checks.
+- [passed] npm.cmd run build including TypeScript and SEO. Existing large JS bundle warning remains.
+- [failed] First local Chrome test used an incomplete feed fixture missing image_url. Corrected the fixture to match the API contract.
+- [passed] Local Chrome desktop English and mobile Arabic with simulated API responses. Both directions of all three interactions succeeded silently. A denied like restored the button and displayed the localized failure.
+- [passed] Same Chrome checks with the published index-BN3X4lhy.js and simulated API responses in both languages.
+- [not run] Real account mutations and live moderation decisions. The browser checks left production data unchanged.
+
+### Deployment
+
+Cloudflare Worker deployed directly, version 3e0c6a59-d690-4935-a216-32b665320eb4. No backend deployment or configuration changes.
+
+### Git
+
+- Branch: `fix/quiet-actions-078` to `main`
+- Commit: `85ff4ea`
+- Push: successful
+
+### Notes
+
+Removing action confirmations does not suppress messages received by another user. No mobile app changes.
