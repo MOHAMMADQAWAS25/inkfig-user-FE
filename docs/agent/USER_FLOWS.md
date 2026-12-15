@@ -43,6 +43,7 @@ Updated: 2026-11-15. [Screens](SCREENS.md), [API](API_OVERVIEW.md).
 - Typing @ opens account suggestions; selection scopes artwork search. Selected account
   alone returns that account's works; unselected plain text is not a trusted account ID.
 - Find users sidebar supports live debounced name search without @ and paginated results.
+- [Panel scrolling](../collaboration/tasks/INKFIG-MOTION-083.md) stays native. Notifications and Find users pause background decoration and banner rotation through the closing transition.
 - Open card -> dedicated artwork route/related masonry. Phone keeps eligible background
   route inert and restores previous scroll on Back; direct links remain standalone.
 - Consistent frames use restored portrait-height fitting/shrink-only landscapes;

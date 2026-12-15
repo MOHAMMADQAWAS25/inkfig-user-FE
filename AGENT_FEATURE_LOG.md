@@ -20497,3 +20497,67 @@ Direct Cloudflare Worker release `8f5ad994-4d5c-4607-b61b-a3e0a4e2105e`, verifie
 ### Notes
 
 Chrome checks used signed-out sessions with emulated screen sizes. Browser settings determine the animation duration.
+
+## 2026-12-15 - Reduce scrolling delays behind navigation panels
+
+### Request
+
+Investigate and fix scrolling delays in Notifications and similar overlays when using a touchpad or scrollbar.
+
+### Changes
+
+- Pause banner rotation and countdown updates while the shared page lock is held, the home route is retained in the background or the banner leaves view.
+- Pause decorative animation behind modal dialogs, preserve native list scrolling and contain overscroll. Keep signed URL renewal, foreground transitions and existing feed navigation intact.
+
+### Repositories
+
+- `inkfig-user-FE` changed background motion and panel scrolling.
+
+### Files
+
+- `src/features/layout/usePageScrollLock.ts` exposes nested lock state.
+- `src/features/home/HomeTypographyHero.tsx` pauses the carousel and its countdown.
+- `src/features/home/homeGalleryWall.css`, `src/features/home/homeTypographyHero.css` and `src/styles.css` pause decorative motion and contain list scrolling.
+- `tests/gallery-interactions.test.tsx` and `tests/scroll-lock.test.tsx` cover panel exit, resuming on the same slide and nested locks.
+- `docs/agent/USER_FLOWS.md` and `docs/collaboration/tasks/INKFIG-MOTION-083.md` record behavior and measurements.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permissions. Existing backend checks and user scope remain unchanged.
+
+### Frontend
+
+Notifications, Find users, the mobile drawer and modal overlays pause background decoration. Returning to a visible banner resumes it. No changes to routes, error handling, localization or account actions.
+
+### Verification
+
+- [passed] npm.cmd run build
+- [failed] Initial frontend test run found duplicate controls in two new tests. The fixture mounted an extra sidebar. Removed it and scoped the trigger lookup to the desktop rail.
+- [passed] Focused Vitest rerun, 94 tests.
+- [passed] npm.cmd test -- --maxWorkers=3, 126 Node tests and 695 Vitest tests.
+- [passed] git diff --check
+- [passed] Chrome simulated 50 notifications with large wheel steps, small wheel deltas and scrollbar drags. Five runs per version. Verified mobile RTL touch scrolling, nested overlay exit, offscreen pause and reduced motion.
+- [passed] Live bundle with mock notification data paused all nine decorative animations and resumed them after closing. Public English desktop and Arabic mobile feed filters and repeated Enter worked with live APIs.
+- [not run] Physical laptop touchpad testing unavailable.
+
+### Deployment
+
+Direct Cloudflare release `a254c489-c0c6-4cf6-9416-d8f804fa2d25` verified with `index-Droazm6T.js`. No configuration changes.
+
+### Git
+
+- Branch: `fix/overlay-motion-083` to `main`
+- Commit: `291107a`
+- Push: successful
+
+### Notes
+
+Timings measure simulated gestures in throttled Chrome. Actual device latency can vary.
