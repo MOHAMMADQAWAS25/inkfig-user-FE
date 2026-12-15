@@ -19898,3 +19898,70 @@ Pull the latest InkFig work, check for defects, fix them and publish the tested 
 ### Notes
 
 Direct releases used [skip ci] to avoid duplicate deployment. Existing Vite chunk-size warning remains.
+
+## 2026-12-15 - Keep the entire artwork visible in shared web viewers
+
+### Request
+
+Fix the cropped exhibition photo and prevent the same problem in other views.
+
+### Changes
+
+- Fit enlarged photos to the smaller of the width and height ratios. Retain the existing two-pixel enlargement tolerance for landscape and square work, portrait fitting and video behavior.
+- Remove the inline height override and the exhibition hover zoom. Keep the card lift, brightness feedback and background blur.
+- Leave storage, watermarks, visibility rules, voting, permissions and navigation unchanged.
+
+### Repositories
+
+- `inkfig-user-FE` shared media sizing, exhibition CSS, regression tests and release notes.
+
+### Files
+
+- `src/features/works/ArtworkPageMedia.tsx` constrains both dimensions on load and resize.
+- `src/styles.css` keeps the foreground image inside the hovered exhibition card.
+- `tests/artwork-page-media.test.tsx` covers page and popup resize cases including 391 × 377 in 690 × 511.
+- `tests/artwork-page-media-layout.test.mjs` guards the scale and height rules.
+- `tests/profile-gallery-polish.test.mjs` guards against hover zoom.
+- `docs/agent/SCREENS.md` and `docs/collaboration/tasks/INKFIG-ARTWORK-FIT-076.md` document the fix and reproduction.
+- `AGENT_FEATURE_LOG.md` records the release checks.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permission. Shared public and authorized viewers use existing backend access checks. No role or ownership changes.
+
+### Frontend
+
+The shared viewer serves regular artwork, exhibition and leaderboard details, submissions, review and applicable report previews. Existing Arabic RTL and English layouts, loading and error states remain unchanged.
+
+### Verification
+
+- [failed] Pre-fix targeted Vitest run reproduced width 690 instead of approximately 530 in the page and popup.
+- [failed] First full run matched an obsolete source expression. Updated that assertion to verify both bounds and the existing tolerance.
+- [passed] npm.cmd run build including TypeScript, Vite and SEO. Existing large bundle warning remains.
+- [passed] npm.cmd test -- --maxWorkers=3 with 126 Node and 665 Vitest checks.
+- [passed] Playwright on the local production build and live domain opened all 12 public works across four exhibitions. No clipping, duplicate gallery loads or failed media. Desktop hover preserved edges.
+- [passed] Live Chrome checked the affected work in gallery, leaderboard and regular details at eight viewport sizes in both languages. At 1440 × 900 the popup image measured 530 × 511 with zero clipped pixels.
+- [passed] Live homepage, slideshow arrows, category filtering and search on desktop, tablet and phone sizes. Production JS and CSS matched the build byte for byte. Both backend health endpoints returned 200.
+- [not run] Physical-device and live authenticated reviewer checks. Browser checks used clean guest profiles.
+
+### Deployment
+
+Direct Cloudflare release 9c2de732-f0cb-4989-b305-63d6b7dc8830 verified at 100% traffic. Includes the earlier gallery and category frontend release after the Workers API incident. No backend deployment or configuration change required for this fix.
+
+### Git
+
+- Branch: `fix/artwork-fit-076` to `main`
+- Commit: `4405f42`
+- Push: successful
+
+### Notes
+
+The former width-only enlargement hid 77 pixels at each vertical edge in the reproduced desktop case. Existing signed links and source files were preserved.
