@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useQuery } from "@tanstack/react-query";
 
 import { useScrollHeader } from "./useScrollHeader";
-import { homeFeedTop } from "./homeFeedScroll";
+import { prepareHomeFeedScroll, scrollToHomeFeed } from "./homeFeedScroll";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { HomeTypographyHero } from "./HomeTypographyHero";
 import { GallerySearch, artworkQuery } from "./GallerySearch";
@@ -53,7 +53,7 @@ export function HomePage() {
   const hasSubmittedSearch = Boolean(artistId || searchParams.get("q")?.trim());
   useLayoutEffect(() => {
     if (searchActive && !wasSearching.current && !hasSubmittedSearch) {
-      window.scrollTo({ top: homeFeedTop(), behavior: "instant" });
+      scrollToHomeFeed();
     }
     wasSearching.current = searchActive;
   }, [searchActive, hasSubmittedSearch]);
@@ -70,6 +70,7 @@ export function HomePage() {
   });
   const { items: works, setItems: setWorks } = feed;
   function selectCategory(category:string){
+    prepareHomeFeedScroll();
     const next=new URLSearchParams(searchParams);
     if(category==="all")next.delete("category");else next.set("category",category);
     setSearchParams(next, { state: { scrollToFeed: true } });

@@ -3,12 +3,13 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter, useNavigate, type NavigateFunction } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePageScroll } from "../src/app/usePageScroll";
+import { prepareHomeFeedScroll } from "../src/features/home/homeFeedScroll";
 
 let navigate: NavigateFunction;
 function Page() {
   navigate = useNavigate();
   usePageScroll(null);
-  return null;
+  return <main className="gallery-home"><header className="gallery-header"/><div id="home-artwork-filters"/></main>;
 }
 
 let maximum: number;
@@ -48,13 +49,39 @@ it("lets feed actions align the works and restores each position on history navi
   scroll(440);
   act(() => navigate("/en/?category=group%3Avisual", { state: { scrollToFeed: true } }));
   expect(window.scrollTo).toHaveBeenCalledOnce();
+  expect(window.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "smooth" }));
   scroll(720);
   act(() => navigate(-1));
   expect(window.scrollY).toBe(440);
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 440, behavior: "instant" });
   act(() => navigate(1));
   expect(window.scrollY).toBe(720);
   act(() => navigate("/en/", { state: { resetScroll: true } }));
   expect(window.scrollY).toBe(0);
+});
+
+it("keeps a deep position reachable while replacing the results, then releases the height", () => {
+  const { container } = setup();
+  const home = container.querySelector("main")!;
+  scroll(1800);
+  prepareHomeFeedScroll();
+  expect(home.style.minHeight).toBe(`${1800 + window.innerHeight}px`);
+  expect(home.style.overflowAnchor).toBe("none");
+  window.dispatchEvent(new Event("scrollend"));
+  expect(home.style.minHeight).toBe("");
+  expect(home.style.overflowAnchor).toBe("");
+});
+
+it("respects reduced motion for search and category navigation", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }));
+  const { container } = setup();
+  scroll(600);
+  prepareHomeFeedScroll();
+  expect(container.querySelector("main")!.style.minHeight).toBe("");
+  for (const query of ["?q=moon", "?category=art"]) {
+    act(() => navigate("/en/" + query, { state: { scrollToFeed: true } }));
+    expect(window.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "instant" }));
+  }
 });
 
 it("keeps a profile tab in place but resets on a fresh navbar click", () => {

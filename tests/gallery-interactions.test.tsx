@@ -151,7 +151,7 @@ describe("home and panel interactions",()=>{
       fireEvent.click(await screen.findByRole("button", { name }));
       expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0].category).toBe(category);
       expect(screen.queryByRole("heading", { level: 1 })).toBe(bannerHeading);
-      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 688, behavior: "instant" });
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 688, behavior: "smooth" });
       vi.mocked(window.scrollTo).mockClear();
     }
   });
@@ -168,6 +168,7 @@ describe("home and panel interactions",()=>{
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
     fireEvent.submit(screen.getByRole("search"));
     expect(window.scrollTo).toHaveBeenCalledTimes(2);
+    expect(window.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: "smooth" }));
     expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0]).toMatchObject({ category: "art", search: "sun" });
   });
   it("requests featured events and skips eligibility when the viewer has no participation permission", async () => {

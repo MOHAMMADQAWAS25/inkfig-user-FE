@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
-import { homeFeedTop } from "../features/home/homeFeedScroll";
+import { scrollToHomeFeed } from "../features/home/homeFeedScroll";
 import type { ArtworkBackground } from "../features/works/artworkNavigation";
 
 // History can return before the gallery has loaded. Watch only while the
@@ -62,7 +62,7 @@ export function usePageScroll(background: ArtworkBackground | null) {
     // Read the real navigation type here, above the background Routes location override.
     const alignFeed = !returning && !reset && location.state?.scrollToFeed;
     if (from.location.key !== location.key && alignFeed) {
-      window.scrollTo({ top: homeFeedTop(), behavior: "instant" });
+      scrollToHomeFeed();
     } else if (from.location.key !== location.key && (changedPage || changedFeed || reset)) {
       const gallery = from.background?.location.key === location.key ? from.background : null;
       const top = returning ? gallery?.scrollY ?? history.get(location.key) ?? 0 : 0;

@@ -12,6 +12,7 @@ import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { getPublicProfile, searchProfiles, type ProfileSearchResult } from "../profile/profileApi";
 import { RecentSearches } from "./RecentSearches";
 import { SearchHints } from "./SearchHints";
+import { prepareHomeFeedScroll } from "./homeFeedScroll";
 import { useSearchHistory, visibleSearchHistory, type SearchEntry } from "./useSearchHistory";
 
 export function artworkQuery(value: string, account: Pick<ProfileSearchResult, "full_name"> | null) {
@@ -116,8 +117,10 @@ export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed
     if(account){next.set("artist",account.user_id);next.set("artistName",account.full_name);}
     else{next.delete("artist");next.delete("artistName");}
     next.delete("work");
-    if (inFeed) setSearchParams(next, { state: { scrollToFeed: true } });
-    else navigate(`/${language}${next.size ? `?${next}` : ""}`);
+    if (inFeed) {
+      prepareHomeFeedScroll();
+      setSearchParams(next, { state: { scrollToFeed: true } });
+    } else navigate(`/${language}${next.size ? `?${next}` : ""}`);
     setMentionQuery(null);
   }
   async function selectRecent(entry:SearchEntry){
@@ -135,6 +138,7 @@ export function GallerySearch({ inFeed = false, onSearchActiveChange }: { inFeed
   }
   function updateSearch(event: ChangeEvent<HTMLInputElement>) {
     const typed = event.target.value;
+    if (inFeed && !searchActive && typed.trim()) prepareHomeFeedScroll();
     if (selectedAccount) {
       setSearchQuery(typed ? `@${selectedAccount.full_name} ${typed}` : `@${selectedAccount.full_name}`);
       setMentionQuery(null);
