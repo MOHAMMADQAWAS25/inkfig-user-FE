@@ -127,7 +127,7 @@ export function HomePage() {
       </header>
 
       <section ref={galleryFeedRef} className="gallery-feed" aria-label={t("home.collectionTitle")}>
-        {!searchActive && !artistId && !searchParams.get("q")?.trim() && activeCategory === "all" && (
+        {!searchActive && !artistId && !searchParams.get("q")?.trim() && (
           <HomeTypographyHero/>
         )}
         <div id="home-artwork-filters" className="gallery-filters" role="group" aria-label={t("home.filters")}>

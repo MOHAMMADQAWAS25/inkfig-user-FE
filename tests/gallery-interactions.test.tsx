@@ -128,6 +128,21 @@ describe("home and panel interactions",()=>{
     await waitFor(() => expect(updated.isConnected).toBe(false));
     expect(screen.getByRole("img", {name:"Second, artwork by Artist"})).toBeTruthy();
   });
+  it("keeps the same banner mounted when filtering by group, type and all works", async () => {
+    vi.mocked(getWorkTypes).mockResolvedValue([{
+      type_id: "art", code: "digital-art", name_en: "Digital art", name_ar: "فن رقمي",
+      group: { group_id: "visual", name_en: "Visual arts", name_ar: "فنون بصرية", position: 1 },
+    }]);
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    const bannerHeading = screen.getByRole("heading", { level: 1 });
+    for (const [name, category] of [
+      ["Visual arts", "group:visual"], ["Digital art", "art"], [translations.en["home.filter.all"], undefined],
+    ] as const) {
+      fireEvent.click(await screen.findByRole("button", { name }));
+      expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0].category).toBe(category);
+      expect(screen.queryByRole("heading", { level: 1 })).toBe(bannerHeading);
+    }
+  });
   it("requests featured events and skips eligibility when the viewer has no participation permission", async () => {
     const date = (offset: number) => new Date(Date.now() + offset).toISOString();
     vi.mocked(listExhibitions).mockResolvedValueOnce({items: [{
