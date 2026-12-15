@@ -1,3 +1,4 @@
+import { WorkTypeIcon, WorkTypeLabel } from "../works/WorkTypeLabel";
 import { LoadError } from "../layout/LoadError";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { describeFormError } from "../../api/describeActionError";
@@ -120,7 +121,10 @@ export function AdminWorkTypesPage() {
         {types.data && <table>
           <thead><tr>{nameFields.map(field => <th key={field} scope="col">{field === "ar" ? arabic : english}</th>)}{(canEdit || canDelete) && <th className="admin-category-delete-cell" scope="col">{t("admin.categoryActions")}</th>}</tr></thead>
           <tbody>{types.data.map(type => <tr key={type.type_id}>
-            {nameFields.map(field => <td key={field}><bdi dir={field === "ar" ? "rtl" : "ltr"}>{field === "ar" ? type.name_ar : type.name_en}</bdi></td>)}
+            {nameFields.map(field => <td key={field}><span className="work-type-label">
+              <WorkTypeIcon code={type.code} nameEn={type.name_en} />
+              <bdi dir={field === "ar" ? "rtl" : "ltr"}>{field === "ar" ? type.name_ar : type.name_en}</bdi>
+            </span></td>)}
             {(canEdit || canDelete) && <td className="admin-category-delete-cell">
               {canEdit && <button type="button" className="admin-category-edit"
                 onClick={() => openCategoryForm(type)}>{t("admin.editCategory")}</button>}
@@ -151,7 +155,7 @@ export function AdminWorkTypesPage() {
     </dialog>
     {deleting && <ConfirmationDialog danger alert busy={pending} error={error}
       title={t("admin.deleteCategoryTitle")} description={t("admin.deleteCategoryDescription")}
-      subject={language === "ar" ? deleting.name_ar : deleting.name_en}
+      subject={<WorkTypeLabel code={deleting.code} nameEn={deleting.name_en} label={language === "ar" ? deleting.name_ar : deleting.name_en} />}
       confirmLabel={t("admin.deleteCategory")} busyLabel={t("admin.applying")}
       onConfirm={() => void confirmDelete()} onCancel={() => setDeleting(null)} />}
   </main>;

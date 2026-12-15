@@ -1,3 +1,4 @@
+import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { Bookmark, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { FeedWork } from "../works/worksApi";
@@ -24,7 +25,7 @@ export const PostCard = memo(function PostCard({ work, width, priority, deferMed
       aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onOpen(work); } }}>
       <LazyImage deferMedia={deferMedia} work={work} width={width} priority={priority} failureLabel={t("feed.imageFailed")} />
     </Link>
-    <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
+    <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}><WorkTypeLabel nameEn={work.type_name_en} label={language === "ar" ? work.type_name_ar : work.type_name_en} /></span>
     {session && hasPermission(session.permissions, "works.save") && <button className={`artwork-pin-save ${work.saved_by_me ? "saved" : ""}`}
       aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} type="button" onClick={() => onSave(work)}>
       <Bookmark aria-hidden="true" size={21} fill={work.saved_by_me ? "currentColor" : "none"} />

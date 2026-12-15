@@ -9,7 +9,7 @@ import "./confirmation.css";
 type ConfirmationDialogProps = {
   title: string;
   description?: string;
-  subject?: string;
+  subject?: ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;

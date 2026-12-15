@@ -1,3 +1,4 @@
+import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LogIn, LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -125,11 +126,11 @@ export function HomePage() {
         <div className="gallery-filters" role="group" aria-label={t("home.filters")}>
           <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}>{t("home.filter.all")}</button>
           {workCategories.filter(category => !availableTypes || availableTypes.some(type => type.code === category.code)).map((category) => (
-            <button className={activeCategory === category.code ? "active" : ""} type="button" aria-pressed={activeCategory === category.code} key={category.code} onClick={() => selectCategory(category.code)}>{t(category.label)}</button>
+            <button className={activeCategory === category.code ? "active" : ""} type="button" aria-pressed={activeCategory === category.code} key={category.code} onClick={() => selectCategory(category.code)}><WorkTypeLabel code={category.code} label={t(category.label)} /></button>
           ))}
           {availableTypes?.filter(type => !workCategories.some(category => category.code === type.code)).map(type => (
             <button className={activeCategory === type.code ? "active" : ""} type="button" aria-pressed={activeCategory === type.code}
-              key={type.code} onClick={() => selectCategory(type.code)}>{language === "ar" ? type.name_ar : type.name_en}</button>
+              key={type.code} onClick={() => selectCategory(type.code)}><WorkTypeLabel code={type.code} nameEn={type.name_en} label={language === "ar" ? type.name_ar : type.name_en} /></button>
           ))}
         </div>
         <Feed key={feed.cacheKey} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}

@@ -1,3 +1,4 @@
+import { WorkTypeLabel } from "./WorkTypeLabel";
 import { numberLocale } from "../../i18n/numberLocale";
 import type { MouseEventHandler, ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -43,8 +44,8 @@ export function OpenedArtworkDetails({
     {title}
     <ArtworkDisclosure key={work.work_id} kind="tags">
       <div className="artwork-page-tags artwork-opened-tags">
-        <span className="artwork-page-category">{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
-        {work.secondary_type_id && <span className="artwork-page-category">{language === "ar" ? work.secondary_type_name_ar : work.secondary_type_name_en}</span>}
+        <span className="artwork-page-category"><WorkTypeLabel nameEn={work.type_name_en} label={language === "ar" ? work.type_name_ar : work.type_name_en} /></span>
+        {work.secondary_type_id && <span className="artwork-page-category"><WorkTypeLabel nameEn={work.secondary_type_name_en} label={language === "ar" ? work.secondary_type_name_ar : work.secondary_type_name_en} /></span>}
         {showExhibitionTags && <WorkExhibitionBadge exhibitions={work.exhibitions} compact />}
       </div>
     </ArtworkDisclosure>

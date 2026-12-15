@@ -1,3 +1,4 @@
+import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
 import { memo, useRef, type ReactNode } from "react";
@@ -18,7 +19,7 @@ export const ExhibitionArtworkCard = memo(function ExhibitionArtworkCard({ item,
     <button type="button" className="exhibition-artwork-media" onClick={open} aria-haspopup="dialog" aria-label={`${t("works.viewDetails")}: ${item.title}`}><ArtworkThumbnail mediaRef={{ workId: item.work_id, exhibitionId }} src={item.image_url} variants={item.preview_sizes} sizes="auto, (max-width: 1100px) 96vw, min(46vw, 640px)" title="" failureLabel={t("feed.imageFailed")} className="exhibition-artwork-original" backdropClassName="exhibition-artwork-blur"/>{item.video_url && <VideoCardPreview mediaRef={{ workId: item.work_id, exhibitionId }} key={item.video_url} url={item.video_url} durationMs={item.video_duration_ms} />}</button>
     <div className="exhibition-artwork-details">
       <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item}/>
-      {(item.type_name_en || item.type_name_ar) && <span className="exhibition-artwork-type">{language === "ar" ? item.type_name_ar : item.type_name_en}</span>}
+      {(item.type_name_en || item.type_name_ar) && <span className="exhibition-artwork-type"><WorkTypeLabel nameEn={item.type_name_en} label={language === "ar" ? item.type_name_ar : item.type_name_en} /></span>}
       <h3><button type="button" className="exhibition-artwork-title" aria-haspopup="dialog" onClick={open}>{item.title}</button></h3>
       <Link className="exhibition-artwork-artist" to={`/${language}/profile/${item.user_id}`}><ProfileAvatar name={item.artist_name} url={item.artist_avatar_url} language={language}/><span>{item.artist_name}</span></Link>
       {details}

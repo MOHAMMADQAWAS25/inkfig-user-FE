@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; display?: ReactNode };
 export function ThemedSelect({ label, value, options, onChange, name, required, disabled = false }: {
   label: string; value: string; options: Option[]; onChange: (value: string) => void;
   name?: string; required?: boolean; disabled?: boolean;
@@ -75,13 +75,13 @@ export function ThemedSelect({ label, value, options, onChange, name, required, 
       aria-expanded={open} aria-controls={`${id}-list`} aria-haspopup="listbox" aria-required={required}
       aria-activedescendant={open ? `${id}-option-${active}` : undefined} disabled={disabled} onKeyDown={keydown}
       onClick={() => { if (open) setOpen(false); else show(selected); }}>
-      <span>{options[selected]?.label}</span><ChevronDown size={18} aria-hidden="true"/>
+      <span>{options[selected]?.display ?? options[selected]?.label}</span><ChevronDown size={18} aria-hidden="true"/>
     </button>
     <div className="themed-select-options" style={{ maxHeight: placement.height }} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} aria-hidden={!open} inert={!open}>
       {options.map((option, index) => <div key={option.value} id={`${id}-option-${index}`} role="option" aria-selected={option.value === value}
         className={index === active ? "is-active" : ""} onPointerMove={event => { if (event.pointerType !== "touch") setActive(index); }}
         onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>
-        <span>{option.label}</span>{option.value === value && <Check size={16} aria-hidden="true"/>}
+        <span>{option.display ?? option.label}</span>{option.value === value && <Check size={16} aria-hidden="true"/>}
       </div>)}
     </div>
   </div>;

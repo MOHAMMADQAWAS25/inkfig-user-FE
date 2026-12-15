@@ -1,3 +1,4 @@
+import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { LoadError } from "../layout/LoadError";
 import { numberLocale } from "../../i18n/numberLocale";
 import { VideoCardPreview } from "../works/VideoCardPreview";
@@ -5,7 +6,7 @@ import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { ChevronRight, Image, Star, Trophy, Users } from "lucide-react";
+import { ChevronRight, Star, Trophy, Users } from "lucide-react";
 import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
@@ -72,7 +73,13 @@ export function ExhibitionLeaderboardPage() {
         <h1>{ar ? "الأعمال الفنية الأعلى تقييمًا" : "Top Rated Artworks"}</h1>
         <p>{ar ? "مرتّبة بحسب تقييمات المجتمع" : "Ranked by community rating"}</p>
       </header>
-      <div className="exhibition-leaderboard-filter"><ThemedSelect label={ar ? "الفئة" : "Category"} value={category} onChange={setCategory} disabled={types.isPending || types.isError} options={[{value:"",label:ar ? "كل الفئات" : "All categories"},...(types.data ?? []).map(type => ({value:type.type_id,label:ar ? type.name_ar : type.name_en}))]}/>
+      <div className="exhibition-leaderboard-filter"><ThemedSelect label={ar ? "الفئة" : "Category"} value={category} onChange={setCategory} disabled={types.isPending || types.isError} options={[
+        {value:"",label:ar ? "كل الفئات" : "All categories"},
+        ...(types.data ?? []).map(type => {
+          const label = ar ? type.name_ar : type.name_en;
+          return { value: type.type_id, label, display: <WorkTypeLabel code={type.code} nameEn={type.name_en} label={label} /> };
+        }),
+      ]}/>
       {types.isError && <LoadError message={t("admin.categoryLoadFailed")} retry={() => void types.refetch()} busy={types.isFetching}/>}</div>
       <div ref={rankingPanel} className="exhibition-leaderboard-board" role="region" aria-label={label} tabIndex={0}>
       {query.isPending && <p role="status">{t("works.loading")}</p>}
@@ -96,7 +103,7 @@ export function ExhibitionLeaderboardPage() {
             <span className="exhibition-leaderboard-rank"><span>{integer.format(entry.rank)}</span>{entry.rank <= 3 && <Trophy size={14} aria-hidden="true"/>}</span>
             <span className="exhibition-leaderboard-artwork"><span className="exhibition-leaderboard-image"><ArtworkThumbnail mediaRef={{ workId: entry.work_id, exhibitionId }} src={entry.image_url} variants={entry.preview_sizes} sizes="(max-width: 720px) clamp(56px, 19vw, 104px), (max-width: 1150px) 68px, 104px" title="" failureLabel={t("feed.imageFailed")}/>{entry.video_url && <VideoCardPreview mediaRef={{ workId: entry.work_id, exhibitionId }} key={entry.video_url} url={entry.video_url} durationMs={entry.video_duration_ms} />}</span><strong>{entry.title}</strong></span>
             <span className="exhibition-leaderboard-artist"><ProfileAvatar name={entry.artist_name} url={entry.artist_avatar_url} language={language}/><span>{entry.artist_name}</span></span>
-            <span className="exhibition-leaderboard-category"><Image size={16} aria-hidden="true"/>{ar ? entry.type_name_ar : entry.type_name_en}</span>
+            <span className="exhibition-leaderboard-category"><WorkTypeLabel nameEn={entry.type_name_en} label={ar ? entry.type_name_ar : entry.type_name_en} /></span>
             <span className="exhibition-leaderboard-score"><span className="exhibition-leaderboard-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <span className="exhibition-leaderboard-star" key={star}><Star size={17}/><span style={{width:`${Math.max(0,Math.min(1,(entry.leaderboard_score ?? 0)-star+1))*100}%`}}><Star size={17} fill="currentColor"/></span></span>)}</span><span>{score === undefined ? "—" : ar ? `${score} من 5` : `${score} / 5`}</span></span>
             <span className="exhibition-leaderboard-votes"><Users size={18} aria-hidden="true"/><span>{integer.format(entry.vote_count)}<span className="exhibition-leaderboard-vote-label"> {ar ? "صوت" : entry.vote_count === 1 ? "vote" : "votes"}</span></span></span>
             <ChevronRight className="exhibition-leaderboard-chevron" size={18} aria-hidden="true"/>

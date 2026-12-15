@@ -1,3 +1,4 @@
+import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LoadError } from "../layout/LoadError";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
@@ -125,7 +126,7 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
           width={width} height={height} style={aspectRatio ? { aspectRatio } : undefined} />
         {loadMedia && released && work.video_url && <VideoCardPreview mediaRef={{ workId: work.work_id }} key={work.video_url} url={work.video_url} durationMs={work.video_duration_ms} />}
       </Link>
-      <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}>{language === "ar" ? work.type_name_ar : work.type_name_en}</span>
+      <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}><WorkTypeLabel nameEn={work.type_name_en} label={language === "ar" ? work.type_name_ar : work.type_name_en} /></span>
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
       {canSave&&<button className={`artwork-pin-save ${work.saved_by_me?"saved":""}`} aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} type="button" onClick={()=>onSave(work)}><Bookmark size={21} fill={work.saved_by_me?"currentColor":"none"}/></button>}
     </CardMedia>

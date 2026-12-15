@@ -1,3 +1,4 @@
+import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { LoadError } from "../layout/LoadError";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
@@ -41,7 +42,7 @@ function VersionCard({version,previous}:{version:Version;previous?:FeedWork}){
   const {attempt,work}=version;
   const old=previous && fields(previous);
   const current=fields(work);
-  const categories=language==="ar"?[work.type_name_ar,work.secondary_type_name_ar]:[work.type_name_en,work.secondary_type_name_en];
+
   return <article className="attempt-version">
     <header><strong>{t("attempts.attempt")} #{attempt.attempt_number}</strong>
       <span>{attempt.status==="removed"?t("exhibitions.status.deleted"):t(`exhibitions.status.${attempt.status}`)}</span>
@@ -53,7 +54,8 @@ function VersionCard({version,previous}:{version:Version;previous?:FeedWork}){
     <dl>
       <div data-changed={old && old.title!==current.title}><dt>{t("works.title")}</dt><dd dir="auto">{work.title}</dd></div>
       <div data-changed={old && old.description!==current.description}><dt>{t("works.description")}</dt><dd dir="auto">{work.description || "—"}</dd></div>
-      <div data-changed={old && old.categories!==current.categories}><dt>{t("attempts.categories")}</dt><dd>{categories.filter(Boolean).join(" · ")}</dd></div>
+      <div data-changed={old && old.categories!==current.categories}><dt>{t("attempts.categories")}</dt><dd><WorkTypeLabel nameEn={work.type_name_en} label={language === "ar" ? work.type_name_ar : work.type_name_en} />
+        {(language === "ar" ? work.secondary_type_name_ar : work.secondary_type_name_en) && <> ? <WorkTypeLabel nameEn={work.secondary_type_name_en} label={language === "ar" ? work.secondary_type_name_ar : work.secondary_type_name_en} /></>}</dd></div>
       <div data-changed={old && old.links!==current.links}><dt>{t("attempts.links")}</dt>
         <dd>{work.links.length?work.links.map(link=><p key={link.url}>{link.label} <bdi>{link.url}</bdi></p>):"—"}</dd>
       </div>

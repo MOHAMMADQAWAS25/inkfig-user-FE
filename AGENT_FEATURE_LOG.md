@@ -19621,3 +19621,9 @@ Reopening the menu refreshes the global restriction. An open confirmation retain
 
 - Added a bilingual category editor under System administration for sessions with work_types.edit. Saving refreshes the cached catalog.
 - Main API permission migration 052 is required. No frontend migration required.
+
+### 2026-12-15 - Add artwork category icons
+
+- Reused one category icon mapping across filters, artwork cards and details, category pickers, exhibitions, submission history, and category administration. Icons scale with their labels and inherit their color.
+- Categories outside the known catalog use a generic icon. No API or database changes. No migration required.
+- Verified with 780 frontend tests, TypeScript, and the Vite build.

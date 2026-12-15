@@ -2057,11 +2057,12 @@ html:has(.signup-card)::-webkit-scrollbar, html:has(.upload-page)::-webkit-scrol
 .work-type-option input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
 .work-type-selection-count { margin: 0 0 8px; color: var(--muted); font-size: .85rem; }
 .work-type-option:has(input:disabled) { opacity: .55; cursor: default; }
-.work-type-option > svg { flex-shrink: 0; color: var(--muted); }
+.work-type-label { display: inline-flex; align-items: center; gap: .4em; min-inline-size: 0; max-inline-size: 100%; }
+.work-type-icon { flex: none; }
+.work-type-option > .work-type-icon { font-size: 1.2em; }
 .work-type-option > span:not(.work-type-indicator) { min-width: 0; font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
 .work-type-indicator { flex: 0 0 14px; width: 14px; height: 14px; margin-inline-start: auto; border: 1px solid var(--muted); border-radius: 50%; }
 .work-type-option:has(input:checked) { border-color: var(--primary); background: var(--status-background); }
-.work-type-option:has(input:checked) > svg { color: var(--primary); }
 .work-type-option:has(input:checked) .work-type-indicator { border: 4px solid var(--primary); background: var(--surface); }
 .work-type-option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 3px; }
 .work-type-option:hover { border-color: var(--primary); }
