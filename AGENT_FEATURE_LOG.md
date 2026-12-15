@@ -19415,3 +19415,8 @@ The EC2 estimate excludes traffic, variable service usage and tax. A single inst
 
 - Show approved and rejected deletion decisions only in the Deletion request section of submission details.
 - Verified with the exhibition suite. No migration required.
+
+### 2026-12-15 - Size submission details status badges to their labels
+
+- Scope the existing start alignment to all exhibition status badges in personal and reviewer submission details, including badges nested in a grid. The layout follows the document direction.
+- Verified with 771 frontend tests, TypeScript checks, and the production build. No migration required.

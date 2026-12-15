@@ -12,7 +12,7 @@
   align-items: center;
 }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .exhibition-submission-context :is(h3,p) { margin:0; line-height:1.6; overflow-wrap:anywhere; }
-:is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .exhibition-submission-context > .exhibition-status { justify-self:start; }
+:is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .exhibition-submission-context .exhibition-status { justify-self:start; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .artwork-modal-meta { gap:10px; margin:0; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .artwork-modal-artist { align-items:center; gap:10px; line-height:1.5; overflow-wrap:anywhere; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .artwork-modal-meta :is(svg,.artwork-modal-creator-avatar) { flex-shrink:0; }
