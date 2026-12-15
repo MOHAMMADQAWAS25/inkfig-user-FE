@@ -20329,3 +20329,13 @@ Direct Cloudflare frontend deployment `9cafc75a-13e2-42b0-813c-36a023f40953` ver
 ### Notes
 
 Live checks used guest sessions with reduced motion to isolate filter changes from timed rotation.
+
+## 2026-12-15 - Update the Arabic homepage exhibition label
+
+Use «من المعارض» on the homepage exhibition slides. The English label remains Exhibition Spotlight.
+
+- Repository and files: inkfig-user-FE, src/i18n/resources.ts.
+- API, database and permissions: No migration required.
+- Verification: Build passed. All 86 gallery interaction tests passed. Chrome checked the Arabic and English banner labels.
+- Deployment: Cloudflare status tracked after the push.
+- Git: Main branch.

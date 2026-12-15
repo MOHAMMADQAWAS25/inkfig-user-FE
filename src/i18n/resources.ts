@@ -1467,7 +1467,7 @@ const ar: Record<TranslationKey, string> = {
   "home.hero.description": "اكتشف أعمالًا فنية أصلية وملفات أعمال من مجتمع الفنون في جامعة الخليل.",
   "home.hero.explore": "استكشف الأعمال الفنية",
   "home.hero.featuredWorks": "مختارات من أعمال طلبة جامعة الخليل",
-  "home.hero.exhibition": "المعرض المميّز",
+  "home.hero.exhibition": "من المعارض",
   "home.hero.upcoming": "معرض قادم",
   "home.hero.closesIn": "يغلق باب المشاركة خلال",
   "home.hero.previous": "الشريحة السابقة",
