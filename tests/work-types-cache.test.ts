@@ -41,12 +41,13 @@ it("supports empty catalogs and storage-disabled browsers without blocking netwo
   expect(await getWorkTypes()).toEqual(types);
 });
 
-it("uses a category UUID for new filters and preserves legacy code links", async () => {
+it("sends one filter per request for group, category and legacy links", async () => {
   const id = "8dbde1c3-ee52-4799-b2cb-e318d6a03301";
   vi.mocked(requestJson).mockResolvedValue({ data: { items: [], nextCursor: null, hasNextPage: false }, status: 200 });
   await getFeed(id);
+  await getFeed(`group:${id}`);
   await getFeed("flat-art");
   expect(vi.mocked(requestJson).mock.calls.map(call => call[2])).toEqual([
-    `/feed?limit=20&type_id=${id}`, "/feed?limit=20&type_code=flat-art",
+    `/feed?limit=20&type_id=${id}`, `/feed?limit=20&group_id=${id}`, "/feed?limit=20&type_code=flat-art",
   ]);
 });

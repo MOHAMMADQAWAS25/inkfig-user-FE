@@ -20,6 +20,10 @@ export type WorkType = {
 const categoryIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 function setCategoryFilter(query: URLSearchParams, category?: string) {
+  if (category?.startsWith("group:")) {
+    query.set("group_id", category.slice(6));
+    return;
+  }
   if (category) query.set(categoryIdPattern.test(category) ? "type_id" : "type_code", category);
 }
 export type WorkLink = { url: string; label: string | null };

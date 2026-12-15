@@ -877,7 +877,7 @@ test("viewport clips horizontal overflow without disabling vertical scrolling", 
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(css, /body\s*\{\s*overflow-x:\s*clip;\s*overflow-y:\s*visible;\s*\}/);
   assert.match(css, /html\s*\{[^}]*overflow-y:\s*scroll;[^}]*overflow-x:\s*hidden;/);
-  assert.match(css, /\.gallery-filters\s*\{[^}]*overflow-x:\s*auto/);
+  assert.match(css, /\.gallery-filter-row\s*\{[^}]*overflow-x:\s*auto/);
 });
 
 test("feed images preserve smooth hover zoom and reduced-motion support", () => {

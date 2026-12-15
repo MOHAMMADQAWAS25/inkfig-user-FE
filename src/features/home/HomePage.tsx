@@ -1,6 +1,6 @@
 import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
-import { LogIn, LogOut, UserRound } from "lucide-react";
+import { LayoutGrid, LogIn, LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -39,6 +39,11 @@ export function HomePage() {
 
   const [searchParams,setSearchParams]=useSearchParams();
   const activeCategory = searchParams.get("category") ?? "all";
+  const selectedType = availableTypes?.find(type => activeCategory === type.type_id || activeCategory === type.code);
+  const activeGroup = activeCategory.startsWith("group:") ? activeCategory.slice(6) : selectedType?.group?.group_id;
+  const groups = [...new Map((availableTypes ?? []).flatMap(type =>
+    type.group ? [[type.group.group_id, type.group] as const] : [],
+  )).values()];
   const artistId = searchParams.get("artist");
   const submittedAccount = artistId ? { full_name: searchParams.get("artistName") ?? "" } : null;
   const normalizedArtworkSearch = artworkQuery(searchParams.get("q") ?? "", submittedAccount);
@@ -126,15 +131,32 @@ export function HomePage() {
           <HomeTypographyHero/>
         )}
         <div id="home-artwork-filters" className="gallery-filters" role="group" aria-label={t("home.filters")}>
-          <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}>{t("home.filter.all")}</button>
+          <div className="gallery-filter-row">
+          <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}><LayoutGrid aria-hidden="true" />{t("home.filter.all")}</button>
           {!availableTypes && workCategories.map((category) => (
             <button className={activeCategory === category.code ? "active" : ""} type="button" aria-pressed={activeCategory === category.code} key={category.code} onClick={() => selectCategory(category.code)}><WorkTypeLabel code={category.code} label={t(category.label)} /></button>
           ))}
-          {availableTypes?.map(type => {
+          {groups.map(group => {
+            const selected = activeGroup === group.group_id;
+            return <button key={group.group_id} type="button" className={selected ? "active" : ""} aria-pressed={selected}
+              onClick={() => selectCategory(`group:${group.group_id}`)}>
+              <WorkTypeLabel nameEn={group.name_en} label={language === "ar" ? group.name_ar : group.name_en} />
+            </button>;
+          })}
+          {availableTypes?.filter(type => !type.group).map(type => {
             const selected = activeCategory === type.type_id || activeCategory === type.code;
             return <button className={selected ? "active" : ""} type="button" aria-pressed={selected}
               key={type.type_id} onClick={() => selectCategory(type.type_id)}><WorkTypeLabel code={type.code} nameEn={type.name_en} label={language === "ar" ? type.name_ar : type.name_en} /></button>;
           })}
+          </div>
+          {activeGroup && <div className="gallery-filter-row gallery-filter-categories">
+            {availableTypes?.filter(type => type.group?.group_id === activeGroup).map(type => (
+              <button key={type.type_id} type="button" className={selectedType === type ? "active" : ""}
+                aria-pressed={selectedType === type} onClick={() => selectCategory(type.type_id)}>
+                <WorkTypeLabel code={type.code} nameEn={type.name_en} label={language === "ar" ? type.name_ar : type.name_en} />
+              </button>
+            ))}
+          </div>}
         </div>
         <Feed key={feed.cacheKey} restoreScroll={false} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
           error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
