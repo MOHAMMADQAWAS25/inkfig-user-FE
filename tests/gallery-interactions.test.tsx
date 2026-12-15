@@ -195,6 +195,34 @@ describe("home and panel interactions",()=>{
       vi.useRealTimers();
     }
   });
+  it("counts down to the end of a live exhibition and removes the timer when it becomes past", async () => {
+    const now = Date.now();
+    const date = (offset: number) => new Date(now + offset).toISOString();
+    vi.mocked(listExhibitions).mockResolvedValueOnce({ items: [{
+      exhibition_id: "live", name: "Live studio", description: "", creator_user_id: "curator",
+      created_at: date(-120_000), event_at: date(-30_000), event_ends_at: date(30_000),
+      participation_opens_at: date(-120_000), participation_closes_at: date(-60_000),
+      participation_open: false, banner_url: null,
+    }], next_cursor: null });
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    try {
+      render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      fireEvent.click(screen.getByRole("button", { name: "Next banner" }));
+      expect(screen.getByText("Happening now").getAttribute("data-period")).toBe("current");
+      expect(screen.getByRole("link", { name: "Explore exhibition" }).getAttribute("href")).toBe("/en/exhibition/live");
+      const timer = screen.getByRole("timer");
+      expect(timer.textContent).toContain("Exhibition ends in");
+      expect(timer.querySelectorAll("strong")).toHaveLength(4);
+      act(() => screen.getByRole("link", { name: "Explore exhibition" }).focus());
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+      expect(screen.queryByRole("timer")).toBeNull();
+      expect(screen.getByRole("heading", { name: "Live studio" }).closest("section")?.querySelector("[data-period='past']")).toBeTruthy();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
   it("places the creator and like control below the artwork and falls back when the avatar fails",()=>{
     const work={work_id:"work",title:"Art",artist_name:"Ahmad",artist_avatar_url:"/ahmad.png",owner_user_id:"ahmad",type_name_en:"Digital art",mime_type:"image/png",image_url:"/art.png",like_count:0} as FeedWork;
     const {container}=render(<MemoryRouter><PostCard work={work} width={200} priority={false} onOpen={vi.fn()} onLike={vi.fn()} onSave={vi.fn()}/></MemoryRouter>);

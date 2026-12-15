@@ -3,9 +3,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Timer } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
 
-export function ExhibitionCountdown({ eventAt, participation = false, active = true }: {
+const countdownLabels = {
+  start: ["exhibitions.startsIn", "exhibitions.started"],
+  participation: ["home.hero.closesIn", "exhibitions.closed"],
+  end: ["exhibitions.endsIn", "exhibitions.ended"],
+} as const;
+
+export function ExhibitionCountdown({ eventAt, kind = "start", active = true }: {
   eventAt: string;
-  participation?: boolean;
+  kind?: keyof typeof countdownLabels;
   active?: boolean;
 }) {
   const { language, t } = useI18n();
@@ -47,12 +53,10 @@ export function ExhibitionCountdown({ eventAt, participation = false, active = t
     [Math.floor(seconds / 60) % 60, "exhibitions.minutes"],
     [seconds % 60, "exhibitions.seconds"],
   ] as const;
-  const label = participation
-    ? t(seconds === 0 ? "exhibitions.closed" : "home.hero.closesIn")
-    : t(seconds === 0 ? "exhibitions.started" : "exhibitions.startsIn");
+  const [runningLabel, finishedLabel] = countdownLabels[kind];
   return (
     <div ref={element} className="exhibition-countdown" role="timer" aria-live="off">
-      <span className="exhibition-countdown-label"><Timer size={16} aria-hidden="true" />{label}</span>
+      <span className="exhibition-countdown-label"><Timer size={16} aria-hidden="true" />{t(seconds === 0 ? finishedLabel : runningLabel)}</span>
       {seconds > 0 && <div className="exhibition-countdown-units">{units.map(([value, label]) => <span key={label}><strong>{number.format(value)}</strong><small>{t(label)}</small></span>)}</div>}
     </div>
   );

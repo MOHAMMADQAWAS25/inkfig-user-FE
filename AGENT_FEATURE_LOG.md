@@ -20168,3 +20168,38 @@ This entry accompanies the banner layout commit on main.
 ### 2026-12-15 - Delete empty artwork category groups
 
 - Added bilingual confirmation and error feedback for group deletion in System administration. Verified with the admin category tests and TypeScript. No frontend migration required.
+
+## 2026-12-15 - Count down to the end of a live exhibition
+
+### Request
+Show an end countdown on homepage banners for exhibitions in progress.
+
+### Changes
+Use the scheduled exhibition end for the shared four-unit countdown. Keep the Happening now badge and Explore exhibition link. Remove the timer at the end and apply the existing past exhibition selection.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+HomeTypographyHero.tsx, ExhibitionCountdown.tsx, resources.ts and gallery-interactions.test.tsx.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Public homepage banner.
+
+### Frontend
+English and Arabic countdown labels. Units follow the existing locale and timer layout.
+
+### Verification
+Build, 126 Node tests and 683 Vitest tests passed. The expiry regression verifies the Past badge and timer removal. Chrome checked seven viewport sizes in English and Arabic.
+
+### Deployment
+Cloudflare deployment is tracked separately from the push.
+
+### Git
+This entry accompanies the live exhibition countdown commit on main.

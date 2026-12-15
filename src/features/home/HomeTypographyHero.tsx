@@ -161,9 +161,10 @@ export function HomeTypographyHero() {
               </Link>}
             </div>
             <ExhibitionImage event={event} active={active}/>
+            {period === "current" && <ExhibitionCountdown key="end" eventAt={exhibitionEnd(event)} kind="end" active={active}/>}
             {period === "upcoming" && <ExhibitionCountdown key={registrationOpen ? "participation" : "start"}
               eventAt={registrationOpen ? event.participation_closes_at : event.event_at}
-              participation={registrationOpen} active={active}/>}
+              kind={registrationOpen ? "participation" : "start"} active={active}/>}
           </section>
         );
       })}
