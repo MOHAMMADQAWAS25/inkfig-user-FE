@@ -51,11 +51,12 @@ type Props = {
   artwork?: FeedWork;
   onEdited?: (work: FeedWork) => void;
   block?: () => void;
+  onRestricted?: () => void;
   onRemoved?: () => void;
   disabled?: boolean;
 };
 
-export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewSubmissionId, artwork, onEdited, block, onRemoved, disabled}: Props) {
+export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewSubmissionId, artwork, onEdited, block, onRemoved, onRestricted, disabled}: Props) {
   const { session } = useAuth();
   const { t, language } = useI18n();
   const canRemove = approved && hasPermission(session?.permissions ?? [], "exhibitions.remove_work");
@@ -158,7 +159,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       <WorkEditDialog editing={editing} exhibition onClose={() => setEditing(undefined)} onSaved={onEdited}/>,
       document.body)}
     {restrict && manageAll && item.user_id && <RestrictionsDialog userId={item.user_id} name={item.artist_name ?? item.title}
-      participationOnly={restrict} onClose={() => setRestrict(undefined)}/>}
+      participationOnly={restrict} onSaved={onRestricted} onClose={() => setRestrict(undefined)}/>}
     {confirm && <ConfirmationDialog title={t("exhibitions.removeWork")} subject={item.title}
       description={t("exhibitions.removeDescription")} confirmLabel={t("exhibitions.removeWork")}
       danger busy={busy} error={error} confirmDisabled={reason.trim().length < 3}

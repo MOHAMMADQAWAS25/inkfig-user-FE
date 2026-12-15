@@ -69,6 +69,9 @@ export type Submission = {
   media_removed?: boolean;
   exhibition_upload?: boolean;
   blocked_in_exhibition?: boolean;
+  suspended?: boolean;
+  restrictions?: {scope: "single" | "participation"; level: "full" | "participation";
+    actor: string | null; reason: string | null; created_at: string | null; expires_at?: string | null}[];
   rating?: RatingState;
   submission_id: string;
   work_id: string;
@@ -90,7 +93,7 @@ export type Submission = {
   withdrawal_review_reason?: string | null;
   created_at: string;
 };
-export type Block = { user_id: string; full_name: string; reason: string };
+export type Block = { user_id: string; full_name: string; reason: string; level?: "full" | "participation"; expires_at?: string | null };
 export type Page<T> = { items: T[]; next_cursor: number | null };
 export type ExhibitionCounts={total:number;items:{exhibition_id:string;submissions:number;withdrawals:number}[]};
 export async function getExhibitionCounts(){return (await requestJson<ExhibitionCounts>(mainApiBaseUrl,"GET","/exhibitions/pending-counts")).data;}
@@ -144,7 +147,7 @@ export async function getEligibleExhibitions(cursor = 0, exhibitionId?: string, 
   return (await (signal ? requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path, { signal })
     : requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path))).data;
 }
-export const reviewActions = ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed"] as const;
+export const reviewActions = ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed","expired"] as const;
 export type ReviewAction = typeof reviewActions[number];
 export type ReviewCounts = { pending?: number; withdrawals?: number; current?: number; history: number };
 export async function removeExhibitionWork(id: string, workId: string, reason: string) {
@@ -179,7 +182,7 @@ export async function reviewSubmission(
     { body: { status, reason, ...(status === "rejected" && deleteMedia ? { delete_media: true } : {}) } },
   );
 }
-type ExhibitionBlockOption = Pick<Exhibition, "exhibition_id" | "name" | "event_at"> & { reason: string | null };
+type ExhibitionBlockOption = Pick<Exhibition, "exhibition_id" | "name" | "event_at"> & { reason: string | null; level?: "full" | "participation"; expires_at?: string | null };
 export async function getParticipantBlocks(userId: string, cursor: number, signal: AbortSignal) {
   return (await requestJson<Page<ExhibitionBlockOption>>(mainApiBaseUrl, "GET",
     `/exhibitions/participant-blocks/${userId}?cursor=${cursor}`, { signal })).data;
@@ -189,12 +192,14 @@ export async function blockParticipant(
   id: string,
   userId: string,
   reason: string,
+  level: "full" | "participation" = "full",
+  duration_hours?: number,
 ) {
   await requestJson(
     mainApiBaseUrl,
     "PUT",
     `/exhibitions/${id}/blocks/${userId}`,
-    { body: { reason } },
+    { body: { reason, level, duration_hours: duration_hours ?? null } },
   );
 }
 export async function unblockParticipant(id: string, userId: string) {

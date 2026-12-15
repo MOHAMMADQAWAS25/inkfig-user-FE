@@ -49,7 +49,7 @@ export function LiveNotifications() {
               window.dispatchEvent(new Event("inkfig:notifications-changed"));
             } else if (data.type === "reports.changed") {
               window.dispatchEvent(new Event("inkfig:reports-changed"));
-            } else if (data.type === "exhibitions.changed" && typeof data.exhibition_id === "string") {
+            } else if (data.type === "exhibitions.changed") {
               window.dispatchEvent(new CustomEvent("inkfig:exhibitions-changed", { detail: { exhibition_id: data.exhibition_id } }));
             }
           } catch {

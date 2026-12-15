@@ -25,7 +25,7 @@ import type { PreviewSizes } from "../works/usePreviewImage";
 import type { Exhibition } from "./exhibitionApi";
 import "./exhibitionLeaderboard.css";
 
-type Entry = { rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; preview_sizes?: PreviewSizes; video_url?: string | null; video_duration_ms?: number | null; type_name_en: string; type_name_ar: string; vote_count: number; leaderboard_score?: number };
+type Entry = { unavailable?: boolean; rank: number; work_id: string; title: string; artist_name: string; artist_avatar_url: string | null; image_url: string; preview_sizes?: PreviewSizes; video_url?: string | null; video_duration_ms?: number | null; type_name_en: string; type_name_ar: string; vote_count: number; leaderboard_score?: number };
 type Leaderboard = { exhibition: Exhibition; fetched_at: string; started: boolean; voting_open: boolean; total: number; items: Entry[]; next_cursor: number | null };
 
 export function ExhibitionLeaderboardPage() {
@@ -58,6 +58,7 @@ export function ExhibitionLeaderboardPage() {
   }, [startReached, refetch]);
   const seen = new Set<string>();
   const entries = query.data?.pages.flatMap(page => page.items).filter(item => {
+    if (item.unavailable) return true;
     if (seen.has(item.work_id)) return false;
     seen.add(item.work_id); return true;
   }) ?? [];
@@ -90,8 +91,16 @@ export function ExhibitionLeaderboardPage() {
       </p>}
       <div className="exhibition-leaderboard-columns" aria-hidden="true"><span>#</span><span>{ar ? "العمل الفني" : "Artwork"}</span><span>{ar ? "الفنان" : "Artist"}</span><span>{ar ? "الفئة" : "Category"}</span><span>{ar ? "التقييم" : "Rating"}</span><span>{ar ? "الأصوات" : "Votes"}</span></div>
       <ol className="exhibition-leaderboard-list" aria-label={label}>
-        {entries.map(entry => {
+        {entries.map((entry,index) => {
           const score = entry.leaderboard_score === undefined ? undefined : number.format(entry.leaderboard_score);
+          if (entry.unavailable) return <li key={`unavailable-${index}`}>
+            <div className="exhibition-leaderboard-entry unavailable" data-rank={entry.rank <= 3 ? entry.rank : undefined}>
+              <span className="exhibition-leaderboard-rank">{integer.format(entry.rank)}</span>
+              <strong className="exhibition-leaderboard-artwork">{t("blocks.unavailable")}</strong>
+              <span className="exhibition-leaderboard-score">{score} / 5</span>
+              <span className="exhibition-leaderboard-votes">{integer.format(entry.vote_count)}</span>
+            </div>
+          </li>;
           const scoreDescriptionId = score === undefined ? undefined : `leaderboard-score-${entry.work_id}`;
           return <li key={entry.work_id}>
           <button type="button" className="exhibition-leaderboard-entry" data-rank={entry.rank <= 3 ? entry.rank : undefined} onClick={() => artworkPopup.open(entry.work_id)} aria-label={`${ar ? "عرض العمل" : "View artwork"}: ${entry.title}`} aria-describedby={scoreDescriptionId}>

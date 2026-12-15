@@ -249,11 +249,14 @@ it("blocks and restores the reporter, not the reported target",async()=>{
   await waitFor(()=>expect(view.container.querySelector(".moderation-target")).not.toBeNull());
   fireEvent.click(view.container.querySelector(".moderation-target")!);
   fireEvent.click(await screen.findByRole("button",{name:translations.en["reports.blockReporter"]}));
+  const restriction = within(screen.getByRole("dialog",{name:translations.en["reports.blockReporter"]}));
+  fireEvent.change(restriction.getByRole("textbox"),{target:{value:"Policy violation"}});
+  fireEvent.change(restriction.getByRole("combobox"),{target:{value:"24"}});
   fireEvent.click(within(screen.getByRole("dialog",{name:translations.en["reports.blockReporter"]})).getByRole("button",{name:translations.en["reports.blockReporter"]}));
-  await waitFor(()=>expect(setReporterRestriction).toHaveBeenCalledWith("reporter",true));
+  await waitFor(()=>expect(setReporterRestriction).toHaveBeenCalledWith("reporter",true,"Policy violation",24));
   fireEvent.click(await screen.findByRole("button",{name:translations.en["reports.unblockReporter"]}));
   fireEvent.click(within(screen.getByRole("dialog",{name:translations.en["reports.unblockReporter"]})).getByRole("button",{name:translations.en["reports.unblockReporter"]}));
-  await waitFor(()=>expect(setReporterRestriction).toHaveBeenCalledWith("reporter",false));
+  await waitFor(()=>expect(setReporterRestriction).toHaveBeenCalledWith("reporter",false,undefined,undefined));
 });
 
 it("uses the approved review sizes for the row and retains full display media in details", async () => {

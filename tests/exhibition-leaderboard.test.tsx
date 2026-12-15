@@ -99,3 +99,12 @@ it("links Arabic leaderboard back to its own exhibition gallery",async()=>{
   expect(back.querySelector("svg")).toBeTruthy();
   expect(document.querySelector(".exhibition-toolbar")?.children).toHaveLength(2);
 });
+
+it("preserves distinct hidden ranks without leaking previews or buttons", async () => {
+  vi.mocked(requestJson).mockResolvedValue({data:{...page, voting_open:false,
+    items:[1,2].map(rank=>({...entry("0",rank),unavailable:true})),next_cursor:null},status:200});
+  mount();
+  expect(await screen.findAllByText("Artwork unavailable")).toHaveLength(2);
+  expect(screen.queryByRole("button",{name:/View artwork/})).toBeNull();
+  expect(screen.queryByText("Art 0")).toBeNull();
+});

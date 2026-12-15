@@ -1,3 +1,5 @@
+import { BlockDuration, Deadline, type Duration } from "../admin/BlockDuration";
+import { BlockLevelPicker, RestrictionBadge, type BlockChoice } from "./ExhibitionRestriction";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LoadError } from "../layout/LoadError";
 import { describeActionError } from "../../api/describeActionError";
@@ -91,6 +93,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [blockPageError, setBlockPageError] = useState("");
   const [workLoading, setWorkLoading] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
+  const [duration,setDuration] = useState<Duration>();
+  const [changingBlock,setChangingBlock] = useState<Block>();
+  const [level, setLevel] = useState<BlockChoice>("full");
   const [reason, setReason] = useState("");
   const [deleteMedia, setDeleteMedia] = useState(false);
   const canDeleteMedia = manage && action?.kind === "reject" && action.item.status === "pending"
@@ -108,7 +113,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const scope = manage ? "manage" : "mine";
   const status = manage && section === "pending" ? "pending" : filter === "all" ? undefined : filter;
   const tabs = {pending:t("exhibitions.status.pending"),withdrawals:t("exhibitions.withdrawals"),history:t("exhibitions.history")};
-  const requiredReason = action && ["withdraw", "reject", "block", "rejectWithdrawal"].includes(action.kind);
+  const restricting = action?.kind === "block" || action?.kind === "unblock";
+  const requiredReason = action && (restricting ? level !== "none" : ["withdraw", "reject", "rejectWithdrawal"].includes(action.kind));
   const [uploadRevision,setUploadRevision]=useState(0);
   const lastList = useRef("");
   const listKey = JSON.stringify([exhibitionId, session?.userId, queue, filter, language]);
@@ -139,8 +145,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   }, [exhibitionId, authorized]);
   const label = (status: string) => t(status === "approved" ? "exhibitions.status.approved" : status === "rejected" ? "exhibitions.status.rejected" : "exhibitions.status.pending");
   const personalStatus = (item: Submission) => {
+    if (!item.action && item.suspended && (item.status === "pending" || item.withdrawal_status === "pending"))
+      return <span className="exhibition-status pending">{t("blocks.suspended")}</span>;
     if (item.action) {
-      const tone = item.action === "work_removed" || item.action === "withdrawal_approved" ? "deleted"
+      const tone = item.action === "expired" || item.action === "work_removed" || item.action === "withdrawal_approved" ? "deleted"
         : item.action.endsWith("rejected") ? "rejected" : "approved";
       return <span className={`exhibition-status ${tone}`}>{t(`exhibitions.${item.action}`)}</span>;
     }
@@ -202,7 +210,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
-    try { await task(); setAction(null); setReason(""); setRevision(value => value + 1); window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed")); showActionSuccess(t("confirmation.submissionUpdated")); }
+    try { await task(); setChangingBlock(undefined); setAction(null); setReason(""); setRevision(value => value + 1); window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed")); showActionSuccess(t("confirmation.submissionUpdated")); }
     catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
@@ -217,7 +225,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     } catch (cause) { if (current === generation.current) setPageError(message(cause)); }
     finally { setBusy(false); }
   }
-  function ask(item: Submission, kind: Action["kind"]) { setDeleteMedia(false); setReason(""); setError(""); setAction({ item, kind }); }
+  function ask(item: Submission, kind: Action["kind"]) { setDuration(undefined); setLevel(kind === "unblock" ? "none" : "full"); setDeleteMedia(false); setReason(""); setError(""); setAction({ item, kind }); }
   async function moreBlocks() {
     if (blockCursor === null || busy) return;
     setBusy(true); setBlockPageError("");
@@ -234,12 +242,15 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         if (deletingFiles) await reviewSubmission(exhibitionId, item.submission_id, "rejected", reason, true);
         else await reviewSubmission(exhibitionId, item.submission_id, "rejected", reason);
       }
-      else if (kind === "block") await blockParticipant(exhibitionId, item.user_id, reason);
-      else if (kind === "unblock") await unblockParticipant(exhibitionId, item.user_id);
+      else if (kind === "block" || kind === "unblock") {
+        if (level === "none") await unblockParticipant(exhibitionId, item.user_id);
+        else await blockParticipant(exhibitionId, item.user_id, reason.trim(), level, duration);
+      }
       else await reviewWithdrawal(exhibitionId, item.submission_id, kind === "approveWithdrawal" ? "approved" : "rejected", reason.trim() || undefined);
     });
   }
   function decisionLabel(item: Submission) {
+    if (!item.action && item.suspended && (item.status === "pending" || item.withdrawal_status === "pending")) return t("blocks.suspended");
     if (item.action) return t(`exhibitions.${item.action}`);
     if (item.status === "removed") return t("exhibitions.work_removed");
     return label(item.status);
@@ -344,7 +355,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           </button>
           {manage ? <div className="exhibition-record-info">
             <strong title={item.title}>{item.title}</strong>
-            <SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/>
+            <div className="review-identity">
+              <SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/>
+              <RestrictionBadge item={item}/>
+            </div>
             <div className="content-review-row-status">
               <div className="review-statuses">
                 <span className={`exhibition-status ${item.action?.endsWith("rejected") ? "rejected" : item.action?.endsWith("approved") ? "approved" : item.status}`}>{decisionLabel(item)}</span>
@@ -366,23 +380,24 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         </div>
         <div className="exhibition-record-actions">
           {manage ? <>
-            {item.status === "pending" && <>
+            {!history && !item.suspended && item.status === "pending" && <>
               <button className="review-approve" disabled={busy} onClick={() => void run(() => reviewSubmission(exhibitionId,item.submission_id,"approved"))}><Check size={16}/>{t("exhibitions.approve")}</button>
               <button className="review-reject" disabled={busy} onClick={() => ask(item,"reject")}><X size={16}/>{t("exhibitions.reject")}</button>
             </>}
-            {item.withdrawal_status === "pending" && <>
+            {!history && !item.suspended && item.withdrawal_status === "pending" && <>
               <button className="danger review-approve-deletion" disabled={busy} onClick={() => ask(item,"approveWithdrawal")}><Trash2 size={16}/>{t("exhibitions.approveDeletion")}</button>
               <button className="review-reject-deletion" disabled={busy} onClick={() => ask(item,"rejectWithdrawal")}>{t("exhibitions.rejectDeletion")}</button>
             </>}
             <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item} disabled={busy} approved={item.status === "approved"}
               reviewSubmissionId={item.status === "pending" || item.status === "approved" ? item.submission_id : undefined}
               onEdited={() => setRevision(value => value + 1)}
+              onRestricted={() => setRevision(value => value + 1)}
               block={item.user_id === session.userId ? undefined : () => ask(item, item.blocked_in_exhibition ? "unblock" : "block")} onRemoved={() => setRevision(value => value + 1)}/>
           </> : <>
             {reasonPreview(item)}
             {retryAction(item)}
-            {!history && item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
-            {!history && item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
+            {!history && !item.suspended && item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
+            {!history && !item.suspended && item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
           </>}
         </div>
       </article>)}
@@ -393,12 +408,17 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       {blocks.map(item => <article className="exhibition-submission-record exhibition-blocked-record" key={item.user_id}>
         <div className="exhibition-record-summary exhibition-blocked-summary">
           <BlockedParticipantIdentity item={item} language={language}/>
-          <ArtworkDisclosure className="exhibition-blocked-reason" kind="description"><p><bdi>{item.reason}</bdi></p></ArtworkDisclosure>
+          <div className="block-summary">
+            <Deadline until={item.expires_at}/>
+            <ArtworkDisclosure className="exhibition-blocked-reason" kind="description">
+              <p>{t(`blocks.level.${item.level ?? "full"}`)} · <bdi>{item.reason}</bdi></p>
+            </ArtworkDisclosure>
+          </div>
         </div>
         <div className="exhibition-record-actions">
           <button className="review-approve" type="button" disabled={busy}
-            onClick={() => void run(() => unblockParticipant(exhibitionId, item.user_id))}>
-            <Check size={16} aria-hidden="true"/>{t("exhibitions.unblock")}
+            onClick={() => { setChangingBlock(item); setLevel("none"); setDuration(undefined); setReason(""); setError(""); }}>
+            <Check size={16} aria-hidden="true"/>{t("blocks.change")}
           </button>
         </div>
       </article>)}
@@ -440,6 +460,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             <div>{t("exhibitions.matchedExhibition")} <bdi>{match.exhibition_name}</bdi></div>
             <div>{t("exhibitions.similarity")} <bdi dir="ltr">{(match.similarity * 100).toFixed(2)}%</bdi></div>
           </section> : <section className="exhibition-submission-context" data-withdrawal={hasWithdrawal}>
+            {manage && <RestrictionBadge item={selected} expanded/>}
             {manage ? <div className="content-review-row-status">
               {(!hasWithdrawal || (selected.action && selected.action !== "withdrawal_approved" && selected.action !== "withdrawal_rejected")) &&
                 <span className={`exhibition-status ${selected.status}`}>{decisionLabel(selected)}</span>}
@@ -483,7 +504,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
                     <dd><ArtworkDisclosure kind="description"><p><bdi>{selected.withdrawal_review_reason}</bdi></p></ArtworkDisclosure></dd>
                   </div>}
                 </dl>
-                {manage && selected.history_id == null && selected.withdrawal_status === "pending" && (
+                {manage && !selected.suspended && selected.history_id == null && selected.withdrawal_status === "pending" && (
                   <footer className="exhibition-record-actions submission-withdrawal-actions">
                     <button className="danger" type="button" disabled={busy} onClick={() => ask(selected, "approveWithdrawal")}>
                       <Trash2 size={16} aria-hidden="true"/>{t("exhibitions.approveDeletion")}
@@ -498,14 +519,38 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           </section>
         } />
     </ExhibitionArtworkDialog>}
+    {changingBlock && <ConfirmationDialog title={t("blocks.change")} subject={changingBlock.full_name}
+      danger={level !== "none"} busy={busy} error={error}
+      confirmDisabled={level !== "none" && reason.trim().length < 3}
+      confirmLabel={t(level === "none" ? "blocks.restore" : "blocks.change")}
+      onCancel={() => { setChangingBlock(undefined); setError(""); }}
+      onConfirm={() => void run(() => level === "none"
+        ? unblockParticipant(exhibitionId, changingBlock.user_id)
+        : blockParticipant(exhibitionId, changingBlock.user_id, reason.trim(), level, duration))}>
+      <BlockLevelPicker current={changingBlock.level ?? "full"} value={level} onChange={setLevel}/>
+      <Deadline until={changingBlock.expires_at}/>
+      {level !== "none" && <>
+        <BlockDuration value={duration} onChange={setDuration}/>
+        <label>{t("exhibitions.reason")}<textarea required minLength={3} maxLength={255} value={reason}
+          disabled={busy} onChange={event => setReason(event.target.value)}/></label>
+        <small>{t("blocks.shared")}</small>
+      </>}
+    </ConfirmationDialog>}
     {action && <ConfirmationDialog
       title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "unblock" ? "blocks.unblockOne" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
-      subject={action.kind === "unblock" ? action.item.artist_name || action.item.title : action.item.title} description={action.kind === "unblock" ? t("blocks.unblockOneHint") : action.kind === "block" ? t("blocks.singleHint") : ["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
-      danger={action.kind !== "unblock" && action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t(action.kind === "unblock" ? "blocks.restore" : deletingFiles ? "exhibitions.rejectAndDelete" : "exhibitions.confirm")}
+      subject={action.kind === "unblock" ? action.item.artist_name || action.item.title : action.item.title} description={restricting ? undefined : ["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
+      danger={restricting ? level !== "none" : action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t(restricting && level === "none" ? "blocks.restore" : deletingFiles ? "exhibitions.rejectAndDelete" : "exhibitions.confirm")}
       confirmDisabled={Boolean(requiredReason && (reason.trim().length < 3 || reason.trim().length > 255))} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
+      {restricting && <BlockLevelPicker current={action.item.blocked_in_exhibition
+        ? action.item.restrictions?.find(item => item.scope === "single")?.level ?? "full" : undefined}
+        value={level} onChange={next => { setLevel(next); setReason(""); }}/>}
+      {restricting && action.item.blocked_in_exhibition &&
+        <Deadline until={action.item.restrictions?.find(item => item.scope === "single")?.expires_at}/>}
+      {restricting && level !== "none" && <BlockDuration value={duration} onChange={setDuration}/>}
       {action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}
       {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required minLength={3} maxLength={255} value={reason}
         disabled={busy} onChange={event => setReason(event.target.value)} /></label>}
+      {restricting && requiredReason && <small>{t("blocks.shared")}</small>}
       {canDeleteMedia && <div className="rejection-delete-media">
         <label>
           <input type="checkbox" checked={deleteMedia} disabled={busy} aria-describedby="delete-media-warning"

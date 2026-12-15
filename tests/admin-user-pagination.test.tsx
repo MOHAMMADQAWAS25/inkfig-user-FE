@@ -40,11 +40,16 @@ it.each(["publishing","participation","reporting","account"] as const)("changes 
   const action = scope === "account" ? "Suspend" : scope === "participation" ? "Unblock" : "Block";
   const confirm = screen.getByRole("dialog").querySelector("button[type=submit]")!;
   expect(confirm.textContent).toBe(action);
+  if (scope !== "participation") {
+    expect(confirm.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", {name:translations.en["exhibitions.reason"]}), {target:{value:"Review reason"}});
+  }
   fireEvent.click(confirm);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  if (scope === "reporting") expect(setReporterRestriction).toHaveBeenCalledWith("artist",true);
-  else if (scope === "account") expect(setManagedUserStatus).toHaveBeenCalledWith("artist",false);
-  else expect(setRestriction).toHaveBeenCalledWith("artist",scope,scope === "publishing");
+  if (scope === "reporting") expect(setReporterRestriction).toHaveBeenCalledWith("artist",true,"Review reason",undefined);
+  else if (scope === "account") expect(setManagedUserStatus).toHaveBeenCalledWith("artist",false,"Review reason",undefined);
+  else if(scope==="publishing") expect(setRestriction).toHaveBeenCalledWith("artist",scope,true,"Review reason",undefined,undefined);
+  else expect(setRestriction).toHaveBeenCalledWith("artist",scope,false);
   expect([setReporterRestriction,setManagedUserStatus,setRestriction].filter(fn=>vi.mocked(fn).mock.calls.length)).toHaveLength(1);
   expect(getParticipantBlocks).not.toHaveBeenCalled();
 });
@@ -62,7 +67,7 @@ it.each([null, "Previous reason"])("preserves a global block when managing a sin
   fireEvent.click(button);
   await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
   if(reason) expect(unblockParticipant).toHaveBeenCalledWith("event","artist");
-  else expect(blockParticipant).toHaveBeenCalledWith("event","artist","Review reason");
+  else expect(blockParticipant).toHaveBeenCalledWith("event","artist","Review reason","full",undefined);
   expect(setRestriction).not.toHaveBeenCalled();
 });
 
@@ -155,8 +160,9 @@ it("refreshes server data and summaries after changing a user rather than filter
   mount();await screen.findByText("Remote match");
   fireEvent.click(screen.getByRole("button",{name:translations.en["admin.suspend"]}));
   vi.mocked(getManagedUsersPage).mockResolvedValue({...page,items:[],total:0,summary:{total:1000,active:799,administrators:5}});
+  fireEvent.change(screen.getByRole("textbox",{name:translations.en["exhibitions.reason"]}),{target:{value:"Review reason"}});
   fireEvent.click(screen.getByRole("button",{name:translations.en["admin.confirm"]}));
-  await waitFor(()=>expect(setManagedUserStatus).toHaveBeenCalledWith("artist",false));
+  await waitFor(()=>expect(setManagedUserStatus).toHaveBeenCalledWith("artist",false,"Review reason",undefined));
   await waitFor(()=>expect(getManagedUsersPage).toHaveBeenCalledTimes(2));
   expect(await screen.findByText("799")).toBeTruthy();
 });
@@ -202,4 +208,17 @@ it.each(["admin", "system_administrator"])("applies the backend management limit
   );
   expect(screen.getAllByRole<HTMLButtonElement>("button", {name:translations.en["admin.suspend"]}).map(button => button.disabled))
     .toEqual([false, true, role === "admin", role === "admin"]);
+});
+
+it("changes a global participation restriction to a timed full block",async()=>{
+  await openRestrictions();
+  fireEvent.click(screen.getByText(translations.en["blocks.participation"]));
+  fireEvent.change(screen.getByRole("combobox",{name:translations.en["blocks.level"]}),{target:{value:"full"}});
+  const selector = screen.getByRole<HTMLSelectElement>("combobox",{name:"Block duration"});
+  expect(selector.value).toBe("");
+  expect([...selector.options].map(x=>x.label)).toEqual(["Always","1 hour","1 day","7 days","30 days"]);
+  fireEvent.change(selector,{target:{value:"168"}});
+  fireEvent.change(screen.getByRole("textbox",{name:translations.en["exhibitions.reason"]}),{target:{value:"Policy violation"}});
+  fireEvent.click(screen.getByRole("dialog").querySelector("button[type=submit]")!);
+  await waitFor(()=>expect(setRestriction).toHaveBeenCalledWith("artist","participation",true,"Policy violation","full",168));
 });

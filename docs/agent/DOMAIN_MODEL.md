@@ -1,5 +1,7 @@
 # Frontend domain vocabulary
 
+2026-12-15 - [INKFIG-RESTRICTIONS-070](../collaboration/tasks/INKFIG-RESTRICTIONS-070.md). Current timers are keyed by account, scope and optional exhibition. A newer decision retires the previous timer. Closed boards retain scores independently of live artwork records.
+
 2026-12-15 - [INKFIG-ASYNC-MEDIA-SES-061](../collaboration/tasks/INKFIG-ASYNC-MEDIA-SES-061.md). The backend owns the job. No media, credentials or signed URLs are saved for polling.
 
 2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). Failed optimistic likes, saves and follows must propagate back to the caller for rollback. A failed list request differs from an empty list.

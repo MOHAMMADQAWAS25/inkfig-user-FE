@@ -581,9 +581,10 @@ it.each(["en", "ar"] as const)("uses the current global restriction only on menu
   const dialog=screen.getByRole("dialog",{name:t["blocks.blockAll"]});
   expect(getRestrictions).toHaveBeenCalledTimes(1);
   expect(setRestriction).not.toHaveBeenCalled();
+  fireEvent.change(within(dialog).getByRole("textbox"),{target:{value:"Policy violation"}});
   fireEvent.click(within(dialog).getByRole("button",{name:t["blocks.block"]}));
   await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
-  expect(setRestriction).toHaveBeenCalledWith("artist","participation",true);
+  expect(setRestriction).toHaveBeenCalledWith("artist","participation",true,"Policy violation","participation",undefined);
   fireEvent.click(menus[1]);
   expect(await screen.findByRole("button",{name:t["blocks.unblockAll"]})).toBeTruthy();
   expect(getRestrictions).toHaveBeenCalledTimes(2);

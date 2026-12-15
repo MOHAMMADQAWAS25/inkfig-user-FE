@@ -7,6 +7,9 @@ export type Restrictions = {
   is_active: boolean;
   publishing_blocked: boolean;
   participation_blocked: boolean;
+  deadlines?: Record<string, string | null>;
+  participation_full?: boolean;
+  participation_reason?: string | null;
   reporting_blocked: boolean;
 };
 
@@ -14,8 +17,8 @@ export async function getRestrictions(id: string, signal: AbortSignal) {
   return (await requestJson<Restrictions>(userApiBaseUrl, "GET", `/admin/users/${id}/restrictions`, { signal })).data;
 }
 
-export async function setRestriction(id: string, scope: "publishing" | "participation", blocked: boolean) {
-  await requestJson(userApiBaseUrl, "PUT", `/admin/users/${id}/restrictions`, { body: { scope, blocked } });
+export async function setRestriction(id: string, scope: "publishing" | "participation", blocked: boolean, reason?: string, level?: "participation" | "full", duration_hours?: number) {
+  await requestJson(userApiBaseUrl, "PUT", `/admin/users/${id}/restrictions`, { body: { scope, blocked, reason, level, duration_hours: duration_hours ?? null } });
 }
 
 export type ManagedProfile = Pick<ProfileSettings, "full_name" | "phone_number" | "gender" | "date_of_birth">;
@@ -33,4 +36,4 @@ export interface ManagedUserPage {items:ManagedUser[];next_cursor:number|null;to
 export type ManagedUserFilters={limit?:number;query?:string;role?:AuthSession["role"];isActive?:boolean};
 export async function getManagedUsersPage(cursor=0,filters:ManagedUserFilters={},signal?:AbortSignal){const query=new URLSearchParams({limit:String(filters.limit??10),cursor:String(cursor)});if(filters.query?.trim())query.set("query",filters.query.trim());if(filters.role)query.set("role",filters.role);if(filters.isActive!==undefined)query.set("is_active",String(filters.isActive));return (await requestJson<ManagedUserPage>(userApiBaseUrl,"GET",`/admin/users?${query.toString()}`,{signal})).data;}
 export async function setManagedUserRole(userId:string,role:AuthSession["role"]){return (await requestJson<ManagedUser>(userApiBaseUrl,"PATCH",`/admin/users/${userId}/role`,{body:{role}})).data;}
-export async function setManagedUserStatus(userId:string,isActive:boolean){return (await requestJson<ManagedUser>(userApiBaseUrl,"PATCH",`/admin/users/${userId}/status`,{body:{is_active:isActive}})).data;}
+export async function setManagedUserStatus(userId:string,isActive:boolean,reason?:string,duration_hours?:number){return (await requestJson<ManagedUser>(userApiBaseUrl,"PATCH",`/admin/users/${userId}/status`,{body:{is_active:isActive,reason,duration_hours:duration_hours??null}})).data;}

@@ -1,3 +1,5 @@
+import { BlockDuration, Deadline, type Duration } from "./BlockDuration";
+import { BlockLevelPicker, type BlockChoice } from "../exhibitions/ExhibitionRestriction";
 import { LoadError } from "../layout/LoadError";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,14 +15,17 @@ import { getRestrictions, setManagedUserStatus, setRestriction, type Restriction
 import "./restrictions.css";
 
 type Scope = "publishing" | "participation" | "reporting" | "single" | "account";
-type Props = { userId: string; name: string; participationOnly?: Restrictions; onClose: () => void };
+type Props = { userId: string; name: string; participationOnly?: Restrictions; onSaved?: () => void; onClose: () => void };
 
-export function RestrictionsDialog({userId, name, participationOnly, onClose}: Props) {
+export function RestrictionsDialog({userId, name, participationOnly, onSaved, onClose}: Props) {
   const { session } = useAuth();
   const { t, language } = useI18n();
   const client = useQueryClient();
   const [scope, setScope] = useState<Scope | null>(participationOnly ? "participation" : null);
   const [selected, setSelected] = useState("");
+  const [choice, setChoice] = useState<BlockChoice>();
+  const [duration,setDuration] = useState<Duration>();
+  const [editDuration,setEditDuration] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -56,23 +61,37 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
     account: state ? !state.is_active : undefined,
   };
   const blocked = scope && flags[scope];
+  const isExhibition = scope === "participation" || scope === "single";
+  const current = !blocked ? undefined : scope === "single" ? exhibition?.level ?? "full"
+    : state?.participation_full ? "full" : "participation";
+  const level = choice ?? (blocked ? "none" : scope === "single" ? "full" : "participation");
+  const lifting = isExhibition ? level === "none" : !!blocked && !editDuration;
+  const deadline = scope === "single" ? exhibition?.expires_at : scope ? state?.deadlines?.[scope] : null;
   const ready = !!state && scope && scopes.includes(scope) && typeof blocked === "boolean" &&
-    (scope !== "single" || (exhibition && (blocked || reason.trim().length >= 3)));
-  const label = scope === "account" ? t(blocked ? "admin.activate" : "admin.suspend")
-    : t(blocked ? "blocks.restore" : "blocks.block");
+    (lifting || reason.trim().length >= 3);
+  const label = blocked && !lifting ? t("blocks.change") : scope === "account" ? t(blocked ? "admin.activate" : "admin.suspend")
+    : t(lifting ? "blocks.restore" : blocked ? "blocks.change" : "blocks.block");
 
   async function save() {
     if (!ready || busy || !scope) return;
     setBusy(true);
     setError("");
     try {
-      if (scope === "account") await setManagedUserStatus(userId, !!blocked);
-      else if (scope === "reporting") await setReporterRestriction(userId, !blocked);
+      const message = lifting ? undefined : reason.trim();
+      if (scope === "account") await setManagedUserStatus(userId, lifting, message, lifting ? undefined : duration);
+      else if (scope === "reporting") await setReporterRestriction(userId, !lifting, message, lifting ? undefined : duration);
       else if (scope === "single") {
-        if (blocked) await unblockParticipant(selected, userId);
-        else await blockParticipant(selected, userId, reason.trim());
+        if (level === "none") await unblockParticipant(selected, userId);
+        else await blockParticipant(selected, userId, reason.trim(), level, duration);
+      } else if (scope === "participation") {
+        if (level === "none") await setRestriction(userId, scope, false);
+        else await setRestriction(userId, scope, true, message, level, duration);
+      } else await setRestriction(userId, scope, !lifting, message, undefined, lifting ? undefined : duration);
+      if (isExhibition) {
         window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed"));
-      } else await setRestriction(userId, scope, !blocked);
+        void client.invalidateQueries({queryKey:["user-restrictions",session?.userId,userId]});
+      }
+      onSaved?.();
       if (scope === "account") void client.invalidateQueries({queryKey: ["admin-users"]});
       showActionSuccess(t("blocks.updated"));
       onClose();
@@ -84,21 +103,21 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
   return <ConfirmationDialog title={participationOnly
     ? t(participationOnly.participation_blocked ? "blocks.unblockAll" : "blocks.blockAll")
     : t("blocks.title")} subject={name}
-    confirmLabel={ready ? label : t("exhibitions.confirm")} confirmDisabled={!ready}
-    busy={busy} danger={!!ready && !blocked} onConfirm={() => void save()} onCancel={onClose}
+    confirmLabel={scope && typeof blocked === "boolean" ? label : t("exhibitions.confirm")} confirmDisabled={!ready}
+    busy={busy} danger={!lifting} onConfirm={() => void save()} onCancel={onClose}
     error={error}>
     {!participationOnly && access.isPending && <p role="status">{t("admin.loading")}</p>}
     {!participationOnly && access.isError && <LoadError message={describeActionError(access.error, t, t("admin.loadFailed"))}
       label={t("admin.tryAgain")} busy={access.isFetching} retry={() => void access.refetch()}/>}
     {state && <fieldset disabled={busy} className="restriction-options">
       {scopes.map(key => <label key={key} className="restriction-option">
-        <input type="radio" name="scope" checked={scope === key} onChange={() => { setScope(key); setError(""); }}/>
+        <input type="radio" name="scope" checked={scope === key} onChange={() => { setScope(key); setReason(""); setChoice(undefined); setEditDuration(false); setDuration(undefined); setError(""); }}/>
         <span>{t(`blocks.${key}`)}</span>
         {typeof flags[key] === "boolean" && <small data-blocked={flags[key]}>{t(flags[key] ? "blocks.blocked" : "blocks.allowed")}</small>}
       </label>)}
       {scope === "single" && <>
         <select aria-label={t("blocks.choose")} value={selected} onChange={e => {
-          setSelected(e.target.value); setReason(""); setError("");
+          setSelected(e.target.value); setChoice(undefined); setEditDuration(false); setDuration(undefined); setReason(""); setError("");
         }}>
           <option value="">{t(exhibitions.isPending ? "admin.loading" : "blocks.choose")}</option>
           {choices.map(item => <option key={item.exhibition_id} value={item.exhibition_id}>
@@ -109,13 +128,22 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
           busy={exhibitions.isFetching} retry={() => exhibitions.isFetchNextPageError ? void exhibitions.fetchNextPage() : void exhibitions.refetch()}/>
           : exhibitions.hasNextPage && <button type="button" className="restriction-more"
             disabled={exhibitions.isFetching} onClick={() => void exhibitions.fetchNextPage()}>{t("exhibitions.more")}</button>}
-        {exhibition && (blocked ? <blockquote dir="auto">{exhibition.reason}</blockquote> :
-          <label>{t("exhibitions.reason")}<textarea required minLength={3} maxLength={255} value={reason}
-            onChange={e => setReason(e.target.value)}/></label>)}
+        {exhibition?.reason && <blockquote dir="auto">{exhibition.reason}</blockquote>}
       </>}
-      {scope && <p className="confirmation-description">{scope === "account"
-        ? t(blocked ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription").replace("{name}", name)
-        : scope === "participation" && blocked ? t("blocks.unblockAllHint")
+      {scope === "participation" && state.participation_reason && <blockquote dir="auto">{state.participation_reason}</blockquote>}
+      {isExhibition && typeof blocked === "boolean" && <BlockLevelPicker current={current} value={level}
+        onChange={next => { setChoice(next); setReason(""); }}/>}
+      {blocked && <Deadline until={deadline}/>}
+      {blocked && !isExhibition && <label className="restriction-option">
+        <input type="checkbox" checked={editDuration} onChange={event => { setEditDuration(event.target.checked); setReason(""); setDuration(undefined); }}/>
+        {t("blocks.change")}
+      </label>}
+      {scope && typeof blocked === "boolean" && !lifting && <BlockDuration value={duration} onChange={setDuration}/>}
+      {scope && typeof blocked === "boolean" && !lifting && <label>{t("exhibitions.reason")}
+        <textarea aria-label={t("exhibitions.reason")} required minLength={3} maxLength={255} value={reason} onChange={event => setReason(event.target.value)}/>
+        <small>{t("blocks.shared")}</small></label>}
+      {scope && !isExhibition && <p className="confirmation-description">{scope === "account"
+        ? t(lifting ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription").replace("{name}", name)
         : t(`blocks.${scope}Hint`)}</p>}
     </fieldset>}
   </ConfirmationDialog>;

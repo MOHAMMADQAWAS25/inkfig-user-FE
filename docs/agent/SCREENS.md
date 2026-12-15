@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-15 - [INKFIG-RESTRICTIONS-070](../collaboration/tasks/INKFIG-RESTRICTIONS-070.md). English and Arabic controls in System Administration, Reports and exhibition menus use Always by default, 1 hour, 1 day, 7 days or 30 days. Reviewer badges show scope and details. Notices include reasons, duration, local expiry and remaining restrictions. Account status changes also use SES.
+
 2026-12-15 - [INKFIG-GLOBAL-BLOCK-MENU-069](../collaboration/tasks/INKFIG-GLOBAL-BLOCK-MENU-069.md). Review Submissions shows Block in all exhibitions or Unblock in all exhibitions after the permission check. Keep the single-event action independent. The confirmation uses the selected action.
 
 2026-12-15 - [INKFIG-ASYNC-MEDIA-SES-061](../collaboration/tasks/INKFIG-ASYNC-MEDIA-SES-061.md). English and Arabic processing feedback permits browsing. Display the existing review notice for moderated uploads. The email logo is a static asset.

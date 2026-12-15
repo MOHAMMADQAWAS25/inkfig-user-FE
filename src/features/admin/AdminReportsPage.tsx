@@ -127,9 +127,10 @@ export function AdminReportsPage(){
   confirmation.request({
    title: t("reports.suspendUser"), description: t("reports.confirmSuspendUser").replace("{name}", item.target_user_name),
    confirmLabel: t("reports.suspendUser"), danger: true, failure: t("reports.actionFailed"), success: t("reports.userSuspended"),
-   run: async () => {
+   requireBlockReason: true,
+   run: async (reason, duration) => {
     if (!userSuspended) {
-     await setManagedUserStatus(item.target_user_id, false);
+     await setManagedUserStatus(item.target_user_id, false, reason, duration);
      userSuspended = true;
     }
     await reviewReport(item.report_id, "actioned");
@@ -143,8 +144,9 @@ export function AdminReportsPage(){
   confirmation.request({
    title: label, confirmLabel: label, danger: blocked, failure: t("reports.actionFailed"), success: t("reports.restrictionUpdated"),
    description: t(blocked ? "reports.confirmBlockReporter" : "reports.confirmUnblockReporter").replace("{name}", item.reporter_name),
-   run: async () => {
-    await setReporterRestriction(item.reporter_user_id, blocked);
+   requireBlockReason: blocked,
+   run: async (reason, duration) => {
+    await setReporterRestriction(item.reporter_user_id, blocked, blocked ? reason : undefined, duration);
     setItems(current => current.map(report => report.reporter_user_id === item.reporter_user_id
      ? { ...report, reporter_reporting_blocked: blocked } : report));
    },

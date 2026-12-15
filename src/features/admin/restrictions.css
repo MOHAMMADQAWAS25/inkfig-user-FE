@@ -34,3 +34,17 @@
   .admin-user-identity:has(.restrictions-trigger) { flex-wrap: wrap; }
   .admin-user-identity:has(.restrictions-trigger) > div { flex: 1 0 calc(100% - 52px); }
 }
+
+.block-level, .restriction-notice, .review-identity { display:grid; gap:.35rem; min-inline-size:0; }
+.block-level select { display:block; inline-size:100%; padding:.6rem; background:var(--surface); color:inherit; border:1px solid var(--border); border-radius:.6rem; }
+.block-level small, .block-summary, .restriction-notice { overflow-wrap:anywhere; line-height:1.45; }
+.review-identity { grid-area:artist; align-self:center; }
+.participant-restriction { display:block; justify-self:start; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; font-size:.73rem; line-height:1.45; font-weight:700; background:#fff1ce; color:#834100;
+  padding:.13rem .48rem; border-radius:999px; cursor:help; }
+.participant-restriction[data-level=full] { background:#ffe0df; color:#912021; }
+:root[data-theme="dark"] .participant-restriction { background:#493316; color:#ffda91; }
+:root[data-theme="dark"] .participant-restriction[data-level=full] { background:#4b1e21; color:#ffc2c0; }
+.block-summary p { padding:.6rem; border-inline-start:3px solid currentColor; margin:.4rem 0; font-size:.86rem; }
+.exhibition-leaderboard-entry.unavailable { cursor:default; }
+.exhibition-leaderboard-entry.unavailable .exhibition-leaderboard-score { grid-column:5; }

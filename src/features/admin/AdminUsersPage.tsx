@@ -1,3 +1,4 @@
+import { BlockDuration, type Duration } from "./BlockDuration";
 import { LoadError } from "../layout/LoadError";
 import { describeActionError } from "../../api/describeActionError";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
@@ -36,6 +37,8 @@ export function AdminUsersPage(){
  const [pagination,setPagination]=useState({scope:"",page:1});
  const page=pagination.scope===scope?pagination.page:1;
  const setPage=(value:number|((previous:number)=>number))=>setPagination({scope,page:typeof value==="function"?value(page):value});
+ const [duration,setDuration]=useState<Duration>();
+ const [statusReason,setStatusReason]=useState("");
  const [pending,setPending]=useState<PendingAction|null>(null);const [changing,setChanging]=useState(false);
  const [restricting,setRestricting]=useState<ManagedUser|null>(null);
  const [editing,setEditing]=useState<ManagedUser|null>(null);
@@ -55,7 +58,7 @@ export function AdminUsersPage(){
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canRead)return <Navigate replace to={`/${language}`}/>;
  async function confirmAction(){if (!pending || changing || !canManageUser(pending.user)) return;
   if (pending.kind === "role" ? !canChangeRoles || !assignableRoles.includes(pending.role) : !canChangeStatus) return;
-  setChanging(true);setError("");try{if(pending.kind==="role")await setManagedUserRole(pending.user.user_id,pending.role);else await setManagedUserStatus(pending.user.user_id,pending.isActive);await client.invalidateQueries({queryKey:["admin-users"]});showActionSuccess(t(pending.kind==="role"?"admin.roleChanged":"admin.statusChanged"));setPending(null);}catch(cause){setError(describeActionError(cause,t,t(pending.kind==="role"?"admin.roleChangeFailed":"admin.statusChangeFailed")));}finally{setChanging(false)}}
+  setChanging(true);setError("");try{if(pending.kind==="role")await setManagedUserRole(pending.user.user_id,pending.role);else await setManagedUserStatus(pending.user.user_id,pending.isActive,pending.isActive?undefined:statusReason.trim(),duration);await client.invalidateQueries({queryKey:["admin-users"]});showActionSuccess(t(pending.kind==="role"?"admin.roleChanged":"admin.statusChanged"));setPending(null);}catch(cause){setError(describeActionError(cause,t,t(pending.kind==="role"?"admin.roleChangeFailed":"admin.statusChangeFailed")));}finally{setChanging(false)}}
  return <main className="admin-page users-admin-page app-page-with-sidebar"><AppSidebar/><section className="admin-shell">
   <AdministrationTabs />
   <section className="admin-stats" aria-label={t("admin.overview")}><article><Users/><div><strong>{summary.total}</strong><span>{t("admin.totalUsers")}</span></div></article><article><UserCheck/><div><strong>{activeCount}</strong><span>{t("admin.activeUsers")}</span></div></article><article><UserX/><div><strong>{summary.total-activeCount}</strong><span>{t("admin.suspendedUsers")}</span></div></article><article><ShieldCheck/><div><strong>{elevatedCount}</strong><span>{t("admin.administrators")}</span></div></article></section>
@@ -69,7 +72,7 @@ export function AdminUsersPage(){
      {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger restrictions-trigger" disabled={changing}
        aria-label={t("blocks.title") + ": " + user.full_name} title={t("blocks.title")}
        onClick={()=>setRestricting(user)}><Ban size={17} aria-hidden="true"/></button>}
-    </div><span className={`admin-status ${user.is_active?"active":"suspended"}`}><i/>{t(user.is_active?"admin.active":"admin.suspended")}</span><label className="admin-role-control"><span>{t("admin.roleLabel")}</span><select aria-label={`${t("admin.roleLabel")}: ${user.full_name}`} value={user.role} disabled={!canManage||!canChangeRoles||changing} onChange={event=>setPending({kind:"role",user,role:event.target.value as AuthSession["role"]})}>{(canManage ? assignableRoles : roles).map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><button type="button" disabled={!canManage||!canChangeStatus||changing} className={user.is_active?"admin-suspend":"admin-activate"} onClick={()=>setPending({kind:"status",user,isActive:!user.is_active})}>{user.is_active?<UserX size={17}/>:<UserCheck size={17}/>}<span>{t(user.is_active?"admin.suspend":"admin.activate")}</span></button></article>})}</div>}
+    </div><span className={`admin-status ${user.is_active?"active":"suspended"}`}><i/>{t(user.is_active?"admin.active":"admin.suspended")}</span><label className="admin-role-control"><span>{t("admin.roleLabel")}</span><select aria-label={`${t("admin.roleLabel")}: ${user.full_name}`} value={user.role} disabled={!canManage||!canChangeRoles||changing} onChange={event=>setPending({kind:"role",user,role:event.target.value as AuthSession["role"]})}>{(canManage ? assignableRoles : roles).map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><button type="button" disabled={!canManage||!canChangeStatus||changing} className={user.is_active?"admin-suspend":"admin-activate"} onClick={()=>{setStatusReason("");setDuration(undefined);setPending({kind:"status",user,isActive:!user.is_active});}}>{user.is_active?<UserX size={17}/>:<UserCheck size={17}/>}<span>{t(user.is_active?"admin.suspend":"admin.activate")}</span></button></article>})}</div>}
    {!loading&&total>PAGE_SIZE&&<nav className="admin-pagination" aria-label={t("admin.pagination")}><button type="button" disabled={page===1} onClick={()=>setPage(current=>current-1)}><ChevronLeft size={18}/><span>{t("admin.previous")}</span></button><span>{t("admin.pageOf").replace("{page}",String(page)).replace("{pages}",String(pageCount))}</span><button type="button" disabled={page===pageCount} onClick={()=>setPage(current=>current+1)}><span>{t("admin.next")}</span><ChevronRight size={18}/></button></nav>}
   </section>
  </section>
@@ -87,6 +90,12 @@ export function AdminUsersPage(){
    description={t(pending.kind === "role" ? "admin.confirmRoleDescription" : pending.isActive ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription")
      .replace("{name}", pending.user.full_name).replace("{role}", pending.kind === "role" ? t(`admin.role.${pending.role}`) : "")}
    confirmLabel={t("admin.confirm")} busyLabel={t("admin.applying")} onConfirm={() => void confirmAction()}
-   onCancel={() => { setPending(null); setError(""); }} error={error} />}
+   confirmDisabled={pending.kind === "status" && !pending.isActive && statusReason.trim().length < 3}
+   onCancel={() => { setPending(null); setError(""); }} error={error}>
+   {pending.kind === "status" && !pending.isActive && <BlockDuration value={duration} onChange={setDuration}/>}
+   {pending.kind === "status" && !pending.isActive && <label>{t("exhibitions.reason")}
+     <textarea aria-label={t("exhibitions.reason")} required minLength={3} maxLength={255} value={statusReason} onChange={event=>setStatusReason(event.target.value)}/>
+     <small>{t("blocks.shared")}</small></label>}
+ </ConfirmationDialog>}
 </main>;
 }

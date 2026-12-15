@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { ArtworkDisclosure } from "../works/ArtworkDisclosure";
+import { RestrictionNotice } from "../notifications/RestrictionNotice";
 import { ModeratedArtworkNotification } from "./ModeratedArtworkNotification";
 import { ExhibitionDeleteNotificationDetails } from "./ExhibitionDeleteNotificationDetails";
 import { getNotifications, notificationTarget, type NotificationItem } from "./notificationApi";
@@ -107,7 +108,7 @@ export function LiveNotificationToasts() {
           } else {
             scheduleDismissal(id);
           }
-        }}>{item.event_type === "work_deleted" ? <ModeratedArtworkNotification item={item}/> : <Link className="notification-message" to={notificationTarget(item, language)} onClick={() => dismiss(item.notification_id)}>
+        }}>{item.event_type === "restriction" ? <RestrictionNotice item={item}/> : item.event_type === "work_deleted" ? <ModeratedArtworkNotification item={item}/> : <Link className="notification-message" to={notificationTarget(item, language)} onClick={() => dismiss(item.notification_id)}>
           <strong>{item.actor_name}</strong> {t(`notifications.${item.event_type}`)}
           {item.event_type === "withdrawal_rejected" ? <ExhibitionDeleteNotificationDetails item={item}/> : (item.work_title || item.exhibition_name) && <b>{item.work_title || item.exhibition_name}</b>}
         </Link>}</ArtworkDisclosure>
