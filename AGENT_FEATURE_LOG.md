@@ -20271,3 +20271,61 @@ Direct AWS main API release, EC2 and Lambda digest `abe87202c04b2c41`. Restored 
 ### Notes
 
 All 46 visible works had primary code other during verification. Migration 049 previously reset the catalog. Other groups can legitimately be empty. Preserve assignments until reviewed. The initial package preflight stopped before upload on inconsistent line-ending comparisons. Verified the full ZIP with byte comparisons for binaries and normalized line endings for text.
+
+## 2026-12-15 - Keep the homepage banner visible across filters
+
+### Request
+
+Preserve the homepage banner when selecting a group or filter.
+
+### Changes
+
+- Kept the existing carousel mounted across category changes, including returning to All works. Search behavior, rotation, permissions and feed queries remain unchanged.
+
+### Repositories
+
+- `inkfig-user-FE` updated the homepage and regression coverage.
+
+### Files
+
+- `src/features/home/HomePage.tsx` removed the category visibility condition.
+- `tests/gallery-interactions.test.tsx` checks banner identity and feed arguments.
+- `docs/agent/USER_FLOWS.md` and `docs/collaboration/tasks/INKFIG-BANNER-080.md` record the behavior and release.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No extra permission required. Guests and signed-in users share the homepage. Backend visibility and participation authorization remain unchanged.
+
+### Frontend
+
+English and Arabic home routes keep the banner while filtering. Text and artist searches still hide it.
+
+### Verification
+
+- [failed] New regression test before the fix. The heading disappeared on group selection.
+- [passed] npm.cmd test -- --maxWorkers=3 (126 Node and 687 Vitest tests).
+- [passed] npm.cmd run build including TypeScript checks. Existing Vite chunk size warning.
+- [passed] Chrome on local build and live site, English 1440 px and Arabic 375 px. Group and type requests returned 200 and the same slide stayed active through All works.
+- [not run] Separate lint step. No lint script defined.
+
+### Deployment
+
+Direct Cloudflare frontend deployment `9cafc75a-13e2-42b0-813c-36a023f40953` verified with `index-B7pdrozg.js`. No configuration changes.
+
+### Git
+
+- Branch: `fix/home-banner-filters-080` to `main`
+- Commit: `9ba2cf5`
+- Push: successful
+
+### Notes
+
+Live checks used guest sessions with reduced motion to isolate filter changes from timed rotation.
