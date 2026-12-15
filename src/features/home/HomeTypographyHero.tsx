@@ -123,7 +123,6 @@ export function HomeTypographyHero() {
       <section className="home-typography-hero" aria-labelledby={headingId} data-active={!exhibit}
         inert={Boolean(exhibit)} aria-hidden={Boolean(exhibit)}>
         <HomeHeroPaper/>
-        <HomeGalleryWall/>
         <div className="home-typography-copy">
           <h1 id={headingId}>
             <span>{t("home.hero.headlineLead")}</span>{" "}
@@ -135,6 +134,7 @@ export function HomeTypographyHero() {
             {!session && <Link to={`/${language}/login`} className="home-typography-cta">{t("auth.signIn")}</Link>}
           </div>
         </div>
+        <HomeGalleryWall/>
       </section>
       {events.map(event => {
         const active = event.exhibition_id === exhibit?.exhibition_id;

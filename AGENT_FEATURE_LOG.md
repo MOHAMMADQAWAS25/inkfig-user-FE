@@ -20129,3 +20129,38 @@ Cloudflare Worker deployed directly, version 3e0c6a59-d690-4935-a216-32b665320eb
 ### Notes
 
 Removing action confirmations does not suppress messages received by another user. No mobile app changes.
+
+## 2026-12-15 - Balance the desktop gallery and exhibition banners
+
+### Request
+Enlarge the desktop artwork frames, put the text on the left and artwork on the right, and give the exhibition text more space.
+
+### Changes
+Size the desktop frame rows against the viewport and remove the browser's default frame margins. Preserve each artwork's proportions. Put the headline before the artwork in reading order and mirror the arrangement in Arabic. Use responsive spacing between the exhibition heading, badge, date and action.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+HomeTypographyHero.tsx, homeGalleryWall.css and homeTypographyHero.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Homepage presentation only.
+
+### Frontend
+The gallery stacks on phones. Desktop grids limit frame growth to available room.
+
+### Verification
+The production build, 126 Node tests and 682 Vitest tests passed. Chrome verified seven viewport sizes from 320 to 1920 pixels, including English and Arabic, both themes, frame bounds and exhibition text spacing.
+
+### Deployment
+The Cloudflare deployment is tracked separately from the push to main.
+
+### Git
+This entry accompanies the banner layout commit on main.

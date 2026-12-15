@@ -7,7 +7,7 @@
   --wall-frame-edge: clamp(2px, .33vw, 5px);
 }
 .home-hero-slides > .home-typography-hero:has(.home-gallery-wall) {
-  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
   gap: clamp(20px, 4vw, 70px);
   padding-inline: clamp(18px, 4vw, 65px);
 }
@@ -35,6 +35,7 @@
   justify-self: center;
   inline-size: min(100%, calc(var(--frame-limit) * var(--art-ratio)));
   min-inline-size: 0;
+  margin: 0;
   border: var(--wall-frame-edge) solid var(--wall-frame-ink);
   border-radius: 2px;
   color: var(--hero-ink);
@@ -78,6 +79,17 @@
 .home-wall-frame:focus-visible .home-wall-caption { opacity: 1; }
 .home-wall-frame:focus-visible { z-index: 2; }
 .home-wall-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+
+@media (min-width: 1024px) {
+  .home-gallery-wall {
+    --frame-limit: clamp(5rem, min(11vw, 24svh), 10.5rem);
+    grid-auto-rows: calc(var(--frame-limit) + 1.1rem);
+  }
+  .home-wall-frame:first-child {
+    inline-size: min(100%, calc((var(--frame-limit) + .65rem) * var(--art-ratio)));
+    --frame-limit: inherit;
+  }
+}
 
 @media (max-width: 1439px) {
   .home-wall-frame:nth-child(n + 6) { display: none; }

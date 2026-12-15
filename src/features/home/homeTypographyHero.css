@@ -135,7 +135,7 @@
   gap: clamp(14px, 4vw, 60px);
   isolation: isolate;
   overflow: hidden;
-  row-gap: 12px;
+  row-gap: clamp(16px, 1.8vw, 30px);
   align-content: center;
   background:
     radial-gradient(ellipse at calc(100% - var(--glow-position)) 45%, color-mix(in srgb, var(--primary) 19%, transparent), transparent 58%),
@@ -146,8 +146,14 @@
     radial-gradient(ellipse at calc(100% - var(--glow-position)) 45%, color-mix(in srgb, var(--primary) 19%, transparent), transparent 58%),
     linear-gradient(125deg, var(--surface), var(--surface-raised));
 }
+.home-exhibition-copy {
+  display: grid;
+  justify-items: start;
+  gap: clamp(12px, 1.5vw, 24px);
+  min-inline-size: 0;
+}
 .home-exhibition-copy h2 { color: var(--hero-ink); font-size: clamp(2.1rem, 4.9vw, 4.7rem); }
-.home-exhibition-copy p { display: flex; align-items: center; gap: 10px; margin-block: clamp(8px, 1vw, 15px); font-size: clamp(1rem, 1.4vw, 1.25rem); }
+.home-exhibition-copy p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: clamp(1rem, 1.4vw, 1.25rem); }
 .home-exhibition-copy .home-typography-cta { min-block-size: 44px; padding-inline: clamp(18px, 2.4vw, 32px); }
 .home-exhibition-copy p svg { flex-shrink: 0; }
 .home-exhibition-kicker { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: clamp(1.1rem, 1.8vw, 1.6rem); font-weight: 750; }
@@ -237,7 +243,6 @@
 .home-exhibition-kicker { flex-wrap: wrap; margin-block-start: 0; }
 .home-exhibition-period {
   display: inline-block;
-  margin-block-start: 10px;
   padding: .3em .8em;
   border-radius: 999px;
   background: #f5e5bd;
