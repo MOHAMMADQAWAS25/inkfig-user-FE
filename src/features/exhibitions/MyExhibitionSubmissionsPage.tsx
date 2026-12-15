@@ -427,7 +427,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             <div>{t("exhibitions.similarity")} <bdi dir="ltr">{(match.similarity * 100).toFixed(2)}%</bdi></div>
           </section> : <section className="exhibition-submission-context" data-withdrawal={hasWithdrawal}>
             {manage ? <div className="content-review-row-status">
-              {(!hasWithdrawal || selected.action) && <span className={`exhibition-status ${selected.status}`}>{decisionLabel(selected)}</span>}
+              {(!hasWithdrawal || (selected.action && selected.action !== "withdrawal_approved" && selected.action !== "withdrawal_rejected")) &&
+                <span className={`exhibition-status ${selected.status}`}>{decisionLabel(selected)}</span>}
               {selected.possible_explicit_content && <>
                 <ContentReviewHint/>
                 {work.video_url && <ContentReviewTimestamp timestampMs={selected.content_flag_timestamp_ms}/>}

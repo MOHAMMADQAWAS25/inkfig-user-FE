@@ -19410,3 +19410,8 @@ Existing photo and video upload progress continues through processing in both la
 ### Notes
 
 The EC2 estimate excludes traffic, variable service usage and tax. A single instance has no automatic host failover. A browser reload stops the current toast and polling. The server can finish the queued work after the tab closes.
+
+### 2026-12-15 - Remove duplicate exhibition deletion decision badge
+
+- Show approved and rejected deletion decisions only in the Deletion request section of submission details.
+- Verified with the exhibition suite. No migration required.

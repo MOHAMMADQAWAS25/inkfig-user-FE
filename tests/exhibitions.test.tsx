@@ -453,6 +453,7 @@ it("keeps separate history decisions for the same submission and opens the click
   expect(within(popup).getByText("Earlier decision")).toBeTruthy();
   expect(within(popup).queryByText("Latest reason")).toBeNull();
   expect(popup.querySelector(".submission-withdrawal-status")?.textContent).toBe("Deletion request rejected");
+  expect(popup.querySelector(".content-review-row-status > .exhibition-status")).toBeNull();
 });
 
 it.each(["en", "ar"] as const)("shows approved deletion in the %s reviewer popup for a removed submission", async language => {
@@ -469,6 +470,7 @@ it.each(["en", "ar"] as const)("shows approved deletion in the %s reviewer popup
   fireEvent.click(container.querySelector("article.exhibition-submission-record")!);
   const popup = await screen.findByRole("dialog", { name: "Painting" });
   expect(popup.querySelector(".submission-withdrawal-status")?.textContent).toBe(translations[language]["exhibitions.withdrawal_approved"]);
+  expect(popup.querySelector(".content-review-row-status > .exhibition-status")).toBeNull();
   expect(within(popup).queryByText(translations[language]["exhibitions.status.deletionPending"])).toBeNull();
 });
 
