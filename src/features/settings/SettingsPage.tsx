@@ -1,3 +1,5 @@
+import { LoadError } from "../layout/LoadError";
+import { describeFormError } from "../../api/describeActionError";
 import { describeActionError } from "../../api/describeActionError";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
@@ -43,7 +45,8 @@ export function SettingsPage() {
   const [cooldown, setCooldown] = useState(0);
   const [hourlyLimitReached, setHourlyLimitReached] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
   const [deactivatePassword, setDeactivatePassword] = useState("");
   const [confirmingDeactivation, setConfirmingDeactivation] = useState(false);
@@ -52,10 +55,10 @@ export function SettingsPage() {
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
-    setProfileLoaded(false);
-    loadProfileSettings().then(value => { if (!cancelled) { setProfile(value); setProfileLoaded(true); } }).catch(() => { if (!cancelled) setError(t("settings.loadFailed")); });
+    setProfileLoaded(false); setLoadFailed(false);
+    loadProfileSettings().then(value => { if (!cancelled) { setProfile(value); setProfileLoaded(true); } }).catch(() => { if (!cancelled) setLoadFailed(true); });
     return () => { cancelled = true; };
-  }, [session, t]);
+  }, [session, t, retry]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -67,8 +70,8 @@ export function SettingsPage() {
   }, [cooldown > 0]);
 
   if (!session) return <Navigate replace to={`/${language}/login`} />;
-  const notify = (nextMessage: string) => { setMessage(nextMessage); setError(""); };
-  const fail = (nextError: string) => { setError(nextError); setMessage(""); };
+  const notify = (nextMessage: string) => { showActionSuccess(nextMessage); setError(""); };
+  const fail = (nextError: string) => setError(nextError);
 
   async function submitProfile(event: FormEvent) {
     event.preventDefault();
@@ -82,7 +85,7 @@ export function SettingsPage() {
       setSession({ ...session!, fullName: updated.full_name });
       notify(t("settings.profileSaved"));
     } catch (requestError) {
-      fail(requestError instanceof ApiError && requestError.status === 409 ? t("auth.phoneExists") : t("settings.saveFailed"));
+      fail(requestError instanceof ApiError && requestError.status === 409 ? t("auth.phoneExists") : describeFormError(requestError, t, t("settings.saveFailed")));
     } finally { setBusy(false); }
   }
 
@@ -95,7 +98,7 @@ export function SettingsPage() {
     setConfirmation("");
     setResetToken("");
     setError("");
-    setMessage("");
+
     await sendResetCode(null);
   }
 
@@ -121,7 +124,7 @@ export function SettingsPage() {
         setCooldown(3600);
         fail(t("auth.hourlyEmailLimit"));
       } else {
-        fail(t("auth.resetRequestFailed"));
+        fail(describeFormError(requestError, t, t("auth.resetRequestFailed")));
       }
     } finally { setBusy(false); }
   }
@@ -137,7 +140,7 @@ export function SettingsPage() {
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 410) fail(t("auth.resetCodeExpired"));
       else if (requestError instanceof ApiError && requestError.status === 429) fail(t("auth.tooManyAttempts"));
-      else fail(t("auth.invalidResetCode"));
+      else fail(describeFormError(requestError, t, t("auth.invalidResetCode")));
     } finally { setBusy(false); }
   }
 
@@ -149,7 +152,7 @@ export function SettingsPage() {
       await changePassword(currentPassword, password, confirmation);
       signOut();
     } catch (requestError) {
-      fail(requestError instanceof ApiError && requestError.status === 400 ? t("settings.currentPasswordInvalid") : t("settings.passwordFailed"));
+      fail(requestError instanceof ApiError && requestError.status === 400 ? t("settings.currentPasswordInvalid") : describeFormError(requestError, t, t("settings.passwordFailed")));
     } finally { setBusy(false); }
   }
 
@@ -161,8 +164,8 @@ export function SettingsPage() {
       await confirmPasswordReset(session!.email, resetToken, password, confirmation);
       setResetToken("");
       signOut();
-    } catch {
-      fail(t("auth.resetSessionExpired"));
+    } catch (cause) {
+      fail(describeFormError(cause, t, t("auth.resetSessionExpired")));
     } finally { setBusy(false); }
   }
 
@@ -202,7 +205,7 @@ export function SettingsPage() {
       </div>
       {tabs.map(({ key, icon: Icon, mobileIcon: MobileIcon, label }) => (
         <button className={section === key ? "active" : ""} key={key} type="button"
-          aria-pressed={section === key} onClick={() => { setSection(key); setError(""); setMessage(""); }}>
+          aria-pressed={section === key} onClick={() => { setSection(key); setError(""); }}>
           <Icon className="settings-tab-icon" aria-hidden="true" size={19} />
           <MobileIcon className="settings-tab-mobile-icon" aria-hidden="true" size={22} />
           <span>{label}</span>
@@ -212,9 +215,10 @@ export function SettingsPage() {
       ))}
     </aside>
     <section className="settings-panel">
-      {error&&<p className="settings-alert error" role="alert">{error}</p>}{message&&<p className="settings-alert success" role="status">{message}</p>}
-      {section==="security"&&(profileLoaded?<BackupEmailSettings profile={profile} onSaved={setProfile}/>:<p role="status">{t("backup.loading")}</p>)}
-      {section==="profile"&&<form onSubmit={submitProfile}><h2>{t("settings.editProfile")}</h2><p>{t("settings.profileDescription")}</p>
+      {loadFailed && <LoadError message={t("settings.loadFailed")} retry={() => setRetry(value => value+1)}/>}
+      {error && !resetOpen && <p className="settings-alert error" role="alert">{error}</p>}
+      {section==="security"&&!loadFailed&&(profileLoaded?<BackupEmailSettings profile={profile} onSaved={setProfile}/>:<p role="status">{t("backup.loading")}</p>)}
+      {section==="profile"&&profileLoaded&&<form onSubmit={submitProfile}><h2>{t("settings.editProfile")}</h2><p>{t("settings.profileDescription")}</p>
         <label><span>{t("auth.email")}</span><input disabled dir="ltr" value={profile.email}/><small>{t("settings.emailLocked")}</small></label>
         <label><span>{t("auth.fullName")}</span><input required minLength={3} maxLength={60} value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label>
         <label><span>{t("auth.phoneNumber")}</span><input required dir="ltr" inputMode="numeric" maxLength={10} minLength={10} pattern="[0-9]{10}" value={profile.phone_number} onChange={e=>setProfile({...profile,phone_number:e.target.value.replace(/\D/g,"")})}/></label>
@@ -233,12 +237,12 @@ export function SettingsPage() {
   </section>
   {confirmingDeactivation && <ConfirmationDialog title={t("settings.deactivate")} description={t("settings.deactivateConfirm")}
     danger busy={busy} confirmLabel={t("settings.confirmDeactivate")} confirmDisabled={!deactivatePassword}
-    onConfirm={() => void deactivate()} onCancel={() => { setConfirmingDeactivation(false); setDeactivatePassword(""); }} error={deactivationError}>
+    onConfirm={() => void deactivate()} onCancel={() => { setConfirmingDeactivation(false); setDeactivatePassword(""); }} inlineError error={deactivationError}>
     <PasswordField autoComplete="current-password" label={t("settings.currentPassword")} name="deactivate_password"
       value={deactivatePassword} onChange={setDeactivatePassword} />
   </ConfirmationDialog>}
   {resetOpen&&<div className="settings-reset-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&!busy&&setResetOpen(false)}><section className="settings-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-reset-title"><header><div><MailCheck size={22}/><h2 id="settings-reset-title">{t("auth.resetPassword")}</h2></div><button disabled={busy} type="button" aria-label={t("settings.closeReset")} onClick={()=>setResetOpen(false)}><X size={20}/></button></header>
-    {resetStage==="request"?<div><p role="status">{busy?t("auth.sendingResetCode"):t("auth.resetRequestFailed")}</p>{!busy&&<button className="settings-primary" type="button" onClick={()=>void sendResetCode()}>{t("auth.sendResetCode")}</button>}</div>
+    {resetStage==="request"?<div><p role="status">{busy?t("auth.sendingResetCode"):error || t("auth.resetRequestFailed")}</p>{!busy&&<button className="settings-primary" type="button" onClick={()=>void sendResetCode()}>{t("auth.sendResetCode")}</button>}</div>
     :resetStage==="destination"?<form onSubmit={event=>{event.preventDefault();if(resetDestination)void sendResetCode();}}><ResetDestinationFields value={resetDestination} onChange={setResetDestination} disabled={busy}/>{error&&<p className="settings-alert error" role="alert">{error}</p>}<button className="settings-primary" disabled={busy||!resetDestination} type="submit">{busy?t("auth.sendingResetCode"):t("auth.sendResetCode")}</button></form>
     :resetStage==="code"?<form onSubmit={submitCode}><p>{t("auth.resetCodeSent")}</p><label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,""))}/></label>{error&&<p className="settings-alert error" role="alert">{error}</p>}{hourlyLimitReached&&!error&&<p className="settings-alert error" role="status">{t("auth.hourlyEmailLimit")}</p>}<button className="settings-primary" disabled={busy||code.length!==6} type="submit">{busy?t("auth.verifying"):t("auth.verify")}</button><button className="settings-reset-resend" disabled={busy||cooldown>0} type="button" onClick={()=>void sendResetCode()}>{cooldown>0?`${t("auth.resendIn")} ${formatWait(cooldown)}`:t("auth.requestNewCode")}</button></form>
     :<form onSubmit={submitResetPassword}><p>{t("auth.chooseNewPassword")}</p><PasswordField autoComplete="new-password" label={t("settings.newPassword")} name="password" value={password} onChange={setPassword}/><PasswordField autoComplete="new-password" label={t("auth.confirmPassword")} name="password_confirmation" value={confirmation} onChange={setConfirmation}/>{error&&<p className="settings-alert error" role="alert">{error}</p>}<button className="settings-primary" disabled={busy} type="submit">{busy?t("auth.resettingPassword"):t("auth.resetPassword")}</button></form>}

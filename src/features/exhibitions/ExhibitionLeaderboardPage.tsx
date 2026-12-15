@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { numberLocale } from "../../i18n/numberLocale";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
@@ -72,10 +73,11 @@ export function ExhibitionLeaderboardPage() {
         <p>{ar ? "مرتّبة بحسب تقييمات المجتمع" : "Ranked by community rating"}</p>
       </header>
       <div className="exhibition-leaderboard-filter"><ThemedSelect label={ar ? "الفئة" : "Category"} value={category} onChange={setCategory} disabled={types.isPending || types.isError} options={[{value:"",label:ar ? "كل الفئات" : "All categories"},...(types.data ?? []).map(type => ({value:type.type_id,label:ar ? type.name_ar : type.name_en}))]}/>
-      {types.isError && <button type="button" onClick={() => void types.refetch()}>{t("feed.retry")}</button>}</div>
+      {types.isError && <LoadError message={t("admin.categoryLoadFailed")} retry={() => void types.refetch()} busy={types.isFetching}/>}</div>
       <div ref={rankingPanel} className="exhibition-leaderboard-board" role="region" aria-label={label} tabIndex={0}>
       {query.isPending && <p role="status">{t("works.loading")}</p>}
-      {query.isError && <p role="alert">{t("works.loadFailed")} <button type="button" onClick={() => void query.refetch()}>{t("feed.retry")}</button></p>}
+      {query.isError && <LoadError message={t("works.loadFailed")} busy={query.isFetching}
+        retry={() => query.isFetchNextPageError ? void query.fetchNextPage() : void query.refetch()}/>}
       {first && !query.isError && !entries.length && <p className="exhibition-leaderboard-empty" role="status">
         {t(!first.started ? "exhibitions.leaderboardNotStarted" : category ? "exhibitions.leaderboardCategoryEmpty" : "exhibitions.leaderboardEmpty")}
       </p>}

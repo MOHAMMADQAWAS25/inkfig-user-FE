@@ -7,6 +7,8 @@ export function useNotificationInbox(userId: string | undefined, open: boolean) 
   const [cursor, setCursor] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [failure, setFailure] = useState<"list" | "more" | "read" | null>(null);
+  const [revision, setRevision] = useState(0);
   const generation = useRef(0);
   const moreLock = useRef(false);
 
@@ -18,6 +20,7 @@ export function useNotificationInbox(userId: string | undefined, open: boolean) 
     let countVersion = 0;
     let panelWaiting = open;
     const valid = () => generation.current === token;
+    setFailure(null);
     setItems([]);
     setCursor(null);
     setLoading(Boolean(open && userId));
@@ -50,6 +53,7 @@ export function useNotificationInbox(userId: string | undefined, open: boolean) 
     async function loadPanel() {
       if (!valid() || !panelWaiting || document.hidden) return;
       panelWaiting = false;
+      let markingRead = false;
       const version = countVersion;
       try {
         const page = await getNotifications();
@@ -59,13 +63,14 @@ export function useNotificationInbox(userId: string | undefined, open: boolean) 
         setCursor(page.next_cursor);
         if (version === countVersion) setUnread(page.unread_count);
         if (page.unread_count > 0) {
+          markingRead = true;
           await markNotificationsRead();
           if (!valid()) return;
           countVersion += 1;
           setUnread(0);
         }
       } catch {
-        // Reopening the panel retries the list.
+        if (valid()) setFailure(markingRead ? "read" : "list");
       } finally {
         if (valid() && !panelWaiting) setLoading(false);
       }
@@ -86,12 +91,13 @@ export function useNotificationInbox(userId: string | undefined, open: boolean) 
       window.removeEventListener("inkfig:notifications-changed", scheduleCount);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [userId, open]);
+  }, [userId, open, revision]);
 
   const more = useCallback(async () => {
     if (!userId || !open || cursor === null || moreLock.current) return;
     const token = generation.current;
     moreLock.current = true;
+    setFailure(null);
     setLoadingMore(true);
     try {
       const page = await getNotifications(cursor);
@@ -99,7 +105,7 @@ export function useNotificationInbox(userId: string | undefined, open: boolean) 
       setItems(current => [...new Map([...current, ...page.items].map(item => [item.notification_id, item])).values()]);
       setCursor(page.next_cursor);
     } catch {
-      // Retry using the same continuation.
+      if (generation.current === token) setFailure("more");
     } finally {
       if (generation.current === token) {
         moreLock.current = false;
@@ -108,5 +114,6 @@ export function useNotificationInbox(userId: string | undefined, open: boolean) 
     }
   }, [userId, open, cursor]);
 
-  return { items, unread, cursor, loading, loadingMore, more };
+  return { items, unread, cursor, loading, loadingMore, more, failure,
+    retry: () => failure === "more" ? void more() : setRevision(value => value + 1) };
 }

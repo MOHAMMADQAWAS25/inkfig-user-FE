@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { describeActionError } from "../../api/describeActionError";
@@ -65,10 +66,10 @@ export function ManagedProfileDialog({ user, onClose, onSaved }: Props) {
   return <ConfirmationDialog title={t("admin.editProfile")} subject={user.email}
     confirmLabel={t("settings.save")} busy={saving} busyLabel={t("admin.applying")}
     confirmDisabled={!changed} onConfirm={() => void save()} onCancel={onClose}
-    error={profile.error ? message(profile.error, t("admin.profileLoadFailed")) : error}>
+    inlineError error={error}>
     {profile.isFetching && <p role="status">{t("admin.profileLoading")}</p>}
-    {profile.isError && <button type="button" className="admin-profile-retry"
-      onClick={() => void profile.refetch()}>{t("admin.tryAgain")}</button>}
+    {profile.isError && <LoadError message={message(profile.error, t("admin.profileLoadFailed"))}
+      label={t("admin.tryAgain")} busy={profile.isFetching} retry={() => void profile.refetch()}/>}
     {fields && <fieldset className="admin-profile-fields" disabled={saving} onChange={() => setError("")}>
       <label><span>{t("auth.fullName")}</span>
         <input required dir="auto" autoComplete="off" minLength={3} maxLength={60}

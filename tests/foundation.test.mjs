@@ -504,8 +504,10 @@ test("builds a searchable icon-first homepage header", () => {
   assert.match(feedSentinel, /new IntersectionObserver/);
   assert.match(feedSentinel, /rootMargin: "1200px 0px"/);
   assert.match(feed, /gallery-scroll-sentinel/);
-  assert.match(feed, /onClick=\{retry\}/);
-  assert.match(feed, /error \? <div className="pagination-error"/);
+  const loadError = readFileSync(new URL("../src/features/layout/LoadError.tsx", import.meta.url), "utf8");
+  assert.match(feed, /error && <LoadError message=\{t\("works\.loadFailed"\)\} busy=\{loadingMore\} retry=\{retry\}/);
+  assert.match(loadError, /className="load-error" role="alert"/);
+  assert.match(loadError, /onClick=\{retry\}/);
   assert.match(profilePage, /type PageCursors = Record<Section,string\|null>/);
   assert.match(profilePage, /cursors\[section\]/);
   assert.match(profilePage, /pagination-load-more/);

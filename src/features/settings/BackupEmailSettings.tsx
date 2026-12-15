@@ -1,3 +1,4 @@
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { describeActionError } from "../../api/describeActionError";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { TriangleAlert } from "lucide-react";
@@ -15,7 +16,7 @@ export function BackupEmailSettings({ profile, onSaved }: { profile: ProfileSett
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+
 
   const failure = (error: unknown) => error instanceof ApiError && error.status === 400
     ? t("settings.currentPasswordInvalid") : describeActionError(error, t, t("backup.saveFailed"));
@@ -27,7 +28,7 @@ export function BackupEmailSettings({ profile, onSaved }: { profile: ProfileSett
   }
 
   function requestRemoval() {
-    setError(""); setMessage("");
+    setError("");
     if (!password) { setError(t("backup.passwordRequired")); return; }
     confirmationDialog.request({
       title: t("backup.remove"), subject: profile.backup_email ?? undefined, description: t("backup.removeConfirm"),
@@ -39,7 +40,7 @@ export function BackupEmailSettings({ profile, onSaved }: { profile: ProfileSett
   async function save() {
     const address = email.trim().toLowerCase();
     const repeated = confirmation.trim().toLowerCase();
-    setError(""); setMessage("");
+    setError("");
     if (!password) { setError(t("backup.passwordRequired")); return; }
     if (address !== repeated) { setError(t("backup.mismatch")); return; }
     if (address && !/^[a-z0-9][a-z0-9.]{0,63}@gmail\.com$/.test(address)) { setError(t("backup.invalid")); return; }
@@ -47,7 +48,7 @@ export function BackupEmailSettings({ profile, onSaved }: { profile: ProfileSett
     setBusy(true);
     try {
       const updated = await persist(address || null, repeated || null);
-      setMessage(t(updated.backup_email ? "backup.saved" : "backup.removed"));
+      showActionSuccess(t(updated.backup_email ? "backup.saved" : "backup.removed"));
     } catch (cause) { setError(failure(cause)); }
     finally { setBusy(false); }
   }
@@ -60,7 +61,7 @@ export function BackupEmailSettings({ profile, onSaved }: { profile: ProfileSett
     <label><span>{t("backup.confirmAddress")}</span><input type="email" dir="ltr" autoComplete="off" maxLength={254} value={confirmation} disabled={busy} onChange={event => setConfirmation(event.target.value)} /></label>
     <PasswordField autoComplete="current-password" name="backup_current_password" label={t("settings.currentPassword")} value={password} onChange={setPassword} />
     {error && <p className="settings-alert error" role="alert">{error}</p>}
-    {message && <p className="settings-alert success" role="status">{message}</p>}
+
     <div className="settings-form-actions"><button className="settings-primary" type="submit" disabled={busy}>{t(busy ? "settings.saving" : "backup.save")}</button>
       {profile.backup_email && <button className="secondary-button" type="button" disabled={busy} onClick={requestRemoval}>{t("backup.remove")}</button>}
     </div>

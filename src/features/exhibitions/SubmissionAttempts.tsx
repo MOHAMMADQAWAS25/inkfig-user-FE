@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -71,13 +72,15 @@ export function SubmissionAttempts({id,source,scope,onClose}:{
   const [selected,setSelected]=useState(source);
   const [versions,setVersions]=useState<Version[]>([]);
   const [error,setError]=useState("");
+  const [retry,setRetry]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
+    setError("");
     getAttempts(id,source,scope,controller.signal).then(rows=>{
       if(!controller.signal.aborted)setHistory(rows);
     }).catch(cause=>{if(!controller.signal.aborted)setError(describeActionError(cause,t,t("exhibitions.failed")));});
     return ()=>controller.abort();
-  },[id,source,scope]);
+  },[id,source,scope,retry]);
   useEffect(()=>{
     if(!history.length)return;
     const controller=new AbortController();
@@ -101,7 +104,7 @@ export function SubmissionAttempts({id,source,scope,onClose}:{
             onClick={()=>setSelected(attempt.submission_id)}>
             #{attempt.attempt_number} · {attempt.status==="removed"?t("exhibitions.status.deleted"):t(`exhibitions.status.${attempt.status}`)}
           </button>)}</nav>
-        {error?<p role="alert">{error}</p>:!versions.length?<p role="status">{t("exhibitions.loading")}</p>:
+        {error?<LoadError message={error} retry={()=>setRetry(value=>value+1)}/>:!versions.length?<p role="status">{t("exhibitions.loading")}</p>:
           <div className="attempt-columns">{versions.map((version,i)=>
             <VersionCard key={version.work.work_id} version={version} previous={versions[i-1]?.work}/>
           )}</div>}

@@ -1,10 +1,8 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import "./confirmation.css";
+import { errorDuration, FeedbackToast, successDuration, type Notice } from "./FeedbackToast";
 
 const ACTION_FEEDBACK = "inkfig:action-feedback";
-type Notice = { message: string; kind: "success" | "error" };
 
 export function showActionSuccess(message: string) {
   showFeedback({ message, kind: "success" });
@@ -26,7 +24,7 @@ export function ActionSuccessFeedback() {
       window.clearTimeout(timer);
       const next = (event as CustomEvent<Notice>).detail;
       setNotice(next);
-      timer = window.setTimeout(() => setNotice(null), next.kind === "error" ? 6000 : 2000);
+      timer = window.setTimeout(() => setNotice(null), next.kind === "error" ? errorDuration : successDuration);
     };
     window.addEventListener(ACTION_FEEDBACK, show);
     return () => {
@@ -35,15 +33,5 @@ export function ActionSuccessFeedback() {
     };
   }, []);
 
-  const toast = useRef<HTMLDivElement>(null);
-  const topLayer = typeof HTMLElement.prototype.showPopover === "function";
-  useLayoutEffect(() => {
-    if (notice && topLayer && !toast.current?.matches(":popover-open")) toast.current?.showPopover();
-  }, [notice, topLayer]);
-
-  if (!notice) return null;
-  return createPortal(<div ref={toast} popover={topLayer ? "manual" : undefined} className="confirmation-success" data-kind={notice.kind} role={notice.kind === "error" ? "alert" : "status"}>
-    {notice.kind === "error" ? <CircleAlert size={21} aria-hidden="true" /> : <CircleCheck size={21} aria-hidden="true" />}
-    <span>{notice.message}</span>
-  </div>, document.body);
+  return notice ? createPortal(<FeedbackToast {...notice}/>, document.body) : null;
 }

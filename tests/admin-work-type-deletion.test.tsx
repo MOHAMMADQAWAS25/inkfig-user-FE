@@ -1,3 +1,4 @@
+import { ActionSuccessFeedback } from "../src/features/layout/ActionSuccessFeedback";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -21,7 +22,7 @@ beforeEach(() => {
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><MemoryRouter><AdminWorkTypesPage /></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><MemoryRouter><ActionSuccessFeedback /><AdminWorkTypesPage /></MemoryRouter></QueryClientProvider>);
 }
 
 it("hides delete for create-only access", async () => {

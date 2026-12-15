@@ -1,3 +1,5 @@
+import { withInteractionFeedback } from "../layout/interactionFeedback";
+import { LoadError } from "../layout/LoadError";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,7 +42,7 @@ export function ArtworkPage() {
   const relatedLabel = t(source?.section === "posts" ? "artwork.profilePosts" : source?.section === "likes" ? "profile.likes" : source?.section === "saved" ? "profile.saved" : "artwork.related");
   const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session && work && session.userId !== work.owner_user_id),
     queryFn: () => getPublicProfile(work!.owner_user_id), retry: false });
-  const [error, setError] = useState(""); const [notice, setNotice] = useState("");
+
   const [editingId, setEditingId] = useState<string>();
   const [reporting, setReporting] = useState(false); const [moderating, setModerating] = useState(false);
   const [reason, setReason] = useState(""); const [deleting, setDeleting] = useState(false);
@@ -48,7 +50,7 @@ export function ArtworkPage() {
   const requests = useRef(new Set<string>());
   const deleteConfirmation = useConfirmAction();
   const [moderationError, setModerationError] = useState("");
-  useEffect(() => { setNotice(""); setError(""); setModerating(false); setReporting(false); }, [workId]);
+  useEffect(() => { setModerating(false); setReporting(false); }, [workId]);
   const can = (permission: string) => Boolean(session && hasPermission(session.permissions, permission));
   const own = Boolean(work && session?.userId === work.owner_user_id);
   const returnTo = safeArtworkReturn(location.state?.returnTo, `/${language}`);
@@ -59,12 +61,15 @@ export function ArtworkPage() {
     const permission = kind === "like" ? "works.like" : "works.save";
     const key = `${kind}:${item.work_id}`;
     if (!session || !hasPermission(session.permissions, permission) || requests.current.has(key)) return;
-    requests.current.add(key); setError("");
+    requests.current.add(key);
     const next = kind === "like" ? !item.liked_by_me : !item.saved_by_me;
     const updated = kind === "like" ? { ...item, liked_by_me: next, like_count: Math.max(0, item.like_count + (next ? 1 : -1)) } : { ...item, saved_by_me: next };
     updateArtworkCache(client, updated, kind);
-    try { if (kind === "like") await setWorkLike(item.work_id, next); else await setWorkSave(item.work_id, next); }
-    catch { updateArtworkCache(client, item, kind); setError(t("artwork.actionFailed")); }
+    try {
+      await withInteractionFeedback(t, kind, next, kind === "like"
+        ? setWorkLike(item.work_id, next) : setWorkSave(item.work_id, next));
+    }
+    catch { updateArtworkCache(client, item, kind); }
     finally { requests.current.delete(key); }
   }, [client, session, t]);
   const like = useCallback((item: FeedWork) => { void interact(item, "like"); }, [interact]);
@@ -73,17 +78,17 @@ export function ArtworkPage() {
   const loadMore = useCallback(() => { if (!related.isFetching && related.hasNextPage) void related.fetchNextPage(); }, [related.isFetching, related.hasNextPage, related.fetchNextPage]);
   async function follow() {
     if (!work || !creator.data || followBusy) return;
-    setFollowBusy(true); setError("");
-    try { await setProfileFollow(work.owner_user_id, !creator.data.is_following); await creator.refetch(); }
-    catch { setError(t("artwork.actionFailed")); } finally { setFollowBusy(false); }
+    setFollowBusy(true);
+    try { await withInteractionFeedback(t, "follow", !creator.data.is_following, setProfileFollow(work.owner_user_id, !creator.data.is_following)); await creator.refetch(); }
+    catch { /* The shared action toast explains the failure. */ } finally { setFollowBusy(false); }
   }
   async function share(copyOnly = false) {
     if (!work) return;
     const url = new URL(artworkPath(language, work.work_id), window.location.origin).href;
     try {
       if (!copyOnly && navigator.share) await navigator.share({ title: work.title, url });
-      else { await navigator.clipboard.writeText(url); setNotice(t("artwork.linkCopied")); }
-    } catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(t("artwork.shareFailed")); }
+      else { await navigator.clipboard.writeText(url); showActionSuccess(t("artwork.linkCopied")); }
+    } catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) showActionError(t("artwork.shareFailed")); }
   }
   function requestDelete() {
     if (!work) return;
@@ -136,10 +141,10 @@ export function ArtworkPage() {
             {!own && can("reports.create") && <button type="button" onClick={() => setReporting(true)}><Flag size={16} />{t("reports.reportWork")}</button>}
           </div>
         </section>
-      </article>{error && <p role="alert" className="error-message">{error}</p>}{notice && <p role="status">{notice}</p>}<h2 id="related-artworks-title" className="sr-only artwork-page-related-title">{relatedLabel}</h2></> : null;
+      </article><h2 id="related-artworks-title" className="sr-only artwork-page-related-title">{relatedLabel}</h2></> : null;
   return <main className="artwork-page app-page-with-sidebar"><AppSidebar /><ArtworkHeader /><div className="artwork-page-shell">
     {!work && <button className="artwork-page-back" type="button" onClick={back}><ArrowLeft size={18} />{t("artwork.back")}</button>}
-    {query.isPending ? <div className="artwork-page-skeleton" role="status">{t("works.loading")}</div> : !work || query.error ? <section className="artwork-page-unavailable" role="status"><h1>{t(query.error instanceof ApiError && query.error.status === 404 ? "artwork.unavailable" : "works.loadFailed")}</h1><button type="button" onClick={() => void query.refetch()}>{t("feed.retry")}</button><Link to={`/${language}`}>{t("artwork.home")}</Link></section> : <>
+    {query.isPending ? <div className="artwork-page-skeleton" role="status">{t("works.loading")}</div> : !work || query.error ? <section className="artwork-page-unavailable"><LoadError heading message={t(query.error instanceof ApiError && query.error.status === 404 ? "artwork.unavailable" : "works.loadFailed")} retry={() => void query.refetch()} busy={query.isFetching}/><Link to={`/${language}`}>{t("artwork.home")}</Link></section> : <>
       <section className="artwork-page-related" aria-labelledby="related-artworks-title">
         <Feed key={workId} label={relatedLabel} featured={{ key: workId, content: featuredContent }} cacheKey={`related:${viewer}:${workId}:${source?.section ?? "similar"}:${source?.userId ?? ""}`} restoreScroll={false} items={related.items} loading={related.isPending} loadingMore={related.isFetchingNextPage} error={related.error} hasNextPage={Boolean(related.hasNextPage)} loadMore={loadMore} retry={() => { if (related.items.length) loadMore(); else void related.refetch(); }} emptyMessage={t(source ? "artwork.noProfileSuggestions" : "artwork.noRelated")} renderItem={renderCard} />
       </section>

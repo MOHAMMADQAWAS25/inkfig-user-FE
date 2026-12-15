@@ -1,3 +1,6 @@
+import { withInteractionFeedback } from "../layout/interactionFeedback";
+import { LoadError } from "../layout/LoadError";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { IMAGE_PICKER_ACCEPT, normalizeUploadImage } from "../../lib/normalizeUploadImage";
 import { describeActionError, isExhibitionDeletionBlocked } from "../../api/describeActionError";
 import { WorkEditDialog } from "../works/WorkEditDialog";
@@ -162,6 +165,8 @@ export function ProfilePage() {
   const section: Section = ownProfile && (requested === "likes" || requested === "saved") ? requested : "posts";
   const [loaded, setLoaded] = useState<Section[]>(emptyTabs);
   const [tabError, setTabError] = useState<Section | null>(null);
+  const [headerRetry, setHeaderRetry] = useState(0);
+  const [connectionsFailed, setConnectionsFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const generation = useRef(0);
   const restoredTabs = useRef<Section[]>(emptyTabs);
@@ -223,7 +228,7 @@ export function ProfilePage() {
       if (current === generation.current) setLoading(false);
     });
     return () => { generation.current++; };
-  }, [routeActive, profileUserId, session?.userId, client, canReadProfile, visibilityRevision]);
+  }, [routeActive, profileUserId, session?.userId, client, canReadProfile, visibilityRevision, headerRetry]);
 
   useEffect(() => {
     if (!routeActive || !session || !profileUserId || !canReadProfile || loaded.includes(section)) return;
@@ -306,19 +311,19 @@ export function ProfilePage() {
     if(!profile||profile.is_self||followBusy)return;
     const previous=profile;const next=!profile.is_following;setFollowBusy(profile.user_id);
     setProfile({...profile,is_following:next,follower_count:profile.follower_count+(next?1:-1)});
-    try{await setProfileFollow(profile.user_id,next);}catch{setProfile(previous);}finally{setFollowBusy(null);}
+    try{await withInteractionFeedback(t, "follow", next, setProfileFollow(profile.user_id,next));}catch{setProfile(previous);}finally{setFollowBusy(null);}
   }
   async function toggleAccountFollow(account:ProfileAccount){
     if(account.user_id===session?.userId||followBusy)return;
     const next=!account.is_following;setFollowBusy(account.user_id);
     setAccounts(current=>current.map(item=>item.user_id===account.user_id?{...item,is_following:next}:item));
-    try{await setProfileFollow(account.user_id,next);}catch{setAccounts(current=>current.map(item=>item.user_id===account.user_id?account:item));}finally{setFollowBusy(null);}
+    try{await withInteractionFeedback(t, "follow", next, setProfileFollow(account.user_id,next));}catch{setAccounts(current=>current.map(item=>item.user_id===account.user_id?account:item));}finally{setFollowBusy(null);}
   }
   async function openConnections(kind:"followers"|"following"){
-    setConnectionKind(kind);setConnectionsLoading(true);
-    try{const page=await getProfileConnections(profileUserId,kind);setAccounts(page.items);setConnectionsCursor(page.next_cursor);}catch{setAccounts([]);setConnectionsCursor(null);}finally{setConnectionsLoading(false);}
+    setConnectionKind(kind);setConnectionsLoading(true);setConnectionsFailed(false);
+    try{const page=await getProfileConnections(profileUserId,kind);setAccounts(page.items);setConnectionsCursor(page.next_cursor);}catch{setConnectionsFailed(true);setAccounts([]);setConnectionsCursor(null);}finally{setConnectionsLoading(false);}
   }
-  async function loadMoreConnections(){if(!connectionKind||connectionsCursor===null||connectionsLoadingMore)return;setConnectionsLoadingMore(true);try{const page=await getProfileConnections(profileUserId,connectionKind,connectionsCursor);setAccounts(current=>{const known=new Set(current.map(account=>account.user_id));return [...current,...page.items.filter(account=>!known.has(account.user_id))];});setConnectionsCursor(page.next_cursor);}finally{setConnectionsLoadingMore(false);}}
+  async function loadMoreConnections(){if(!connectionKind||connectionsCursor===null||connectionsLoadingMore)return;setConnectionsLoadingMore(true);setConnectionsFailed(false);try{const page=await getProfileConnections(profileUserId,connectionKind,connectionsCursor);setAccounts(current=>{const known=new Set(current.map(account=>account.user_id));return [...current,...page.items.filter(account=>!known.has(account.user_id))];});setConnectionsCursor(page.next_cursor);}catch{setConnectionsFailed(true);}finally{setConnectionsLoadingMore(false);}}
   function adjustCounts(delta: Partial<Record<Section, number>>) {
     if (!ownProfile) return;
     setProfile(current => {
@@ -337,7 +342,7 @@ export function ProfilePage() {
     const next=!work.liked_by_me;const update=(item:Work)=>item.work_id===work.work_id?{...item,liked_by_me:next,like_count:item.like_count+(next?1:-1)}:item;
     setPosts(current=>current.map(update));setLikes(current=>next?current.map(update):current.filter(item=>item.work_id!==work.work_id));setSaved(current=>current.map(update));
     try {
-      await setWorkLike(work.work_id, next);
+      await withInteractionFeedback(t, "like", next, setWorkLike(work.work_id, next));
       adjustCounts({ likes: next ? 1 : -1 });
       if (next && loaded.includes("likes")) {
         setLikes(current => current.some(item => item.work_id === work.work_id) ? current : [update(work), ...current]);
@@ -359,7 +364,7 @@ export function ProfilePage() {
     };
     apply(next);
     try {
-      await setWorkSave(work.work_id, next);
+      await withInteractionFeedback(t, "save", next, setWorkSave(work.work_id, next));
       adjustCounts({ saved: next ? 1 : -1 });
     }
     catch { apply(!next); }
@@ -408,7 +413,7 @@ export function ProfilePage() {
     }
   }
   function closeAvatarCrop(){setAvatarCropFile(null);if(avatarInputRef.current)avatarInputRef.current.value="";}
-  async function saveCroppedAvatar(file:File){setAvatarBusy(true);setAvatarUploadError(false);try{const avatar_url=await uploadProfileAvatar(file);setProfile(current=>current?{...current,avatar_url}:current);setAvatarError(false);closeAvatarCrop();}catch{setAvatarUploadError(true);}finally{setAvatarBusy(false);}}
+  async function saveCroppedAvatar(file:File){setAvatarBusy(true);setAvatarUploadError(false);try{const avatar_url=await uploadProfileAvatar(file);setProfile(current=>current?{...current,avatar_url}:current);setAvatarError(false);closeAvatarCrop();showActionSuccess(t("feedback.avatar"));}catch{setAvatarUploadError(true);}finally{setAvatarBusy(false);}}
   function removeAvatar() {
     if (!profile?.avatar_url || avatarBusy) return;
     confirmation.request({
@@ -445,7 +450,7 @@ export function ProfilePage() {
   }
 
   return <main ref={profileSurface} className="profile-page app-page-with-sidebar"><AppSidebar/>
-    {loading?<p className="profile-state">{t("profile.loading")}</p>:failed||!profile?<p className="profile-state error-message">{t("profile.loadFailed")}</p>:<>
+    {loading?<p className="profile-state">{t("profile.loading")}</p>:failed||!profile?<LoadError message={t("profile.loadFailed")} retry={()=>setHeaderRetry(value=>value+1)}/>:<>
       <section className="profile-intro"><div className={`profile-avatar ${ownProfile?"editable":""}`}><ProfileAvatar name={profile.full_name} url={profile.avatar_url} language={language} className="" loading="eager"/>{ownProfile&&<><div className="profile-avatar-actions"><button type="button" disabled={avatarBusy} aria-label={t("profile.changePicture")} title={t("profile.changePicture")} onClick={()=>avatarInputRef.current?.click()}><Camera aria-hidden="true" size={22}/><span>{t("profile.changePicture")}</span></button>{profile.avatar_url&&<button className="remove" type="button" disabled={avatarBusy} aria-label={t("profile.removePicture")} title={t("profile.removePicture")} onClick={()=>void removeAvatar()}><Trash2 aria-hidden="true" size={20}/><span>{t("profile.removePicture")}</span></button>}</div><SmoothDetails className="profile-avatar-camera"><summary aria-label={t("profile.changePicture")}><Camera aria-hidden="true" size={19}/></summary><div><button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");avatarInputRef.current?.click();}}><Camera aria-hidden="true" size={17}/>{t("profile.changePicture")}</button>{profile.avatar_url&&<button type="button" disabled={avatarBusy} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");void removeAvatar();}}><Trash2 aria-hidden="true" size={17}/>{t("profile.removePicture")}</button>}</div></SmoothDetails><input ref={avatarInputRef} className="sr-only" type="file" accept={IMAGE_PICKER_ACCEPT} onChange={event=>chooseAvatar(event.target.files?.[0])}/></>}</div><div className="profile-identity"><div className="profile-name-row"><h1>{profile.full_name}</h1></div>{avatarError&&<p className="profile-avatar-error" role="alert">{t("profile.cropSourceError")}</p>}{avatarUploadError&&<p className="profile-avatar-error" role="alert">{t("profile.pictureUploadError")}</p>}<div className="profile-social-stats">
         <button type="button" onClick={()=>openConnections("followers")}><strong>{profile.follower_count}</strong><span>{t("profile.followers")}</span></button>
         <button type="button" onClick={()=>openConnections("following")}><strong>{profile.following_count}</strong><span>{t("profile.following")}</span></button>
@@ -458,11 +463,11 @@ export function ProfilePage() {
       </nav>}
       <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{(page, loadMedia) => !loaded.includes(page) ?
         (page !== section ? null : tabError === page ?
-          <div role="alert">{t("works.loadFailed")} <button type="button" className="pagination-load-more" onClick={() => setRetry(value => value+1)}>{t("feed.retry")}</button></div> :
+          <LoadError message={t("works.loadFailed")} retry={() => setRetry(value => value+1)}/> :
           <p role="status" className="profile-state">{t("profile.loading")}</p>) :
-        <><ArtworkGrid canEdit={work => page === "posts" && work.owner_user_id === profileUserId && canEditWork(work, session)} loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed===page&&<p className="pagination-error" role="alert">{t("works.loadFailed")}</p>}</>}</ProfilePager>
+        <><ArtworkGrid canEdit={work => page === "posts" && work.owner_user_id === profileUserId && canEditWork(work, session)} loadMedia={loadMedia} downloadOwnerId={ownProfile && page === "posts" ? session.userId : undefined} canLike={hasPermission(session.permissions,"works.like")} canManage={ownProfile&&page==="posts"&&hasPermission(session.permissions,"works.upload")} canSave={hasPermission(session.permissions,"works.save")} empty={t(page==="posts"?"profile.noPosts":page==="likes"?"profile.noLikes":"profile.noSaved")} language={language} works={page==="posts"?posts:page==="likes"?likes:saved} onSelect={work => openArtwork(work, page)} onEdit={beginEdit} onDelete={work=>void removeWork(work)} onLike={toggleLike} onSave={toggleSave} t={t}/>{mutationError&&<p className="pagination-error" role="alert">{t("works.changeFailed")}</p>}{cursors[page]&&paginationFailed!==page&&<button className="pagination-load-more" type="button" disabled={loadingMore} onClick={loadMore}>{t(loadingMore?"works.loadingMore":"works.loadMore")}</button>}{paginationFailed===page&&<LoadError message={t("works.loadFailed")} busy={loadingMore} retry={()=>void loadMore()}/>}</>}</ProfilePager>
     </>}
-    <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsCursor!==null&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
+    <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:connectionsFailed&&!accounts.length?<LoadError message={t("feedback.connections")} retry={()=>void openConnections(connectionKind)}/>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsFailed&&<LoadError message={t("feedback.connections")} retry={()=>void loadMoreConnections()}/>}{connectionsCursor!==null&&!connectionsFailed&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(reportingUser&&profile)}>{reportingUser&&profile&&<ReportDialog targetType="user" targetUserId={profile.user_id} onClose={()=>setReportingUser(false)} t={t}/>}</AnimatedPresence>
     {editing && <WorkEditDialog key={editing.work_id} editing={editing} onSaved={savedEdit} onClose={() => setEditing(null)}/>}

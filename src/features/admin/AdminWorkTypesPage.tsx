@@ -1,4 +1,7 @@
-﻿import { Plus } from "lucide-react";
+﻿import { LoadError } from "../layout/LoadError";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
+import { describeFormError } from "../../api/describeActionError";
+import { Plus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
@@ -20,7 +23,7 @@ export function AdminWorkTypesPage() {
   const saving = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+
   const [deleting, setDeleting] = useState<WorkType | null>(null);
   const canCreate = Boolean(session && hasPermission(session.permissions, "work_types.create"));
   const canDelete = Boolean(session && hasPermission(session.permissions, "work_types.delete"));
@@ -49,7 +52,7 @@ export function AdminWorkTypesPage() {
     saving.current = true;
     setPending(true);
     setError("");
-    setNotice("");
+
     try {
       const created = await createWorkType(nameEn, nameAr);
       client.setQueryData<WorkType[]>(queryKey, current => current
@@ -58,9 +61,9 @@ export function AdminWorkTypesPage() {
       void client.invalidateQueries({ queryKey });
       form.reset();
       dialog.current?.close();
-      setNotice(t("admin.categoryAdded"));
+      showActionSuccess(t("admin.categoryAdded"));
     } catch (cause) {
-      setError(t(cause instanceof ApiError && cause.status === 409 ? "admin.categoryDuplicate" : "admin.categoryCreateFailed"));
+      setError(cause instanceof ApiError && cause.status === 409 ? t("admin.categoryDuplicate") : describeFormError(cause, t, t("admin.categoryCreateFailed")));
     } finally {
       saving.current = false;
       setPending(false);
@@ -71,16 +74,16 @@ export function AdminWorkTypesPage() {
     if (!canDelete || !deleting || saving.current) return;
     saving.current = true;
     setPending(true);
-    setNotice("");
+
     setError("");
     try {
       await deleteWorkType(deleting.type_id);
       client.setQueryData<WorkType[]>(queryKey, current => current?.filter(type => type.type_id !== deleting.type_id));
       void client.invalidateQueries({ queryKey });
       setDeleting(null);
-      setNotice(t("admin.categoryDeleted"));
-    } catch {
-      setError(t("admin.categoryDeleteFailed"));
+      showActionSuccess(t("admin.categoryDeleted"));
+    } catch (cause) {
+      setError(describeFormError(cause, t, t("admin.categoryDeleteFailed")));
     } finally {
       saving.current = false;
       setPending(false);
@@ -99,9 +102,7 @@ export function AdminWorkTypesPage() {
           </button>}
         </header>
         {types.isPending && <p role="status">{t("works.loadingTypes")}</p>}
-        {types.isError && <div className="admin-error" role="alert">
-          <span>{t("admin.categoryLoadFailed")}</span><button type="button" onClick={() => void types.refetch()}>{t("admin.tryAgain")}</button>
-        </div>}
+        {types.isError && <LoadError message={t("admin.categoryLoadFailed")} label={t("admin.tryAgain")} retry={() => void types.refetch()} busy={types.isFetching}/>}
         {types.data && <table>
           <thead><tr>{nameFields.map(field => <th key={field} scope="col">{field === "ar" ? arabic : english}</th>)}{canDelete && <th className="admin-category-delete-cell" scope="col">{t("admin.categoryActions")}</th>}</tr></thead>
           <tbody>{types.data.map(type => <tr key={type.type_id}>
@@ -111,7 +112,7 @@ export function AdminWorkTypesPage() {
               onClick={() => { setError(""); setDeleting(type); }}>{t("admin.deleteCategory")}</button></td>}
           </tr>)}</tbody>
         </table>}
-        <p role="status">{notice}</p>
+
       </section>
     </section>
     <dialog ref={dialog} className="admin-category-dialog" aria-labelledby="add-category-title"

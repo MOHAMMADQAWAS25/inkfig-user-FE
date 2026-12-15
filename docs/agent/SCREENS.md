@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). Use LoadError for failed reads, FeedbackToast for action results and inline alerts for fields. Keep dialog feedback visible above the modal.
+
 2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). The owner's private profile tabs display all totals on entry. Other profiles keep the existing public layout.
 
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). The upload form warns in English or Arabic when it removes unavailable choices. Only visible active choices count toward the two-category limit.

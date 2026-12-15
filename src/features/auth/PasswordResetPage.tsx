@@ -1,3 +1,4 @@
+import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -60,7 +61,7 @@ export function PasswordResetPage() {
       setHourlyLimitReached(response.hourly_limit_reached);
       setStage("code");
     } catch (requestError) {
-      setError(requestError instanceof ApiError && requestError.status === 423 ? t("auth.adminSuspended") : t("auth.resetRequestFailed"));
+      setError(requestError instanceof ApiError && requestError.status === 423 ? t("auth.adminSuspended") : describeFormError(requestError, t, t("auth.resetRequestFailed")));
     } finally {
       setIsSubmitting(false);
     }
@@ -81,7 +82,7 @@ export function PasswordResetPage() {
       setCode("");
       setStage("code");
     } catch (requestError) {
-      setError(requestError instanceof ApiError && requestError.status === 423 ? t("auth.adminSuspended") : t("auth.resetRequestFailed"));
+      setError(requestError instanceof ApiError && requestError.status === 423 ? t("auth.adminSuspended") : describeFormError(requestError, t, t("auth.resetRequestFailed")));
     } finally {
       setIsSubmitting(false);
     }
@@ -98,7 +99,7 @@ export function PasswordResetPage() {
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 410) setError(t("auth.resetCodeExpired"));
       else if (requestError instanceof ApiError && requestError.status === 429) setError(t("auth.tooManyAttempts"));
-      else setError(t("auth.invalidResetCode"));
+      else setError(describeFormError(requestError, t, t("auth.invalidResetCode")));
     } finally {
       setIsSubmitting(false);
     }
@@ -116,8 +117,8 @@ export function PasswordResetPage() {
       await confirmPasswordReset(email.trim().toLowerCase(), resetToken, password, confirmation);
       setResetToken("");
       setStage("complete");
-    } catch {
-      setError(t("auth.resetSessionExpired"));
+    } catch (requestError) {
+      setError(describeFormError(requestError, t, t("auth.resetSessionExpired")));
     } finally {
       setIsSubmitting(false);
     }

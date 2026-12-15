@@ -1,3 +1,4 @@
+import { ActionSuccessFeedback } from "../src/features/layout/ActionSuccessFeedback";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -58,7 +59,7 @@ it("does not enable leaderboard voting after a failed eligibility read",async()=
 function Probe(){const location=useLocation(),navigate=useNavigate();return <><output data-testid="route">{location.pathname}</output><button data-testid="browser-back" onClick={()=>navigate(-1)}>Browser Back</button></>;}
 function mount(language="en"){
   const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});clients.push(client);
-  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/${language}/exhibition`,`/${language}/exhibition/event`]}><Routes><Route path="/:language/exhibition/:exhibitionId" element={<I18nProvider><ExhibitionsPage/><Probe/></I18nProvider>}/><Route path="/:language/exhibition" element={<Probe/>}/><Route path="/:language/profile/:userId" element={<Probe/>}/></Routes></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/${language}/exhibition`,`/${language}/exhibition/event`]}><Routes><Route path="/:language/exhibition/:exhibitionId" element={<I18nProvider><ActionSuccessFeedback/><ExhibitionsPage/><Probe/></I18nProvider>}/><Route path="/:language/exhibition" element={<Probe/>}/><Route path="/:language/profile/:userId" element={<Probe/>}/></Routes></MemoryRouter></QueryClientProvider>);
 }
 beforeEach(()=>{
   vi.clearAllMocks();auth.permissions=["works.like","works.save","reports.create"];
@@ -219,7 +220,7 @@ it("submits a rating below the popup image and synchronizes the gallery without 
   const footer=dialog.querySelector<HTMLElement>(".artwork-modal-details-footer")!;
   fireEvent.click(within(footer).getByRole("radio",{name:"5 out of 5 stars"}));
   fireEvent.click(within(footer).getByRole("button",{name:"Submit rating"}));
-  await within(footer).findByText("Your rating was saved.");
+  expect((await screen.findByText("Your rating was saved.")).closest('[role="status"]')?.getAttribute("data-kind")).toBe("success");
   expect(within(footer).queryByText("Your rating: 5 / 5")).toBeNull();
   expect(within(footer).getByRole<HTMLInputElement>("radio",{name:"5 out of 5 stars"}).checked).toBe(true);
   expect(changeExhibitionRating).toHaveBeenCalledWith("event","art",5,expect.any(AbortSignal));

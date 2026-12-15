@@ -1,3 +1,4 @@
+import { DialogActionError } from "./FeedbackToast";
 import { ShieldCheck, TriangleAlert } from "lucide-react";
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -18,12 +19,13 @@ type ConfirmationDialogProps = {
   confirmDisabled?: boolean;
   alert?: boolean;
   error?: string;
+  inlineError?: boolean;
   children?: ReactNode;
 };
 
 export function ConfirmationDialog({
   title, description, subject, confirmLabel, onConfirm, onCancel, danger, busy, busyLabel,
-  confirmDisabled, alert, error, children,
+  confirmDisabled, alert, error, inlineError, children,
 }: ConfirmationDialogProps) {
   const { t } = useI18n();
   const id = useId();
@@ -63,7 +65,7 @@ export function ConfirmationDialog({
       {subject && <p className="confirmation-subject" dir="auto">{subject}</p>}
       {description && <p id={`${id}-description`} className="confirmation-description">{description}</p>}
       {children}
-      {error && <p className="confirmation-error" role="alert">{error}</p>}
+      {error && !busy && (inlineError ? <p className="confirmation-error" role="alert">{error}</p> : <DialogActionError message={error}/>)}
       <div className="confirmation-actions">
         <button ref={cancel} type="button" disabled={busy} onClick={onCancel}>{t("confirmation.cancel")}</button>
         <button className="confirmation-primary" type="submit" disabled={busy || confirmDisabled}>

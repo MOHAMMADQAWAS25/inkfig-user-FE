@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { useRouteActivity } from "../../app/RouteActivity";
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FeedWork } from "../works/worksApi";
@@ -211,8 +212,7 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
       {loadingMore && <span role="status">{t("works.loadingMore")}</span>}
       {!loading && !error && !hasNextPage && items.length > 0 && <p>{t("feed.end")}</p>}
     </div>
-    {error ? <div className="pagination-error" role="alert"><p>{t("works.loadFailed")}</p>
-      <button className="pagination-load-more" type="button" disabled={loadingMore} onClick={retry}>{t("feed.retry")}</button></div> : null}
+    {error && <LoadError message={t("works.loadFailed")} busy={loadingMore} retry={retry}/>}
     {!error && !loading && hasNextPage && typeof IntersectionObserver === "undefined" && <button className="pagination-load-more" onClick={loadMore}>{t("works.loadMore")}</button>}
   </>;
 });

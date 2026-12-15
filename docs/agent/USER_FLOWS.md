@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). Retry the affected view or page. Keep existing items on pagination failures and distinguish failed read receipts from an empty inbox.
+
 2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). On profile entry load just the selected gallery. Successful likes, saves and deletions adjust private counts without opening the affected tabs.
 
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). When both old categories are retired, select a replacement before resubmitting. A remaining active secondary type becomes primary.

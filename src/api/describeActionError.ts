@@ -20,12 +20,19 @@ export function describeActionError(error: unknown, t: Translate, fallback: stri
   if (error.message === "You cannot manage restrictions for this account.") return t("blocks.denied");
   if (error.status === 0) return t("errors.connection");
   if (error.status >= 500) return t("errors.service");
-  if (error.status === 429) return error.message || t("errors.rateLimit");
+  if (error.status === 429) return t("errors.rateLimit");
   if (error.status === 401) return t("errors.session");
   if (error.status === 409 && ["This submission has already been reviewed.", "Only approved exhibition works can be removed.",
     "No pending deletion request was found."].includes(error.message)) return t("exhibitions.reviewConflict");
-  if (error.message) return error.message;
   if (error.status === 403) return t("errors.permission");
   if (error.status === 404) return t("errors.notFound");
+  return error.message || fallback;
+}
+
+// Authentication has its own messages for credentials, codes and lockouts.
+export function describeFormError(error: unknown, t: Translate, fallback: string): string {
+  if (error instanceof ApiError && (error.status === 0 || error.status === 429 || error.status >= 500)) {
+    return describeActionError(error, t, fallback);
+  }
   return fallback;
 }

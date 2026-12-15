@@ -1,3 +1,5 @@
+import { LoadError } from "../layout/LoadError";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -29,7 +31,10 @@ export function WorkEditDialog({ editing, exhibition, onClose, onSaved }: Props)
     ? [editing.type_id, editing.secondary_type_id] : [editing.type_id]);
   const [links, setLinks] = useState<WorkLink[]>(editing.links.length ? editing.links : [{url:"", label:null}]);
   const [busy, setBusy] = useState(false);
+  const [linkError, setLinkError] = useState("");
   const [error, setError] = useState("");
+  const [typesFailed, setTypesFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const isExhibition = Boolean(exhibition || editing.has_exhibition || editing.exhibitions?.length);
   const allowed = canEditMetadata(session, editing.owner_user_id, isExhibition);
   useLayoutEffect(() => {
@@ -42,10 +47,11 @@ export function WorkEditDialog({ editing, exhibition, onClose, onSaved }: Props)
   useEffect(() => {
     if (!allowed) return;
     let active = true;
+    setTypesFailed(false);
     void getWorkTypes().then(data => { if (active) setTypes(data); })
-      .catch(() => { if (active) setError(t("works.loadFailed")); });
+      .catch(() => { if (active) setTypesFailed(true); });
     return () => { active = false; };
-  }, [allowed, t]);
+  }, [allowed, retry]);
   if (!allowed) return null;
   const categories = [...types];
   for (const { type_id, name_en, name_ar } of [
@@ -59,13 +65,14 @@ export function WorkEditDialog({ editing, exhibition, onClose, onSaved }: Props)
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    setLinkError("");
     if (!allowed || busy || !ids.length) return;
     if (title.trim().length < 3 || title.trim().length > 60 || description.length > 1000) {
       setError(t("validation.artworkText"));
       return;
     }
     const issue = validateWorkLinks(links);
-    if (issue) { setError(t(issue)); return; }
+    if (issue) { setError(""); setLinkError(t(issue)); return; }
     setBusy(true);
     setError("");
     try {
@@ -89,6 +96,7 @@ export function WorkEditDialog({ editing, exhibition, onClose, onSaved }: Props)
           (isExhibition && (key === "exhibition-public-works" || key === "exhibition-leaderboard"));
       }});
       onSaved?.({ ...editing, ...metadata });
+      showActionSuccess(t("feedback.edit"));
       onClose();
     } catch (cause) {
       setError(describeActionError(cause, t, t("works.changeFailed")));
@@ -112,20 +120,22 @@ export function WorkEditDialog({ editing, exhibition, onClose, onSaved }: Props)
       <WorkTypePicker types={categories} value={ids} onChange={setIds} disabled={busy}/>
       <label>{t("works.description")}<textarea disabled={busy} maxLength={1000} value={description}
         onChange={event => setDescription(event.target.value)}/></label>
-      <fieldset disabled={busy}><legend>{t("works.links")}</legend>
+      <fieldset disabled={busy} onChange={() => setLinkError("")}><legend>{t("works.links")}</legend>
+        {linkError && <p className="error-message" role="alert">{linkError}</p>}
         {links.map((link,index) => <div className="work-edit-link" key={index}>
           <input type="text" maxLength={20} placeholder={t("works.linkLabel")} value={link.label ?? ""}
             onChange={event => setLinks(items => items.map((item,i) => i === index ? {...item,label:event.target.value} : item))}/>
           <input type="url" placeholder={t("works.linkUrl")} value={link.url}
             onChange={event => setLinks(items => items.map((item,i) => i === index ? {...item,url:event.target.value} : item))}/>
           <button type="button" aria-label={t("works.removeLink")}
-            onClick={() => setLinks(items => items.filter((_,i) => i !== index))}><X size={17}/></button>
+            onClick={() => { setLinkError(""); setLinks(items => items.filter((_,i) => i !== index)); }}><X size={17}/></button>
         </div>)}
         {links.length >= MAX_WEB_WORK_LINKS ? <small role="status">{t("works.linkLimit")}</small> :
           <button className="work-edit-add-link" type="button" onClick={() => setLinks(items => [...items,{url:"",label:null}])}>
             {t("works.addLink")}
           </button>}
       </fieldset>
+      {typesFailed && <LoadError message={t("admin.categoryLoadFailed")} retry={() => setRetry(value => value + 1)}/>}
       {error && <p className="error-message" role="alert">{error}</p>}
       <button className="work-edit-save" type="submit" disabled={busy || !title.trim() || !ids.length}>
         {t(busy ? "works.savingChanges" : "works.saveChanges")}</button>

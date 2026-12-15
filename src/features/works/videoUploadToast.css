@@ -19,6 +19,8 @@
   border-radius: 15px;
   box-shadow: 0 12px 30px rgb(13 18 8 / .2);
 }
+.video-upload-toast[data-phase="success"] { border-color: #349562; }
+.video-upload-toast[data-phase="error"] { border-color: var(--danger); }
 .video-upload-toast-icon {
   display: grid;
   place-items: center;

@@ -1,3 +1,4 @@
+import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
@@ -51,7 +52,7 @@ export function VerifyEmailPage() {
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 410) setError(t("auth.codeExpired"));
       else if (requestError instanceof ApiError && requestError.status === 429) setError(t("auth.tooManyAttempts"));
-      else setError(t("auth.invalidCode"));
+      else setError(describeFormError(requestError, t, t("auth.invalidCode")));
     } finally {
       setIsSubmitting(false);
     }
@@ -69,7 +70,7 @@ export function VerifyEmailPage() {
       if (requestError instanceof ApiError && requestError.status === 429) {
         setCooldown(requestError.retryAfterSeconds ?? 60);
         setHourlyLimitReached(false);
-      } else setError(t("auth.resendFailed"));
+      } else setError(describeFormError(requestError, t, t("auth.resendFailed")));
     } finally {
       setIsResending(false);
     }

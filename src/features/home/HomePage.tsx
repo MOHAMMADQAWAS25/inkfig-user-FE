@@ -1,3 +1,4 @@
+import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LogIn, LogOut, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -77,21 +78,21 @@ export function HomePage() {
     const next=!work.liked_by_me;
     const patch={liked_by_me:next,like_count:work.like_count+(next?1:-1)};
     setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,...patch}:item));
-    try{await setWorkLike(work.work_id,next);}catch{
+    try{await withInteractionFeedback(t, "like", next, setWorkLike(work.work_id,next));}catch{
       const previous={liked_by_me:work.liked_by_me,like_count:work.like_count};
       setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,...previous}:item));
     }finally{interactionRequests.current.delete(key);}
-  }, [session, setWorks]);
+  }, [session, setWorks, t]);
   const toggleSave = useCallback(async (work:Work)=>{
     const key=`save:${work.work_id}`;
     if(!session || !hasPermission(session.permissions,"works.save") || interactionRequests.current.has(key))return;
     interactionRequests.current.add(key);
     const next=!work.saved_by_me;
     setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,saved_by_me:next}:item));
-    try{await setWorkSave(work.work_id,next);}catch{
+    try{await withInteractionFeedback(t, "save", next, setWorkSave(work.work_id,next));}catch{
       setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,saved_by_me:work.saved_by_me}:item));
     }finally{interactionRequests.current.delete(key);}
-  }, [session, setWorks]);
+  }, [session, setWorks, t]);
   const renderCard = useCallback((work:FeedWork,width:number,priority:boolean,deferMedia:boolean)=><PostCard deferMedia={deferMedia} work={work} width={width} priority={priority} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave]);
 
   return (

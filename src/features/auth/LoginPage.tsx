@@ -1,3 +1,4 @@
+import { describeFormError } from "../../api/describeActionError";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -41,7 +42,7 @@ export function LoginPage() {
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
       else if (requestError instanceof ApiError && requestError.status === 403) setError(t("auth.verifyBeforeLogin"));
-      else setError(t("auth.invalidCredentials"));
+      else setError(describeFormError(requestError, t, t("auth.invalidCredentials")));
     } finally {
       setIsSubmitting(false);
     }

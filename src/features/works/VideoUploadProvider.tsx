@@ -1,3 +1,4 @@
+import { errorDuration, successDuration } from "../layout/FeedbackToast";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "../../api/httpClient";
 import { describeActionError } from "../../api/describeActionError";
@@ -169,7 +170,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       }));
       show({ phase: "success", exhibition: Boolean(job.input.exhibitionId) });
       current.current = null;
-      timer.current = window.setTimeout(() => setToast(null), 3000);
+      timer.current = window.setTimeout(() => setToast(null), successDuration);
     } catch (error) {
       if (!signal.aborted && current.current === job) {
         let recovery: Recovery = "retry";
@@ -269,6 +270,13 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       navigate("/" + language + "/exhibition/" + draft.exhibitionId);
     } else if (action === "login") navigate("/" + language + "/login");
   }
+
+  useEffect(() => {
+    // Never expire a retry button or discard an upload draft on a timer.
+    if (toast?.phase !== "error" || toast.recovery !== "dismiss") return;
+    const timeout = window.setTimeout(() => setToast(null), errorDuration);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
 
   const locked = Boolean(toast && (toast.phase === "error" ? toast.recovery === "retry" : toast.phase !== "success"));
   const context = useMemo(() => ({ locked, start, takePhotoDraft }), [locked, ownerId, t]);

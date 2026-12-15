@@ -1,3 +1,5 @@
+import { withInteractionFeedback } from "../layout/interactionFeedback";
+import { LoadError } from "../layout/LoadError";
 import { describeActionError } from "../../api/describeActionError";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -65,6 +67,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [listRetry, setListRetry] = useState(0);
   const [revision, setRevision] = useState(0);
   const artworkPopup = useExhibitionArtworkNavigation(JSON.stringify([exhibitionId, session?.userId ?? "guest", queue, filter]));
   const previewMatch = manage && artworkPopup.workId?.startsWith("duplicate:");
@@ -81,6 +86,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const previewExhibition = match?.exhibition_id ?? exhibitionId;
   const previewSubmission = match?.submission_id ?? selected?.submission_id;
   const [work, setWork] = useState<Work | null>(null);
+  const [previewError, setPreviewError] = useState("");
+  const [previewRetry, setPreviewRetry] = useState(0);
+  const [blockPageError, setBlockPageError] = useState("");
   const [workLoading, setWorkLoading] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
   const [reason, setReason] = useState("");
@@ -144,13 +152,14 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     let active = true;
     getExhibition(exhibitionId).then(item => { if (active) setExhibition(item); }).catch(cause => { if (active) setError(message(cause)); });
     return () => { active = false; };
-  }, [exhibitionId, authorized, language]);
+  }, [exhibitionId, authorized, language, listRetry]);
   useEffect(() => {
     if (!authorized) return;
     let active = true;
     generation.current += 1;
     const refresh = !manage && uploadRevision > 0 && lastList.current === listKey;
     lastList.current = listKey;
+    setListError(""); setPageError("");
     if(!refresh){setLoading(true);setItems([]);setCursor(null);} setError("");
     const pages=refresh?Math.max(1,Math.ceil(items.length/20)):1;
     const load=async()=>{
@@ -166,26 +175,26 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     load().then(page => {
       if(!page)return;
       if (active) { setItems(page.items); setCursor(page.next_cursor); }
-    }).catch(cause => { if (active) setError(message(cause)); }).finally(() => { if (active) setLoading(false); });
+    }).catch(cause => { if (active) setListError(message(cause)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; generation.current += 1; };
-  }, [exhibitionId, queue, status, manage, revision, authorized, language, uploadRevision, listKey]);
+  }, [exhibitionId, queue, status, manage, revision, authorized, language, uploadRevision, listKey, listRetry]);
   useEffect(() => {
     if (!manage || !authorized) return;
     let active = true;
     getBlocks(exhibitionId).then(page => { if (active) { setBlocks(page.items); setBlockCursor(page.next_cursor); } }).catch(cause => { if (active) setError(message(cause)); });
     return () => { active = false; };
-  }, [exhibitionId, manage, authorized, revision]);
+  }, [exhibitionId, manage, authorized, revision, listRetry]);
   useEffect(() => {
-    setWork(null);
+    setWork(null); setPreviewError("");
     if (!selected || !previewSubmission || selected.artwork_available === false) { setWorkLoading(false); return; }
     const controller = new AbortController();
     let active = true; setWorkLoading(true);
     const request = selected.status === "deleted" && !selected.archived_preview
       ? getWork(selected.work_id, controller.signal)
       : getSubmissionArtwork(previewExhibition, previewSubmission, scope, controller.signal);
-    request.then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setError(message(cause)); artworkPopup.close(); } }).finally(() => { if (active) setWorkLoading(false); });
+    request.then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setPreviewError(message(cause)); } }).finally(() => { if (active) setWorkLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [previewExhibition, previewSubmission, selected?.status, selected?.artwork_available, scope]);
+  }, [previewExhibition, previewSubmission, selected?.status, selected?.artwork_available, scope, previewRetry]);
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
@@ -196,20 +205,20 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   async function more() {
     if (cursor === null || busy || loading) return;
     const current = generation.current;
-    setBusy(true); setError("");
+    setBusy(true); setPageError("");
     try {
       const page = await getSubmissions(exhibitionId, queue, cursor, status);
       if (current !== generation.current) return;
       setItems(previous => [...new Map([...previous, ...page.items].map(item => [recordKey(item), item])).values()]); setCursor(page.next_cursor);
-    } catch (cause) { if (current === generation.current) setError(message(cause)); }
+    } catch (cause) { if (current === generation.current) setPageError(message(cause)); }
     finally { setBusy(false); }
   }
   function ask(item: Submission, kind: Action["kind"]) { setReason(""); setError(""); setAction({ item, kind }); }
   async function moreBlocks() {
     if (blockCursor === null || busy) return;
-    setBusy(true); setError("");
+    setBusy(true); setBlockPageError("");
     try { const page = await getBlocks(exhibitionId, blockCursor); setBlocks(previous => [...new Map([...previous, ...page.items].map(item => [item.user_id, item])).values()]); setBlockCursor(page.next_cursor); }
-    catch (cause) { setError(message(cause)); }
+    catch (cause) { setBlockPageError(message(cause)); }
     finally { setBusy(false); }
   }
   async function perform() {
@@ -266,11 +275,11 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   async function toggleLike(target: Work) {
     const next = !target.liked_by_me;
     setWork({ ...target, liked_by_me: next, like_count: target.like_count + (next ? 1 : -1) });
-    try { await setWorkLike(target.work_id, next); } catch (cause) { setWork(target); setError(message(cause)); }
+    try { await withInteractionFeedback(t, "like", next, setWorkLike(target.work_id, next)); } catch { setWork(target); }
   }
   async function toggleSave(target: Work) {
     setWork({ ...target, saved_by_me: !target.saved_by_me });
-    try { await setWorkSave(target.work_id, !target.saved_by_me); } catch (cause) { setWork(target); setError(message(cause)); }
+    try { await withInteractionFeedback(t, "save", !target.saved_by_me, setWorkSave(target.work_id, !target.saved_by_me)); } catch { setWork(target); }
   }
   if (!session) return <Navigate replace to={`/${language}/login`}/>;
   if (!authorized) return <Navigate replace to={`/${language}/exhibition/${exhibitionId}`}/>;
@@ -305,14 +314,11 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         </button>)}
     </nav>}
     {checkParticipation && eligibility === "failed" && (
-      <p className="error-message" role="alert">
-        {t("exhibitions.eligibilityFailed")}{" "}
-        <button type="button" onClick={() => setEligibilityRetry(value => value + 1)}>{t("feed.retry")}</button>
-      </p>
+      <LoadError message={t("exhibitions.eligibilityFailed")} retry={() => setEligibilityRetry(value => value + 1)} />
     )}
-    {error && !action && <p className="error-message" role="alert">{error}</p>}
+    {(listError || (error && !action)) && <LoadError message={listError || error} retry={() => setListRetry(n => n+1)} busy={busy || loading}/>}
     {loading ? <p role="status">{t("exhibitions.loading")}</p> : <section className="exhibition-record-list" data-review={manage} aria-label={t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}>
-      {!items.length && !error && <p className="exhibition-section-empty">{t(history ? "exhibitions.noHistory" : !manage ? "exhibitions.noSubmissions" : section === "withdrawals" ? "exhibitions.noRequests" : "exhibitions.noPending")}</p>}
+      {!items.length && !error && !listError && <p className="exhibition-section-empty">{t(history ? "exhibitions.noHistory" : !manage ? "exhibitions.noSubmissions" : section === "withdrawals" ? "exhibitions.noRequests" : "exhibitions.noPending")}</p>}
       {items.map(item => <article className="exhibition-submission-record" data-review={manage} data-personal={!manage} data-queue={queue} key={recordKey(item)} onClick={event => {
         if (event.defaultPrevented || !(event.target instanceof Element)) return;
         const trigger = event.currentTarget.querySelector<HTMLButtonElement>(".exhibition-record-open");
@@ -368,7 +374,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           </>}
         </div>
       </article>)}
-      {cursor !== null && <button className="pagination-load-more" disabled={busy} onClick={() => void more()}>{t("exhibitions.more")}</button>}
+      {pageError ? <LoadError message={pageError} busy={busy} retry={() => void more()}/> : cursor !== null && <button className="pagination-load-more" disabled={busy} onClick={() => void more()}>{t("exhibitions.more")}</button>}
     </section>}
     {manage && <section className="exhibition-record-list" aria-labelledby="exhibition-blocked-heading">
       <h2 id="exhibition-blocked-heading">{t("exhibitions.blocked")}</h2>
@@ -385,9 +391,15 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         </div>
       </article>)}
       {!blocks.length && <p className="exhibition-section-empty">{t("exhibitions.noBlocks")}</p>}
-      {blockCursor !== null && <button className="pagination-load-more" type="button" disabled={busy}
+      {blockPageError ? <LoadError message={blockPageError} busy={busy} retry={() => void moreBlocks()}/> : blockCursor !== null && <button className="pagination-load-more" type="button" disabled={busy}
         onClick={() => void moreBlocks()}>{t("exhibitions.more")}</button>}
     </section>}
+    {previewError && selected && <ExhibitionArtworkDialog title={selected.title} onClose={artworkPopup.close}>
+      <div className="artwork-modal exhibition-artwork-popup-state">
+        <button type="button" onClick={artworkPopup.close}>{t("works.closeDetails")}</button>
+        <LoadError message={previewError} retry={() => setPreviewRetry(value => value + 1)}/>
+      </div>
+    </ExhibitionArtworkDialog>}
     {workLoading && <p role="status">{t("exhibitions.loading")}</p>}
     {selected?.artwork_available === false && <ExhibitionArtworkDialog title={selected.title} onClose={artworkPopup.close}>
       <section className="exhibition-submission-context">

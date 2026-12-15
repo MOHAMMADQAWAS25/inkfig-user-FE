@@ -1,5 +1,7 @@
 # Frontend decisions
 
+2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). Success lasts two seconds and action errors six. Keep interactive upload recovery controls and validation messages available until handled.
+
 2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). Count visible works in the existing profile query to avoid loading all three galleries or counting just the first page.
 
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). Filter restored IDs against active types before rendering or submitting, preserving their order. Keep historical artwork metadata intact.

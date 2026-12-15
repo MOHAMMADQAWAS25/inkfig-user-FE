@@ -1,3 +1,5 @@
+import { LoadError } from "../layout/LoadError";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { IMAGE_PICKER_ACCEPT, ImageConversionError, normalizeUploadImage } from "../../lib/normalizeUploadImage";
 import { describeActionError } from "../../api/describeActionError";
 import { numberLocale } from "../../i18n/numberLocale";
@@ -80,7 +82,9 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editorError, setEditorError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [listRetry, setListRetry] = useState(0);
+  const [eligibilityRetry, setEligibilityRetry] = useState(0);
+  const [eligibilityFailed, setEligibilityFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<ExhibitionInput>({
     name: "",
@@ -157,20 +161,21 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
     return () => {
       active = false;
     };
-  }, [exhibitionId, creating]);
+  }, [exhibitionId, creating, listRetry]);
   useEffect(() => {
     setAvailable(false);
+    setEligibilityFailed(false);
     if (!canParticipate || !exhibitionId || !selected) return;
     let active = true;
     getEligibleExhibitions(0, exhibitionId).then(page => {
       if (active) setAvailable(page.items.length > 0);
-    }).catch(cause => { if (active) failure(cause); });
+    }).catch(() => { if (active) setEligibilityFailed(true); });
     return () => { active = false; };
-  }, [session?.userId, canParticipate, exhibitionId, selected?.participation_open]);
+  }, [session?.userId, canParticipate, exhibitionId, selected?.participation_open, eligibilityRetry]);
   async function run(task: () => Promise<void>) {
     setBusy(true);
     setError("");
-    setNotice("");
+
     try {
       await task();
     } catch (cause) {
@@ -215,7 +220,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
 
     setBusy(true);
     setError("");
-    setNotice("");
+
     try {
       const preparedLogo = logo ? await normalizeUploadImage(logo, ["image/png", "image/webp"], 2 * 1024 * 1024, 2048) : null;
       const preparedBanner = banner ? await normalizeUploadImage(banner, ["image/jpeg", "image/png", "image/webp"], 10 * 1024 * 1024) : null;
@@ -244,7 +249,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
         navigate(`/${language}/exhibition/${saved.exhibition_id}`, { replace: true });
         return;
       }
-      setNotice(t("exhibitions.saved"));
+      showActionSuccess(t("exhibitions.saved"));
       if (exhibitionId) await refresh();
       else {
         const page = await loadSections();
@@ -319,13 +324,12 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
         </header>}
         {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} available={available && !!selected?.participation_open} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
         {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
-        {(error || gallery.error) && (
-          <p className="form-message error-message" role="alert">
-            {error || gallery.error?.message}
-          </p>
-        )}
-        {notice && <p role="status">{notice}</p>}
-        {gallery.error && !gallery.selected && <button className="pagination-load-more" disabled={gallery.loading} onClick={() => void run(gallery.refresh)}>{t("feed.retry")}</button>}
+        {eligibilityFailed && <LoadError message={t("exhibitions.eligibilityFailed")} retry={() => setEligibilityRetry(n => n + 1)}/>}
+        {!exhibitionId && error && <LoadError message={error} busy={loading || busy} retry={() => setListRetry(n => n + 1)}/>}
+        {exhibitionId && !gallery.selected && gallery.error && <LoadError
+          message={describeActionError(gallery.error, t, t("exhibitions.failed"))}
+          busy={gallery.loading || busy} retry={() => void run(gallery.refresh)}/>}
+        {exhibitionId && selected && error && !gallery.error && <p className="error-message" role="alert">{error}</p>}
         {(exhibitionId ? gallery.loading : loading) ? (
           <div className="exhibition-loading" role="status">
             <span className="sr-only">{t("exhibitions.loading")}</span>
@@ -421,18 +425,14 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
                 {submissions.map(item => <ExhibitionArtworkCard key={`${session?.userId ?? "guest"}:${item.submission_id}`} item={item} exhibitionId={selected.exhibition_id} votingOpen={exhibitionPeriod(selected, now) === "current"} onOpen={openArtwork}/>)}
               </div>
               {!submissions.length && !gallery.works.isError && <p>{t("exhibitions.noSubmissions")}</p>}
-              {(gallery.works.isError || gallery.works.hasNextPage) && (
-                <button
-                  className="pagination-load-more"
-                  disabled={busy || gallery.works.isFetching}
-                  onClick={() =>
-                    void run(async () => {
-                      if (gallery.works.isFetchNextPageError || !gallery.works.isError) await gallery.works.fetchNextPage({ throwOnError: true });
-                      else await gallery.works.refetch({ throwOnError: true });
-                    })
-                  }
-                >
-                  {t(gallery.works.isError ? "feed.retry" : "exhibitions.more")}
+              {gallery.works.isError ? <LoadError message={t("works.loadFailed")} busy={busy || gallery.works.isFetching}
+                retry={() => void run(async () => {
+                  if (gallery.works.isFetchNextPageError) await gallery.works.fetchNextPage({ throwOnError: true });
+                  else await gallery.works.refetch({ throwOnError: true });
+                })}/> : gallery.works.hasNextPage && (
+                <button className="pagination-load-more" disabled={busy || gallery.works.isFetching}
+                  onClick={() => void run(async () => { await gallery.works.fetchNextPage({ throwOnError: true }); })}>
+                  {t("exhibitions.more")}
                 </button>
               )}
               </section>}

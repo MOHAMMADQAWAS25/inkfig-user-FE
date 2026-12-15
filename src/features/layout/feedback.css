@@ -1,0 +1,40 @@
+.load-error, .error-message[role="alert"], .settings-alert.error, .admin-error[role="alert"], .confirmation-error[role="alert"] {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 48%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 9%, var(--surface));
+  color: var(--text);
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px auto;
+  width: fit-content;
+  grid-column: 1 / -1;
+}
+.load-error > svg { color: var(--danger); flex: none; }
+.load-error > span { flex: 1 1 12ch; min-width: 0; }
+.load-error > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.load-error > button:hover:not(:disabled) { border-color: var(--primary); }
+.load-error > button:disabled { opacity: .65; cursor: wait; }

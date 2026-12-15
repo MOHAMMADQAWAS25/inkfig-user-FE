@@ -1,3 +1,5 @@
+import { DialogActionError } from "../layout/FeedbackToast";
+import { LoadError } from "../layout/LoadError";
 import { useMediaRenewal } from "../works/useMediaRenewal";
 import { describeActionError } from "../../api/describeActionError";
 import { useConfirmAction } from "../layout/useConfirmAction";
@@ -54,6 +56,7 @@ function ReportThumbnail({item}:{item:ReportItem}){
 }
 export function AdminReportsPage(){
  const {session}=useAuth();const {language,t}=useI18n();
+ const [loadFailure,setLoadFailure]=useState<"first"|"more"|null>(null);
  const [items,setItems]=useState<ReportItem[]>([]);const [filter,setFilter]=useState<Filter>("pending");const [cursor,setCursor]=useState<number|null>(null);const [loading,setLoading]=useState(true);const [loadingMore,setLoadingMore]=useState(false);const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState("");
  const confirmation = useConfirmAction();
  const canManage=Boolean(session&&hasPermission(session.permissions,"reports.manage"));
@@ -69,22 +72,24 @@ export function AdminReportsPage(){
  const visible=items.filter(item=>filter==="all"||item.status===filter);
  const [total,setTotal]=useState(0);const [typeCounts,setTypeCounts]=useState({all:0,work:0,user:0});
  const selected=visible.find(item=>item.report_id===selectedId)??null;
+ const [previewFailed,setPreviewFailed]=useState(false);
+ const [previewRetry,setPreviewRetry]=useState(0);
  const selectedWorkId=previewableWorkId(selected);
  const selectedProfileId=selected?.target_type==="user"?selected.target_user_id:null;
  useEffect(()=>{
-  setPreview(null);
+  setPreview(null);setPreviewFailed(false);
   if(!selectedWorkId&&!selectedProfileId){setPreviewLoading(false);return;}
   let active=true;
   setPreviewLoading(true);
   const request=selectedWorkId?getWork(selectedWorkId):getPublicProfile(selectedProfileId!);
-  request.then(value=>{if(active)setPreview(value);}).catch(()=>undefined).finally(()=>{if(active)setPreviewLoading(false);});
+  request.then(value=>{if(active)setPreview(value);}).catch(()=>{if(active)setPreviewFailed(true);}).finally(()=>{if(active)setPreviewLoading(false);});
   return()=>{active=false;};
- },[selectedWorkId,selectedProfileId]);
+ },[selectedWorkId,selectedProfileId,previewRetry]);
  const generation=useRef(0);
  async function load(append=false){
   const next=append?cursor:undefined;if(append&&next===null)return;
   const request=++generation.current;
-  setLoadingMore(append);setLoading(!append);setError("");
+  setLoadingMore(append);setLoading(!append);setError("");setLoadFailure(null);
   try{
    const offset=next??0;
    const page=await getReports(filter==="all"?undefined:filter,offset,{targetType:type==="all"?undefined:type,reasonCode:reason==="all"?undefined:reason,sort:oldest?"oldest":"newest"});
@@ -92,7 +97,7 @@ export function AdminReportsPage(){
    setTotal(page.total??0);if(page.type_counts)setTypeCounts(page.type_counts);
    setItems(current=>Array.from(new Map([...(append?current:[]),...page.items].map(item=>[item.report_id,item])).values()));
    setCursor(page.next_cursor!==null&&page.next_cursor>offset?page.next_cursor:null);
-  }catch{if(request===generation.current)setError(t("reports.loadFailed"));}
+  }catch{if(request===generation.current)setLoadFailure(append?"more":"first");}
   finally{if(request===generation.current){setLoading(false);setLoadingMore(false);}}
  }
  useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);setTypeCounts({all:0,work:0,user:0});if(canManage&&section==="reports")void load();return()=>{generation.current++;};},[canManage,filter,type,reason,oldest,session?.userId,section]);
@@ -155,18 +160,20 @@ export function AdminReportsPage(){
  </div>
  {section==="content" ? <ContentReviewQueue reviewerId={session.userId}/> : <section className="moderation-dashboard" aria-label={t("reports.queue")}>
  <div className="moderation-toolbar"><div className="moderation-tabs" role="group" aria-label={t("reports.filterType")}>{(["all","work","user"] as const).map(value=><button key={value} type="button" className={type===value?"active":""} aria-pressed={type===value} onClick={()=>changeType(value)}>{t(`reports.type.${value}`)}<span>{typeCounts[value]}</span></button>)}</div><div className="moderation-filters"><select aria-label={t("reports.reason")} value={reason} onChange={event=>setReason(event.target.value)}><option value="all">{t("reports.allReasons")}</option>{reasons.map(value=><option key={value} value={value}>{t(`reports.reason.${value}` as TranslationKey)}</option>)}</select><select aria-label={t("reports.filterStatus")} value={filter} onChange={event=>setFilter(event.target.value as Filter)}><option value="all">{t("reports.status.all")}</option>{(["pending","reviewed","dismissed","actioned"] as ReportStatus[]).map(value=><option key={value} value={value}>{t(`reports.status.${value}` as TranslationKey)}</option>)}</select><select aria-label={t("reports.sort")} value={oldest?"oldest":"newest"} onChange={event=>setOldest(event.target.value==="oldest")}><option value="newest">{t("reports.newest")}</option><option value="oldest">{t("reports.oldest")}</option></select></div></div>
- {!selected&&error&&<p className="admin-error" role="alert">{error}</p>}
+ {loadFailure&&<LoadError message={t("reports.loadFailed")} retry={()=>void load(loadFailure==="more")}/>}
+ {!selected&&error&&!busy&&<DialogActionError message={error}/>}
  <div className="moderation-layout"><div className="moderation-table-panel">
- {loading?<p className="reports-state" role="status">{t("reports.loading")}</p>:error&&visible.length===0?null:visible.length===0?<div className="admin-empty"><Flag size={34}/><h3>{t("reports.empty")}</h3><p>{t("reports.emptyDescription")}</p></div>:<div className="moderation-table-scroll"><table className="moderation-table"><thead><tr><th>{t("reports.report")}</th><th>{t("reports.typeLabel")}</th><th>{t("reports.reason")}</th><th>{t("reports.reporter")}</th><th>{t("reports.date")}</th><th>{t("reports.statusLabel")}</th></tr></thead><tbody>{visible.map(item=><tr key={item.report_id} className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><span>{item.reporter_name.charAt(0).toLocaleUpperCase(language)}</span>{item.reporter_name}</Link></td><td><time>{date(item.created_at)}</time></td><td><span className={`report-status ${item.status}`}>{t(`reports.status.${item.status}` as TranslationKey)}</span></td></tr>)}</tbody></table></div>}
- <footer className="moderation-table-footer"><small>{t("reports.loadedCount").replace("{count}",String(visible.length)).replace("{total}",String(total))}</small>{cursor!==null&&<button className="pagination-load-more" type="button" disabled={loadingMore||loading} onClick={()=>void load(true)}>{t(loadingMore?"reports.loading":"reports.loadMore")}</button>}</footer></div>
+ {loading?<p className="reports-state" role="status">{t("reports.loading")}</p>:loadFailure&&visible.length===0?null:visible.length===0?<div className="admin-empty"><Flag size={34}/><h3>{t("reports.empty")}</h3><p>{t("reports.emptyDescription")}</p></div>:<div className="moderation-table-scroll"><table className="moderation-table"><thead><tr><th>{t("reports.report")}</th><th>{t("reports.typeLabel")}</th><th>{t("reports.reason")}</th><th>{t("reports.reporter")}</th><th>{t("reports.date")}</th><th>{t("reports.statusLabel")}</th></tr></thead><tbody>{visible.map(item=><tr key={item.report_id} className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><span>{item.reporter_name.charAt(0).toLocaleUpperCase(language)}</span>{item.reporter_name}</Link></td><td><time>{date(item.created_at)}</time></td><td><span className={`report-status ${item.status}`}>{t(`reports.status.${item.status}` as TranslationKey)}</span></td></tr>)}</tbody></table></div>}
+ <footer className="moderation-table-footer"><small>{t("reports.loadedCount").replace("{count}",String(visible.length)).replace("{total}",String(total))}</small>{!loadFailure&&cursor!==null&&<button className="pagination-load-more" type="button" disabled={loadingMore||loading} onClick={()=>void load(true)}>{t(loadingMore?"reports.loading":"reports.loadMore")}</button>}</footer></div>
  {selected&&<ReportDetailsDialog title={t("reports.detailsTitle")} closeLabel={t("reports.closeDetails")} busy={!!busy || confirmation.busy} onClose={()=>setSelectedId(null)}>
  <div className="moderation-detail-columns"><div className="moderation-detail-media" dir={language==="ar"?"rtl":"ltr"}>
  {previewLoading ? <p role="status">{t("reports.previewLoading")}</p>
+   : previewFailed ? <LoadError message={t("reports.loadFailed")} retry={()=>setPreviewRetry(n=>n+1)}/>
    : workPreview ? <OpenedArtworkMedia work={workPreview} t={t} readOnly />
    : profilePreview?.avatar_url ? <ProfileAvatar className="moderation-profile-preview" name={selected.target_user_name} url={profilePreview.avatar_url} language={language} alt={selected.target_user_name}/>
    : <div className="moderation-preview-placeholder">{selected.target_type==="work"?<FileImage size={44}/>:<UserRound size={44}/>}</div>}
  </div><div className="moderation-detail-content" dir={language==="ar"?"rtl":"ltr"}>
- {error&&<p className="admin-error" role="alert">{error}</p>}
+ {error&&!busy&&<DialogActionError message={error}/>}
  {workPreview
    ? <OpenedArtworkDetails work={workPreview} language={language} title={<h2 className="opened-artwork-title">{workPreview.title}</h2>} />
    : <><h2>{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}>{selected.target_user_name}<ExternalLink size={14}/></Link></>}

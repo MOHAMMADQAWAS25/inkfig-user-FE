@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileImage, ShieldAlert, Video, X } from "lucide-react";
@@ -81,8 +82,7 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
     </div></div>
     <div className="moderation-table-panel">
       {query.isPending ? <p className="reports-state" role="status">{t("reports.loading")}</p> :
-        query.isError && items.length === 0 ? <div className="admin-empty"><p role="alert">{t("reports.loadFailed")}</p>
-          <button type="button" className="text-button" onClick={() => void query.refetch()}>{t("feed.retry")}</button></div> :
+        query.isError && items.length === 0 ? <LoadError message={t("reports.loadFailed")} retry={() => void query.refetch()} busy={query.isFetching}/> :
         items.length === 0 ? <div className="admin-empty"><ShieldAlert size={30}/><h3>{t("contentReview.empty")}</h3></div> :
         <div className="moderation-table-scroll"><table className="moderation-table"><thead><tr>
           <th>{t("reports.type.work")}</th><th>{t("reports.typeLabel")}</th><th>{t("contentReview.flag")}</th>
@@ -100,8 +100,9 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
           <td><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time></td>
           <td><span className={`report-status ${item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
         </tr>)}</tbody></table></div>}
-      {query.isFetchNextPageError ? <p className="reports-state" role="alert">{t("reports.loadFailed")}</p> : null}
-      {query.hasNextPage ? <footer className="moderation-table-footer">
+      {query.isError && items.length > 0 && <LoadError message={t("reports.loadFailed")} busy={query.isFetching}
+        retry={() => query.isFetchNextPageError ? void query.fetchNextPage() : void query.refetch()}/>}
+      {query.hasNextPage && !query.isError ? <footer className="moderation-table-footer">
         <button className="pagination-load-more" type="button" disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}>{t(query.isFetchingNextPage ? "reports.loading" : "reports.loadMore")}</button>
       </footer> : null}

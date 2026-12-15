@@ -1,3 +1,4 @@
+import { ActionSuccessFeedback } from "../src/features/layout/ActionSuccessFeedback";
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -54,7 +55,7 @@ it("does not change the card layout after loading a wide legacy image",async()=>
 function Probe() { const location = useLocation(); return <output data-testid="route">{location.pathname}{location.search}</output>; }
 function mount(language = "en", state: object | null = null) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[{ pathname: `/${language}/artwork/one`, state }]}><I18nProvider><Routes><Route path="/:language/artwork/:workId" element={<Page />} /><Route path="*" element={<div>Origin</div>} /></Routes><Probe /></I18nProvider></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[{ pathname: `/${language}/artwork/one`, state }]}><I18nProvider><ActionSuccessFeedback/><Routes><Route path="/:language/artwork/:workId" element={<Page />} /><Route path="*" element={<div>Origin</div>} /></Routes><Probe /></I18nProvider></MemoryRouter></QueryClientProvider>);
   return client;
 }
 beforeEach(() => {

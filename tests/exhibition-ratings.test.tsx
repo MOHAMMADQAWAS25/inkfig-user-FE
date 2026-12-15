@@ -1,3 +1,4 @@
+import { ActionSuccessFeedback } from "../src/features/layout/ActionSuccessFeedback";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ function Probe(){const location=useLocation();return <output data-testid="route"
 function mount(rating:RatingState=initial,options:{language?:"en"|"ar";open?:boolean;card?:boolean}={}){
   const language=options.language??"en";
   const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}}); clients.push(client);
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/${language}/exhibition/event`]}><Routes><Route path="/:language/*" element={<I18nProvider>
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/${language}/exhibition/event`]}><Routes><Route path="/:language/*" element={<I18nProvider><ActionSuccessFeedback/>
     {options.card?<ExhibitionArtworkCard onOpen={openArtwork} exhibitionId="event" votingOpen={options.open??true} item={{submission_id:"submission",work_id:"art",user_id:"artist",artist_name:"Artist",title:"Painting",image_url:"/art.png",status:"approved",rejection_reason:null,created_at:"2026-11-01T10:00:00Z",rating}}/>:
       <ExhibitionRatingControls exhibitionId="event" workId="art" rating={rating} votingOpen={options.open??true}/>}
     <Probe/>

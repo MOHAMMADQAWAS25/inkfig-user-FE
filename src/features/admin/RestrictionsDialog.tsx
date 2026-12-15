@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { describeActionError } from "../../api/describeActionError";
@@ -81,9 +82,10 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
   return <ConfirmationDialog title={t("blocks.title")} subject={name}
     confirmLabel={ready ? label : t("exhibitions.confirm")} confirmDisabled={!ready}
     busy={busy} danger={!!ready && !blocked} onConfirm={() => void save()} onCancel={onClose}
-    error={error || (access.error ? describeActionError(access.error, t, t("admin.loadFailed")) : "")}>
+    error={error}>
     {access.isPending && <p role="status">{t("admin.loading")}</p>}
-    {access.isError && <button type="button" className="restriction-more" onClick={() => void access.refetch()}>{t("admin.tryAgain")}</button>}
+    {access.isError && <LoadError message={describeActionError(access.error, t, t("admin.loadFailed"))}
+      label={t("admin.tryAgain")} busy={access.isFetching} retry={() => void access.refetch()}/>}
     {state && <fieldset disabled={busy} className="restriction-options">
       {scopes.map(key => <label key={key} className="restriction-option">
         <input type="radio" name="scope" checked={scope === key} onChange={() => { setScope(key); setError(""); }}/>
@@ -99,10 +101,10 @@ export function RestrictionsDialog({userId, name, participationOnly, onClose}: P
             {item.name} · {new Date(item.event_at).toLocaleDateString(language)}{item.reason ? " · " + t("blocks.blocked") : ""}
           </option>)}
         </select>
-        {exhibitions.isError && <p role="alert">{t("admin.loadFailed")}</p>}
-        {(exhibitions.hasNextPage || exhibitions.isError) && <button type="button" className="restriction-more"
-          disabled={exhibitions.isFetching} onClick={() => void (exhibitions.data ? exhibitions.fetchNextPage() : exhibitions.refetch())}>
-          {t(exhibitions.isError ? "admin.tryAgain" : "exhibitions.more")}</button>}
+        {exhibitions.isError ? <LoadError message={t("admin.loadFailed")} label={t("admin.tryAgain")}
+          busy={exhibitions.isFetching} retry={() => exhibitions.isFetchNextPageError ? void exhibitions.fetchNextPage() : void exhibitions.refetch()}/>
+          : exhibitions.hasNextPage && <button type="button" className="restriction-more"
+            disabled={exhibitions.isFetching} onClick={() => void exhibitions.fetchNextPage()}>{t("exhibitions.more")}</button>}
         {exhibition && (blocked ? <blockquote dir="auto">{exhibition.reason}</blockquote> :
           <label>{t("exhibitions.reason")}<textarea required minLength={3} maxLength={255} value={reason}
             onChange={e => setReason(e.target.value)}/></label>)}

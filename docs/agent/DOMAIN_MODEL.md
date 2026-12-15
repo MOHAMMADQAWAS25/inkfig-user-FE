@@ -1,5 +1,7 @@
 # Frontend domain vocabulary
 
+2026-12-15 - [INKFIG-WEB-FEEDBACK-056](../collaboration/tasks/INKFIG-WEB-FEEDBACK-056.md). Failed optimistic likes, saves and follows must propagate back to the caller for rollback. A failed list request differs from an empty list.
+
 2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). Section likes count the viewer's liked artworks. The header like_count still measures likes received. Exclude unpublished works and inactive artists.
 
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). work_types.delete permits deactivation only. New uploads and attempts require active types, while edits may keep previously assigned types.

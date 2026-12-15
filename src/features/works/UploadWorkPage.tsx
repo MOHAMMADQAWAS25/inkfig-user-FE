@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { IMAGE_PICKER_ACCEPT, isConvertibleImage, normalizeUploadImage } from "../../lib/normalizeUploadImage";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
@@ -185,6 +186,7 @@ function UploadForm() {
    setPreview({file:previewFile,url});
    return()=>URL.revokeObjectURL(url);
  },[previewFile]);
+ const [linkError,setLinkError]=useState("");
  const [types,setTypes]=useState<WorkType[]>(()=>readCachedWorkTypes() ?? []); const [file,setFile]=useState<File|null>(null); const [selectedIds,setTypeIds]=useState<string[]>([]); const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [links,setLinks]=useState([{label:"",url:""}]); const [error,setError]=useState("");
  function rejectLongVideo() {
    setFile(null);
@@ -269,10 +271,14 @@ function UploadForm() {
    setDescription(draft.description);
    setLinks(draft.links.length ? draft.links : [{label:"",url:""}]);
  }, [exhibitionId, locationKey, takePhotoDraft, sourceId]);
+ const [sourceRetry, setSourceRetry] = useState(0);
+ const [accessRetry, setAccessRetry] = useState(0);
+ const [accessError, setAccessError] = useState("");
  useEffect(()=>{
    if(!sourceId || !exhibitionId || !session?.userId) return;
    const controller=new AbortController();
    const {signal}=controller;
+   setError("");
    void Promise.all([
      getAttempts(exhibitionId,sourceId,"mine",signal),
      getSubmissionArtwork(exhibitionId,sourceId,"mine",signal)
@@ -290,7 +296,7 @@ function UploadForm() {
      setLinks(work.links.length?work.links.map(link=>({url:link.url,label:link.label??""})):[{label:"",url:""}]);
    }).catch(cause=>{if(!signal.aborted)setError(describeActionError(cause,t,t("exhibitions.failed")));});
    return ()=>controller.abort();
- },[exhibitionId,sourceId,session?.userId]);
+ },[exhibitionId,sourceId,session?.userId,sourceRetry]);
  // Restored selections may refer to categories retired since the original upload.
  // Use the same ordered set for the picker, submit validation and every payload.
  const typeIds = selectedIds.filter(id => types.some(type => type.type_id === id));
@@ -307,7 +313,7 @@ function UploadForm() {
  },[typesRequest,sourceId]);
  const [exhibitionName,setExhibitionName]=useState("");
  const [exhibitionReady,setExhibitionReady]=useState(false);
- useEffect(()=>{setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language]);
+ useEffect(()=>{setAccessError("");setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setAccessError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language,accessRetry]);
  if(!session) return <Navigate replace to={`/${language}/login`} />;
  if(!hasPermission(session.permissions,"works.upload")) return <Navigate replace to={`/${language}`} />;
  function fileErrorMessage(selectedFile:File){const issue=validateWorkFile(selectedFile);if(issue==="empty")return t("works.emptyFile");if(issue==="too-large")return t("works.fileTooLarge");if(issue==="unsupported")return t("works.unsupportedFile");return null;}
@@ -346,12 +352,14 @@ function UploadForm() {
  function updateLink(index:number,field:"label"|"url",value:string){setLinks(current=>current.map((link,i)=>i===index?{...link,[field]:value}:link));}
  async function submit(event: FormEvent) {
    event.preventDefault();
+   setLinkError("");
    if (sendingRef.current || typesStatus !== "ready" || (sourceId && (!previous || !exhibitionId)) || convertingAvi || convertingImage || !typeIds.length || (exhibitionId && !exhibitionReady)) return;
    if (title.trim().length < 3 || title.trim().length > 60 || description.length > 1000) { setError(t("validation.artworkText")); return; }
    const used = links.filter(link => link.url.trim() || link.label.trim());
    const linkIssue = validateWorkLinks(used);
    if (linkIssue) {
-     setError(t(linkIssue));
+     setError("");
+     setLinkError(t(linkIssue));
      return;
    }
    if (!file && previous && exhibitionId && sourceId) {
@@ -404,17 +412,19 @@ function UploadForm() {
    }
    navigate(exhibitionId ? `/${language}/exhibition/${exhibitionId}${sourceId?"/submissions":""}` : `/${language}`);
  }
- const relatedLinks = (<fieldset className="work-links-field"><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
-         {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={20} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>setLinks(current=>current.filter((_,i)=>i!==index))}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
+ const relatedLinks = (<fieldset className="work-links-field" onChange={()=>setLinkError("")}><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
+         {linkError && <p className="error-message" role="alert">{linkError}</p>}
+         {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={20} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>{setLinkError("");setLinks(current=>current.filter((_,i)=>i!==index));}}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
          {links.length >= MAX_WEB_WORK_LINKS && <small role="status">{t("works.linkLimit")}</small>}
          {links.length<MAX_WEB_WORK_LINKS&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
        </fieldset>);
  if(sourceId && !exhibitionId)return <Navigate replace to={`/${language}/exhibition`}/>;
- if(sourceId && !previous)return <main className="upload-page app-page-with-sidebar"><AppSidebar/><p role="status">{error || t("exhibitions.loading")}</p></main>;
+ if(sourceId && !previous)return <main className="upload-page app-page-with-sidebar"><AppSidebar/>{error ? <LoadError message={error} retry={()=>setSourceRetry(value=>value+1)}/> : <p role="status">{t("exhibitions.loading")}</p>}</main>;
  return <main className="upload-page app-page-with-sidebar"><AppSidebar/>
    <form className="upload-workspace form-stack" onSubmit={submit} aria-labelledby="upload-title">
      <div className="upload-details-column"><section className="upload-card upload-details">
        <header className="upload-heading"><span className="upload-heading-icon"><ImagePlus size={34} aria-hidden="true"/></span><div><h1 id="upload-title">{t(sourceId?"attempts.resubmit":"works.uploadTitle")}</h1><p>{t("works.uploadDescription")}</p></div></header>
+       {accessError && <LoadError message={accessError} retry={()=>setAccessRetry(value=>value+1)}/>}
        {previous && <section className="attempt-notice">
          <strong>{t("attempts.attempt")} #{previous.attempt.attempt_number+1} · {exhibitionName}</strong>
          <p>{t("exhibitions.rejectionReason")} · <bdi>{previous.attempt.rejection_reason}</bdi></p>
@@ -425,7 +435,7 @@ function UploadForm() {
          <p className="form-message" role="status">{t("works.retiredSelection")}</p>}
        {typesStatus==="ready"&&(types.length ? <WorkTypePicker types={types} value={typeIds} onChange={setTypeIds} disabled={false}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
        {typesStatus==="loading"&&<WorkTypePickerSkeleton/>}
-       {typesStatus==="error"&&<div className="form-message error-message" role="alert"><p>{t("works.loadFailed")}</p><button type="button" className="text-button" onClick={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}>{t("feed.retry")}</button></div>}
+       {typesStatus==="error"&&<LoadError message={t("works.loadFailed")} retry={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}/>}
        <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={1000} value={description} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/1000</small></label>
        {mobile&&relatedLinks}
        {videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}

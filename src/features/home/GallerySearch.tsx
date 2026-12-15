@@ -1,3 +1,4 @@
+import { LoadError } from "../layout/LoadError";
 import { Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
@@ -37,6 +38,8 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   const initialArtistName = initialParams.get("artistName") ?? "";
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedAccount, setSelectedAccount] = useState(() => accountFromSearch(initialParams));
+  const [suggestionsFailed, setSuggestionsFailed] = useState(false);
+  const [searchRetry, setSearchRetry] = useState(0);
   const [accountSuggestions, setAccountSuggestions] = useState<ProfileSearchResult[]>([]);
   const [accountSearchLoading, setAccountSearchLoading] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(0);
@@ -46,7 +49,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   const inputId = useId();
   const recentId = `${inputId}-recent`;
   const suggestionsId = `${inputId}-artists`;
-  const history = useSearchHistory(session?.userId);
+  const history = useSearchHistory(session?.userId, t);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const historyItems = visibleSearchHistory(history.items, searchQuery);
@@ -89,7 +92,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
     setHistoryOpen(false);
     inputRef.current?.focus();
   }
-  useEffect(()=>{if(mentionQuery===null||mentionQuery.trim().length<3 || mentionQuery.trim().length>60){setAccountSuggestions([]);setAccountSearchLoading(false);return;}let active=true;setAccountSuggestions([]);setAccountSearchLoading(true);const timer=window.setTimeout(()=>{searchProfiles(mentionQuery.trim()).then(items=>{if(active){setAccountSuggestions(items);setActiveSuggestion(0)}}).catch(()=>{if(active)setAccountSuggestions([])}).finally(()=>{if(active)setAccountSearchLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;window.clearTimeout(timer)};},[mentionQuery]);
+  useEffect(()=>{setSuggestionsFailed(false);if(mentionQuery===null||mentionQuery.trim().length<3 || mentionQuery.trim().length>60){setAccountSuggestions([]);setAccountSearchLoading(false);return;}let active=true;setAccountSuggestions([]);setAccountSearchLoading(true);const timer=window.setTimeout(()=>{searchProfiles(mentionQuery.trim()).then(items=>{if(active){setAccountSuggestions(items);setActiveSuggestion(0)}}).catch(()=>{if(active)setSuggestionsFailed(true)}).finally(()=>{if(active)setAccountSearchLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;window.clearTimeout(timer)};},[mentionQuery,searchRetry]);
   useDismissOnly(historyOpen || mentionQuery !== null, target => Boolean(searchRef.current?.contains(target)), () => {
     setMentionQuery(null);
     setHistoryOpen(false);
@@ -188,8 +191,8 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
         <SearchHints visible={!displayedSearch} artistSelected={selectedAccount!==null}/>
       </span>
       {(selectedAccount||searchQuery)&&<button className="search-clear-selection" type="button" aria-label={t("home.clearSearch")} title={t("home.clearSearch")} onClick={() => resetSearch()}><X size={19} aria-hidden="true"/></button>}
-      <AnimatedPresence open={showHistory}><RecentSearches id={recentId} items={historyItems} loading={history.loading} error={history.error} activeIndex={historyIndex} onSelect={selectRecent} onRemove={history.remove} onClear={history.clear} t={t}/></AnimatedPresence>
-      <AnimatedPresence open={mentionQuery!==null}>{mentionQuery!==null&&<div className="account-search-suggestions" id={suggestionsId} role="listbox">{mentionQuery.length===0?<p>{t("home.accountSearchHint")}</p>:accountSearchLoading?<p>{t("home.searchingAccounts")}</p>:accountSuggestions.length===0?<p>{t("home.noAccountsFound")}</p>:accountSuggestions.map((account,index)=><button id={`${suggestionsId}-${index}`} className={index===activeSuggestion?"active":""} type="button" role="option" aria-selected={index===activeSuggestion} key={account.user_id} onPointerDown={event=>event.preventDefault()} onClick={()=>selectAccount(account)}><span><ProfileAvatar name={account.full_name} url={account.avatar_url} language={language} className=""/></span><strong>{account.full_name}</strong></button>)}</div>}</AnimatedPresence>
+      <AnimatedPresence open={showHistory}><RecentSearches retry={history.refresh} id={recentId} items={historyItems} loading={history.loading} error={history.error} activeIndex={historyIndex} onSelect={selectRecent} onRemove={history.remove} onClear={history.clear} t={t}/></AnimatedPresence>
+      <AnimatedPresence open={mentionQuery!==null}>{mentionQuery!==null&&<div className="account-search-suggestions" id={suggestionsId} role="listbox">{mentionQuery.length===0?<p>{t("home.accountSearchHint")}</p>:accountSearchLoading?<p>{t("home.searchingAccounts")}</p>:suggestionsFailed?<LoadError message={t("accounts.searchFailed")} retry={()=>setSearchRetry(value=>value+1)}/>:accountSuggestions.length===0?<p>{t("home.noAccountsFound")}</p>:accountSuggestions.map((account,index)=><button id={`${suggestionsId}-${index}`} className={index===activeSuggestion?"active":""} type="button" role="option" aria-selected={index===activeSuggestion} key={account.user_id} onPointerDown={event=>event.preventDefault()} onClick={()=>selectAccount(account)}><span><ProfileAvatar name={account.full_name} url={account.avatar_url} language={language} className=""/></span><strong>{account.full_name}</strong></button>)}</div>}</AnimatedPresence>
     </form>
   );
 }
