@@ -19627,3 +19627,9 @@ Reopening the menu refreshes the global restriction. An open confirmation retain
 - Reused one category icon mapping across filters, artwork cards and details, category pickers, exhibitions, submission history, and category administration. Icons scale with their labels and inherit their color.
 - Categories outside the known catalog use a generic icon. No API or database changes. No migration required.
 - Verified with 780 frontend tests, TypeScript, and the Vite build.
+
+### 2026-12-15 - Group artwork categories on the upload page
+
+- Present Digital Art, Hand Art, and Video as group controls with the requested subcategory order. Other remains directly selectable and ungrouped catalog entries remain available.
+- Reuse the current icons, localization, checkbox behavior, and catalog IDs. The upload layout responds to screen width and language direction. No API changes. No migration required.
+- Verified grouping order and selection across groups with focused tests, TypeScript, and a Vite build.

@@ -435,7 +435,7 @@ function UploadForm() {
        <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input required minLength={3} maxLength={60} value={title} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/60</small></label>
        {typesStatus==="ready" && types.length > 0 && typeIds.length < selectedIds.length &&
          <p className="form-message" role="status">{t("works.retiredSelection")}</p>}
-       {typesStatus==="ready"&&(types.length ? <WorkTypePicker types={types} value={typeIds} onChange={setTypeIds} disabled={false}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
+       {typesStatus==="ready"&&(types.length ? <WorkTypePicker grouped types={types} value={typeIds} onChange={setTypeIds} disabled={false}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
        {typesStatus==="loading"&&<WorkTypePickerSkeleton/>}
        {typesStatus==="error"&&<LoadError message={t("works.loadFailed")} retry={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}/>}
        <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={1000} value={description} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/1000</small></label>
