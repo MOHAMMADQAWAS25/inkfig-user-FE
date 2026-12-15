@@ -19420,3 +19420,71 @@ The EC2 estimate excludes traffic, variable service usage and tax. A single inst
 
 - Scope the existing start alignment to all exhibition status badges in personal and reviewer submission details, including badges nested in a grid. The layout follows the document direction.
 - Verified with 771 frontend tests, TypeScript checks, and the production build. No migration required.
+
+## 2026-12-15 - Optional file deletion on flagged exhibition rejection
+
+### Request
+
+Let reviewers choose permanent file deletion when rejecting a flagged exhibition upload. Keep the decision and reason in history.
+
+### Changes
+
+- Default to retaining media. Only a pending, flagged exhibition upload with independent private files qualifies for deletion.
+- Register removal with the review transaction. Stop signing previews and prevent reuse. Remove tags and embeddings. Delete originals, private variants, video posters and staging copies after commit. Retry incomplete cleanup through scheduled repair.
+- Preserve metadata, history, rejection reason and participant notification. Require a new file for another attempt. Leave public posts, ordinary rejection, approvals and withdrawals unchanged.
+
+### Repositories
+
+- `inkfig-main-system` handles authorization, persistence and cleanup.
+- `inkfig-user-FE` handles the English and Arabic reviewer and participant UI.
+
+### Files
+
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` adds the checkbox and history placeholder.
+- `src/features/exhibitions/SubmissionAttempts.tsx` skips removed previews.
+- `src/features/exhibitions/exhibitionApi.ts` types the flags and sends an explicit opt-in.
+- `src/features/works/UploadWorkPage.tsx` requires replacement media.
+- `src/i18n/resources.ts` and `src/features/layout/confirmation.css` localize and style the warning.
+- `tests/exhibitions.test.tsx` and `tests/submission-attempts.test.tsx` cover conditional deletion and resubmission.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/API_OVERVIEW.md` and `docs/collaboration/tasks/INKFIG-REJECTION-MEDIA-067.md` record the contract and release.
+
+### API
+
+- `PATCH /api/v1/exhibitions/{exhibition_id}/submissions/{submission_id}` accepts optional strict boolean delete_media, default false. True requires rejected status and a trimmed 3–255 character reason. Returns 204 on success, 422 for invalid input and 409 for incompatible state or storage.
+- Submission and attempt reads include media_removed. Removed previews carry no usable URL. Original-file resubmission returns 409.
+
+### Database
+
+- Migration: `20261215_051_rejected_exhibition_media.sql`
+- Applied once on the main backend. Private inkfig_internal.exhibition_media_deletions uses work_id as primary key, an owner and checked bucket plus path, default request timestamp, nullable attempt/completion timestamps and a partial index for unfinished work. No foreign key cascade or backfill. Direct client access revoked. Preserve the ledger and signing guards on rollback. File deletion is irreversible.
+
+### Permissions and scope
+
+- The backend requires exhibitions.manage for supervisors, admins and system administrators. The server rechecks owner, exhibition, pending review flag, private path and exclusive ownership. Participation still requires exhibitions.participate and ordinary admission checks. No new role grants.
+
+### Frontend
+
+- Review Submissions shows an unchecked option with a warning, changes the confirm label on opt-in and resets on cancel. History shows removal in place of media. Resubmission prefills metadata and requires a replacement. English and Arabic use the existing dialog, busy and error handling. No new routes.
+
+### Verification
+
+- [passed] npm.cmd run build and npm.cmd test -- --maxWorkers=3 after rebasing the partner badge fix. 126 Node tests and 647 Vitest tests passed.
+- [passed] mypy src tests, pytest -q (404 passed, 4 skipped), sam validate --lint and sam build.
+- [passed] Isolated PostgreSQL resubmission and watermark suites (10 passed, including two opt-in checks skipped above). Verified 051 and prepared the affected SQL on Supabase.
+- [not run] Two other opt-in database checks and destructive rejection of a real upload. Storage deletion and failure retries used mocks.
+- [failed] Python urllib homepage request returned 403.
+- [passed] Windows Invoke-WebRequest verified English and Arabic home and exhibition pages, plus the live JS SHA256. Both API health endpoints and the feed returned 200.
+
+### Deployment
+
+- Applied 051 before direct AWS release of Lambda workers and API. Verified fallback, EC2 digest and restored EC2 routing. Published the rebased frontend directly to Cloudflare. No environment changes.
+
+### Git
+
+- Branch: `feat/flagged-rejection-1215` integrated into `main`
+- Commit: `fac438a`
+- Push: successful
+
+### Notes
+
+A removal marker stops new links immediately. Existing signed URLs may remain usable until physical deletion or expiry. No production submissions were rejected during testing.
