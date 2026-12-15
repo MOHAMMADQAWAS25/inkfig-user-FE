@@ -78,7 +78,16 @@ export async function deleteWorkType(typeId: string): Promise<void> {
   if (cached) cacheWorkTypes(cached.filter(type => type.type_id !== typeId));
 }
 export async function createWorkType(nameEn: string, nameAr: string): Promise<WorkType> {
-  const { data } = await requestJson<WorkType>(mainApiBaseUrl, "POST", "/works/types", {
+  return saveWorkType(nameEn, nameAr);
+}
+
+export async function editWorkType(typeId: string, nameEn: string, nameAr: string): Promise<WorkType> {
+  return saveWorkType(nameEn, nameAr, typeId);
+}
+
+async function saveWorkType(nameEn: string, nameAr: string, typeId?: string): Promise<WorkType> {
+  const path = typeId ? `/works/types/${encodeURIComponent(typeId)}` : "/works/types";
+  const { data } = await requestJson<WorkType>(mainApiBaseUrl, typeId ? "PATCH" : "POST", path, {
     body: { name_en: nameEn, name_ar: nameAr },
   });
   // Finish any earlier read before publishing the updated catalog to the cache.

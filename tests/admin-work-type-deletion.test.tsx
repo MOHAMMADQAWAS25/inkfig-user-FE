@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AdminWorkTypesPage } from "../src/features/admin/AdminWorkTypesPage";
-import { deleteWorkType, getWorkTypes } from "../src/features/works/worksApi";
+import { deleteWorkType, getWorkTypes, editWorkType } from "../src/features/works/worksApi";
 
 const permissions = vi.hoisted(() => ({ current: ["work_types.create"] }));
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { permissions: permissions.current } }) }));
@@ -12,6 +12,7 @@ vi.mock("../src/i18n/I18nProvider", () => ({ useI18n: () => ({ language: "en", t
 vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => null }));
 vi.mock("../src/features/works/worksApi", () => ({
   getWorkTypes: vi.fn(),
+  editWorkType: vi.fn(),
   createWorkType: vi.fn(), deleteWorkType: vi.fn().mockResolvedValue(undefined),
 }));
 afterEach(cleanup);
@@ -30,6 +31,30 @@ it("hides delete for create-only access", async () => {
   mount();
   await screen.findByText("Old category", { selector: 'bdi[dir="ltr"]' });
   expect(screen.queryByRole("button", { name: "admin.deleteCategoryNamed" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "admin.editCategory" })).toBeNull();
+});
+
+it("prefills and saves both names with edit-only access", async () => {
+  permissions.current = ["work_types.edit"];
+  const updated = { type_id: "old", code: "old", name_en: "New category", name_ar: "تصنيف جديد" };
+  vi.mocked(editWorkType).mockResolvedValue(updated);
+  const { container } = mount();
+  const dialog = container.querySelector("dialog")!;
+  dialog.showModal = () => dialog.setAttribute("open", "");
+  dialog.close = () => dialog.removeAttribute("open");
+  fireEvent.click(await screen.findByRole("button", { name: "admin.editCategory" }));
+  expect(screen.queryByRole("button", { name: "admin.addCategory" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "admin.deleteCategoryNamed" })).toBeNull();
+  const english = screen.getByLabelText<HTMLInputElement>("admin.categoryEnglish");
+  const arabic = screen.getByLabelText<HTMLInputElement>("admin.categoryArabic");
+  expect(english.value).toBe("Old category");
+  expect(arabic.value).toBe("Old category");
+  fireEvent.change(english, { target: { value: updated.name_en } });
+  fireEvent.change(arabic, { target: { value: updated.name_ar } });
+  vi.mocked(getWorkTypes).mockResolvedValue([updated]);
+  fireEvent.click(screen.getByRole("button", { name: "admin.saveCategory" }));
+  expect(await screen.findByText(updated.name_en)).toBeTruthy();
+  expect(editWorkType).toHaveBeenCalledWith("old", updated.name_en, updated.name_ar);
 });
 
 it("requires confirmation before deleting a category with delete-only access", async () => {

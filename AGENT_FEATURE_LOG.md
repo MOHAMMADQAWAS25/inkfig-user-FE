@@ -19616,3 +19616,8 @@ No migration required
 ### Notes
 
 Reopening the menu refreshes the global restriction. An open confirmation retains the action the reviewer selected.
+
+### 2026-12-15 - Edit artwork category names
+
+- Added a bilingual category editor under System administration for sessions with work_types.edit. Saving refreshes the cached catalog.
+- Main API permission migration 052 is required. No frontend migration required.
