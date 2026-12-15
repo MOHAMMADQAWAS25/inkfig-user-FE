@@ -245,11 +245,11 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
       setEditing(false);
       setBanner(null); setLogo(null);
       setCreatedId(undefined);
+      showActionSuccess(t(creating ? "exhibitions.created" : "exhibitions.updated"));
       if (creating) {
         navigate(`/${language}/exhibition/${saved.exhibition_id}`, { replace: true });
         return;
       }
-      showActionSuccess(t("exhibitions.saved"));
       if (exhibitionId) await refresh();
       else {
         const page = await loadSections();

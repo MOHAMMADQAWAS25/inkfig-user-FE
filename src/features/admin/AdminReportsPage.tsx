@@ -102,7 +102,7 @@ export function AdminReportsPage(){
  }
  useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);setTypeCounts({all:0,work:0,user:0});if(canManage&&section==="reports")void load();return()=>{generation.current++;};},[canManage,filter,type,reason,oldest,session?.userId,section]);
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canManage)return <Navigate replace to={`/${language}`}/>;
- async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t("reports.updated"));}catch(cause){setError(describeActionError(cause,t,t("reports.actionFailed")));}finally{setBusy(null)}}
+ async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t(`reports.result.${status}`));}catch(cause){setError(describeActionError(cause,t,t("reports.actionFailed")));}finally{setBusy(null)}}
  function removeWork(item: ReportItem) {
   const workId = item.target_work_id;
   if (!workId) return;
@@ -142,7 +142,7 @@ export function AdminReportsPage(){
   const blocked = !item.reporter_reporting_blocked;
   const label = t(blocked ? "reports.blockReporter" : "reports.unblockReporter");
   confirmation.request({
-   title: label, confirmLabel: label, danger: blocked, failure: t("reports.actionFailed"), success: t("reports.restrictionUpdated"),
+   title: label, confirmLabel: label, danger: blocked, failure: t("reports.actionFailed"), success: t(blocked ? "blocks.reportingBlocked" : "blocks.reportingRestored"),
    description: t(blocked ? "reports.confirmBlockReporter" : "reports.confirmUnblockReporter").replace("{name}", item.reporter_name),
    requireBlockReason: blocked,
    run: async (reason, duration) => {

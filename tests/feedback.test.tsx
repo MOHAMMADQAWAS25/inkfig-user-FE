@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { describeFormError } from "../src/api/describeActionError";
 import { ApiError } from "../src/api/httpClient";
-import { ActionSuccessFeedback } from "../src/features/layout/ActionSuccessFeedback";
+import { ActionSuccessFeedback, showActionSuccess } from "../src/features/layout/ActionSuccessFeedback";
 import { withInteractionFeedback } from "../src/features/layout/interactionFeedback";
 import { LoadError } from "../src/features/layout/LoadError";
 import { I18nProvider } from "../src/i18n/I18nProvider";
@@ -25,14 +25,32 @@ for (const lang of ["en", "ar"] as const) {
       await expect(withInteractionFeedback(t, "like", true, Promise.reject(failure))).rejects.toBe(failure);
     });
     act(() => vi.advanceTimersByTime(5999));
-    expect(screen.getByRole("alert").textContent).toBe(t("errors.connection"));
+    expect(screen.getByRole("alert").textContent).toBe(t("feedback.likeFailed") + " " + t("errors.connection"));
     act(() => vi.advanceTimersByTime(1));
     expect(screen.queryByRole("alert")).toBeNull();
-    await act(async () => { await withInteractionFeedback(t, "save", true, Promise.resolve()); });
+    act(() => showActionSuccess(t("feedback.edit")));
     act(() => vi.advanceTimersByTime(1999));
-    expect(screen.getByRole("status").textContent).toBe(t("feedback.saved"));
+    expect(screen.getByRole("status").textContent).toBe(t("feedback.edit"));
     act(() => vi.advanceTimersByTime(1));
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it.each([
+    ["like", true, "feedback.likeFailed"], ["like", false, "feedback.unlikeFailed"],
+    ["save", true, "feedback.saveFailed"], ["save", false, "feedback.unsaveFailed"],
+    ["follow", true, "feedback.followFailed"], ["follow", false, "feedback.unfollowFailed"],
+  ] as const)(lang + " keeps %s (%s) quiet on success and explains failures", async (kind, enabled, key) => {
+    render(<ActionSuccessFeedback/>);
+    await act(async () => { await withInteractionFeedback(t, kind, enabled, Promise.resolve()); });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    const error = new ApiError(403, "");
+    await act(async () => {
+      await expect(withInteractionFeedback(t, kind, enabled, Promise.reject(error))).rejects.toBe(error);
+    });
+    expect(screen.getByRole("alert").textContent).toBe(t(key) + " " + t("errors.permission"));
+    await act(async () => { await withInteractionFeedback(t, kind, enabled, Promise.resolve()); });
+    expect(screen.getByRole("alert").textContent).toContain(t(key));
   });
 
   it(lang + " distinguishes authentication failures from network, outage and rate limit errors", () => {

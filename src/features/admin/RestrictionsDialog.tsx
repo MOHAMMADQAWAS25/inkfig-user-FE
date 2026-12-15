@@ -93,10 +93,17 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
       }
       onSaved?.();
       if (scope === "account") void client.invalidateQueries({queryKey: ["admin-users"]});
-      showActionSuccess(t("blocks.updated"));
+      const result = {
+        account: lifting ? "admin.activatedAccount" : "admin.suspendedAccount",
+        reporting: lifting ? "blocks.reportingRestored" : "blocks.reportingBlocked",
+        publishing: lifting ? "blocks.publishingRestored" : "blocks.publishingBlocked",
+        participation: `blocks.participation.${level}`,
+        single: `blocks.single.${level}`,
+      } as const;
+      showActionSuccess(t(result[scope]));
       onClose();
     } catch (cause) {
-      setError(describeActionError(cause, t, t("admin.statusChangeFailed")));
+      setError(describeActionError(cause, t, t("blocks.updateFailed")));
     } finally { setBusy(false); }
   }
 

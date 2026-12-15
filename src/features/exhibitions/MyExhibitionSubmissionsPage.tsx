@@ -207,10 +207,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     request.then(value => { if (active) setWork(value); }).catch(cause => { if (active) { setPreviewError(message(cause)); } }).finally(() => { if (active) setWorkLoading(false); });
     return () => { active = false; controller.abort(); };
   }, [previewExhibition, previewSubmission, selected?.status, selected?.artwork_available, scope, previewRetry]);
-  async function run(task: () => Promise<void>) {
+  async function run(success: string, task: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
-    try { await task(); setChangingBlock(undefined); setAction(null); setReason(""); setRevision(value => value + 1); window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed")); showActionSuccess(t("confirmation.submissionUpdated")); }
+    try { await task(); setChangingBlock(undefined); setAction(null); setReason(""); setRevision(value => value + 1); window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed")); showActionSuccess(success); }
     catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
   }
@@ -236,7 +236,12 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   async function perform() {
     if (!action) return;
     const { item, kind } = action;
-    await run(async () => {
+    const success = kind === "block" || kind === "unblock"
+      ? t(`blocks.single.${level}`)
+      : kind === "reject"
+        ? t(deletingFiles ? "confirmation.rejectedAndRemoved" : "confirmation.submissionRejected")
+        : t(`confirmation.${kind}`);
+    await run(success, async () => {
       if (kind === "withdraw" || kind === "pendingWithdraw") await withdrawSubmission(exhibitionId, item.submission_id, reason.trim() || undefined);
       else if (kind === "reject") {
         if (deletingFiles) await reviewSubmission(exhibitionId, item.submission_id, "rejected", reason, true);
@@ -381,7 +386,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         <div className="exhibition-record-actions">
           {manage ? <>
             {!history && !item.suspended && item.status === "pending" && <>
-              <button className="review-approve" disabled={busy} onClick={() => void run(() => reviewSubmission(exhibitionId,item.submission_id,"approved"))}><Check size={16}/>{t("exhibitions.approve")}</button>
+              <button className="review-approve" disabled={busy} onClick={() => void run(t("confirmation.submissionApproved"), () => reviewSubmission(exhibitionId,item.submission_id,"approved"))}><Check size={16}/>{t("exhibitions.approve")}</button>
               <button className="review-reject" disabled={busy} onClick={() => ask(item,"reject")}><X size={16}/>{t("exhibitions.reject")}</button>
             </>}
             {!history && !item.suspended && item.withdrawal_status === "pending" && <>
@@ -524,7 +529,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       confirmDisabled={level !== "none" && reason.trim().length < 3}
       confirmLabel={t(level === "none" ? "blocks.restore" : "blocks.change")}
       onCancel={() => { setChangingBlock(undefined); setError(""); }}
-      onConfirm={() => void run(() => level === "none"
+      onConfirm={() => void run(t(`blocks.single.${level}`), () => level === "none"
         ? unblockParticipant(exhibitionId, changingBlock.user_id)
         : blockParticipant(exhibitionId, changingBlock.user_id, reason.trim(), level, duration))}>
       <BlockLevelPicker current={changingBlock.level ?? "full"} value={level} onChange={setLevel}/>
@@ -538,7 +543,12 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     </ConfirmationDialog>}
     {action && <ConfirmationDialog
       title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "unblock" ? "blocks.unblockOne" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
-      subject={action.kind === "unblock" ? action.item.artist_name || action.item.title : action.item.title} description={restricting ? undefined : ["withdraw", "pendingWithdraw", "approveWithdrawal"].includes(action.kind) ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly") : undefined}
+      subject={action.kind === "unblock" ? action.item.artist_name || action.item.title : action.item.title} description={
+        action.kind === "pendingWithdraw" ? t("confirmation.withdrawPendingDescription")
+          : action.kind === "withdraw" || action.kind === "approveWithdrawal"
+            ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly")
+            : undefined
+      }
       danger={restricting ? level !== "none" : action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t(restricting && level === "none" ? "blocks.restore" : deletingFiles ? "exhibitions.rejectAndDelete" : "exhibitions.confirm")}
       confirmDisabled={Boolean(requiredReason && (reason.trim().length < 3 || reason.trim().length > 255))} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
       {restricting && <BlockLevelPicker current={action.item.blocked_in_exhibition

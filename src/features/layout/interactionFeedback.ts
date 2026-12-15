@@ -1,25 +1,26 @@
 import { describeActionError } from "../../api/describeActionError";
 import type { TranslationKey } from "../../i18n/resources";
-import { showActionError, showActionSuccess } from "./ActionSuccessFeedback";
+import { showActionError } from "./ActionSuccessFeedback";
 
-const labels = {
-  like: ["feedback.unliked", "feedback.liked", "feedback.likeFailed"],
-  save: ["feedback.unsaved", "feedback.saved", "feedback.saveFailed"],
-  follow: ["feedback.unfollowed", "feedback.followed", "feedback.followFailed"],
+const failures = {
+  like: { enable: "feedback.likeFailed", disable: "feedback.unlikeFailed" },
+  save: { enable: "feedback.saveFailed", disable: "feedback.unsaveFailed" },
+  follow: { enable: "feedback.followFailed", disable: "feedback.unfollowFailed" },
 } as const;
 
 // The caller owns the optimistic update and must still roll it back on failure.
 export async function withInteractionFeedback(
   t: (key: TranslationKey) => string,
-  kind: keyof typeof labels,
+  kind: keyof typeof failures,
   enabled: boolean,
   request: Promise<void>,
 ) {
   try {
     await request;
   } catch (cause) {
-    showActionError(describeActionError(cause, t, t(labels[kind][2])));
+    const action = t(failures[kind][enabled ? "enable" : "disable"]);
+    const reason = describeActionError(cause, t, "");
+    showActionError(reason ? action + " " + reason : action);
     throw cause;
   }
-  showActionSuccess(t(labels[kind][enabled ? 1 : 0]));
 }

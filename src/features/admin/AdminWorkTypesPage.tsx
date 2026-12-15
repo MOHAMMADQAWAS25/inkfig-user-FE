@@ -84,7 +84,7 @@ export function AdminWorkTypesPage() {
         client.setQueryData<WorkType[]>(queryKey, current => current && sortWorkTypes(current.map(type =>
           type.group?.group_id === saved.group_id ? { ...type, group: saved } : type)));
         void client.invalidateQueries({ queryKey: groupsKey });
-        showActionSuccess(t("admin.categoryGroupSaved"));
+        showActionSuccess(t(groupForm.group ? "admin.categoryGroupUpdated" : "admin.categoryGroupCreated"));
       } else {
         const saved = editing
           ? await editWorkType(editing.type_id, nameEn, nameAr, groupId)

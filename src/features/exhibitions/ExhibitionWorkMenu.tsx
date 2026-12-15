@@ -128,7 +128,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       await removeExhibitionWork(exhibitionId, item.work_id, reason.trim());
       setConfirm(false);
       window.dispatchEvent(new Event("inkfig:exhibition-artwork-changed"));
-      showActionSuccess(t("confirmation.submissionUpdated"));
+      showActionSuccess(t("confirmation.exhibitionWorkRemoved"));
       onRemoved?.();
     } catch (cause) {
       setError(describeActionError(cause, t, t("exhibitions.failed")));
