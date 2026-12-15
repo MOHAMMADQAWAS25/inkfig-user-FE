@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). The owner's private profile tabs display all totals on entry. Other profiles keep the existing public layout.
+
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). The upload form warns in English or Arabic when it removes unavailable choices. Only visible active choices count toward the two-category limit.
 
 2026-12-15 - [INKFIG-STAFF-ARTWORK-EDITS-048](../collaboration/tasks/INKFIG-STAFF-ARTWORK-EDITS-048.md). Shared metadata editor on profiles and artwork details, exhibition gallery, leaderboard and review menus. No file replacement or moderation actions in the editor.

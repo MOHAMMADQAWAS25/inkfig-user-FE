@@ -165,6 +165,7 @@ export function ProfilePage() {
   const [retry, setRetry] = useState(0);
   const generation = useRef(0);
   const restoredTabs = useRef<Section[]>(emptyTabs);
+  const likeRequests = useRef(new Set<string>());
   const saveRequests = useRef(new Set<string>());
   const [connectionKind,setConnectionKind]=useState<"followers"|"following"|null>(null);
   const [accounts,setAccounts]=useState<ProfileAccount[]>([]);
@@ -251,13 +252,21 @@ export function ProfilePage() {
   useEffect(() => {
     const refresh = (event: Event) => {
       if ((event as CustomEvent<VideoArtworkPublished>).detail.ownerId === profileUserId) {
+        if (ownProfile && routeActive && canReadProfile) {
+          const current = generation.current;
+          void getPublicProfile(profileUserId, profileUserId).then(({ section_counts }) => {
+            if (current === generation.current && section_counts) {
+              setProfile(prev => prev?.is_self ? { ...prev, section_counts } : prev);
+            }
+          }).catch(() => { /* Keep the last known totals until the next profile load. */ });
+        }
         restoredTabs.current = restoredTabs.current.filter(tab => tab !== "posts");
         setLoaded(prev => prev.includes("posts") ? prev.filter(tab => tab !== "posts") : prev);
       }
     };
     window.addEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
     return () => window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
-  }, [profileUserId]);
+  }, [profileUserId, ownProfile, routeActive, canReadProfile]);
   useEffect(()=>{setAvatarError(false);setAvatarUploadError(false);},[profileUserId]);
   useEffect(()=>{
     const dismissMenus=(event:PointerEvent)=>{
@@ -310,10 +319,31 @@ export function ProfilePage() {
     try{const page=await getProfileConnections(profileUserId,kind);setAccounts(page.items);setConnectionsCursor(page.next_cursor);}catch{setAccounts([]);setConnectionsCursor(null);}finally{setConnectionsLoading(false);}
   }
   async function loadMoreConnections(){if(!connectionKind||connectionsCursor===null||connectionsLoadingMore)return;setConnectionsLoadingMore(true);try{const page=await getProfileConnections(profileUserId,connectionKind,connectionsCursor);setAccounts(current=>{const known=new Set(current.map(account=>account.user_id));return [...current,...page.items.filter(account=>!known.has(account.user_id))];});setConnectionsCursor(page.next_cursor);}finally{setConnectionsLoadingMore(false);}}
+  function adjustCounts(delta: Partial<Record<Section, number>>) {
+    if (!ownProfile) return;
+    setProfile(current => {
+      const counts = current?.section_counts;
+      if (!current?.is_self || current.user_id !== profileUserId || !counts) return current;
+      return { ...current, section_counts: {
+        posts: Math.max(0, counts.posts + (delta.posts ?? 0)),
+        saved: Math.max(0, counts.saved + (delta.saved ?? 0)),
+        likes: Math.max(0, counts.likes + (delta.likes ?? 0)),
+      }};
+    });
+  }
   async function toggleLike(work:Work){
+    if (likeRequests.current.has(work.work_id)) return;
+    likeRequests.current.add(work.work_id);
     const next=!work.liked_by_me;const update=(item:Work)=>item.work_id===work.work_id?{...item,liked_by_me:next,like_count:item.like_count+(next?1:-1)}:item;
     setPosts(current=>current.map(update));setLikes(current=>next?current.map(update):current.filter(item=>item.work_id!==work.work_id));setSaved(current=>current.map(update));
-    try{await setWorkLike(work.work_id,next);}catch{setPosts(current=>current.map(item=>item.work_id===work.work_id?work:item));setSaved(current=>current.map(item=>item.work_id===work.work_id?work:item));if(!next)setLikes(current=>[work,...current.filter(item=>item.work_id!==work.work_id)]);}
+    try {
+      await setWorkLike(work.work_id, next);
+      adjustCounts({ likes: next ? 1 : -1 });
+      if (next && loaded.includes("likes")) {
+        setLikes(current => current.some(item => item.work_id === work.work_id) ? current : [update(work), ...current]);
+      }
+    } catch {setPosts(current=>current.map(item=>item.work_id===work.work_id?work:item));setSaved(current=>current.map(item=>item.work_id===work.work_id?work:item));if(!next)setLikes(current=>[work,...current.filter(item=>item.work_id!==work.work_id)]);}
+    finally { likeRequests.current.delete(work.work_id); }
   }
   async function toggleSave(work:Work){
     if (saveRequests.current.has(work.work_id)) return;
@@ -328,7 +358,10 @@ export function ProfilePage() {
         : current.filter(item => item.work_id !== work.work_id));
     };
     apply(next);
-    try { await setWorkSave(work.work_id, next); }
+    try {
+      await setWorkSave(work.work_id, next);
+      adjustCounts({ saved: next ? 1 : -1 });
+    }
     catch { apply(!next); }
     finally { saveRequests.current.delete(work.work_id); }
   }
@@ -404,6 +437,7 @@ export function ProfilePage() {
       danger: true, failure: t("works.changeFailed"), dismissOnFailure: isExhibitionDeletionBlocked, success: t("confirmation.artworkDeleted"),
       run: async () => {
         await deleteWork(work.work_id);
+        adjustCounts({ posts: -1, saved: work.saved_by_me ? -1 : 0, likes: work.liked_by_me ? -1 : 0 });
         const withoutWork = (items: Work[]) => items.filter(item => item.work_id !== work.work_id);
         setPosts(withoutWork); setLikes(withoutWork); setSaved(withoutWork);
       },
@@ -418,9 +452,9 @@ export function ProfilePage() {
         <div><strong>{profile.like_count}</strong><span>{t("profile.totalLikes")}</span></div>
       </div></div>{ownProfile?<button className="profile-logout" type="button" aria-label={t("nav.logout")} onClick={signOut}><LogOut aria-hidden="true" size={18}/><span>{t("nav.logout")}</span></button>:<div className="profile-actions"><button className={`profile-follow-button ${profile.is_following?"following":""}`} disabled={followBusy===profile.user_id} type="button" onClick={toggleProfileFollow}>{t(profile.is_following?"profile.unfollow":"profile.follow")}</button>{hasPermission(session.permissions,"reports.create")&&<button className="profile-report-button" aria-label={t("reports.reportUser")} type="button" onClick={()=>setReportingUser(true)}><Flag aria-hidden="true" size={17}/><span>{t("reports.reportUser")}</span></button>}</div>}</section>
       {ownProfile&&<nav className="profile-tabs" role="tablist" aria-label={t("profile.navigation")} style={{"--profile-tab-index":["posts","saved","likes"].indexOf(section)} as CSSProperties}>
-        <button role="tab" type="button" aria-selected={section==="posts"} className={section==="posts"?"active":""} aria-label={t("profile.posts")} title={t("profile.posts")} onClick={()=>selectSection("posts")}><Grid2X2 className="profile-posts-outline" aria-hidden="true" size={28}/><svg className="profile-posts-filled" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>{loaded.includes("posts") ? posts.length : "\u2014"}</span></button>
-        <button role="tab" type="button" aria-selected={section==="saved"} className={section==="saved"?"active":""} aria-label={t("profile.saved")} title={t("profile.saved")} onClick={()=>selectSection("saved")}><Bookmark aria-hidden="true" size={28}/><span>{loaded.includes("saved") ? saved.length : "\u2014"}</span></button>
-        <button role="tab" type="button" aria-selected={section==="likes"} className={section==="likes"?"active":""} aria-label={t("profile.likes")} title={t("profile.likes")} onClick={()=>selectSection("likes")}><Heart aria-hidden="true" size={28}/><span>{loaded.includes("likes") ? likes.length : "\u2014"}</span></button>
+        <button role="tab" type="button" aria-selected={section==="posts"} className={section==="posts"?"active":""} aria-label={t("profile.posts")} title={t("profile.posts")} onClick={()=>selectSection("posts")}><Grid2X2 className="profile-posts-outline" aria-hidden="true" size={28}/><svg className="profile-posts-filled" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>{profile.section_counts?.posts ?? (loaded.includes("posts") ? posts.length : "\u2014")}</span></button>
+        <button role="tab" type="button" aria-selected={section==="saved"} className={section==="saved"?"active":""} aria-label={t("profile.saved")} title={t("profile.saved")} onClick={()=>selectSection("saved")}><Bookmark aria-hidden="true" size={28}/><span>{profile.section_counts?.saved ?? (loaded.includes("saved") ? saved.length : "\u2014")}</span></button>
+        <button role="tab" type="button" aria-selected={section==="likes"} className={section==="likes"?"active":""} aria-label={t("profile.likes")} title={t("profile.likes")} onClick={()=>selectSection("likes")}><Heart aria-hidden="true" size={28}/><span>{profile.section_counts?.likes ?? (loaded.includes("likes") ? likes.length : "\u2014")}</span></button>
       </nav>}
       <ProfilePager section={section} select={selectSection} enabled={ownProfile}>{(page, loadMedia) => !loaded.includes(page) ?
         (page !== section ? null : tabError === page ?

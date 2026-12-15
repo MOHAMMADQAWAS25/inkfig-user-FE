@@ -32,6 +32,24 @@ function renderProfile(path = "/en/profile") {
 }
 
 describe("mobile profile controls",()=>{
+  it("shows all private totals immediately, independent of loaded pages", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValueOnce({
+      user_id:"viewer", full_name:"Viewer", avatar_url:null, is_self:true, is_following:false,
+      follower_count:12, following_count:7, like_count:4, section_counts:{posts:63,saved:12,likes:0},
+    });
+    vi.mocked(getUserWorks).mockResolvedValueOnce({items:[artwork],next_cursor:"next"});
+    const {container} = renderProfile();
+    await screen.findByRole("link", {name:"View artwork details: My artwork"});
+    const totals = () => screen.getAllByRole("tab").map(tab => tab.textContent);
+    expect(totals()).toEqual(["63","12","0"]);
+    expect(getSavedWorks).not.toHaveBeenCalled();
+    expect(getLikedWorks).not.toHaveBeenCalled();
+    fireEvent.click(container.querySelector(".artwork-pin-like")!);
+    fireEvent.click(container.querySelector(".artwork-pin-save")!);
+    await waitFor(() => expect(totals()).toEqual(["63","13","1"]));
+    expect(getPublicProfile).toHaveBeenCalledOnce();
+  });
+
   it("prioritizes just the top of each column when masonry indexes are nonconsecutive", async () => {
     vi.mocked(getUserWorks).mockResolvedValueOnce({items: Array.from({length:4}, (_,index) => ({
       ...artwork,work_id:String(index),media:{url:"/art.png",width:400,height:600,

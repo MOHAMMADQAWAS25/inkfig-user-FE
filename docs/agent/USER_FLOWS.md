@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). On profile entry load just the selected gallery. Successful likes, saves and deletions adjust private counts without opening the affected tabs.
+
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). When both old categories are retired, select a replacement before resubmitting. A remaining active secondary type becomes primary.
 
 2026-12-15 - [INKFIG-STAFF-ARTWORK-EDITS-048](../collaboration/tasks/INKFIG-STAFF-ARTWORK-EDITS-048.md). Open the three-dot menu and select Edit post. Staff may change title, description, types and links on published regular posts or pending and approved exhibition works within their permission scope.

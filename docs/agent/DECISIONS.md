@@ -1,5 +1,7 @@
 # Frontend decisions
 
+2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). Count visible works in the existing profile query to avoid loading all three galleries or counting just the first page.
+
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). Filter restored IDs against active types before rendering or submitting, preserving their order. Keep historical artwork metadata intact.
 
 2026-12-15 - [INKFIG-STAFF-ARTWORK-EDITS-048](../collaboration/tasks/INKFIG-STAFF-ARTWORK-EDITS-048.md). Use existing submission and history membership to classify legacy exhibition entries independently of public badges. Keep owner checks and removal privileges separate.

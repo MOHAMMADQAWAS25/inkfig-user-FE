@@ -9,6 +9,7 @@ export type PublicProfile = {
   like_count: number;
   is_following: boolean;
   is_self: boolean;
+  section_counts?: { posts: number; saved: number; likes: number };
 };
 
 export type ProfileAccount = {

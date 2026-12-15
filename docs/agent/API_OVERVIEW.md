@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-15 - [INKFIG-PROFILE-TOTALS-055](../collaboration/tasks/INKFIG-PROFILE-TOTALS-055.md). GET /profiles/{user_id} includes section_counts with posts, saved and likes only when the authenticated viewer owns the profile. The owner response uses private, no-store.
+
 2026-12-15 - [INKFIG-ACTIVE-UPLOAD-CATEGORIES-047](../collaboration/tasks/INKFIG-ACTIVE-UPLOAD-CATEGORIES-047.md). Existing GET /works/types supplies active choices. Rejected submission retries and recovered drafts refresh the catalog once when opened.
 
 2026-12-15 - [INKFIG-STAFF-ARTWORK-EDITS-048](../collaboration/tasks/INKFIG-STAFF-ARTWORK-EDITS-048.md). PATCH /works/{id} retains the existing metadata schema and 204 success. A different artist's inaccessible work returns 404. Main rechecks staff grants against the active verified account.
