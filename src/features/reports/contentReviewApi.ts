@@ -34,3 +34,10 @@ export async function getContentReview(status: ContentReviewStatus, cursor: numb
 export async function decideContentReview(id: string, status: Exclude<ContentReviewStatus, "pending">): Promise<void> {
   await requestJson<null>(mainApiBaseUrl, "PATCH", "/works/content-review/" + encodeURIComponent(id), { body: { status } });
 }
+
+export async function getPendingContentReviewCount(signal?: AbortSignal): Promise<number> {
+  const result = await requestJson<{ pending_count: number }>(
+    mainApiBaseUrl, "GET", "/works/content-review/pending-count", { signal },
+  );
+  return result.data.pending_count;
+}

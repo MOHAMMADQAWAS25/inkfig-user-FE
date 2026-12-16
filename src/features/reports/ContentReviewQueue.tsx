@@ -65,7 +65,10 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
       run: async () => {
         await decideContentReview(item.work_id, decision);
         setActiveId(null);
-        await client.invalidateQueries({ queryKey: ["content-review", reviewerId] });
+        await Promise.all([
+          client.invalidateQueries({ queryKey: ["content-review", reviewerId] }),
+          client.invalidateQueries({ queryKey: ["content-review-count", reviewerId] }),
+        ]);
       },
     });
   }

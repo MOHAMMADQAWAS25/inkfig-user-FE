@@ -1,3 +1,4 @@
+import { useContentReviewCount } from "../reports/useContentReviewCount";
 import { ApiError } from "../../api/httpClient";
 import { DialogActionError } from "../layout/FeedbackToast";
 import { LoadError } from "../layout/LoadError";
@@ -56,6 +57,7 @@ function ReportThumbnail({item}:{item:ReportItem}){
  return media?.imageUrl?<><img {...(item.target_type === "work" ? artworkImageProtection : {})} {...preview.attributes} alt="" loading="lazy" decoding="async" onError={()=>retry(()=>preview.onFailure(()=>setMedia(null)))}/>{media.videoUrl&&<VideoCardPreview mediaRef={mediaRef} key={media.videoUrl} url={media.videoUrl} durationMs={media.durationMs}/>}</>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
 }
 export function AdminReportsPage(){
+ const pendingContent = useContentReviewCount();
  const {session}=useAuth();const {language,t}=useI18n();
  const [loadFailure,setLoadFailure]=useState<"first"|"more"|null>(null);
  const [items,setItems]=useState<ReportItem[]>([]);const [filter,setFilter]=useState<Filter>("pending");const [cursor,setCursor]=useState<number|null>(null);const [loading,setLoading]=useState(true);const [loadingMore,setLoadingMore]=useState(false);const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState("");
@@ -156,7 +158,7 @@ export function AdminReportsPage(){
  return <main className="admin-page reports-admin-page app-page-with-sidebar"><AppSidebar/><section className="admin-shell">
  <div className="moderation-tabs content-review-tabs" role="group" aria-label={t("nav.reports")}>
   <button type="button" className={section==="reports"?"active":""} aria-pressed={section==="reports"} onClick={()=>setSection("reports")}>{t("nav.reports")}</button>
-  <button type="button" className={section==="content"?"active":""} aria-pressed={section==="content"} onClick={()=>setSection("content")}>{t("contentReview.title")}</button>
+  <button type="button" className={section==="content"?"active":""} aria-pressed={section==="content"} onClick={()=>setSection("content")}>{t("contentReview.title")}{pendingContent !== undefined && <span>{pendingContent}</span>}</button>
  </div>
  {section==="content" ? <ContentReviewQueue reviewerId={session.userId}/> : <section className="moderation-dashboard" aria-label={t("reports.queue")}>
  <div className="moderation-toolbar"><div className="moderation-tabs" role="group" aria-label={t("reports.filterType")}>{(["all","work","user"] as const).map(value=><button key={value} type="button" className={type===value?"active":""} aria-pressed={type===value} onClick={()=>changeType(value)}>{t(`reports.type.${value}`)}<span>{typeCounts[value]}</span></button>)}</div><div className="moderation-filters"><select aria-label={t("reports.reason")} value={reason} onChange={event=>setReason(event.target.value)}><option value="all">{t("reports.allReasons")}</option>{reasons.map(value=><option key={value} value={value}>{t(`reports.reason.${value}` as TranslationKey)}</option>)}</select><select aria-label={t("reports.filterStatus")} value={filter} onChange={event=>setFilter(event.target.value as Filter)}><option value="all">{t("reports.status.all")}</option>{(["pending","reviewed","dismissed","actioned"] as ReportStatus[]).map(value=><option key={value} value={value}>{t(`reports.status.${value}` as TranslationKey)}</option>)}</select><select aria-label={t("reports.sort")} value={oldest?"oldest":"newest"} onChange={event=>setOldest(event.target.value==="oldest")}><option value="newest">{t("reports.newest")}</option><option value="oldest">{t("reports.oldest")}</option></select></div></div>

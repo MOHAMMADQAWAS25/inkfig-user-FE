@@ -1,3 +1,4 @@
+vi.mock("../src/features/reports/useContentReviewCount", () => ({ useContentReviewCount: () => undefined }));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VideoUploadProvider } from "../src/features/works/VideoUploadProvider";
 import React from "react";

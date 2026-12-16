@@ -8,7 +8,7 @@ import { LiveNotifications } from "../src/features/notifications/LiveNotificatio
 import { getWebSocketTicket } from "../src/features/notifications/notificationApi";
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
 import { AdminReportsPage } from "../src/features/admin/AdminReportsPage";
-import { getContentReview } from "../src/features/reports/contentReviewApi";
+import { getContentReview, getPendingContentReviewCount } from "../src/features/reports/contentReviewApi";
 import { deleteReportedArtwork, getPendingReportCount, getReports, reviewReport, setReporterRestriction, type ReportItem } from "../src/features/reports/reportsApi";
 import { translations } from "../src/i18n/resources";
 import { getWork } from "../src/features/works/worksApi";
@@ -22,7 +22,7 @@ vi.mock("../src/features/notifications/useNotificationInbox",()=>({useNotificati
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[]}),getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
 vi.mock("../src/features/reports/reportsApi",()=>({getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),deleteReportedArtwork:vi.fn(),suspendReportedUser:vi.fn(),setReporterRestriction:vi.fn()}));
 vi.mock("../src/features/reports/contentReviewApi", async importOriginal => ({
-  ...await importOriginal<typeof import("../src/features/reports/contentReviewApi")>(), getContentReview: vi.fn(), decideContentReview: vi.fn() }));
+  ...await importOriginal<typeof import("../src/features/reports/contentReviewApi")>(), getContentReview: vi.fn(), getPendingContentReviewCount: vi.fn(), decideContentReview: vi.fn() }));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfilesPage:vi.fn()}));
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn()}));
 vi.mock("../src/features/admin/administrationApi",()=>({setManagedUserStatus:vi.fn()}));
@@ -53,6 +53,16 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();for(const client of clients)client.clear();clients.length=0;vi.restoreAllMocks();vi.unstubAllGlobals();});
 const signal=()=>window.dispatchEvent(new Event("inkfig:reports-changed"));
+
+it("adds pending content reviews to the nav total and badges the review tab", async () => {
+  vi.mocked(getPendingContentReviewCount).mockResolvedValueOnce(6);
+  render(<AdminReportsPage/>, { wrapper });
+  const review = screen.getByRole("button", { name: /Review Content/ });
+  await waitFor(() => expect(review.querySelector("span")?.textContent).toBe("6"));
+  const nav = screen.getByRole("link", { name: translations.en["nav.reports"] });
+  await waitFor(() => expect(nav.querySelector(".notification-badge")?.textContent).toBe("10"));
+  expect(getPendingContentReviewCount).toHaveBeenCalledOnce();
+});
 
 it("links the uploader from the review row and flagged video dialog", async () => {
   vi.mocked(getContentReview).mockResolvedValueOnce({

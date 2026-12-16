@@ -18,6 +18,7 @@ import { ModeratedArtworkNotification } from "../notifications/ModeratedArtworkN
 import { ExhibitionDeleteNotificationDetails } from "../notifications/ExhibitionDeleteNotificationDetails";
 import { useNotificationInbox } from "../notifications/useNotificationInbox";
 import { useExhibitionCounts } from "../exhibitions/useExhibitionCounts";
+import { useContentReviewCount } from "../reports/useContentReviewCount";
 import { useReportCount } from "../reports/useReportCount";
 import { searchProfilesPage } from "../profile/profileApi";
 import type { ProfileSearchResult } from "../profile/profileApi";
@@ -71,7 +72,9 @@ export const AppSidebar = memo(function AppSidebar() {
   const inbox=useNotificationInbox(routeActive ? session?.userId : undefined,notificationsOpen&&!closingPanels.notifications);
   const {items:notifications,unread:unreadCount,loading:notificationsLoading,cursor:notificationsCursor,loadingMore:notificationsLoadingMore}=inbox;
   const exhibitionCounts=useExhibitionCounts();
-  const reportCount=useReportCount();
+  const pendingReports = useReportCount();
+  const pendingContent = useContentReviewCount();
+  const reportCount = (pendingReports ?? 0) + (pendingContent ?? 0);
   const activePanel = accountsOpen ? "account-discovery-panel" : notificationsOpen ? "notifications-panel" : null;
   usePageScrollLock(activePanel !== null);
   useLayoutEffect(() => {

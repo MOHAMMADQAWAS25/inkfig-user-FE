@@ -21694,3 +21694,29 @@ Production build passed. Chrome verified mouse hover, keyboard focus, and the la
 
 ### Deployment and Git
 Standard frontend workflow from main. No backend deployment.
+
+## 2026-12-16 - Show combined moderation badge totals
+
+### Request
+Add a pending count to Review Content and sum it with pending reports on the Reports navigation icon.
+
+### Changes and files
+The reports page and sidebar share the content review count query. Moderation decisions invalidate the count. Updated the report and gallery interaction tests.
+
+### Repositories
+inkfig-user-FE and inkfig-main-system.
+
+### API and database
+Uses the main API content-review/pending-count endpoint. No migration required.
+
+### Permissions and scope
+Only users with reports.manage request the count.
+
+### Frontend
+The tab shows the exact pending review count. The existing desktop and phone Reports badges show the combined pending total. The view refreshes the count while visible and after decisions.
+
+### Verification
+Production build passed. Regression coverage verifies the separate tab and combined navigation totals.
+
+### Deployment and Git
+Standard workflow from main. Deploy the main API first.
