@@ -25,7 +25,7 @@
   gap: .3rem;
 }
 .report-timeline li + li { margin-block-start: 1rem; }
-.report-timeline time { opacity: .8; font-size: .85rem; }
+.report-timeline-meta { opacity: .8; font-size: .85rem; }
 .report-timeline li p { margin: 0; white-space: pre-wrap; }
 @media (max-width: 640px) {
   .moderation-dashboard .moderation-toolbar > div { inline-size: 100%; }

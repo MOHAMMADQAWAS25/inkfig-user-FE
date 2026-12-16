@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileImage, ShieldAlert, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
-import { numberLocale } from "../../i18n/numberLocale";
+import { ReportDate } from "./ReportDate";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { artworkImageProtection } from "../works/artworkImageProtection";
@@ -51,7 +51,6 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
     refreshed.current = Date.now();
     void query.refetch();
   }
-  const date = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium" });
 
   function decide(item: ContentReviewItem, decision: "approved" | "rejected") {
     const reject = decision === "rejected";
@@ -120,7 +119,7 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
           <td><span className="moderation-type work">{item.is_video ? <Video size={18}/> : <FileImage size={18}/>}<small>{t(item.is_video ? "contentReview.video" : "contentReview.photo")}</small></span></td>
           <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
           <td data-label={t("contentReview.uploader")}><ContentReviewUploader item={item} language={language}/></td>
-          <td><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time></td>
+          <td><ReportDate value={item.created_at} language={language} dateOnly /></td>
           <td><span className={`report-status ${item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
         </tr>)}</tbody></table></div>}
       {query.isError && items.length > 0 && <LoadError message={t("reports.loadFailed")} busy={query.isFetching}
