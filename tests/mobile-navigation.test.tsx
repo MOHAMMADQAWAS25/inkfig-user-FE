@@ -291,3 +291,24 @@ it("keeps the loaded avatar across navigation remounts", async () => {
   upload.unmount();
   client.clear();
 });
+
+it.each(["/en", "/en/upload", "/en/profile?section=saved"])("scrolls the active dock tab without navigating on %s", path => {
+  const client = new QueryClient();
+  const { container } = render(<MemoryRouter initialEntries={[path]}>
+    <MobileNavigation unreadCount={0} notificationsOpen={false} onNotifications={notifications}
+      onAccounts={accounts} administration={false} reports={false}/>
+    <LocationDetails />
+  </MemoryRouter>, client);
+  const before = screen.getByTestId("dock-location").textContent;
+  const active = [...container.querySelectorAll<HTMLAnchorElement>(".mobile-bottom-nav a")]
+    .find(link => link.pathname === path.split("?")[0])!;
+  fireEvent.click(active);
+  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+  expect(screen.getByTestId("dock-location").textContent).toBe(before);
+  client.clear();
+});
+
+function LocationDetails() {
+  const { key, pathname, search } = useLocation();
+  return <output data-testid="dock-location">{key}{pathname}{search}</output>;
+}

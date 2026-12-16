@@ -21746,3 +21746,29 @@ Production build passed. Regression coverage verifies that a new navigation moun
 
 ### Deployment and Git
 Standard frontend workflow from main. No backend deployment.
+
+## 2026-12-16 - Smoothly return to the top from the active phone tab
+
+### Request
+Tap the current Home, Upload, or Profile tab to scroll smoothly back to the top.
+
+### Changes
+Use native smooth scrolling on a tap on the current phone tab. Use an instant scroll for reduced motion. Preserve the current route and query parameters.
+
+### Repositories and files
+inkfig-user-FE. MobileNavigation.tsx and mobile-navigation.test.tsx.
+
+### API and database
+No API changes. No migration required.
+
+### Permissions and scope
+Phone bottom navigation only. No permission changes.
+
+### Frontend
+Different tabs still navigate normally. An active tab scrolls the current page without adding a history entry.
+
+### Verification
+Regression coverage checks all three active tabs, including an active profile subsection.
+
+### Deployment and Git
+Standard frontend workflow from main. No backend deployment.
