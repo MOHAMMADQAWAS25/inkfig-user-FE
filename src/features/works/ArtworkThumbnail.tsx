@@ -1,3 +1,4 @@
+import { MediaRetry } from "./MediaRetry";
 import { useMediaRenewal, type MediaRef } from "./useMediaRenewal";
 import { ImageOff, LoaderCircle } from "lucide-react";
 import { VideoCardPreview } from "./VideoCardPreview";
@@ -13,6 +14,7 @@ type Props = {
   src: string;
   title: string;
   failureLabel: string;
+  retryLabel?: string;
   className?: string;
   backdropClassName?: string;
   width?: number;
@@ -24,10 +26,10 @@ type Props = {
 };
 
 export function ArtworkThumbnail({
-  src, variants, mediaRef, sizes, title, failureLabel, className, backdropClassName, width, height, style, loading = "lazy", fetchPriority, enabled = true,
+  src, variants, mediaRef, sizes, title, failureLabel, retryLabel, className, backdropClassName, width, height, style, loading = "lazy", fetchPriority, enabled = true,
 }: Props) {
   const pendingSource = src === "data:,";
-  const { fresh, retry, placeholder, stopped } = useMediaRenewal(src, mediaRef, enabled ? "card" : undefined);
+  const { fresh, retry, placeholder, stopped, restart } = useMediaRenewal(src, mediaRef, enabled ? "card" : undefined);
   if (fresh) { src = fresh.image_url; variants = fresh.media?.sizes; }
   const preview = usePreviewImage(src, variants, sizes);
   const [failedSource, setFailedSource] = useState<string>();
@@ -42,6 +44,9 @@ export function ArtworkThumbnail({
       style={{ aspectRatio: width && height ? `${width} / ${height}` : undefined, ...style }}
       role={enabled ? "img" : undefined} aria-label={enabled ? failureLabel : undefined}
       aria-hidden={!enabled || undefined}>
+      {enabled && retryLabel && <MediaRetry label={retryLabel} retry={() => {
+        restart(); preview.reset(); setFailedSource(undefined);
+      }} />}
       {enabled && <ImageOff size={22} aria-hidden="true" />}
     </span>;
   }

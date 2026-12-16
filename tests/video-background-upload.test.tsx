@@ -1,3 +1,4 @@
+import { TransferInterrupted } from "../src/features/works/uploadTransport";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
@@ -160,4 +161,54 @@ it("keeps the encoded clip and upload key when retrying a partial transfer", asy
   expect(encodeVideo).toHaveBeenCalledTimes(1);
   expect(getWork).not.toHaveBeenCalled();
   unmount();
+});
+
+it("waits for connectivity then resumes once with the same file and key", async () => {
+  let online = false;
+  const connection = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
+  vi.mocked(encodeVideo).mockResolvedValueOnce(clip);
+  vi.mocked(uploadWork).mockRejectedValueOnce(new TransferInterrupted()).mockResolvedValueOnce("id");
+  const { unmount } = render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <I18nProvider><VideoUploadProvider><Form /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  try {
+    fireEvent.click(screen.getByText("Publish clip"));
+    await screen.findByText(/offline.*keep this tab open/i);
+    expect(uploadWork).toHaveBeenCalledTimes(1);
+    online = true;
+    act(() => { window.dispatchEvent(new Event("online")); window.dispatchEvent(new Event("online")); });
+    await screen.findByText("Your video is now live.");
+    expect(encodeVideo).toHaveBeenCalledTimes(1);
+    expect(uploadWork).toHaveBeenCalledTimes(2);
+    const [[first], [second]] = vi.mocked(uploadWork).mock.calls;
+    expect(second.videoUploadKey).toBe(first.videoUploadKey);
+    expect(second.file).toBe(first.file);
+    expect(first.signal?.aborted).toBe(true);
+  } finally { connection.mockRestore(); unmount(); }
+});
+
+it("bounds automatic photo retries and restores draft text without retaining the file", async () => {
+  vi.useFakeTimers();
+  const request = vi.mocked(uploadWork);
+  for (let i = 0; i < 3; i++) request.mockRejectedValueOnce(new TransferInterrupted());
+  let manager!: NonNullable<ReturnType<typeof useVideoUpload>>;
+  function Capture() { manager = useVideoUpload()!; return null; }
+  const { unmount } = render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <I18nProvider><VideoUploadProvider><Capture /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  try {
+    const input = { file: new File(["1"], "a.jpg"), title: "Title", description: "Draft", typeId: "abc",
+      links: [], exhibitionId: "show", resubmittedFromId: "prev" };
+    act(() => { expect(manager.start(input)).toBe(true); expect(manager.start(input)).toBe(false); });
+    for (const ms of [10, 1300, 4100, 10000]) await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(new Set(request.mock.calls.map(([arg]) => arg.photoUploadKey)).size).toBe(1);
+    fireEvent.click(screen.getByText("Restore draft"));
+    expect(manager.takePhotoDraft()).toBeUndefined();
+    expect(manager.takePhotoDraft("show", "wrong")).toBeUndefined();
+    const restored = manager.takePhotoDraft("show", "prev");
+    expect(restored?.description).toBe("Draft");
+    expect(restored).not.toHaveProperty("file");
+    expect(manager.takePhotoDraft("show", "prev")).toBeUndefined();
+  } finally { unmount(); vi.useRealTimers(); }
 });

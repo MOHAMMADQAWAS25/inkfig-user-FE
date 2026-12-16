@@ -1,3 +1,5 @@
+import { useDataSaver } from "../../lib/mediaPreference";
+import { usePreviewImage, type PreviewSizes } from "./usePreviewImage";
 import { useLayoutEffect, useRef, useState } from "react";
 import { artworkImageProtection } from "./artworkImageProtection";
 import { useMobileViewport } from "../../lib/useMobileViewport";
@@ -14,7 +16,7 @@ type ArtworkPageMediaProps = {
   mimeType: string;
   failureLabel: string;
   pendingLabel?: string;
-  dimensions?: { width: number; height: number };
+  dimensions?: { width: number; height: number; sizes?: PreviewSizes; dominantColor?: string };
   onDimensions?: (width: number, height: number) => void;
   variant?: "page" | "popup";
   readOnly?: boolean;
@@ -117,24 +119,48 @@ function ArtworkPageMediaSource({ mediaRef, renew = failed => failed(), url, tit
   }, [mobile]);
   const isVideo = mimeType.startsWith("video/");
   const videoSize = isVideo && fitting ? { width: fitting.width, height: fitting.height } : undefined;
-  const blurSource = isVideo ? poster : url;
+  const saving = useDataSaver();
+  const [displayed, setDisplayed] = useState<string>();
+  const preview = usePreviewImage(url, isVideo ? null : dimensions?.sizes,
+    "(max-width: 760px) 100vw, min(58vw, 820px)");
+  // Reuse the candidate actually loaded by the browser for the blurred gutters.
+  const blurSource = isVideo ? poster : displayed;
+  const [placeholder] = useState(() => {
+    if (isVideo || !dimensions?.sizes || !performance.getEntriesByName) return;
+    // Reuse a recently viewed card from this exact set. Never construct a storage URL.
+    return dimensions.sizes.find(size => !size.url.includes("?") && performance.getEntriesByName(size.url, "resource").length)?.url;
+  });
   const imageClass = `artwork-page-media-original${variant === "popup" ? " artwork-media-original artwork-fixed-media-original" : ""}`;
   if (url === "data:,") {
     return <div className={variant === "popup" ? "artwork-page-media artwork-modal-media artwork-fixed-media" : "artwork-page-media"}>
       <p className="artwork-page-media-error" role="status">{pendingLabel ?? failureLabel}</p>
     </div>;
   }
-  return <div className={`artwork-page-media${variant === "popup" ? " artwork-modal-media artwork-fixed-media" : ""}`} data-ready={ready || failed} ref={frame}>
+  return <div className={`artwork-page-media${variant === "popup" ? " artwork-modal-media artwork-fixed-media" : ""}`} data-ready={ready || failed} ref={frame}
+    style={!ready && !failed ? { backgroundColor: dimensions?.dominantColor } : undefined}>
+    {!failed && !ready && placeholder && <img aria-hidden="true" alt="" className="media-cached-placeholder"
+      src={placeholder} decoding="async" draggable={false} />}
     {!failed && ready && fitting?.gaps && blurSource && (
       <div className={isVideo ? "artwork-video-gutters" : "artwork-image-backdrop"} aria-hidden="true"
         style={videoSize ? { clipPath: videoGutterClip(videoSize.width, videoSize.height) } : undefined}>
         <div className="artwork-frame-color" style={{ backgroundImage: `url(${JSON.stringify(blurSource)})` }} />
       </div>
     )}
-    {failed ? <p className="artwork-page-media-error" role="status">{failureLabel}</p>
+    {failed ? <div className="artwork-page-media-error" role="status">{failureLabel}
+        {imageLabels?.retry && <button type="button" className="text-button" onClick={() => {
+          preview.reset(); setFailed(false); setReady(false);
+        }}>{imageLabels.retry}</button>}
+      </div>
       : mimeType.startsWith("video/")
-        ? <video className={imageClass} style={videoSize} src={url} poster={poster} aria-label={title} controls autoPlay={!readOnly} playsInline preload={readOnly ? "none" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => renew(() => setFailed(true))} />
-        : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height } : undefined} src={url} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => { setReady(true); setNatural({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight}); onDimensions?.(event.currentTarget.naturalWidth,event.currentTarget.naturalHeight); }} onError={() => renew(() => setFailed(true))} />}
+        ? <video className={imageClass} style={videoSize} src={url} poster={poster} aria-label={title} controls autoPlay={!readOnly && !saving} playsInline preload={readOnly || saving ? "none" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => renew(() => setFailed(true))} />
+        : <img {...artworkImageProtection} className={imageClass} style={fitting ? { width: fitting.width, height: fitting.height } : undefined} {...preview.attributes} alt={title} width={dimensions?.width} height={dimensions?.height} decoding="async" onLoad={event => {
+            const image = event.currentTarget;
+            const size = dimensions ?? { width: image.naturalWidth, height: image.naturalHeight };
+            setDisplayed(image.currentSrc || url);
+            setReady(true);
+            setNatural(size);
+            onDimensions?.(size.width, size.height);
+          }} onError={() => renew(() => preview.onFailure(() => setFailed(true)))} />}
     {exhibitionWatermark && !url.includes("/exhibition-media/") && !failed && (ready || (poster && mimeType.startsWith("video/"))) &&
       <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={isVideo}>
         <span style={{ maskImage: `url(${JSON.stringify(inkfigLogo)})` }} />

@@ -8,7 +8,7 @@ import { useMobileViewport } from "../../lib/useMobileViewport";
 import { useArtworkImagePan } from "./useArtworkImagePan";
 import { artworkImageProtection } from "./artworkImageProtection";
 
-export type ArtworkImageLabels = { expand: string; close: string; fit: string; actual: string; failed: string };
+export type ArtworkImageLabels = { retry?: string; expand: string; close: string; fit: string; actual: string; failed: string };
 
 export function ArtworkImageExpand({ url, title, labels, mediaRef }: { mediaRef?: MediaRef; url: string; title: string; labels: ArtworkImageLabels }) {
   const location = useLocation(), navigate = useNavigate();
@@ -46,7 +46,9 @@ function OriginalImage({ active, url, title, labels, onClose, mediaRef }: { medi
       onPointerUp={mobile ? pan.end : undefined} onPointerCancel={mobile ? pan.end : undefined}
       onLostPointerCapture={mobile ? pan.end : undefined}
       onClick={event => { if (event.target === event.currentTarget && (!mobile || !pan.dragged.current)) onClose(); }}>
-      {failed ? <p role="status">{labels.failed}</p> : <img {...artworkImageProtection} className="artwork-original-image" ref={pan.image}
+      {failed ? <div role="status">{labels.failed}
+        {labels.retry && <button type="button" className="text-button" onClick={() => setFailed(false)}>{labels.retry}</button>}
+      </div> : <img {...artworkImageProtection} className="artwork-original-image" ref={pan.image}
         style={mobile && pan.view.scale > 1 ? { transform: `translate(${pan.view.x}px,${pan.view.y}px) scale(${pan.view.scale})` } : undefined} src={fresh?.image_url ?? url} alt={title} decoding="async" onError={() => retry(() => setFailed(true))}/>}
     </div>
   </dialog>, document.body);

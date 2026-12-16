@@ -160,3 +160,7 @@ body:has(#account-discovery-panel,#notifications-panel) .artwork-header { filter
 
 .artwork-page-manage:empty,
 .artwork-modal-management:empty { display: none; }
+
+.artwork-page-media .media-cached-placeholder {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+}

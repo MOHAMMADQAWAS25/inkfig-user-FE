@@ -24,7 +24,7 @@ export const PostCard = memo(function PostCard({ work, width, priority, deferMed
   return <div className="feed-post-card"><CardMedia>
     <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} data-work-id={work.work_id}
       aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onOpen(work); } }}>
-      <LazyImage deferMedia={deferMedia} work={work} width={width} priority={priority} failureLabel={t("feed.imageFailed")} />
+      <LazyImage deferMedia={deferMedia} work={work} width={width} priority={priority} failureLabel={t("feed.imageFailed")} retryLabel={t("media.retryImage")} />
     </Link>
     <span className={`artwork-type-tag artwork-card-type-tag artwork-type-tag--${workTypeTone(work)}`}><WorkTypeLabel nameEn={work.type_name_en} label={language === "ar" ? work.type_name_ar : work.type_name_en} /></span>
     {(!session || hasPermission(session.permissions, "works.save")) && <button className={`artwork-pin-save ${work.saved_by_me ? "saved" : ""}`}

@@ -25,6 +25,7 @@ export function OpenedArtworkMedia({ work, t, variant, readOnly }: {
     pendingLabel={t(stopped ? "artwork.exhibitionMediaDelayed" : "artwork.exhibitionMediaPreparing")}
     failureLabel={t("feed.imageFailed")}
     imageLabels={{
+      retry: t("media.retryImage"),
       expand: t("artwork.viewOriginal"),
       close: t("artwork.closeOriginal"),
       fit: t("artwork.fitImage"),

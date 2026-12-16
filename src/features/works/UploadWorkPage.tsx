@@ -259,7 +259,7 @@ function UploadForm() {
  const takePhotoDraft = videoUpload?.takePhotoDraft;
  const { key: locationKey } = useLocation();
  useEffect(() => {
-   const draft = takePhotoDraft?.(exhibitionId ?? undefined);
+   const draft = takePhotoDraft?.(exhibitionId ?? undefined, sourceId);
    if (!draft || draft.resubmittedFromId !== sourceId) return;
    recovered.current=true;
    setFile(null);

@@ -59,9 +59,10 @@ export function useMediaRenewal(source: string, ref?: MediaRef, watch?: "card" |
     }
     void next.then(work => {
       if (last.current?.key !== key) return;
-      if (work.work_id !== ref?.workId || !work.image_url || work.image_url === "data:,") return failed();
+      if (work.work_id !== ref?.workId || !work.image_url || work.image_url === "data:,"
+        || (work.image_url === (fresh?.image_url ?? source) && !work.video_url && !work.media?.sizes?.length)) return failed();
       setReplacement({ key, work });
     }).catch(failed);
   }
-  return { fresh, retry, placeholder, stopped: stopped === key };
+  return { fresh, retry, placeholder, stopped: stopped === key, restart: () => setStopped(undefined) };
 }

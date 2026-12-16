@@ -10,6 +10,8 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
+import { Gauge } from "lucide-react";
+import { setDataSaver, useDataSaver } from "../../lib/mediaPreference";
 import { ThemeToggle } from "../../theme/ThemeToggle";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { useAuth } from "../auth/AuthContext";
@@ -32,6 +34,7 @@ export function SettingsPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { language, t } = useI18n();
+  const saving = useDataSaver(true);
   const { session, setSession, signOut } = useAuth();
   const [section, setSection] = useState<Section>(() => searchParams.get("section") === "security" ? "security" : "profile");
   const [profile, setProfile] = useState(blankProfile);
@@ -218,6 +221,12 @@ export function SettingsPage() {
       <div className="settings-preferences" role="group" aria-label={t("home.preferences")}>
         <ThemeToggle showLabel />
         <LanguageToggle showLabel />
+        <button type="button" className="icon-button media-saver-toggle" aria-pressed={saving}
+          onClick={() => setDataSaver(!saving)}>
+          <Gauge size={19} aria-hidden="true" />
+          <span>{t("media.saver")} · {t(saving ? "media.on" : "media.off")}</span>
+        </button>
+        <small className="media-saver-help">{t("media.saverHelp")}</small>
       </div>
     </aside>
     <section className="settings-panel">

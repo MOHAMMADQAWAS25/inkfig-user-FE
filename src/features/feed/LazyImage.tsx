@@ -1,20 +1,18 @@
+import { MediaRetry } from "../works/MediaRetry";
+import { previewCandidates, useDataSaver } from "../../lib/mediaPreference";
 import { useMediaRenewal } from "../works/useMediaRenewal";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { useEffect, useRef, useState } from "react";
 import type { FeedWork } from "../works/worksApi";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 
-export function LazyImage({ work, width, priority = false, deferMedia = false, failureLabel }: { work: FeedWork; width: number; priority?: boolean; deferMedia?: boolean; failureLabel: string }) {
-  const { fresh, retry, placeholder, stopped } = useMediaRenewal(work.image_url, { workId: work.work_id }, deferMedia ? undefined : "card");
+export function LazyImage({ work, width, priority = false, deferMedia = false, failureLabel, retryLabel }: { work: FeedWork; width: number; priority?: boolean; deferMedia?: boolean; failureLabel: string; retryLabel?: string }) {
+  const { fresh, retry, placeholder, stopped, restart } = useMediaRenewal(work.image_url, { workId: work.work_id }, deferMedia ? undefined : "card");
   work = fresh ?? work;
   const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState<{ source: string; stage: "original" | "failed" }>();
   const ref = useRef<HTMLImageElement>(null);
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  const constrained = connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "");
-  const variants = work.media?.sizes ?? [];
-  const selected = constrained ? variants.filter(size => size.w <= 474) : variants;
-  const candidates = selected.length ? selected : variants.slice(0, 1);
+  const candidates = previewCandidates(work.media?.sizes ?? [], useDataSaver());
   const fallback = candidates.find(size => size.w >= width) ?? candidates[candidates.length - 1];
   const original = recovery?.source === work.image_url && recovery.stage === "original";
   const preparing = work.image_url === "data:,";
@@ -32,6 +30,7 @@ export function LazyImage({ work, width, priority = false, deferMedia = false, f
         retry(() => setRecovery({ source: work.image_url, stage: !original && candidates.length ? "original" : "failed" }));
       }} />}
     {!deferMedia && work.video_url && <VideoCardPreview mediaRef={{ workId: work.work_id }} key={work.video_url} url={work.video_url} durationMs={work.video_duration_ms} />}
+    {failed && retryLabel && !deferMedia && <MediaRetry label={retryLabel} retry={() => { restart(); setRecovery(undefined); }} />}
     {failed && <span className="feed-image-error" role="img" aria-label={`${work.title}: ${failureLabel}`}>{failureLabel}</span>}
   </span>;
 }

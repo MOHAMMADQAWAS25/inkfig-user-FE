@@ -1,3 +1,4 @@
+import { previewCandidates, useDataSaver } from "../../lib/mediaPreference";
 import { memo, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ function WallFrame({ entry, index, onFailure }: {
   const path = artworkPath(language, entry.work_id);
   const [failed, setFailed] = useState<string>();
   const { width, height, sizes, title, artist_name: artist } = entry;
-  const srcSet = sizes.map(({ url, w }) => `${url} ${w}w`).join(", ");
+  const srcSet = previewCandidates(sizes, useDataSaver()).map(({ url, w }) => `${url} ${w}w`).join(", ");
   const alt = language === "ar"
     ? `${title}، عمل فني من إبداع ${artist}`
     : `${title}, artwork by ${artist}`;

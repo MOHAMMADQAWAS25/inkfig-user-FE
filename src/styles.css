@@ -3043,3 +3043,18 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .exhibition-card-date-range { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
   .exhibition-card-date-range svg { display: none; }
 }
+
+.settings-preferences .media-saver-toggle, .media-saver-help { grid-column: 1 / -1; }
+.media-saver-toggle[aria-pressed="true"] { background: var(--surface-raised); color: var(--text); }
+.media-saver-help { line-height: 1.45; padding-inline: 8px; color: var(--muted); }
+
+.media-retry-control {
+  position: absolute; inset-block-start: min(64%, calc(100% - 46px)); inset-inline-start: 0; inset-inline-end: 0; z-index: 3;
+  display: inline-flex; gap: 6px; align-items: center; justify-content: center;
+  margin-inline: auto; width: fit-content; max-width: 96%; min-height: 44px; padding: 6px 12px;
+  border: 1px solid var(--border); border-radius: 22px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: .82rem; cursor: pointer;
+}
+.exhibition-artwork-card:has(> .media-retry-control) { position: relative; }
+.exhibition-artwork-card > .media-retry-control { inset-block-start: 90px; inset-inline-end: 50%; }
+@media (max-width: 1100px) { .exhibition-artwork-card > .media-retry-control { inset-inline-end: 0; } }

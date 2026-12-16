@@ -130,7 +130,7 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
     return <article className={`artwork-card ${canManage || canDownload || editable ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
       <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
         <ArtworkThumbnail className="artwork-image" mediaRef={{ workId: work.work_id }} src={work.image_url} title={work.title}
-          failureLabel={t("feed.imageFailed")} enabled={loadMedia && (released || !!layout?.visible.has(index) || !aspectRatio)}
+          failureLabel={t("feed.imageFailed")} retryLabel={t("media.retryImage")} enabled={loadMedia && (released || !!layout?.visible.has(index) || !aspectRatio)}
           fetchPriority={layout?.visible.has(index) ? "high" : "auto"} variants={work.media?.sizes}
           sizes={layout ? Math.ceil(layout.width) + "px" : "(max-width: 650px) 46vw, 260px"}
           loading={layout?.first.has(index) ? "eager" : "lazy"}
