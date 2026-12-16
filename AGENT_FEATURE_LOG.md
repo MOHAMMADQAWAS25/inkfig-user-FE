@@ -20918,3 +20918,38 @@ Production status is verified separately from the main push.
 
 ### Git
 This entry accompanies the update on main.
+
+## 2026-12-16 - Hide homepage banner behind open mobile artwork
+
+### Request
+Keep the homepage banner out of view when a card opens on a phone.
+
+### Changes
+Override the carousel slide's explicit visibility while the home route is behind mobile artwork. Keep its dimensions and disable the slide transition in that state.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/home/homeTypographyHero.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+No permission changes. Scoped to the existing mobile artwork background.
+
+### Frontend
+On return to Home, the banner resumes in its original position without any added overlay, blur, or background.
+
+### Verification
+Production build, 129 Node tests, and 701 Vitest tests passed. Chrome verified browser history with simulated artwork navigation at 320, 390, 720, and 1440 pixels, including Arabic.
+
+### Deployment
+The existing main workflow handles deployment. No separate deployment or migration required.
+
+### Git
+Committed on main and published directly using the standard Git workflow.

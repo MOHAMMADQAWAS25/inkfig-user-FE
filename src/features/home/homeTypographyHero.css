@@ -56,6 +56,12 @@
 }
 .home-hero-slides:dir(rtl) > section { --origin: 24%; }
 .home-hero-slides > section[data-active="true"] { opacity: 1; visibility: visible; pointer-events: auto; }
+
+/* The active slide opts out of inherited visibility so hide it explicitly behind an open artwork. */
+.site-content.mobile-route-background .home-hero-slides > section {
+  visibility: hidden;
+  transition: none;
+}
 .home-hero-slides > [data-tone="1"] {
   --glow: #539e8270;
   --edge: #d3e9da;
