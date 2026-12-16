@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-REPORTS-100](../collaboration/tasks/INKFIG-REPORTS-100.md). User migration 034 replaces Reviewed with pending queues and action history. Reports share live totals. Exhibition removal uses its own permission and workflow. No reporter outcome notices.
+
 2026-12-16 - [INKFIG-BANNER-097](../collaboration/tasks/INKFIG-BANNER-097.md). The homepage reserves banner height by viewport so featured exhibitions and slide changes keep the feed in place.
 
 2026-12-16 - [INKFIG-UPLOAD-POLLING-095](../collaboration/tasks/INKFIG-UPLOAD-POLLING-095.md). Upload status checks now use 2, 5 and 10 second delays for photos and videos.
