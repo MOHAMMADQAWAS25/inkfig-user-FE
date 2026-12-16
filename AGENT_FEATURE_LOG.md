@@ -22427,3 +22427,20 @@ Production build and all 18 related tests passed. Chrome checked the layout at 3
 
 ### Deployment and Git
 Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.
+
+## 2026-12-17 - Share mobile visitor profile spacing across roles
+
+### Request and changes
+Apply the 22 px mobile gap below the visitor action row to regular users and staff alike.
+
+### Repositories and files
+inkfig-user-FE. ProfilePage.tsx and styles.css.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build and 14 related tests passed. Chrome layout checks confirmed the gap with and without Report, same-row Report alignment, and desktop spacing.
+
+### Deployment and Git
+Target main through Deploy frontend. GitHub tracks push and deployment status.
