@@ -21883,3 +21883,50 @@ Separate pending account and post reports, retire Mark reviewed, show the total 
 
 ### Notes
 Old actions are identified as deletions only when an audit matches. Unknown historical decisions remain labelled as earlier actions.
+
+## 2026-12-16 - Show exact outcomes in report history
+
+### Request
+Display each actual report outcome and make the action filter shorter.
+
+### Changes
+- Use separate badges for account suspension, post deletion, exhibition removal, related resolutions and unavailable posts. Keep multiple outcomes on one report. Keep pending and dismissed labels.
+- Separate badges from the clickable target on compact panels. Historical review markers stay in the timeline. If the action is unknown, label it as an earlier action.
+- Replace the overlapping status and action controls with one filter. User reports offer only suspension and dismissal. Clear incompatible choices on target changes.
+
+### Repositories
+- `inkfig-user-FE` updates Reports only.
+
+### Files
+- `src/features/admin/AdminReportsPage.tsx` renders decisions in rows and details and filters the queue.
+- `src/features/admin/reportHistory.css` handles wrapping, colors and compact panels.
+- `src/i18n/resources.ts` adds English and Arabic outcome labels.
+- `tests/report-live.test.tsx` verifies both badges, timeline and filter changes in both languages.
+
+### API
+No API changes. Existing history events and server action filters remain authoritative.
+
+### Database
+No migration required. The existing actioned status remains unchanged.
+
+### Permissions and scope
+- Existing backend reports.manage protection applies to administrators and system administrators. No changes to action permissions, tenant scope or notifications.
+
+### Frontend
+- /:language/admin/reports History shows six outcomes plus All actions. User reports show two outcomes plus All actions. Existing sort, loading, empty, failure, retry and pagination behavior remain.
+
+### Verification
+- [passed] npm run build and npm test (130 Node and 735 Vitest tests).
+- [passed] Chrome with simulated reports at eight viewport/language combinations. At 320 px the target measured 203 px in English and 194 px in Arabic after fixing a zero-width layout.
+- [not run] Live moderation decisions to avoid changing user data.
+
+### Deployment
+- Deployed directly to Cloudflare version 6c5a48d2-d956-4a97-870f-09a9b4b6d3af. English and Arabic routes returned 200 and live entry JS and CSS matched the tested build by SHA-256.
+
+### Git
+- Branch: `feat/report-outcomes-101` to main
+- Commit: `7260254`
+- Push: successful
+
+### Notes
+Unknown legacy actions remain visible under All actions. No backfill or changes to Review Content.
