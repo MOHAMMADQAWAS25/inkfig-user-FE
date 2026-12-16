@@ -243,6 +243,18 @@ it("routes notification read receipts to the unread badge and new notifications 
   }
 });
 const report={report_id:"report",reporter_user_id:"reporter",reporter_name:"Reporter",reporter_reporting_blocked:false,reporter_can_be_restricted:true,target_type:"user",target_user_id:"target",target_user_name:"Target",target_work_id:null,target_work_title:null,reason_code:"spam",details:null,status:"pending",reviewer_notes:null,created_at:"2026-10-19T12:00:00Z",reviewed_at:null} as ReportItem;
+it("opens report details from the reporter cell and keeps the reporter link separate", async () => {
+  vi.mocked(getReports).mockResolvedValue({ items: [report], next_cursor: null });
+  render(<AdminReportsPage/>, { wrapper });
+  const link = await screen.findByRole("link", { name: /Reporter/ });
+  const details = { name: translations.en["reports.detailsTitle"] };
+  expect(link.getAttribute("href")).toBe("/en/profile/reporter");
+  fireEvent.click(link);
+  expect(screen.queryByRole("dialog", details)).toBeNull();
+  fireEvent.click(link.closest("td")!);
+  expect(await screen.findByRole("dialog", details)).toBeTruthy();
+});
+
 it("blocks and restores the reporter, not the reported target",async()=>{
   vi.mocked(getReports).mockResolvedValue({items:[report],next_cursor:null});
   const view=render(<AdminReportsPage/>,{wrapper});
