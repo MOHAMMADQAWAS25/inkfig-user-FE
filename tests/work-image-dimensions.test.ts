@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { validateWorkImageDimensions, WorkImageDimensionsError } from "../src/features/works/workImageDimensions";
-import { publishUploadedWork, uploadWork } from "../src/features/works/worksApi";
+import { publishUploadedWork, uploadWork, waitForPublication } from "../src/features/works/worksApi";
 import { ApiError, requestJson } from "../src/api/httpClient";
 
 vi.mock("../src/api/httpClient", async importOriginal => ({ ...await importOriginal<typeof import("../src/api/httpClient")>(), mainApiBaseUrl: "/api", requestJson: vi.fn() }));
@@ -26,13 +26,55 @@ it.each(["published", "pending_review"])("polls after a single publish until %s"
     .mockResolvedValueOnce({status:200, data:{status:"processing"}})
     .mockResolvedValueOnce({status:200, data:{status}});
   const result = publishUploadedWork("work", undefined, "video", onReview);
-  await vi.advanceTimersByTimeAsync(3000);
+  await vi.advanceTimersByTimeAsync(3999);
+  expect(requestJson).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(1);
   expect(await result).toBe("work");
   expect(vi.mocked(requestJson).mock.calls.map(call => call.slice(1,3))).toEqual([
     ["POST", "/works/work/publish?background=true"],
     ["GET", "/works/work/publication"], ["GET", "/works/work/publication"],
   ]);
   expect(onReview).toHaveBeenCalledTimes(status === "pending_review" ? 1 : 0);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("checks every 2, 5 and 10 seconds as publication crosses 30 and 60 seconds", async () => {
+  vi.useFakeTimers();
+  const start = Date.now();
+  const checks: number[] = [];
+  vi.mocked(requestJson).mockImplementation(async () => {
+    const elapsed = (Date.now() - start) / 1000;
+    checks.push(elapsed);
+    return { status: 200, data: { status: elapsed >= 80 ? "published" : "processing" } };
+  });
+  const result = waitForPublication("photo");
+  await vi.advanceTimersByTimeAsync(90_000);
+  await expect(result).resolves.toBe("published");
+  expect(checks).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30,
+    35, 40, 45, 50, 55, 60, 70, 80]);
+  vi.mocked(requestJson).mockReset();
+});
+
+it("stops checking when the status request fails", async () => {
+  vi.useFakeTimers();
+  const error = new ApiError(422, "Publication failed");
+  vi.mocked(requestJson).mockRejectedValueOnce(error);
+  const failed = expect(waitForPublication("photo")).rejects.toBe(error);
+  await vi.advanceTimersByTimeAsync(30_000);
+  await failed;
+  expect(requestJson).toHaveBeenCalledTimes(1);
+});
+
+it("cancels the next status check when the upload is aborted", async () => {
+  vi.useFakeTimers();
+  const controller = new AbortController();
+  vi.mocked(requestJson).mockResolvedValueOnce({ status: 200, data: { status: "queued" } });
+  const aborted = expect(waitForPublication("photo", controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+  await vi.advanceTimersByTimeAsync(2_000);
+  controller.abort();
+  await aborted;
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(requestJson).toHaveBeenCalledTimes(1);
 });
 
 const file = () => new File(["image"], "work.png", { type: "image/png" });

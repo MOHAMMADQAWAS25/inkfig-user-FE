@@ -248,16 +248,18 @@ async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipa
 type PublicationState = { status: "queued" | "processing" | "pending_review" | "published" };
 
 export async function waitForPublication(id: string, signal?: AbortSignal): Promise<PublicationState["status"]> {
-  let delay = 1000;
-  const deadline = Date.now() + 50 * 60_000;
+  const startedAt = Date.now();
+  const deadline = startedAt + 50 * 60_000;
   while (Date.now() < deadline) {
+    const elapsed = Date.now() - startedAt;
+    const delay = elapsed < 30_000 ? 2_000 : elapsed < 60_000 ? 5_000 : 10_000;
     await waitForPhotoPublication(delay, signal);
     signal?.throwIfAborted();
+    if (Date.now() >= deadline) break;
     const { data } = await requestJson<PublicationState>(mainApiBaseUrl, "GET",
       `/works/${encodeURIComponent(id)}/publication`, { signal });
     if (data?.status === "pending_review" || data?.status === "published") return data.status;
     if (data?.status !== "queued" && data?.status !== "processing") break;
-    delay = Math.min(delay * 2, 15000);
   }
   throw new ApiError(503, "Could not confirm publication. Please retry.");
 }

@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-UPLOAD-POLLING-095](../collaboration/tasks/INKFIG-UPLOAD-POLLING-095.md). Upload status checks now use 2, 5 and 10 second delays for photos and videos.
+
 2026-12-16 - [INKFIG-RESTRICTIONS-094](../collaboration/tasks/INKFIG-RESTRICTIONS-094.md). Update open controls after restriction changes.
 
 2026-12-16 - [INKFIG-SESSION-093](../collaboration/tasks/INKFIG-SESSION-093.md). Clear revoked sessions across tabs.
