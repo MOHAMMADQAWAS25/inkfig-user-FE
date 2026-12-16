@@ -1636,8 +1636,13 @@ img { max-width: 100%; image-rendering: auto; }
 .reports-admin-page .moderation-filters { display:grid; grid-template-columns:repeat(3,minmax(130px,1fr)); gap:10px; }
 .reports-admin-page .moderation-filters select { width:100%; max-width:none; min-width:0; }
 @media (min-width:1101px) {
-  [dir="rtl"] .reports-admin-page .moderation-filters { grid-template-columns:repeat(2,clamp(130px,10vw,190px)); }
-  [dir="rtl"] .reports-admin-page .moderation-filters:has(> select:nth-child(4)) { grid-template-columns:repeat(4,clamp(130px,10vw,190px)); }
+  [dir="rtl"] .reports-admin-page .moderation-toolbar .moderation-filters {
+    display:grid;
+    grid-template-columns:repeat(2,clamp(130px,10vw,190px));
+  }
+  [dir="rtl"] .reports-admin-page .moderation-toolbar .moderation-filters:has(> select:nth-child(4)) {
+    grid-template-columns:repeat(4,clamp(130px,10vw,190px));
+  }
 }
 .reports-admin-page .moderation-layout { gap:20px; }
 .reports-admin-page .moderation-table-panel,.reports-admin-page .moderation-detail { min-width:0; }
