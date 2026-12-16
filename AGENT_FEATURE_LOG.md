@@ -21522,3 +21522,62 @@ Cloudflare version 2245f4a1-a25e-4696-b857-638e4f9514a8. Verified live HTML and 
 ### Notes
 
 Delivery of live notices is best effort. If a notice is missed, reopen the affected screen. Manual or timed account restoration never revives old tokens. Existing full exhibition blocks suspend withdrawals while participation-only blocks do not.
+
+## 2026-12-16 - Adaptive publication status checks
+
+### Request
+
+Reduce the time between upload processing completion and the browser showing the outcome.
+
+### Changes
+
+- Wait 2 seconds between checks for the first 30 seconds, 5 until one minute and 10 thereafter. Stop on publication, pending review, failure, cancellation or timeout.
+- Preserve sequential requests, upload recovery and the 50-minute deadline. Leave backend processing and online matching unchanged.
+
+### Repositories
+
+- `inkfig-user-FE` handles polling for regular and exhibition photos and videos.
+
+### Files
+
+- `src/features/works/worksApi.ts` schedules publication checks.
+- `tests/work-image-dimensions.test.ts` tests timing, terminal outcomes, errors and cancellation.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/DECISIONS.md` and `docs/collaboration/tasks/INKFIG-UPLOAD-POLLING-095.md` record the schedule.
+
+### API
+
+No API changes. The client checks `GET /api/v1/works/{id}/publication` after queued or processing responses.
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permissions. Existing authenticated uploaders check their own jobs. Backend ownership and submission authorization remain in force.
+
+### Frontend
+
+The existing processing and review messages remain in both languages. No navigation or WebSocket changes.
+
+### Verification
+
+- [passed] npm.cmd test -- --maxWorkers=2 (129 Node and 723 Vitest)
+- [passed] npm.cmd run build (existing large chunk warning)
+- [failed] Python urllib homepage check returned 403
+- [passed] curl.exe checked home and exhibition pages in English and Arabic. English home matched on recheck. Live JavaScript and CSS hashes matched the build.
+- [not run] A new production upload. Timing verified with simulated responses.
+
+### Deployment
+
+Direct Cloudflare web deployment cb356236-f19e-4121-9f95-7be8fc1ee935. No configuration or backend release needed.
+
+### Git
+
+- Branch: `perf/upload-polling-095` to `main`
+- Commit: `2eb3bcc`
+- Push: successful
+
+### Notes
+
+Network time adds to each delay. Found online is restricted to exhibition photos. Text-only resubmissions can reuse an existing match or clear result.
