@@ -1,6 +1,27 @@
 .admin-user-identity .admin-profile-trigger + .restrictions-trigger { margin-inline-start: 0; }
 .admin-user-identity strong { overflow-wrap: anywhere; }
 .confirmation-content .restriction-options { display: grid; gap: 8px; }
+.confirmation-content .restriction-change-button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  max-inline-size: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.restriction-change-button svg { flex: none; color: var(--primary); }
+.confirmation-content .restriction-change-button:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--primary);
+  background: var(--input-background);
+}
+.restriction-change-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .confirmation-content .restriction-option {
   display: flex;
   align-items: center;

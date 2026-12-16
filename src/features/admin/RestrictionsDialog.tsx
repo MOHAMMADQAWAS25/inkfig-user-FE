@@ -2,6 +2,7 @@ import { BlockDuration, Deadline, type Duration } from "./BlockDuration";
 import { BlockLevelPicker, type BlockChoice } from "../exhibitions/ExhibitionRestriction";
 import { LoadError } from "../layout/LoadError";
 import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { describeActionError } from "../../api/describeActionError";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -143,10 +144,11 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
       {isExhibition && typeof blocked === "boolean" && <BlockLevelPicker current={current} value={level}
         onChange={next => { setChoice(next); setReason(""); }}/>}
       {blocked && <Deadline until={deadline}/>}
-      {blocked && !isExhibition && <label className="restriction-option">
-        <input type="checkbox" checked={editDuration} onChange={event => { setEditDuration(event.target.checked); setReason(""); setDuration(undefined); }}/>
+      {blocked && !isExhibition && <button type="button" className="restriction-change-button" aria-expanded={editDuration}
+        onClick={() => { setEditDuration(!editDuration); setReason(""); setDuration(undefined); }}>
+        <SlidersHorizontal size={17} aria-hidden="true"/>
         {t("blocks.change")}
-      </label>}
+      </button>}
       {scope && typeof blocked === "boolean" && !lifting && <BlockDuration value={duration} onChange={setDuration}/>}
       {scope && typeof blocked === "boolean" && !lifting && <label>{t("exhibitions.reason")}
         <textarea aria-label={t("exhibitions.reason")} required minLength={3} maxLength={255} value={reason} onChange={event => setReason(event.target.value)}/>
