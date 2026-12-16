@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-RESPONSIVE-088](../collaboration/tasks/INKFIG-RESPONSIVE-088.md). Web c61ac2f on main and Cloudflare. Phone, landscape, RTL, tablet and review layouts updated. Includes 087. No API or database changes.
+
 2026-12-16 - [INKFIG-EXHIBITION-LENS-087](../collaboration/tasks/INKFIG-EXHIBITION-LENS-087.md). Directly released 91c6fb2 (main backend) and a64a24b (web) on feat/exhibition-lens-087. SerpApiWebDetection is enabled for new exhibition photos. GoogleWebDetection remains off. No backfill. Keep both settings consistent on EC2 and Lambda.
 
 2026-12-16 - [INKFIG-SEARCH-085](../collaboration/tasks/INKFIG-SEARCH-085.md). Home keeps the carousel mounted for all search states. Only submitting a search or selecting a filter moves the page to results.

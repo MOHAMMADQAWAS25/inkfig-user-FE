@@ -20816,3 +20816,70 @@ No migration required. Existing migration 056 verified. No historical files were
 ### Notes
 
 External matches are advisory. Localhost used saved sources with simulated warning combinations. Verify the first real new submission. A main-only deployment before integration could revert this release.
+
+## 2026-12-16 - Responsive layouts across InkFig web
+
+### Request
+
+Apply the 15 approved responsive design previews for English and Arabic across phones, tablets and desktops.
+
+### Changes
+
+- Fit landscape navigation, banner controls and leaderboard entries on short screens.
+- Stack narrow report, content review and category tables into cards with localized context. Keep desktop tables.
+- Improve tablet Settings, the RTL avatar menu, profile statistics, artist details, login links and upload fields.
+- Compact exhibition toolbar and review cards while retaining reserved warning slots. Keep existing data, media access, actions and permissions.
+
+### Repositories
+
+- `inkfig-user-FE`: web styling, localized row labels, regression coverage and handoff.
+
+### Files
+
+- `src/styles.css`: shared layouts, navigation, forms, reports, profile and gallery.
+- `src/features/home/homeTypographyHero.css`: short-screen slides and controls.
+- `src/features/works/artworkPage.css`: creator panel layout.
+- `src/features/exhibitions/exhibitionLeaderboard.css` and `src/features/exhibitions/mySubmissionRows.css`: landscape rankings, phone cards and desktop review spacing.
+- `src/features/admin/administrationTabs.css` and `src/features/admin/AdminWorkTypesPage.tsx`: bilingual category cards and full-width actions.
+- `src/features/admin/AdminReportsPage.tsx` and `src/features/reports/ContentReviewQueue.tsx`: localized identity labels.
+- `tests/responsive-layout.test.mjs`: responsive CSS contracts.
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-RESPONSIVE-088.md`: release notes.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permission. Existing user, reviewer and administrator scope is unchanged. Backend authorization remains authoritative. Public visitors keep existing access.
+
+### Frontend
+
+Existing routes, navigation destinations, filters, loading, empty and error handling are unchanged. Updated responsive presentation in both languages and themes.
+
+### Verification
+
+- [passed] npm.cmd run build — type checks, Vite and SEO build. Large chunk warning remains.
+- [failed] npm.cmd test -- --maxWorkers=3 — one rerun timed out on three exhibition menu checks during concurrent browser testing.
+- [passed] npm.cmd test -- --maxWorkers=2 — 129 Node and 699 Vitest tests.
+- [passed] Local Chrome fixture sweep — 676 viewport checks and 60 interactions. A desktop filter timeout passed in isolation and on the full rerun.
+- [passed] Production asset hashes and four HTTP page checks. Anonymous Chrome loaded English and Arabic home feeds and English login without page errors. Home banner controls passed hit testing.
+- [not run] Physical iOS and Android hardware checks — browser emulation only.
+
+### Deployment
+
+Frontend only. Direct Cloudflare release `9fe67861-08dd-4b3f-98b8-385cd4e8989b`. No configuration changes or migrations.
+
+### Git
+
+- Branch: `feat/responsive-088` fast-forwarded to `main`
+- Commit: `c61ac2f`
+- Push: successful
+
+### Notes
+
+Included the previously deployed 087 reviewer badge in main. Private pages were exercised with local fixtures. No production test submissions.
