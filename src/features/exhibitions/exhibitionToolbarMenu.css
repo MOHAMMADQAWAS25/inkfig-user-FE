@@ -1,7 +1,13 @@
 .exhibition-toolbar-options { position:relative; margin-inline-start:auto; flex:0 0 auto; }
 .exhibition-participation-status { display:inline-grid; place-items:center; min-block-size:42px; padding:6px 12px; border-radius:12px; background:var(--surface-raised); color:var(--muted); font-size:.85rem; text-align:center; }
-.exhibition-toolbar > .exhibition-leaderboard-link { color:#896400; background:color-mix(in srgb,#c99b21 12%,var(--surface)); border:1px solid color-mix(in srgb,#c99b21 45%,var(--border)); }
-:root[data-theme="dark"] .exhibition-toolbar > .exhibition-leaderboard-link { color:#f1d46a; }
+.exhibition-toolbar > .exhibition-leaderboard-link { --leaderboard-gold:#f1d46a; color:#896400; background:color-mix(in srgb,#c99b21 12%,var(--surface)); border:1px solid color-mix(in srgb,#c99b21 45%,var(--border)); }
+:root[data-theme="dark"] .exhibition-toolbar > .exhibition-leaderboard-link { color:var(--leaderboard-gold); }
+@media (max-width:720px) {
+  :root:not([data-theme="dark"]) .exhibition-detail-page .exhibition-toolbar > .exhibition-leaderboard-link {
+    color:var(--leaderboard-gold);
+    background:#282f19;
+  }
+}
 .exhibition-toolbar > a.exhibition-leaderboard-link:is(:hover,:focus-visible) { background:color-mix(in srgb,#c99b21 22%,var(--surface)); border-color:#c99b21; }
 .exhibition-options-trigger { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid var(--border); border-radius:12px; color:var(--text); background:var(--surface); cursor:pointer; }
 .exhibition-options-trigger:is(:hover,:focus-visible),.exhibition-options-trigger[aria-expanded="true"] { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 12%,var(--surface)); }
