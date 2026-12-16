@@ -22444,3 +22444,56 @@ Production build and 14 related tests passed. Chrome layout checks confirmed the
 
 ### Deployment and Git
 Target main through Deploy frontend. GitHub tracks push and deployment status.
+
+## 2026-12-17 - Automatic Data Saver notice
+
+### Request
+Notify users when Data Saver switches on automatically and preview the result.
+
+### Changes
+- Use the existing browser connection signals to show a dismissible five-second notice and label the automatic state in Settings.
+- Keep manual changes silent. Share the live toast stack with existing alerts. Preserve media selection and notification read behavior.
+- Isolate the artwork header test from real search-history calls.
+
+### Repositories
+- `inkfig-user-FE` contains the notice, translations, tests and handoff.
+
+### Files
+- `src/lib/mediaPreference.ts` exposes the automatic signal using the existing browser subscription.
+- `src/features/notifications/DataSaverNotice.tsx` handles visibility, dismissal and cleanup.
+- `src/features/notifications/LiveNotifications.tsx` and `src/features/notifications/LiveNotificationToasts.tsx` share the existing overlay.
+- `src/features/settings/SettingsPage.tsx`, `src/i18n/resources.ts` and `src/styles.css` provide status, guidance and theme styling.
+- `tests/data-saver-notice.test.tsx` and `tests/artwork-header.test.tsx` cover activation and isolate search history.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md` and `docs/collaboration/tasks/INKFIG-SAVER-109.md` record the release.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+- No new permissions. Visitors and signed-in users get local feedback. Existing backend authorization and Settings access are unchanged.
+
+### Frontend
+- Across routes, show one notice per continuous automatic activation within a page session. Settings shows Automatic while the browser requests saving and manual saving is off. Supports Arabic RTL, English LTR, light and dark themes.
+
+### Verification
+- [passed] node --test tests/*.test.mjs (130)
+- [failed] initial Vitest run reported two late promises from artwork header search history.
+- [passed] vitest run --maxWorkers=2 --pool=threads --testTimeout=15000 (757) after isolating the test API.
+- [passed] npm.cmd run build after rebase. Vite still warns about large chunks.
+- [passed] vitest run profile data-saver-notice artwork-header after rebase (26).
+- [passed] Local Chrome simulated 2g and saveData, desktop and mobile, English and Arabic, Settings persistence and dismissal.
+- [passed] Live Chrome simulated network transition and compared production JS/CSS hashes.
+
+### Deployment
+- Cloudflare frontend `26f5a54b-ca59-4c56-af17-c8b292cae47e`. No new configuration or migration.
+
+### Git
+- Branch: `feat/data-saver-notice-109` to `main`
+- Commit: `e385638`
+- Push: successful
+
+### Notes
+Automatic activation requires a browser signal. A full document reload starts a new session for this notice.
