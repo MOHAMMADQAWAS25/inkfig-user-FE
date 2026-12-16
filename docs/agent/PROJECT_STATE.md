@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-FEED-CATEGORIES-090](../collaboration/tasks/INKFIG-FEED-CATEGORIES-090.md). Live home filters use the populated public catalog. Search, pagination and personalization do not narrow the filters. Upload and administration retain the full catalog.
+
 2026-12-16 - [INKFIG-ROLE-089](../collaboration/tasks/INKFIG-ROLE-089.md). Existing Viewer accounts can be identified and reassigned. Both administrator roles are prevented from assigning Viewer.
 
 2026-12-16 - [INKFIG-RESPONSIVE-088](../collaboration/tasks/INKFIG-RESPONSIVE-088.md). Web c61ac2f on main and Cloudflare. Phone, landscape, RTL, tablet and review layouts updated. Includes 087. No API or database changes.
