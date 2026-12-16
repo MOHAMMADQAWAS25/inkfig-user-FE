@@ -10,7 +10,7 @@ export function OpenedArtworkMedia({ work, t, variant, readOnly }: {
   readOnly?: boolean;
 }) {
   const mediaRef = work.mediaRef ?? { workId: work.work_id };
-  const { fresh, retry } = useMediaRenewal(work.image_url, mediaRef);
+  const { fresh, retry, stopped } = useMediaRenewal(work.image_url, mediaRef, "open");
   work = fresh ?? work;
   return <ArtworkPageMedia
     mediaRef={mediaRef} renew={retry}
@@ -22,7 +22,7 @@ export function OpenedArtworkMedia({ work, t, variant, readOnly }: {
     exhibitionWatermark={Boolean(work.has_exhibition || work.exhibitions?.length)}
     variant={variant}
     readOnly={readOnly}
-    pendingLabel={t("artwork.exhibitionMediaPreparing")}
+    pendingLabel={t(stopped ? "artwork.exhibitionMediaDelayed" : "artwork.exhibitionMediaPreparing")}
     failureLabel={t("feed.imageFailed")}
     imageLabels={{
       expand: t("artwork.viewOriginal"),
