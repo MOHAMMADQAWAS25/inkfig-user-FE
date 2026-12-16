@@ -21720,3 +21720,29 @@ Production build passed. Regression coverage verifies the separate tab and combi
 
 ### Deployment and Git
 Standard workflow from main. Deploy the main API first.
+
+## 2026-12-16 - Keep the avatar across phone navigation tabs
+
+### Request
+Prevent the phone navigation avatar from flashing initials when switching tabs.
+
+### Changes
+Use a session-scoped avatar query in the phone navigation. Update the cached value after successful avatar upload or removal. Existing sign-out cache clearing removes the avatar.
+
+### Repositories and files
+inkfig-user-FE. MobileNavigation.tsx, ProfilePage.tsx, mobileAvatarKey.ts and mobile-navigation.test.tsx.
+
+### API and database
+No API changes. No migration required.
+
+### Permissions and scope
+Signed-in phone navigation. Existing profile edit permissions apply.
+
+### Frontend
+Reuse the loaded avatar across mounts. Initials remain available for missing or failed images.
+
+### Verification
+Production build passed. Regression coverage verifies that a new navigation mount reuses the avatar.
+
+### Deployment and Git
+Standard frontend workflow from main. No backend deployment.

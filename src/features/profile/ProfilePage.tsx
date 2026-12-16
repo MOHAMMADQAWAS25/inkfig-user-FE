@@ -13,6 +13,7 @@ import { useRouteActivity } from "../../app/RouteActivity";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { ArtworkThumbnail } from "../works/ArtworkThumbnail";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { mobileAvatarKey } from "./mobileAvatarKey";
 import { likeCountLabel } from "../../lib/likeCount";
 import { Bookmark, Camera, Flag, Grid2X2, Heart, Image, LogOut, MoreHorizontal, Pencil, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
@@ -423,7 +424,7 @@ export function ProfilePage() {
     }
   }
   function closeAvatarCrop(){setAvatarCropFile(null);if(avatarInputRef.current)avatarInputRef.current.value="";}
-  async function saveCroppedAvatar(file:File){setAvatarBusy(true);setAvatarUploadError(false);try{const avatar_url=await uploadProfileAvatar(file);setProfile(current=>current?{...current,avatar_url}:current);setAvatarError(false);closeAvatarCrop();showActionSuccess(t("feedback.avatar"));}catch{setAvatarUploadError(true);}finally{setAvatarBusy(false);}}
+  async function saveCroppedAvatar(file:File){setAvatarBusy(true);setAvatarUploadError(false);try{const avatar_url=await uploadProfileAvatar(file);const key=mobileAvatarKey(profileUserId);await client.cancelQueries({queryKey:key});client.setQueryData(key,avatar_url);setProfile(current=>current?{...current,avatar_url}:current);setAvatarError(false);closeAvatarCrop();showActionSuccess(t("feedback.avatar"));}catch{setAvatarUploadError(true);}finally{setAvatarBusy(false);}}
   function removeAvatar() {
     if (!profile?.avatar_url || avatarBusy) return;
     confirmation.request({
@@ -431,6 +432,9 @@ export function ProfilePage() {
       danger: true, failure: t("profile.removePictureError"), success: t("confirmation.pictureRemoved"),
       run: async () => {
         await removeProfileAvatar();
+        const key = mobileAvatarKey(profileUserId);
+        await client.cancelQueries({ queryKey: key });
+        client.setQueryData(key, null);
         setProfile(current => current ? { ...current, avatar_url: null } : current);
       },
     });

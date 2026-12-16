@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Bell, Bookmark, Flag, House, LogOut, Menu, Plus, Settings, ShieldCheck, Trophy, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -7,6 +8,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
 import { ThemeToggle } from "../../theme/ThemeToggle";
 import { getPublicProfile } from "../profile/profileApi";
+import { mobileAvatarKey } from "../profile/mobileAvatarKey";
 import { useDismissOnly } from "../layout/useDismissOnly";
 import { usePageScrollLock } from "../layout/usePageScrollLock";
 import inkfigLogo from "../../assets/inkfig-logo.svg";
@@ -33,7 +35,14 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
   const [slots, setSlots] = useState<{ menu: HTMLElement; notifications: HTMLElement } | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [avatar, setAvatar] = useState<string | null>(null);
+  const userId = session?.userId;
+  const { data: avatar } = useQuery({
+    queryKey: mobileAvatarKey(userId),
+    queryFn: async () => userId ? (await getPublicProfile(userId, userId)).avatar_url : null,
+    enabled: Boolean(userId),
+    staleTime: 5 * 60_000,
+  });
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const dialog = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -49,12 +58,6 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
     setSlots(menu && notifications ? { menu, notifications } : null);
   }, [location.pathname, language]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  useEffect(() => {
-    let active = true;
-    setAvatar(null);
-    if (session) void getPublicProfile(session.userId, session.userId).then(profile => { if (active) setAvatar(profile.avatar_url); }).catch(() => undefined);
-    return () => { active = false; };
-  }, [session?.userId]);
   usePageScrollLock(drawer);
   useDismissOnly(drawer, target => Boolean(target.closest('#mobile-menu, [aria-controls="mobile-menu"]')), () => close());
   function close(after?: () => void) {
@@ -98,7 +101,7 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
     <nav className="mobile-bottom-nav" dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
       <NavLink state={{ resetScroll: true }} to={homePath} end aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
       <NavLink state={{ resetScroll: true }} to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
-      <NavLink state={{ resetScroll: true }} to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
+      <NavLink state={{ resetScroll: true }} to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar && avatar !== failedAvatar ? <img src={avatar} alt="" onError={() => setFailedAvatar(avatar)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
     </nav>
     {drawer && createPortal(<div className={`mobile-drawer-layer${closing ? " is-closing" : ""}`}>
       <button className="mobile-drawer-backdrop" type="button" aria-label={closeLabel} onClick={() => close()} tabIndex={-1} />

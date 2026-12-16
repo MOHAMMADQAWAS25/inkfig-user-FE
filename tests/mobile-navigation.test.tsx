@@ -1,5 +1,7 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { getPublicProfile } from "../src/features/profile/profileApi";
 import React from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderTesting, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MobileNavigation } from "../src/features/navigation/MobileNavigation";
@@ -7,6 +9,10 @@ import { useProfileSwipe } from "../src/features/profile/useProfileSwipe";
 import { useScrollHeader } from "../src/features/home/useScrollHeader";
 import { ProfilePager } from "../src/features/profile/ProfilePager";
 import { translations } from "../src/i18n/resources";
+
+function render(element: React.ReactElement, client = new QueryClient()) {
+  return renderTesting(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
+}
 
 const state = vi.hoisted(() => ({ language: "en", signOut: vi.fn(), setLanguage: vi.fn() }));
 vi.mock("../src/i18n/I18nProvider", () => ({ useI18n: () => ({ language: state.language, setLanguage: state.setLanguage, t: (key: keyof typeof translations.en) => translations.en[key] }) }));
@@ -63,8 +69,9 @@ it("does not show menu or notification controls on pages without home header slo
   expect(screen.getAllByRole("link")).toHaveLength(3);
 });
 it("uses the profile image and falls back to the user's initial if it fails", async () => {
+  vi.useRealTimers();
   const {container} = navigation();
-  await act(async () => {});
+  await waitFor(() => expect(container.querySelector(".mobile-nav-avatar img")).toBeTruthy());
   const image = container.querySelector<HTMLImageElement>(".mobile-nav-avatar img")!;
   expect(image.getAttribute("src")).toBe("/avatar.png");
   fireEvent.error(image);
@@ -266,4 +273,21 @@ it("locks a horizontal profile swipe against vertical scrolling and leaves verti
   expect(area.style.getPropertyValue("--profile-drag")).toBe("0px");
   fireEvent.touchEnd(area,{touches:[],changedTouches:[{clientX:100,clientY:140}]});
   expect(area.textContent).toBe("posts");
+});
+
+it("keeps the loaded avatar across navigation remounts", async () => {
+  vi.useRealTimers();
+  const client = new QueryClient();
+  const renderAt = (path: string) => render(<MemoryRouter initialEntries={[path]}>
+    <MobileNavigation unreadCount={0} notificationsOpen={false} onNotifications={notifications}
+      onAccounts={accounts} administration={false} reports={false}/>
+  </MemoryRouter>, client);
+  const home = renderAt("/en");
+  await waitFor(() => expect(home.container.querySelector(".mobile-nav-avatar img")).toBeTruthy());
+  home.unmount();
+  const upload = renderAt("/en/upload");
+  expect(upload.container.querySelector(".mobile-nav-avatar img")?.getAttribute("src")).toBe("/avatar.png");
+  expect(getPublicProfile).toHaveBeenCalledOnce();
+  upload.unmount();
+  client.clear();
 });
