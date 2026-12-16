@@ -11,7 +11,7 @@ import { RestrictionsDialog } from "../admin/RestrictionsDialog";
 import { useAuth } from "../auth/AuthContext";
 import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
-import { canEditMetadata } from "../works/workEditAccess";
+import { canEditMetadata, canEditPendingSubmission } from "../works/workEditAccess";
 import { WorkEditDialog } from "../works/WorkEditDialog";
 import { getWork, type FeedWork } from "../works/worksApi";
 import { getSubmissionArtwork, removeExhibitionWork } from "./exhibitionApi";
@@ -48,6 +48,8 @@ type Props = {
   item: {work_id: string; title: string; user_id?: string; artist_name?: string | null; blocked_in_exhibition?: boolean};
   approved?: boolean;
   reviewSubmissionId?: string;
+  pendingSubmissionId?: string;
+  onEditClosed?: () => void;
   artwork?: FeedWork;
   onEdited?: (work: FeedWork) => void;
   block?: () => void;
@@ -56,12 +58,14 @@ type Props = {
   disabled?: boolean;
 };
 
-export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewSubmissionId, artwork, onEdited, block, onRemoved, onRestricted, disabled}: Props) {
+export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewSubmissionId, pendingSubmissionId, onEditClosed, artwork, onEdited, block, onRemoved, onRestricted, disabled}: Props) {
   const { session } = useAuth();
   const { t, language } = useI18n();
   const canRemove = approved && hasPermission(session?.permissions ?? [], "exhibitions.remove_work");
-  const canEdit = (approved || Boolean(reviewSubmissionId)) &&
-    canEditMetadata(session, artwork?.owner_user_id ?? item.user_id, true);
+  const editableByViewer = (ownerId?: string) => pendingSubmissionId
+    ? !approved && canEditPendingSubmission(session, ownerId)
+    : (approved || Boolean(reviewSubmissionId)) && canEditMetadata(session, ownerId, true);
+  const canEdit = editableByViewer(artwork?.owner_user_id ?? item.user_id);
   const [editing, setEditing] = useState<FeedWork>();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -108,10 +112,11 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
     if (!canEdit || busy) return;
     setBusy(true);
     try {
-      const detail = artwork ?? await (reviewSubmissionId
-        ? getSubmissionArtwork(exhibitionId, reviewSubmissionId, "manage")
+      const submissionId = pendingSubmissionId ?? reviewSubmissionId;
+      const detail = artwork ?? await (submissionId
+        ? getSubmissionArtwork(exhibitionId, submissionId, pendingSubmissionId ? "mine" : "manage")
         : getWork(item.work_id, undefined, exhibitionId));
-      if (detail.work_id !== item.work_id || !canEditMetadata(session, detail.owner_user_id, true)) {
+      if (detail.work_id !== item.work_id || !editableByViewer(detail.owner_user_id)) {
         showActionError(t("works.changeFailed"));
         return;
       }
@@ -156,7 +161,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       }}><Trash2 size={17}/>{t("exhibitions.removeWork")}</button>}
     </div>, trigger.current?.closest("dialog") ?? document.body)}
     {canEdit && editing?.work_id === item.work_id && createPortal(
-      <WorkEditDialog editing={editing} exhibition onClose={() => setEditing(undefined)} onSaved={onEdited}/>,
+      <WorkEditDialog editing={editing} exhibition pendingSubmissionId={pendingSubmissionId} onEditClosed={onEditClosed} onClose={() => setEditing(undefined)} onSaved={onEdited}/>,
       document.body)}
     {restrict && manageAll && item.user_id && <RestrictionsDialog userId={item.user_id} name={item.artist_name ?? item.title}
       participationOnly={restrict} onSaved={onRestricted} onClose={() => setRestrict(undefined)}/>}

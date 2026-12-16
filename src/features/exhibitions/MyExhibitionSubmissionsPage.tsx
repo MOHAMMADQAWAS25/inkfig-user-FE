@@ -124,6 +124,14 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const restricting = action?.kind === "block" || action?.kind === "unblock";
   const requiredReason = action && (restricting ? level !== "none" : ["withdraw", "reject", "rejectWithdrawal"].includes(action.kind));
   const [uploadRevision,setUploadRevision]=useState(0);
+  const refreshAfterClose = useRef(false);
+  useEffect(() => {
+    // Wait for history navigation before reloading the row, or its new status reopens the preview request.
+    if (!artworkPopup.workId && refreshAfterClose.current) {
+      refreshAfterClose.current = false;
+      setUploadRevision(value => value + 1);
+    }
+  }, [artworkPopup.workId]);
   const restrictionRevision = useRestrictionRevision("participation", exhibitionId);
   const personalRevision = manage ? 0 : restrictionRevision;
   const lastList = useRef("");
@@ -154,6 +162,25 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     return () => window.removeEventListener(VIDEO_ARTWORK_PUBLISHED, refresh);
   }, [exhibitionId, authorized]);
   const label = (status: string) => t(status === "approved" ? "exhibitions.status.approved" : status === "rejected" ? "exhibitions.status.rejected" : "exhibitions.status.pending");
+  function pendingEditor(item: Submission, artwork?: Work) {
+    if (queue !== "current" || item.status !== "pending" || item.suspended || !item.exhibition_upload ||
+        item.artwork_available === false || item.media_removed || item.user_id !== session?.userId) return null;
+    return <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item} disabled={busy} approved={false}
+      artwork={artwork} pendingSubmissionId={item.submission_id}
+      onEditClosed={() => {
+        if (artwork) {
+          refreshAfterClose.current = true;
+          artworkPopup.close();
+        } else setUploadRevision(value => value + 1);
+      }}
+      onEdited={updated => {
+        if (artwork) setWork(updated);
+        setItems(rows => rows.map(row => row.submission_id === item.submission_id ? {
+          ...row, title: updated.title, description: updated.description,
+          type_name_en: updated.type_name_en, type_name_ar: updated.type_name_ar,
+        } : row));
+      }}/>;
+  }
   const personalStatus = (item: Submission) => {
     if (!item.action && item.suspended && (item.status === "pending" || item.withdrawal_status === "pending"))
       return <span className="exhibition-status pending">{t("blocks.suspended")}</span>;
@@ -414,6 +441,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           </> : <>
             {reasonPreview(item)}
             {retryAction(item)}
+            {pendingEditor(item)}
             {!history && !item.suspended && item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
             {!history && !item.suspended && item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
           </>}
@@ -465,7 +493,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       </section></ExhibitionArtworkDialog>}
     {selected && selected.artwork_available !== false && work && work.work_id === (match?.work_id ?? selected.work_id) && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
       <ArtworkDetailModal containedInDialog historyPreview readOnly={manage || history} showReactions={false}
-        creatorAction={manage && !match && (selected.status === "approved" || selected.status === "pending") &&
+        creatorAction={!manage ? pendingEditor(selected, work) : !match && (selected.status === "approved" || selected.status === "pending") &&
           <ExhibitionWorkMenu exhibitionId={exhibitionId} item={selected} disabled={busy} artwork={work}
             approved={selected.status === "approved"} reviewSubmissionId={selected.submission_id}
             onEdited={updated => { setWork(updated); setRevision(value => value + 1); }}

@@ -16,7 +16,7 @@ import { ExhibitionsPage } from "../src/features/exhibitions/ExhibitionsPage";
 import { MyExhibitionSubmissionsPage, ReviewExhibitionSubmissionsPage } from "../src/features/exhibitions/MyExhibitionSubmissionsPage";
 import { ExhibitionCard } from "../src/features/exhibitions/ExhibitionCard";
 import { ExhibitionNavbar } from "../src/features/exhibitions/ExhibitionNavbar";
-import { getWork } from "../src/features/works/worksApi";
+import { getWork, updateWork } from "../src/features/works/worksApi";
 import * as api from "../src/features/exhibitions/exhibitionApi";
 import { translations, type TranslationKey } from "../src/i18n/resources";
 
@@ -42,6 +42,7 @@ vi.mock("../src/features/navigation/AppSidebar", () => ({
   AppSidebar: () => null,
 }));
 vi.mock("../src/features/works/worksApi", () => ({
+  getWorkTypes: vi.fn().mockResolvedValue([{type_id:"art",name_en:"Art",name_ar:"Art",code:"art"}]), updateWork: vi.fn(),
   getWork: vi.fn(), setWorkLike: vi.fn(), setWorkSave: vi.fn(),
   getMyWorks: vi.fn().mockResolvedValue({
     items: [{ work_id: "mine", title: "My painting" }],
@@ -1212,4 +1213,43 @@ it("shows deletion history privately and opens an archived record even after the
   const archived = await screen.findByRole("dialog", { name: "Painting" });
   expect(within(archived).getByText("Removed on")).toBeTruthy();
   expect(getWork).toHaveBeenLastCalledWith("work", expect.any(AbortSignal));
+});
+
+it("edits only an owned pending upload using its private preview and current attempt",async()=>{
+  const item={...record,exhibition_upload:true};
+  const others=[{status:"approved"},{status:"rejected"},{status:"approved",withdrawal_status:"pending" as const},
+    {suspended:true},{user_id:"someone-else"},{exhibition_upload:false},{artwork_available:false}];
+  vi.mocked(api.getSubmissions).mockResolvedValue({items:[item,...others.map((changes,index)=>({
+    ...item,...changes,submission_id:"other"+index,work_id:"work"+index,title:"Other "+index
+  }))],next_cursor:null});
+  personalView();
+  const menu=await screen.findByRole("button",{name:/Artwork actions/});
+  fireEvent.click(menu);
+  fireEvent.click(screen.getByRole("button",{name:"Edit post"}));
+  const dialog=within(await screen.findByRole("dialog",{name:"Edit post"}));
+  expect(api.getSubmissionArtwork).toHaveBeenCalledWith("event","entry","mine");
+  fireEvent.change(dialog.getByDisplayValue("Painting"),{target:{value:"New title"}});
+  fireEvent.click(dialog.getByRole("button",{name:"Save changes"}));
+  await screen.findByText("New title");
+  expect(updateWork).toHaveBeenCalledWith("work",expect.objectContaining({pendingSubmissionId:"entry",title:"New title"}));
+  expect(api.getSubmissions).toHaveBeenCalledTimes(1);
+});
+
+it("closes a stale editor in submission details when a reviewer approves before save",async()=>{
+  const item={...record,exhibition_upload:true};
+  vi.mocked(api.getSubmissions).mockResolvedValueOnce({items:[item],next_cursor:null})
+    .mockResolvedValue({items:[{...item,status:"approved"}],next_cursor:null});
+  vi.mocked(updateWork).mockRejectedValueOnce(new ApiError(409,"This submission has already been reviewed."));
+  personalView();
+  fireEvent.click(await screen.findByText("Painting"));
+  const preview=within(await screen.findByRole("dialog"));
+  fireEvent.click(await preview.findByRole("button",{name:/Artwork actions/}));
+  fireEvent.click(await screen.findByRole("button",{name:"Edit post"}));
+  const dialog=within(await screen.findByRole("dialog",{name:"Edit post"}));
+  fireEvent.change(dialog.getByDisplayValue("Painting"),{target:{value:"Late edit"}});
+  fireEvent.click(dialog.getByRole("button",{name:"Save changes"}));
+  await screen.findByText("Approved",{selector:".exhibition-status"});
+  expect(screen.queryByRole("button",{name:/Artwork actions/})).toBeNull();
+  expect(screen.queryByText("Late edit")).toBeNull();
+  expect(api.getSubmissionArtwork).toHaveBeenCalledTimes(1);
 });

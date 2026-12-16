@@ -12,3 +12,8 @@ export function canEditMetadata(editor: Editor | null | undefined, ownerId: stri
   if (editor.userId === ownerId) return !exhibition || hasPermission(editor.permissions, "exhibition_works.edit");
   return hasPermission(editor.permissions, exhibition ? "exhibition_works.edit_any" : "works.edit_any");
 }
+
+export function canEditPendingSubmission(editor: Editor | null | undefined, ownerId: string | undefined): boolean {
+  return Boolean(editor && editor.userId === ownerId &&
+    hasPermission(editor.permissions, "works.upload") && hasPermission(editor.permissions, "exhibitions.participate"));
+}
