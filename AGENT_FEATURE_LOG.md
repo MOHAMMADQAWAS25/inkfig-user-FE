@@ -21245,3 +21245,68 @@ Standard frontend deployment from main. No backend deployment or migration.
 
 ### Git
 Committed on main for the approved direct main push.
+
+
+## 2026-12-16 - Refresh only visible artwork waiting for a watermark
+
+### Request
+
+Resolve long exhibition media preparation and verify the SQS worker.
+
+### Changes
+
+- Visible public cards and open artwork details share a bounded status check for each exact work and exhibition. Private review screens and ready media do not use it.
+- Preserve approval checks, signed links and existing retry rules.
+
+### Repositories
+
+- `inkfig-main-system` ? watermark worker and alarms
+- `inkfig-user-FE` ? visible pending media refresh
+
+### Files
+
+- `src/features/works/useMediaRenewal.ts` ? observe visibility and preserve the public media context
+- `src/features/works/OpenedArtworkMedia.tsx` ? refresh the open media
+- `src/features/works/ArtworkThumbnail.tsx` ? replace the thumbnail and video preview on readiness
+- `src/features/feed/LazyImage.tsx` ? handle pending feed cards
+- `src/i18n/resources.ts` ? localize both pending and timeout messages
+- `src/features/works/watchPendingMedia.ts` ? schedule bounded shared checks and stop on loss of access
+- `tests/pending-artwork-media.test.tsx` ? test visibility, cleanup, context and request sharing
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-WATERMARK-092.md` ? verification and handoff
+
+### API
+
+No API changes. The existing public GET /api/v1/works/{work_id} preserves exhibition_id when present.
+
+### Database
+
+No migration required. The worker completed an existing approved job.
+
+### Permissions and scope
+
+No new permissions. The backend enforces public visibility, approval and exhibition start. Private originals remain protected.
+
+### Frontend
+
+Gallery, leaderboard, feed, profile and details can refresh pending public media. English and Arabic progress messages. No full list reload.
+
+### Verification
+
+- [passed] npm.cmd test -- --maxWorkers=2 (129 Node and 710 Vitest tests passed after integrating 60ae5ba)
+- [passed] npm.cmd run build (type checks and Vite build, chunk size warning)
+- [passed] Chrome using simulated pending media in English desktop and Arabic mobile. Each gallery loaded once. Each popup had one initial request and one shared refresh, with zero recorded errors.
+- [passed] Live English and Arabic entry pages returned HTTP 200. JS and CSS hashes match the build.
+
+### Deployment
+
+Published directly to Cloudflare version 7b999813-ff53-4b90-8e99-612fc845fd5e. No migration or new environment variable.
+
+### Git
+
+- Branch: `fix/watermark-video-092` to `main`
+- Commit: `17fe253`
+- Push: successful
+
+### Notes
+
+The dashboard alarms have no email subscription. Rendering still takes time. The browser stops after 14 checks, roughly three minutes in the foreground. A later revisit can check again.
