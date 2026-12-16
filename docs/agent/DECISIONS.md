@@ -1,5 +1,7 @@
 # Frontend decisions
 
+2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Use the existing public gallery for anonymous profiles. Signed-in users retain permission checks. Never replay an attempted guest action.
+
 2026-12-15 - [INKFIG-RESTRICTIONS-070](../collaboration/tasks/INKFIG-RESTRICTIONS-070.md). The user SAM stack runs the restriction expiry Lambda every minute using EventBridge Scheduler. Each pass handles up to 100 due events and 10 account email retries. Database deadlines govern restricted actions. Sign-in can restore a due admin suspension. Delivery can follow the deadline. Keep a single schedule and no timer in the main API or browser.
 
 2026-12-16 - [INKFIG-UPLOAD-POLLING-095](../collaboration/tasks/INKFIG-UPLOAD-POLLING-095.md). One upload per existing provider. Wait 2 seconds between publication checks for the first 30 seconds, 5 seconds until one minute, then 10 seconds. Stop on completion, review, error, abort or timeout.

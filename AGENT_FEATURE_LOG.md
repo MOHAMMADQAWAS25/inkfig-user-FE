@@ -22124,3 +22124,52 @@ No migration required. Existing PostgreSQL row locks and transaction boundaries 
 
 ### Notes
 No replacement of media and no reopening of previously decided submissions.
+
+## 2026-12-16 - Guest artist galleries and sign-in prompts
+
+### Request
+Apply the approved guest preview. Keep @ search and browsing available, hide the two private discovery and inbox controls, and remove Continue browsing.
+
+### Changes
+- Public artist links open a paginated gallery. Use public artwork identity with a search name fallback. Skip protected avatar lookups for signed-out visitors.
+- Active member controls prompt guests before starting an action. Keep signed-in checks, closed voting and closed participation unchanged.
+
+### Repositories
+- `inkfig-user-FE` implements and tests guest browsing.
+
+### Files
+- `src/app/AppProviders.tsx`, `src/features/auth/GuestSignInDialog.tsx`, `src/features/auth/guestSignIn.css`, `src/i18n/resources.ts` provide a shared translated dialog.
+- `src/features/navigation/AppSidebar.tsx`, `src/features/navigation/MobileNavigation.tsx` handle guest navigation.
+- `src/features/feed/PostCard.tsx`, `src/features/home/GallerySearch.tsx`, `src/features/home/HomeTypographyHero.tsx`, `src/features/profile/ProfilePage.tsx`, `src/features/works/ArtworkPage.tsx` handle guest access.
+- `src/features/exhibitions/ExhibitionToolbar.tsx`, `src/features/exhibitions/ExhibitionRatingControls.tsx`, `src/features/exhibitions/ExhibitionArtworkPopup.tsx`, `src/features/home/ArtworkDetailModal.tsx` prompt before interactions.
+- `tests/guest-browsing.test.tsx`, `tests/exhibition-ratings.test.tsx`, `tests/exhibitions.test.tsx` cover private tabs, navigation and voting or participation boundaries.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+- Public works and @ search require no login. Profile headers and social lists stay behind profile.read_own. No new grants. Backend authorization for protected requests is unchanged.
+
+### Frontend
+- English and Arabic. Guest profiles show public posts only, including when the URL requests likes or saved. Prompts offer sign-in, registration, close, backdrop and Escape. No automatic action after authentication.
+
+### Verification
+- [passed] npm.cmd run build with existing chunk size warning.
+- [passed] node --test tests/*.test.mjs (130), vitest run --maxWorkers=4 (743).
+- [failed] Initial regression run caught an outdated participation assertion and a provider dependency in standalone router tests. Updated coverage and mounted the dialog under AuthProvider. Rerun passed.
+- [passed] Chrome on built and live sites, desktop English and mobile Arabic. Verified @ filtering, public profile navigation, private tab isolation, prompts and auth destinations, exhibition voting and nested popup dismissal. No protected reads or application writes. Cloudflare RUM requests were blocked and counted separately after the first live check included telemetry.
+- [not run] Live signed-in mutations to preserve data.
+
+### Deployment
+- Direct Cloudflare Worker version 5b9b0daa-6336-4403-87a4-e9927cb5f2e9. Live JavaScript and CSS matched local SHA256 hashes. No settings changed.
+
+### Git
+- Branch: `feat/guest-browsing-106` to main
+- Commit: `0e36d40`
+- Push: successful
+
+### Notes
+Guests opening an empty gallery directly have no public work to supply the artist identity. Private social counts remain unavailable.

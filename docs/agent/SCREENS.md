@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Guests see artist names, avatars and public works. Hide Notifications, Find Users, social counts and private profile tabs.
+
 2026-12-16 - [INKFIG-BANNER-097](../collaboration/tasks/INKFIG-BANNER-097.md). Home slides share a fixed track sized for the viewport. Short landscape phones show a single-line event title with the date and status together.
 
 2026-12-16 - [INKFIG-EXHIBITION-LENS-087](../collaboration/tasks/INKFIG-EXHIBITION-LENS-087.md). Pending reviewers with exhibitions.manage can open a blue Found online pill in the reserved middle warning slot for up to five external sources. No automatic decision. Public, personal, history, video and regular upload flows are excluded. Reused photos inherit completed results without another search.

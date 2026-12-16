@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Guest galleries use GET /works/users/{userId} with before pagination. Guest artist mentions use GET /profiles/search and skip protected header requests.
+
 2026-12-16 - [INKFIG-EXHIBITION-LENS-087](../collaboration/tasks/INKFIG-EXHIBITION-LENS-087.md). GET /api/v1/exhibitions/{id}/submissions?scope=manage retains the optional web_check contract. The image worker uses SerpApi Lens exact matches for new exhibition photo uploads only.
 
 2026-12-15 - [INKFIG-GALLERY-073](../collaboration/tasks/INKFIG-GALLERY-073.md). GET /api/v1/works/most-liked returns up to six public photo previews, including signed watermarked exhibition sizes, with private, no-store headers. GET /api/v1/exhibitions?period=featured pages current and upcoming events, falling back to the latest event by end time only when the schedule is empty.
