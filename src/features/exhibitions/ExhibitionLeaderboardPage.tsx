@@ -5,7 +5,7 @@ import { VideoCardPreview } from "../works/VideoCardPreview";
 import { ExhibitionWorkMenu } from "./ExhibitionWorkMenu";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { ChevronRight, Star, Trophy, Users } from "lucide-react";
 import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -65,10 +65,15 @@ export function ExhibitionLeaderboardPage() {
   const number = new Intl.NumberFormat(numberLocale(language), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const integer = new Intl.NumberFormat(numberLocale(language));
   const label = t("exhibitions.leaderboard");
+  const exhibitionName = first?.exhibition.name;
+  const { search } = useLocation();
+  useEffect(() => {
+    if (exhibitionName) document.title = `${label} · ${exhibitionName} | InkFig`;
+  }, [exhibitionName, label, search]);
   return <main className="exhibitions-page app-page-with-sidebar exhibition-leaderboard-page">
     <AppSidebar/>
     <div className="exhibitions-shell exhibition-leaderboard">
-      <ExhibitionToolbar id={exhibitionId} manage={false} signedIn={Boolean(session)} available={Boolean(first?.exhibition.participation_open)} started={Boolean(first?.started)} backToGallery/>
+      <ExhibitionToolbar id={exhibitionId} manage={false} signedIn={Boolean(session)} started={Boolean(first?.started)} backToGallery/>
       <header className="exhibition-leaderboard-heading">
         <span className="exhibition-leaderboard-emblem"><Trophy aria-hidden="true"/></span>
         <h1>{ar ? "الأعمال الفنية الأعلى تقييمًا" : "Top Rated Artworks"}</h1>

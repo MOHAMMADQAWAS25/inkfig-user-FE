@@ -83,7 +83,7 @@ describe("home and panel interactions",()=>{
       expect(document.querySelector(".account-discovery-panel")?.classList.contains("sidebar-panel-exit")).toBe(false);
     } finally {modal.remove();}
   });
-  it.each(["Find users","Notifications"])("locks page scroll and contains focus in the %s slider until its closing animation ends",async name=>{
+  it.each(["Find people","Notifications"])("locks page scroll and contains focus in the %s slider until its closing animation ends",async name=>{
     const {container}=render(<MemoryRouter><AppSidebar/><button>Behind</button></MemoryRouter>);
     const trigger=screen.getByRole("button",{name,exact:true});
     fireEvent.click(trigger);
@@ -180,7 +180,7 @@ describe("home and panel interactions",()=>{
     }
     expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0]).toMatchObject({ category: "art", search: "sun" });
   });
-  it.each(["Notifications", "Find users"])("suspends banner rotation through %s exit and resumes on the same slide", async name => {
+  it.each(["Notifications", "Find people"])("suspends banner rotation through %s exit and resumes on the same slide", async name => {
     const date = (offset: number) => new Date(Date.now() + offset).toISOString();
     vi.mocked(listExhibitions).mockResolvedValueOnce({items: [{
       exhibition_id: "studio", name: "Studio", description: "", creator_user_id: "creator",
@@ -422,7 +422,7 @@ describe("home and panel interactions",()=>{
     vi.useFakeTimers();
     try {
       const {container,unmount}=render(<MemoryRouter><AppSidebar/></MemoryRouter>);
-      fireEvent.click(screen.getByRole("button",{name:"Find users",exact:true}));
+      fireEvent.click(screen.getByRole("button",{name:"Find people",exact:true}));
       const input=document.querySelector("#account-discovery-panel input")!;
       fireEvent.change(input,{target:{value:"a"}});
       await act(async()=>{await vi.advanceTimersByTimeAsync(400);});
@@ -461,7 +461,7 @@ describe("home and panel interactions",()=>{
     fireEvent.click(bell);expect(document.querySelector(".sidebar-panel-exit")).toBeTruthy();
     await waitFor(()=>expect(document.querySelector(".notifications-panel")).toBeNull());
   });
-  it.each(["Notifications","Find users"])("consumes outside taps while dismissing %s",async name=>{
+  it.each(["Notifications","Find people"])("consumes outside taps while dismissing %s",async name=>{
     const action=vi.fn();
     const {container}=render(<MemoryRouter><AppSidebar/><button onClick={action}>Underlying action</button></MemoryRouter>);
     fireEvent.click(screen.getByRole("button",{name,exact:true}));
@@ -492,7 +492,7 @@ describe("home and panel interactions",()=>{
     fireEvent.click(container.querySelector(target==="picture"?".search-user-profile img":".search-user-profile strong")!);
     expect(screen.getByTestId("route").textContent).toBe("/en/profile/ahmad");
   });
-  it.each(["Notifications","Find users"])("mounts %s outside the navigation bar",async name=>{
+  it.each(["Notifications","Find people"])("mounts %s outside the navigation bar",async name=>{
     const {container}=render(<MemoryRouter><AppSidebar/></MemoryRouter>);
     fireEvent.click(screen.getByRole("button",{name,exact:true}));
     const panel=document.querySelector(".account-discovery-panel");
@@ -583,7 +583,7 @@ describe("home and panel interactions",()=>{
     fireEvent.keyDown(input,{key:"Escape"});
     expect(screen.queryByRole("region",{name:"Recent Searches"})).toBeNull();
   });
-  it.each(["Notifications","Find users"])("closes %s outside and keeps inside interaction open",async name=>{
+  it.each(["Notifications","Find people"])("closes %s outside and keeps inside interaction open",async name=>{
     const {container}=render(<MemoryRouter><AppSidebar/><button>Outside control</button></MemoryRouter>);
     const trigger=screen.getByRole("button",{name,exact:true});
     fireEvent.click(trigger);
@@ -603,7 +603,7 @@ describe("home and panel interactions",()=>{
     await waitFor(()=>expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe(""));
     expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0]).toMatchObject({category:undefined,search:undefined,ownerId:undefined});
   });
-  it.each(["Notifications","Find users"])("retains %s during its closing animation",async name=>{
+  it.each(["Notifications","Find people"])("retains %s during its closing animation",async name=>{
     const {container}=render(<MemoryRouter><AppSidebar/></MemoryRouter>);
     fireEvent.click(screen.getByRole("button",{name,exact:true}));
     expect(document.querySelector(".account-discovery-panel")).toBeTruthy();
@@ -621,7 +621,7 @@ describe("home and panel interactions",()=>{
   });
   it("uses the first outside navigation tap only to dismiss the slider",async()=>{
     const {container}=render(<MemoryRouter initialEntries={["/en"]}><AppSidebar/><RouteProbe/></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button",{name:"Find users",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:"Find people",exact:true}));
     fireEvent.click(screen.getByRole("link",{name:"Upload",exact:true}));
     expect(screen.getByTestId("route").textContent).toBe("/en");
     expect(document.querySelector(".sidebar-panel-exit")).toBeTruthy();
@@ -632,7 +632,7 @@ describe("home and panel interactions",()=>{
   });
   it("does not cancel the closing timer when Escape is pressed twice",async()=>{
     const {container}=render(<MemoryRouter><AppSidebar/></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button",{name:"Find users",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:"Find people",exact:true}));
     fireEvent.keyDown(window,{key:"Escape"});fireEvent.keyDown(window,{key:"Escape"});
     await waitFor(()=>expect(document.querySelector(".account-discovery-panel")).toBeNull());
   });

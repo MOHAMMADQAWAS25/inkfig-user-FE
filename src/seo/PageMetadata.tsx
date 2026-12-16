@@ -12,8 +12,10 @@ export function PageMetadata() {
     const localized = segments[0] === "en" || segments[0] === "ar";
     const home = pathname === "/" || (localized && segments.length === 1);
     const exhibition = localized && segments.length === 2 && segments[1] === "exhibition";
+    const exhibitionDetail = localized && segments[1] === "exhibition" && segments[2] !== "create"
+      && (segments.length === 3 || (segments.length === 4 && segments[3] === "leaderboard"));
     const publicPage = home || exhibition;
-    const kind = home ? "home" : exhibition ? "exhibition" : "private";
+    const kind = home ? "home" : exhibition || exhibitionDetail ? "exhibition" : "private";
     const page = pages[language][kind];
     const suffix = exhibition ? "exhibition/" : "";
     const canonical = `${pages.origin}/${language}/${suffix}`;

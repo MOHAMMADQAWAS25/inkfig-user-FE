@@ -204,10 +204,6 @@ export function SettingsPage() {
           else navigate(`/${language}`, { replace: true });
         }}><ArrowLeft aria-hidden="true" size={22} /></button>
         <h1>{t("nav.settings")}</h1>
-        <div className="settings-preferences" role="group" aria-label={t("home.preferences")}>
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
       </div>
       {tabs.map(({ key, icon: Icon, mobileIcon: MobileIcon, label }) => (
         <button className={section === key ? "active" : ""} key={key} type="button"
@@ -219,6 +215,10 @@ export function SettingsPage() {
             <TriangleAlert className="backup-warning-icon" size={17} aria-label={t("backup.reminder")} />}
         </button>
       ))}
+      <div className="settings-preferences" role="group" aria-label={t("home.preferences")}>
+        <ThemeToggle showLabel />
+        <LanguageToggle showLabel />
+      </div>
     </aside>
     <section className="settings-panel">
       {loadFailed && <LoadError message={t("settings.loadFailed")} retry={() => setRetry(value => value+1)}/>}

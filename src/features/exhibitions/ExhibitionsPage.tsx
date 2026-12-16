@@ -6,7 +6,7 @@ import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Plus,
   Trophy,
@@ -73,6 +73,10 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   const [items, setItems] = useState<Record<ExhibitionPeriod,Exhibition[]>>({current:[],upcoming:[],past:[]});
   const gallery = useExhibitionGallery(exhibitionId, session?.userId ?? "guest");
   const { selected, now, started, submissions } = gallery;
+  const { search } = useLocation();
+  useEffect(() => {
+    if (selected) document.title = `${selected.name} | InkFig`;
+  }, [selected?.name, search]);
   const [cursor, setCursor] = useState<number | null>(null);
   const [pastCursor, setPastCursor] = useState<number | null>(null);
   const [currentCursor, setCurrentCursor] = useState<number | null>(null);
@@ -322,7 +326,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
             </Link>
           )}
         </header>}
-        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} available={available && !!selected?.participation_open} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
+        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} registrationOpen={selected?.participation_open} available={available} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
         {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
         {eligibilityFailed && <LoadError message={t("exhibitions.eligibilityFailed")} retry={() => setEligibilityRetry(n => n + 1)}/>}
         {!exhibitionId && error && <LoadError message={error} busy={loading || busy} retry={() => setListRetry(n => n + 1)}/>}

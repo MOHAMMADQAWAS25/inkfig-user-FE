@@ -148,7 +148,7 @@ describe("mobile profile controls",()=>{
     expect(container.querySelector(".work-edit-dialog")).toBeNull();
     fireEvent.click(container.querySelector(".artwork-owner-menu summary")!);
     expect(screen.queryByRole("button", { name: "Edit post" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Delete post" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete artwork" })).toBeTruthy();
   });
   it("keeps the owner menu without exhibition assignment",async()=>{
     vi.spyOn(window,"scrollTo").mockImplementation(()=>undefined);
@@ -157,7 +157,7 @@ describe("mobile profile controls",()=>{
     const menu=container.querySelector<HTMLDetailsElement>(".artwork-owner-menu")!;
     fireEvent.click(menu.querySelector("summary")!);
     expect(screen.queryByRole("button", { name: "Assign to an exhibition" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Delete post" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete artwork" })).toBeTruthy();
   });
   it("keeps the download action off another user's profile", async () => {
     renderProfile("/en/profile/another-user");

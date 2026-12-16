@@ -20883,3 +20883,38 @@ Frontend only. Direct Cloudflare release `9fe67861-08dd-4b3f-98b8-385cd4e8989b`.
 ### Notes
 
 Included the previously deployed 087 reviewer badge in main. Private pages were exercised with local fixtures. No production test submissions.
+
+## 2026-12-16 - Refine bilingual interface copy and Settings controls
+
+### Request
+Use labeled one-click language and theme controls in Settings, separate Arabic restriction notification text, and apply the approved wording changes.
+
+### Changes
+Use clear language for image and video uploads, exhibition participation and removal, account suspension, registration examples, another artist's empty profile, people search, and the Arabic homepage introduction. Use contextual exhibition and leaderboard tab titles. The notification scope, explanation and timing display on separate lines.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+Settings, exhibition routes and toolbar, notifications, profile, translations, page metadata, styles, and regression tests.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+The existing eligibility and removal requirements still govern exhibition actions.
+
+### Frontend
+Guests see the sign-in participation action only while registration is open. Closed participation appears as a status. The Settings controls use icons and localized action text.
+
+### Verification
+Production build and all 129 Node and 701 Vitest tests passed. Chrome verified the exhibition titles, participation states, Settings controls and Arabic notification layout with simulated data on desktop and mobile.
+
+### Deployment
+Production status is verified separately from the main push.
+
+### Git
+This entry accompanies the update on main.

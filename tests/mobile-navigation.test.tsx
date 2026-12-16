@@ -74,8 +74,8 @@ it("shows labeled drawer rows, restores Find users, and puts Settings before fin
   navigation(); fireEvent.click(screen.getByRole("button", {name:"Menu"}));
   const rows = Array.from(document.querySelectorAll(".mobile-drawer-grid button"));
   expect(rows.slice(-2).map(row => row.textContent)).toEqual(["Settings", "Log out"]);
-  const find = screen.getByRole("button", {name:"Find users"});
-  expect(find.textContent).toBe("Find users"); expect(find.querySelector(".mobile-find-users-icon")).toBeTruthy();
+  const find = screen.getByRole("button", {name:"Find people"});
+  expect(find.textContent).toBe("Find people"); expect(find.querySelector(".mobile-find-users-icon")).toBeTruthy();
   const header=document.querySelector(".mobile-drawer-header")!;
   expect(header.querySelector("img")?.getAttribute("src")).toContain("inkfig-logo");
   expect(header.querySelector(".mobile-drawer-close")).toBeTruthy();
@@ -141,7 +141,7 @@ it.each(["Escape", "backdrop", "close"])("retains the drawer during smooth %s di
 });
 it("closes before opening Find users or changing language", () => {
   navigation(); fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-  fireEvent.click(screen.getByRole("button", { name: "Find users" })); expect(accounts).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Find people" })); expect(accounts).not.toHaveBeenCalled();
   act(() => vi.advanceTimersByTime(240)); expect(accounts).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
   fireEvent.click(screen.getByRole("button", { name: "Language" })); expect(state.setLanguage).not.toHaveBeenCalled();

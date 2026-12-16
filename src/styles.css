@@ -803,9 +803,10 @@ html { scroll-behavior: smooth; }
 .settings-sections button { display: flex; align-items: center; padding: 12px 14px; border: 0; border-radius: 12px; background: transparent; color: inherit; gap: 10px; cursor: pointer; text-align: start; }
 .settings-sections button:hover { background: rgb(97 125 43 / .1); }
 .settings-sections button.active { background: #39431c; color: #fffdf0; }
-.settings-preferences { display: flex; gap: 6px; margin-inline-start: auto; }
-.settings-preferences .icon-button { display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-.settings-preferences .icon-button:hover { background: var(--surface-raised); }
+.settings-preferences { display: grid; gap: 4px; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
+.settings-preferences .icon-button { inline-size: 100%; block-size: auto; min-block-size: 44px; }
+.settings-preferences .icon-button svg { flex: none; }
+.settings-preferences .icon-button span { overflow-wrap: anywhere; }
 .settings-panel { min-height: 560px; padding: clamp(24px,4vw,46px); border: 1px solid rgb(57 67 28 / .16); border-radius: 24px; background: rgb(255 253 240 / .78); }
 .settings-panel form, .settings-account { display: grid; max-width: 620px; gap: 18px; }
 .settings-panel h2 { margin: 0; font-family: Georgia,"Times New Roman",serif; font-size: clamp(1.8rem,4vw,2.6rem); }
@@ -859,6 +860,8 @@ html { scroll-behavior: smooth; }
     margin-block-end: 12px;
   }
   .settings-sections .settings-heading h1 { display: block; margin: 0; font-size: 1.65rem; }
+  .settings-preferences { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-start: 8px; }
+  .settings-preferences .icon-button { padding-inline: 8px; }
   .settings-sections .settings-back { display: grid; width: 44px; height: 44px; padding: 0; place-items: center; }
   [dir="rtl"] .settings-back svg { transform: scaleX(-1); }
   .settings-sections > button {
@@ -1046,6 +1049,7 @@ img { max-width: 100%; image-rendering: auto; }
   overflow-wrap: anywhere;
 }
 .notification-message .notification-exhibition-details { gap: 0; margin-block-start: 0; }
+.notification-message.restriction-notice { display: grid; gap: 3px; }
 .notification-avatar { display: grid; overflow: hidden; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; place-items: center; background: #617d2b; color: #fff; font-weight: 850; }
 .notifications-list > article > .notification-avatar { align-self: flex-start; }
 .notification-avatar img { width: 100%; height: 100%; object-fit: cover; }

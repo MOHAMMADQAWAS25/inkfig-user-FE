@@ -190,7 +190,7 @@ it.each([false, true])("checks exhibition edit permission on the owner's menu (g
   mount();
   fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
   expect(Boolean(screen.queryByRole("button", { name: "Edit post" }))).toBe(granted);
-  expect(screen.getByRole("button", { name: "Delete post" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Delete artwork" })).toBeTruthy();
 });
 
 it.each([
@@ -208,7 +208,7 @@ it.each([
   const menu = screen.queryByRole("button", {name:"Manage post"});
   if (!editable) { expect(menu).toBeNull(); return; }
   fireEvent.click(menu!);
-  expect(screen.queryByRole("button", {name:"Delete post"})).toBeNull();
+  expect(screen.queryByRole("button", {name:"Delete artwork"})).toBeNull();
   fireEvent.click(screen.getByRole("button", {name:"Edit post"}));
   const input = await screen.findByDisplayValue(sample.title);
   fireEvent.change(input, {target:{value:"Changed by staff"}});
@@ -246,7 +246,7 @@ it("keeps download visible while grouping edit and delete", async () => {
   fireEvent.click(trigger);
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(within(menu).getByRole("button", { name: "Edit post" })).toBeTruthy();
-  expect(within(menu).getByRole("button", { name: "Delete post" })).toBeTruthy();
+  expect(within(menu).getByRole("button", { name: "Delete artwork" })).toBeTruthy();
   fireEvent.pointerDown(screen.getByRole("heading", { name: sample.title }));
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(menu.querySelector("[data-exiting=true]")).toBeTruthy();
@@ -259,7 +259,7 @@ it("shows administrator deletion in the menu for a moderator who does not own th
   await screen.findByRole("heading", { name: sample.title });
   expect(screen.queryByRole("button", { name: "Delete as administrator" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Manage post" }));
-  expect(screen.queryByRole("button", { name: "Delete post" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Delete artwork" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Delete as administrator" }));
   expect(screen.getByRole("dialog", { name: "Delete as administrator" })).toBeTruthy();
 });

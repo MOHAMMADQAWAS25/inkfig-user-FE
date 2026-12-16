@@ -8,8 +8,8 @@ import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionNavbar } from "./ExhibitionNavbar";
 import { useExhibitionCounts } from "./useExhibitionCounts";
 
-export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, available, started, busy, onEdit, onDelete, pendingDetails, backToGallery = false }: {
-  id: string; manage: boolean; signedIn: boolean; canParticipate?: boolean; available: boolean;
+export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, registrationOpen, available, started, busy, onEdit, onDelete, pendingDetails, backToGallery = false }: {
+  id: string; manage: boolean; signedIn: boolean; canParticipate?: boolean; registrationOpen?: boolean; available?: boolean;
   started: boolean; busy?: boolean; onEdit?: () => void; onDelete?: () => void; backToGallery?: boolean; pendingDetails?: boolean;
 }) {
   const { language, t } = useI18n();
@@ -24,6 +24,7 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, availa
   const counts=useExhibitionCounts()?.items.find(item=>item.exhibition_id===id);
   const pending=(counts?.submissions??0)+(counts?.withdrawals??0);
   const leaderboardLabel = <><Trophy size={17} aria-hidden="true"/>{t("exhibitions.leaderboard")}</>;
+  const participateLabel = <><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</>;
   return <ExhibitionNavbar pending={pendingDetails} label={t("exhibitions.actions")}>
     <ExhibitionBackButton to={`/${language}/exhibition${backToGallery ? `/${id}` : ""}`} label={backToGallery ? (language === "ar" ? "المعرض" : "Exhibition") : (language === "ar" ? "المعارض" : "Exhibitions")} showLabel/>
     {started
@@ -33,8 +34,14 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, availa
     {manage && <Link to={`/${language}/exhibition/${id}/review`}>{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
     {(!signedIn || canParticipate) && <>
     <Link to={signedIn ? `/${language}/exhibition/${id}/submissions` : `/${language}/login`}><Images size={17} aria-hidden="true"/>{t("exhibitions.mySubmissions")}</Link>
-    {signedIn ? (available ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link> : <button disabled><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</button>) : <Link to={`/${language}/login`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link>}
     </>}
+    {!pendingDetails && (!registrationOpen
+      ? <span className="exhibition-participation-status" role="status">{t("exhibitions.closed")}</span>
+      : !signedIn
+        ? <Link to={`/${language}/login`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.login")}</Link>
+        : canParticipate && (available
+          ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}>{participateLabel}</Link>
+          : <button type="button" disabled>{participateLabel}</button>))}
     {!onDelete && manage && onEdit && <button className="primary-button" disabled={busy} onClick={onEdit}><Pencil size={17} aria-hidden="true"/>{t("exhibitions.edit")}</button>}
     {onDelete && <div ref={root} className="exhibition-toolbar-options" onKeyDown={event=>{
       if(event.key==='Escape' && open){event.preventDefault();event.stopPropagation();setOpen(false);trigger.current?.focus();}

@@ -29,7 +29,7 @@ const state = vi.hoisted(() => ({ role: "user" as string, language: "en" as "en"
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
-    session: { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage"] : [])] },
+    session: state.role === "guest" ? null : { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage"] : [])] },
   }),
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({
@@ -216,7 +216,7 @@ it("enables Participate when removing a pending submission frees a slot", async 
   personalView();
   await waitFor(() => expect(api.getEligibleExhibitions).toHaveBeenCalledTimes(1));
   expect(screen.getByRole("button", { name: "Participate" }).hasAttribute("disabled")).toBe(true);
-  fireEvent.click((await screen.findAllByRole("button", { name: "Delete submission" }))[0]);
+  fireEvent.click((await screen.findAllByRole("button", { name: "Withdraw submission" }))[0]);
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   expect((await screen.findByRole("link", { name: "Participate" })).getAttribute("href"))
     .toBe("/en/upload?exhibition=event");
@@ -265,14 +265,14 @@ it("skips the eligibility request on closed exhibitions and review pages", async
 it("deletes a pending membership only after confirmation", async () => {
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [record], next_cursor: null });
   personalView();
-  fireEvent.click(await screen.findByRole("button", { name: "Delete submission" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Withdraw submission" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(api.withdrawSubmission).toHaveBeenCalledWith("event", "entry", undefined));
 });
 it("requires a reason to request deletion of approved membership", async () => {
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "approved" }], next_cursor: null });
   personalView();
-  fireEvent.click(await screen.findByRole("button", { name: "Request deletion" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Remove from exhibition" }));
   expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(screen.getByRole("textbox", { name: "Reason (required)" }), { target: { value: "I want to replace this work" } });
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
@@ -295,14 +295,14 @@ it("lets managers approve a pending deletion request from the record list", asyn
   state.role = "supervisor";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "approved", withdrawal_status: "pending", withdrawal_reason: "Replace this work" }], next_cursor: null });
   render(<MemoryRouter initialEntries={["/en/exhibition/event/review"]}><Routes><Route path="/:language/exhibition/:exhibitionId/review" element={<ReviewExhibitionSubmissionsPage/>}/></Routes></MemoryRouter>);
-  fireEvent.click(await screen.findByRole("button", { name: "Approve deletion" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Approve removal" }));
   expect(screen.getByText("Replace this work")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(api.reviewWithdrawal).toHaveBeenCalledWith("event", "entry", "approved", undefined));
 });
 it.each([
-  ["Approve deletion", "approved", undefined],
-  ["Reject deletion", "rejected", "The exhibition is already finalized."],
+  ["Approve removal", "approved", undefined],
+  ["Reject removal", "rejected", "The exhibition is already finalized."],
 ] as const)("lets managers use %s inside the deletion request popup", async (action, decision, reason) => {
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [{ ...record, status: "approved", withdrawal_status: "pending", withdrawal_reason: "Replace this work" }], next_cursor: null });
@@ -434,7 +434,7 @@ it("opens the match from review details and returns to the flagged submission be
 it("does not render duplicate information in My Submissions", async () => {
   vi.mocked(api.getSubmissions).mockResolvedValue({items: [{ ...record, possible_duplicate: duplicate, web_check: webCheck }], next_cursor: null});
   personalView();
-  await screen.findByRole("button", { name: "Delete submission" });
+  await screen.findByRole("button", { name: "Withdraw submission" });
   fireEvent.click(screen.getByRole("button", { name: /: Painting$/ }));
   await screen.findByRole("dialog", { name: "Painting" });
   expect(screen.queryByText("Possible duplicate")).toBeNull();
@@ -451,7 +451,7 @@ it("groups visible review warnings and actions without inserting placeholder con
       possible_duplicate: duplicate, possible_explicit_content: true },
   ], next_cursor: null });
   const { container } = view("/en/exhibition/event/review");
-  await screen.findByText("Deletion pending");
+  await screen.findByText("Removal requested");
   const [pending, approved] = container.querySelectorAll<HTMLElement>(".exhibition-record-list[data-review=true] article");
   expect(within(pending).getAllByRole("button")).toHaveLength(4);
   expect(within(pending).queryByText("Possible duplicate")).toBeNull();
@@ -461,7 +461,7 @@ it("groups visible review warnings and actions without inserting placeholder con
   expect(warnings.firstElementChild?.textContent).toBe(translations.en["contentReview.hint"]);
   expect(warnings.lastElementChild?.textContent).toBe(translations.en["exhibitions.possibleDuplicate"]);
   const actions = approved.querySelector(".exhibition-record-actions")!;
-  expect(actions.firstElementChild?.textContent).toBe("Approve deletion");
+  expect(actions.firstElementChild?.textContent).toBe("Approve removal");
   expect(within(approved).queryByRole("button", { name: "Reject" })).toBeNull();
   expect(within(approved).queryByRole("button", { name: translations.en["exhibitions.block"] })).toBeNull();
   fireEvent.click(within(approved).getByRole("button", {name: /Artwork actions/}));
@@ -471,8 +471,8 @@ it("groups visible review warnings and actions without inserting placeholder con
   expect(screen.queryByRole("button", {name:translations.en["blocks.unblockAll"]})).toBeNull();
   expect(screen.getByRole("button", {name:"Remove from exhibition"})).toBeTruthy();
   expect(within(approved).queryByRole("button", { name: "Approve" })).toBeNull();
-  expect(within(approved).getByRole("button", { name: "Approve deletion" }).classList.contains("review-approve-deletion")).toBe(true);
-  expect(within(approved).getByRole("button", { name: "Reject deletion" }).classList.contains("review-reject-deletion")).toBe(true);
+  expect(within(approved).getByRole("button", { name: "Approve removal" }).classList.contains("review-approve-deletion")).toBe(true);
+  expect(within(approved).getByRole("button", { name: "Reject removal" }).classList.contains("review-reject-deletion")).toBe(true);
   expect(within(approved).getByText("Possible duplicate")).toBeTruthy();
   expect(within(approved).getByText(translations.en["contentReview.hint"])).toBeTruthy();
 });
@@ -487,7 +487,7 @@ it("keeps separate history decisions for the same submission and opens the click
   }));
   const {container} = view("/en/exhibition/event/review");
   expect(api.getSubmissions).toHaveBeenCalledWith("event","manage",0,"pending");
-  fireEvent.click(screen.getByRole("button",{name:"Deletion requests"}));
+  fireEvent.click(screen.getByRole("button",{name:"Removal requests"}));
   await waitFor(() => expect(api.getSubmissions).toHaveBeenCalledWith("event","withdrawals",0,undefined));
   fireEvent.click(screen.getByRole("button",{name:"History"}));
   await screen.findByText("Earlier decision");
@@ -500,7 +500,7 @@ it("keeps separate history decisions for the same submission and opens the click
   expect(within(popup).getByText("First request")).toBeTruthy();
   expect(within(popup).getByText("Earlier decision")).toBeTruthy();
   expect(within(popup).queryByText("Latest reason")).toBeNull();
-  expect(popup.querySelector(".submission-withdrawal-status")?.textContent).toBe("Deletion request rejected");
+  expect(popup.querySelector(".submission-withdrawal-status")?.textContent).toBe("Removal request rejected");
   expect(popup.querySelector(".content-review-row-status > .exhibition-status")).toBeNull();
 });
 
@@ -526,7 +526,7 @@ it("offers removal inside an approved review preview without exposing the block 
   state.role = "supervisor";
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,status:"approved",withdrawal_status:"pending"}],next_cursor:null});
   const {container}=view("/en/exhibition/event/review");
-  fireEvent.click(screen.getByRole("button",{name:"Deletion requests"}));
+  fireEvent.click(screen.getByRole("button",{name:"Removal requests"}));
   await screen.findByText("Painting");
   fireEvent.click(container.querySelector("article.exhibition-submission-record")!);
   const popup=await screen.findByRole("dialog",{name:"Painting"});
@@ -1081,13 +1081,22 @@ it("prevents participation when the window is closed", async () => {
   await screen.findByRole("heading", { level: 1, name: "Student exhibition" });
   await waitFor(() => expect(api.getEligibleExhibitions).toHaveBeenCalledWith(0, "event"));
   expect(screen.queryByRole("link", { name: "Participate" })).toBeNull();
-  expect(
-    (
-      screen.getByRole("button", {
-        name: "Participate",
-      }) as HTMLButtonElement
-    ).disabled,
-  ).toBe(true);
+  const toolbar = screen.getByRole("navigation", { name: "Exhibition actions" });
+  expect(within(toolbar).getByRole("status").textContent).toBe("Participation closed");
+  expect(within(toolbar).queryByRole("button", { name: "Participate" })).toBeNull();
+});
+
+it.each([true, false])("shows the right guest action when registration open is %s", async participation_open => {
+  state.role = "guest";
+  vi.mocked(api.getExhibition).mockResolvedValue({ ...exhibition, participation_open });
+  view();
+  const toolbar = await screen.findByRole("navigation", { name: "Exhibition actions" });
+  if (participation_open) {
+    expect(within(toolbar).getByRole("link", { name: "Sign in to participate" }).getAttribute("href")).toBe("/en/login");
+  } else {
+    expect(within(toolbar).getByRole("status").textContent).toBe("Participation closed");
+    expect(within(toolbar).queryByRole("link", { name: "Sign in to participate" })).toBeNull();
+  }
 });
 it("offers irreversible deletion only for a flagged exhibition rejection and resets on cancel", async () => {
   state.role = "supervisor";
@@ -1185,10 +1194,10 @@ it("shows deletion history privately and opens an archived record even after the
   ], next_cursor: null });
 
   const { container } = personalView();
-  await screen.findByText("Deleted");
+  await screen.findByText("Removed from exhibition");
   const [deleted, pending, declined] = container.querySelectorAll<HTMLElement>(".exhibition-submission-record");
   expect(within(deleted).getByText("Archived request reason")).toBeTruthy();
-  expect(within(pending).getByText("Deletion pending")).toBeTruthy();
+  expect(within(pending).getByText("Removal requested")).toBeTruthy();
   expect(within(pending).getByText("Pending request reason")).toBeTruthy();
   expect(within(declined).getByText("Approved")).toBeTruthy();
   expect(within(declined).getByText("Private decision reason")).toBeTruthy();
@@ -1201,6 +1210,6 @@ it("shows deletion history privately and opens an archived record even after the
 
   fireEvent.click(deleted);
   const archived = await screen.findByRole("dialog", { name: "Painting" });
-  expect(within(archived).getByText("Deleted on")).toBeTruthy();
+  expect(within(archived).getByText("Removed on")).toBeTruthy();
   expect(getWork).toHaveBeenLastCalledWith("work", expect.any(AbortSignal));
 });

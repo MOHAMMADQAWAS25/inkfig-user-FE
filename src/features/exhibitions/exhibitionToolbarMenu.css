@@ -1,4 +1,5 @@
 .exhibition-toolbar-options { position:relative; margin-inline-start:auto; flex:0 0 auto; }
+.exhibition-participation-status { display:inline-grid; place-items:center; min-block-size:42px; padding:6px 12px; border-radius:12px; background:var(--surface-raised); color:var(--muted); font-size:.85rem; text-align:center; }
 .exhibition-toolbar > .exhibition-leaderboard-link { color:#896400; background:color-mix(in srgb,#c99b21 12%,var(--surface)); border:1px solid color-mix(in srgb,#c99b21 45%,var(--border)); }
 :root[data-theme="dark"] .exhibition-toolbar > .exhibition-leaderboard-link { color:#f1d46a; }
 .exhibition-toolbar > a.exhibition-leaderboard-link:is(:hover,:focus-visible) { background:color-mix(in srgb,#c99b21 22%,var(--surface)); border-color:#c99b21; }
