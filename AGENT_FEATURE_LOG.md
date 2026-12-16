@@ -22173,3 +22173,20 @@ No migration required
 
 ### Notes
 Guests opening an empty gallery directly have no public work to supply the artist identity. Private social counts remain unavailable.
+
+## 2026-12-16 - Release the exhibition schedule picker
+
+### Request and changes
+Use a four-step schedule timeline and themed calendar in the full exhibition editor. The calendar heading opens a month and year selector. The 12-hour time input uses the video trim digit-entry pattern, Clear restores 00:00, and invalid times cannot be applied. The schedule note reads "Dates use your local timezone. Participation must close by the exhibition date."
+
+### Repositories and files
+inkfig-user-FE. ExhibitionsPage.tsx, ExhibitionSchedule.tsx, exhibitionSchedule.css, and exhibitions.test.tsx.
+
+### API, database, and permissions
+No changes.
+
+### Verification
+Production build and 103 related tests passed on the release baseline. The preview was checked in Chrome at 360px and 1440px.
+
+### Deployment and Git
+Release commit targets main and triggers the standard Deploy frontend workflow. GitHub records the commit and push result.

@@ -21,6 +21,7 @@ import { ApiError } from "../../api/httpClient";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
+import { ExhibitionSchedule } from "./ExhibitionSchedule";
 import { ExhibitionCard } from "./ExhibitionCard";
 import { useExhibitionCounts } from "./useExhibitionCounts";
 import { ExhibitionBackButton } from "./ExhibitionBackButton";
@@ -512,37 +513,8 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
                 />
                 <small className="exhibition-editor-counter">{new Intl.NumberFormat(numberLocale(language)).format(form.description.length)} / {new Intl.NumberFormat(numberLocale(language)).format(1000)}</small>
               </label>
-              <div className="exhibition-editor-dates">
-              {(
-                [
-                  "event_at",
-                  "event_ends_at",
-                  "participation_opens_at",
-                  "participation_closes_at",
-                ] as const
-              ).map((field, index) => (
-                <label key={field}>
-                  {t(
-                    index === 0
-                      ? "exhibitions.eventDate"
-                      : index === 1 ? "exhibitions.ends" : index === 2
-                        ? "exhibitions.opens"
-                        : "exhibitions.closes",
-                  )}
-                  <input
-                    required
-                    type="datetime-local"
-                    lang={numberLocale(language)}
-                    value={form[field] || ""}
-                    min={field === "event_ends_at" ? form.event_at : undefined}
-                    onChange={(event) =>
-                      setForm({ ...form, [field]: event.target.value })
-                    }
-                  />
-                </label>
-              ))}
-              </div>
-              <small>{t("exhibitions.dateHint")}</small>
+              <ExhibitionSchedule values={form} language={language} hint={t("exhibitions.dateHint")}
+                onChange={(field, value) => setForm(current => ({ ...current, [field]: value }))}/>
               </div>
               <div className="exhibition-actions exhibition-editor-actions">
                 {editorError && <p className="form-message error-message exhibition-editor-alert" role="alert">{editorError}</p>}

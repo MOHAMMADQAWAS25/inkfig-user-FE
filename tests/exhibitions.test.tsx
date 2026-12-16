@@ -956,7 +956,7 @@ it("shows the existing editor banner, previews a replacement and revokes it on c
     const description=screen.getByRole<HTMLTextAreaElement>("textbox",{name:"Description"});
     expect(description.minLength).toBe(3);
     expect(description.maxLength).toBe(1000);
-    expect(container.querySelectorAll('.exhibition-editor-dates input[type="datetime-local"]')).toHaveLength(4);
+    expect(container.querySelectorAll('.exhibition-editor-dates button[aria-haspopup="dialog"]')).toHaveLength(4);
     const file=new File(["sample"],"replacement.png",{type:"image/png"});
     fireEvent.change(screen.getByLabelText(translations.en["exhibitions.banner"]),{target:{files:[file]}});
     await waitFor(()=>expect(screen.getByRole("img",{name:"Exhibition banner preview"}).getAttribute("src")).toBe("blob:replacement"));
