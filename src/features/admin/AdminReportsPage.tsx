@@ -41,8 +41,13 @@ type Outcome = typeof allOutcomes[number];
 
 function ReportBadges({item}: {item: ReportItem}) {
  const {t}=useI18n();
- if(item.status!=="actioned"){
-  return <span className={`report-status ${item.status}`}>{t(`reports.status.${item.status}`)}</span>;
+ if(item.status==="pending"){
+  return <span className="report-status pending">{t("reports.status.pending")}</span>;
+ }
+ if(item.status==="dismissed"){
+  return <span className="report-outcomes">
+   <span className="report-status dismissed">{t("reports.status.dismissed")}</span>
+  </span>;
  }
  const decisions = new Set(item.history?.map(event=>event.action));
  const outcomes = allOutcomes.filter(value=>value!=="dismissed" && decisions.has(value));
