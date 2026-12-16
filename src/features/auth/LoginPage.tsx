@@ -65,6 +65,7 @@ export function LoginPage() {
           <Link className="forgot-password-link" to={`/${language}/reset-password`}>{t("auth.forgotPassword")}</Link>
           {error && <p className="form-message error-message" role="alert">{error}</p>}
           <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? t("auth.signingIn") : t("auth.signIn")}</button>
+          <Link className="auth-guest-link" to={`/${language}`}>{t("auth.continueAsGuest")}</Link>
         </form>
         <p className="auth-switch">{t("auth.noAccount")} <Link to={`/${language}/signup`}>{t("auth.signUp")}</Link></p>
         </section>

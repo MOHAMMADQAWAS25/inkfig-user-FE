@@ -323,6 +323,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .secondary-button:hover { border-color: var(--border-strong); }
 .auth-switch { margin: 20px 0 0; color: var(--muted); font-size: 0.9rem; }
 .auth-switch a { color: var(--primary); }
+.auth-guest-link { display: grid; place-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--primary); border-radius: 10px; color: var(--text); text-align: center; text-decoration: none; }
+.auth-guest-link:hover { background: var(--surface); }
+.auth-guest-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .auth-switch a, .forgot-password-link, .text-button { transition: color 180ms ease, opacity 180ms ease; }
 .forgot-password-link { justify-self: end; margin-top: -6px; color: var(--primary); font-size: 0.86rem; }
 [dir="rtl"] .forgot-password-link { justify-self: start; }
