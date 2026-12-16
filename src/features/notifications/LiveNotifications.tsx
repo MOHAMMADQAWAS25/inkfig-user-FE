@@ -42,6 +42,13 @@ export function LiveNotifications() {
           if (!active) return;
           try {
             const data = JSON.parse(String(event.data));
+            if (data.type === "session.revoked") {
+              active = false;
+              window.clearTimeout(retry);
+              socket?.close();
+              window.dispatchEvent(new CustomEvent("inkfig:auth-expired", { detail: "revoked" }));
+              return;
+            }
             if (data.type === "notifications.changed") {
               window.dispatchEvent(new Event("inkfig:notifications-changed"));
               window.dispatchEvent(new Event(notificationReceived));

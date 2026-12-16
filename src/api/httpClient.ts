@@ -67,17 +67,23 @@ let refreshRequest: Promise<boolean> | null = null;
 
 async function refreshSession(): Promise<boolean> {
   if (refreshRequest) return refreshRequest;
-  refreshRequest = fetch(`${normalizeBaseUrl(userApiBaseUrl)}/auth/refresh`, {
-    method: "POST",
-    headers: { Accept: "application/json" },
-    credentials: "include",
-  }).then((response) => {
-    if (!response.ok) window.dispatchEvent(new Event("inkfig:auth-expired"));
+  async function rotate() {
+    const response = await fetch(`${normalizeBaseUrl(userApiBaseUrl)}/auth/refresh`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    });
+    if (response.status === 401 || response.status === 403) {
+      window.dispatchEvent(new Event("inkfig:auth-expired"));
+    }
     return response.ok;
-  }).catch(() => {
-    window.dispatchEvent(new Event("inkfig:auth-expired"));
-    return false;
-  }).finally(() => { refreshRequest = null; });
+  }
+  // Tabs share one rotating HttpOnly cookie. Never race to consume it.
+  async function refreshAcrossTabs(): Promise<boolean> {
+    if (navigator.locks) return await navigator.locks.request("inkfig:refresh", rotate);
+    return rotate();
+  }
+  refreshRequest = refreshAcrossTabs().catch(() => false).finally(() => { refreshRequest = null; });
   return refreshRequest;
 }
 

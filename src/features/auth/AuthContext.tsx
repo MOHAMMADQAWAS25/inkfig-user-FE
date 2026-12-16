@@ -37,14 +37,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { language } = useI18n();
   const [session, setSessionState] = useState<AuthSession | null>(loadSession);
   useLayoutEffect(() => {
-    const expire = () => { queryClient.clear(); localStorage.removeItem(SESSION_KEY); setSessionState(null); };
+    function clearSession() {
+      queryClient.clear();
+      setSessionState(null);
+    }
+    function expire(event?: Event) {
+      if (event instanceof CustomEvent && event.detail === "revoked" && localStorage.getItem(SESSION_KEY)) {
+        // Clear the HttpOnly cookies too. Other tabs only clear their local state.
+        void logoutUser().catch(() => undefined);
+      }
+      localStorage.removeItem(SESSION_KEY);
+      clearSession();
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === SESSION_KEY && event.newValue === null && !localStorage.getItem(SESSION_KEY)) {
+        clearSession();
+      }
+    }
+    window.addEventListener("storage", onStorage);
     window.removeEventListener("inkfig:auth-expired", rememberExpiry);
     window.addEventListener("inkfig:auth-expired", expire);
     if (expiredDuringStartup) {
       expiredDuringStartup = false;
       expire();
     }
-    return () => window.removeEventListener("inkfig:auth-expired", expire);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("inkfig:auth-expired", expire);
+    };
   }, [queryClient]);
   const value = useMemo<AuthContextValue>(
     () => ({

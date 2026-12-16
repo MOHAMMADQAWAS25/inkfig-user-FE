@@ -514,3 +514,24 @@ it("requires a reason of 3 to 255 characters for deletion from Reports", async (
   fireEvent.click(confirm);
   await waitFor(() => expect(deleteWorkAsModerator).toHaveBeenCalledWith("work", "abc"));
 });
+
+it("ends the live session on revocation without reconnecting or refreshing counters", async () => {
+  const expired = vi.fn();
+  window.addEventListener("inkfig:auth-expired", expired);
+  try {
+    render(<LiveNotifications/>, {wrapper});
+    await waitFor(() => expect(Socket.instances).toHaveLength(1));
+    const socket = Socket.instances[0];
+    const close = vi.spyOn(socket, "close");
+    act(() => socket.onmessage?.({data: JSON.stringify({type: "session.revoked"})}));
+    expect(expired).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers();
+    act(() => socket.onclose?.());
+    await vi.advanceTimersByTimeAsync(31000);
+    expect(getWebSocketTicket).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+    window.removeEventListener("inkfig:auth-expired", expired);
+  }
+});
