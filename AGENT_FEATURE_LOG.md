@@ -22497,3 +22497,54 @@ No migration required
 
 ### Notes
 Automatic activation requires a browser signal. A full document reload starts a new session for this notice.
+
+## 2026-12-17 - Explicit Data Saver modes
+
+### Request
+Default Data Saver to Off, offer On and Automatic, and open Settings when the activation notification is clicked.
+
+### Changes
+- Off ignores connection changes, On stays active, Automatic follows browser saveData or 2g/slow-2g. Other browsers stay inactive in Automatic without a signal.
+- Preserve earlier manual choices, sync same-origin tabs, and keep the five-second notice for automatic activation only.
+- Clicking the notice opens and focuses the preference. Closing it only dismisses it. Media thresholds and account settings logic are unchanged.
+
+### Repositories
+- `inkfig-user-FE` contains the complete change.
+
+### Files
+- `src/lib/mediaPreference.ts` stores three modes and resolves effective saving.
+- `src/features/settings/DataSaverSettings.tsx` and `src/features/settings/SettingsPage.tsx` render the selector.
+- `src/features/notifications/DataSaverNotice.tsx`, `src/i18n/resources.ts` and `src/styles.css` provide localized feedback and navigation.
+- `tests/data-saver-notice.test.tsx`, `tests/feed.test.tsx`, `tests/media-ux.test.tsx` and `tests/backup-email.test.tsx` cover transitions, media behavior and reset choices.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+- No new permissions. Guests opening the preference link can only change local device behavior. Account data and backend authorization remain protected.
+
+### Frontend
+- `/:language/settings#data-saver` targets a responsive English or Arabic radio group. Existing general Settings requires sign-in. No additional data fetching.
+
+### Verification
+- [passed] node --test tests/*.test.mjs (130)
+- [failed] Initial Vitest run included the selected Data Saver radio in the reset destination test. Scoped that check to both dialog radios.
+- [passed] vitest run --maxWorkers=2 --pool=threads --testTimeout=15000 (759)
+- [passed] npm.cmd run build with existing large bundle warning
+- [passed] Chrome on desktop and mobile with simulated connection changes, local authenticated fixture and guest navigation. The initial generic mock did not support feed data so the guest check used the public feed.
+- [failed] Initial live English Settings reload timed out after switching back to Off. Two full English and Arabic reruns returned HTTP 200 and preserved Off. Cause unconfirmed.
+- [passed] Live guest notice navigation, persistence, dismissal and matching bundle hashes.
+
+### Deployment
+- Direct Cloudflare frontend release `9e1a8993-58cd-400b-8d87-085e24e4838c`. No configuration changes.
+
+### Git
+- Branch: `feat/data-saver-modes-110` to `main`
+- Commit: `6aab2dc`
+- Push: successful
+
+### Notes
+Preferences are browser-local. Changing accounts in the same browser keeps the selected mode.

@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-17 - [INKFIG-SAVER-110](../collaboration/tasks/INKFIG-SAVER-110.md). The automatic notice links to `/:language/settings#data-saver` with Off, On and Automatic. Guest access is limited to the browser preference.
+
 2026-12-17 - [INKFIG-SAVER-109](../collaboration/tasks/INKFIG-SAVER-109.md). Data Saver shows Automatic in Settings and a dismissible English or Arabic notice above mobile navigation when the browser activates saving.
 
 2026-12-17 - [INKFIG-MEDIA-108](../collaboration/tasks/INKFIG-MEDIA-108.md). Settings includes Data Saver. Card retries, responsive artwork detail, desktop actual-size toggle and upload recovery share English and Arabic controls.

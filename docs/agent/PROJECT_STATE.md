@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-17 - [INKFIG-SAVER-110](../collaboration/tasks/INKFIG-SAVER-110.md). Data Saver defaults to Off. Only Automatic responds to network signals. Earlier manual choices persist.
+
 2026-12-17 - [INKFIG-SAVER-109](../collaboration/tasks/INKFIG-SAVER-109.md). The frontend announces automatic Data Saver activation via a five-second local notice. No new requests or media policy changes.
 
 2026-12-17 - [INKFIG-MEDIA-108](../collaboration/tasks/INKFIG-MEDIA-108.md). Responsive detail media, Data Saver, exclusive video hover, same-tab upload recovery and queue status are live. No storage, limit or API changes.
