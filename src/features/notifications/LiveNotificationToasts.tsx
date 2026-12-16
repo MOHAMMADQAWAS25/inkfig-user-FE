@@ -1,3 +1,4 @@
+import { notifyRestrictionChanges } from "./restrictionChanges";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -50,9 +51,9 @@ export function LiveNotificationToasts() {
       try {
         const { items } = await getNotifications(undefined, LIMIT);
         if (!active) return;
-        const fresh = announce
-          ? items.filter(item => !item.read && !seen.has(item.notification_id)).reverse()
-          : [];
+        const updates = announce ? items.filter(item => !seen.has(item.notification_id)) : [];
+        notifyRestrictionChanges(updates);
+        const fresh = updates.filter(item => !item.read).reverse();
         for (const item of items) seen.add(item.notification_id);
         while (seen.size > 50) seen.delete(seen.values().next().value!);
         initialized = true;

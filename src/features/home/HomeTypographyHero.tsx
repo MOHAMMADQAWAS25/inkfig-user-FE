@@ -1,3 +1,4 @@
+import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouteActivity } from "../../app/RouteActivity";
 import { usePageScrollLocked } from "../layout/usePageScrollLock";
@@ -170,8 +171,9 @@ export function HomeTypographyHero() {
   const open = Boolean(exhibit && isParticipationOpen(exhibit, now));
   const userId = session?.userId;
   const checkEligibility = Boolean(userId && open && session?.permissions.includes("exhibitions.participate"));
+  const restrictionRevision = useRestrictionRevision("participation", exhibit?.exhibition_id);
   const { data: eligible } = useQuery({
-    queryKey: ["home-banner-eligibility", userId, exhibit?.exhibition_id],
+    queryKey: ["home-banner-eligibility", userId, exhibit?.exhibition_id, restrictionRevision],
     queryFn: async ({ signal }) => Boolean((await getEligibleExhibitions(0, exhibit?.exhibition_id, signal)).items.length),
     enabled: checkEligibility,
     retry: false,

@@ -1,3 +1,4 @@
+import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { LoadError } from "../layout/LoadError";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { IMAGE_PICKER_ACCEPT, ImageConversionError, normalizeUploadImage } from "../../lib/normalizeUploadImage";
@@ -88,6 +89,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   const [editorError, setEditorError] = useState("");
   const [listRetry, setListRetry] = useState(0);
   const [eligibilityRetry, setEligibilityRetry] = useState(0);
+  const restrictionRevision = useRestrictionRevision("participation", exhibitionId);
   const [eligibilityFailed, setEligibilityFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<ExhibitionInput>({
@@ -175,7 +177,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
       if (active) setAvailable(page.items.length > 0);
     }).catch(() => { if (active) setEligibilityFailed(true); });
     return () => { active = false; };
-  }, [session?.userId, canParticipate, exhibitionId, selected?.participation_open, eligibilityRetry]);
+  }, [session?.userId, canParticipate, exhibitionId, selected?.participation_open, eligibilityRetry, restrictionRevision]);
   async function run(task: () => Promise<void>) {
     setBusy(true);
     setError("");

@@ -1,3 +1,4 @@
+import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { Flag, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -25,7 +26,8 @@ export function ReportDialog({targetType,targetUserId,targetWorkId,onClose,t}:{t
  const [reason,setReason]=useState<ReportReason>(targetType==="user"?"impersonation":"harassment");const [details,setDetails]=useState("");const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [sent,setSent]=useState(false);
  const [eligibility,setEligibility]=useState<"loading"|"allowed"|"blocked"|"error">("loading");
  const [attempt,setAttempt]=useState(0);
- useEffect(()=>{const controller=new AbortController();setEligibility("loading");getReportingEligibility(controller.signal).then(value=>{if(!controller.signal.aborted)setEligibility(value.allowed?"allowed":"blocked");}).catch(()=>{if(!controller.signal.aborted)setEligibility("error");});return()=>controller.abort();},[attempt]);
+ const restrictionRevision = useRestrictionRevision("reporting");
+ useEffect(()=>{const controller=new AbortController();setEligibility("loading");getReportingEligibility(controller.signal).then(value=>{if(!controller.signal.aborted)setEligibility(value.allowed?"allowed":"blocked");}).catch(()=>{if(!controller.signal.aborted)setEligibility("error");});return()=>controller.abort();},[attempt,restrictionRevision]);
  const reasons=targetType==="user"?userReasons:workReasons;
  const detailsRequired=reason==="other";
  function reasonLabel(item:ReportReason){if(targetType==="user"&&item==="impersonation")return t("reports.userReason.impersonation");if(targetType==="user"&&item==="spam")return t("reports.userReason.spam");return t(`reports.reason.${item}` as TranslationKey);}

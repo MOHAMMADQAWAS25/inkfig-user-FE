@@ -1,5 +1,7 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { notifyRestrictionChanges } from "../src/features/notifications/restrictionChanges";
+import type { NotificationItem } from "../src/features/notifications/notificationApi";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReportDialog } from "../src/features/reports/ReportDialog";
 import { createReport, getReportingEligibility } from "../src/features/reports/reportsApi";
@@ -29,6 +31,20 @@ describe("report reasons and required details", () => {
     expect(document.body.style.position).toBe("fixed");
     fireEvent(modal,new Event("cancel",{cancelable:true}));expect(close).toHaveBeenCalledOnce();
     view.unmount();expect(document.body.style.position).not.toBe("fixed");expect(document.activeElement).toBe(trigger);trigger.remove();
+  });
+  it("rechecks an open form on block and unblock without unrelated requests", async () => {
+    await dialog("user");
+    const change = (scope:string) => ({event_type:"restriction",restriction:{scope}} as NotificationItem);
+    act(() => notifyRestrictionChanges([change("participation")]));
+    expect(getReportingEligibility).toHaveBeenCalledTimes(1);
+    vi.mocked(getReportingEligibility).mockResolvedValue({allowed:false});
+    act(() => notifyRestrictionChanges([change("reporting"),change("reporting")]));
+    await screen.findByText(resources.en["reports.reportingBlocked"]);
+    vi.mocked(getReportingEligibility).mockResolvedValue({allowed:true});
+    act(() => notifyRestrictionChanges([change("reporting")]));
+    await screen.findByRole("radio",{name:resources.en["reports.userReason.impersonation"]});
+    expect(getReportingEligibility).toHaveBeenCalledTimes(3);
+    expect(createReport).not.toHaveBeenCalled();
   });
   it("shows blocked reporting access without allowing a submission",async()=>{
     vi.mocked(getReportingEligibility).mockResolvedValue({allowed:false});

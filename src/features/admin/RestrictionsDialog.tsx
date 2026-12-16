@@ -53,7 +53,9 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
   if (!participationOnly) {
     if (canReport) scopes.push("reporting");
     if (canBlockOne) scopes.push("single");
-    scopes.push("account");
+    if (state?.account_state !== "unverified" && state?.account_state !== "self_deactivated") {
+      scopes.push("account");
+    }
   }
   const flags = {
     publishing: state?.publishing_blocked, participation: state?.participation_blocked,

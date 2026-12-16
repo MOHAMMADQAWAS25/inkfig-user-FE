@@ -1,3 +1,4 @@
+import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { BlockDuration, Deadline, type Duration } from "../admin/BlockDuration";
 import { WebMatchBadge, WebMatchDetails } from "./WebMatch";
 import { BlockLevelPicker, RestrictionBadge, type BlockChoice } from "./ExhibitionRestriction";
@@ -123,6 +124,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const restricting = action?.kind === "block" || action?.kind === "unblock";
   const requiredReason = action && (restricting ? level !== "none" : ["withdraw", "reject", "rejectWithdrawal"].includes(action.kind));
   const [uploadRevision,setUploadRevision]=useState(0);
+  const restrictionRevision = useRestrictionRevision("participation", exhibitionId);
+  const personalRevision = manage ? 0 : restrictionRevision;
   const lastList = useRef("");
   const listKey = JSON.stringify([exhibitionId, session?.userId, queue, filter, language]);
   const checkParticipation = authorized && !manage && exhibition?.exhibition_id === exhibitionId
@@ -139,7 +142,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       if (!controller.signal.aborted) setEligibility("failed");
     });
     return () => controller.abort();
-  }, [checkParticipation, exhibitionId, session?.userId, revision, uploadRevision, eligibilityRetry]);
+  }, [checkParticipation, exhibitionId, session?.userId, revision, uploadRevision, eligibilityRetry, personalRevision]);
   useEffect(() => {
     if (!authorized) return;
     const refresh = (event: Event) => {
@@ -176,7 +179,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     if (!authorized) return;
     let active = true;
     generation.current += 1;
-    const refresh = !manage && uploadRevision > 0 && lastList.current === listKey;
+    const refresh = !manage && (uploadRevision > 0 || personalRevision > 0) && lastList.current === listKey;
     lastList.current = listKey;
     setListError(""); setPageError("");
     if(!refresh){setLoading(true);setItems([]);setCursor(null);} setError("");
@@ -196,7 +199,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       if (active) { setItems(page.items); setCursor(page.next_cursor); }
     }).catch(cause => { if (active) setListError(message(cause)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; generation.current += 1; };
-  }, [exhibitionId, queue, status, manage, revision, authorized, language, uploadRevision, listKey, listRetry]);
+  }, [exhibitionId, queue, status, manage, revision, authorized, language, uploadRevision, listKey, listRetry, personalRevision]);
   useEffect(() => {
     if (!manage || !authorized) return;
     let active = true;

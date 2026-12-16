@@ -25,6 +25,18 @@ beforeEach(()=>{vi.resetAllMocks();auth.role="system_administrator";auth.permiss
 afterEach(()=>{cleanup();clients.forEach(client=>client.clear());clients.length=0;});
 
 const restrictions = {role: "user" as const, is_active: true, publishing_blocked: false, participation_blocked: true, reporting_blocked: false};
+it.each(["unverified","self_deactivated"] as const)("keeps %s separate from an admin suspension", async account_state => {
+  vi.mocked(getManagedUsersPage).mockResolvedValue({...page, items:[{...user,is_active:false,account_state}]});
+  vi.mocked(getRestrictions).mockResolvedValue({...restrictions, is_active:false,account_state});
+  mount();
+  await screen.findByText(translations.en[account_state === "unverified" ? "admin.unverified" : "admin.selfDeactivated"]);
+  expect(screen.getByRole("button", {name:translations.en["admin.activate"]}).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByRole("button", {name:"Manage restrictions: Remote match"}));
+  await screen.findByText("Public publishing");
+  expect(screen.queryByText(translations.en["blocks.account"])).toBeNull();
+  expect(setManagedUserStatus).not.toHaveBeenCalled();
+});
+
 async function openRestrictions() {
   auth.permissions.push("exhibitions.manage","reports.manage");
   vi.mocked(getRestrictions).mockResolvedValue(restrictions);
