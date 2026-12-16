@@ -5,7 +5,6 @@
 @media (max-width:720px) {
   :root:not([data-theme="dark"]) .exhibition-detail-page .exhibition-toolbar > .exhibition-leaderboard-link {
     color:var(--leaderboard-gold);
-    background:#282f19;
   }
 }
 .exhibition-toolbar > a.exhibition-leaderboard-link:is(:hover,:focus-visible) { background:color-mix(in srgb,#c99b21 22%,var(--surface)); border-color:#c99b21; }
