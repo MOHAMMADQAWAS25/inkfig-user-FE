@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-REPORTS-104](../collaboration/tasks/INKFIG-REPORTS-104.md). The protected Review Content counter response includes all three status totals. The sidebar uses pending only.
+
 2026-12-16 - [INKFIG-REPORTS-103](../collaboration/tasks/INKFIG-REPORTS-103.md). Review Content uses Pending, Approved and Rejected tabs with status-specific paging.
 
 2026-12-16 - [INKFIG-REPORTS-102](../collaboration/tasks/INKFIG-REPORTS-102.md). History badges, including dismissals, share a centered column and stack for multiple decisions.

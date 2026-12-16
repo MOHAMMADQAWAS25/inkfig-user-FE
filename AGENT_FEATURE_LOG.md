@@ -22019,3 +22019,56 @@ No migration required
 
 ### Notes
 No extra requests for the two unopened lists.
+
+## 2026-12-16 - Review Content counters
+
+### Request
+Show a total on Pending, Approved and Rejected before opening the lists.
+
+### Changes
+- Use one aggregate of public review records with the same approved-work restriction as the list. Keep rejected decisions after post removal and exclude exhibition submissions.
+- Reuse the existing count request and invalidate the summary after successful decisions. Preserve pending-only navigation totals and independent pagination.
+
+### Repositories
+- `inkfig-main-system` returns all three totals.
+- `inkfig-user-FE` displays them.
+
+### Files
+- `src/features/reports/ContentReviewQueue.tsx` Displays count badges.
+- `src/features/works/contentReview.css` Fits count badges on small screens.
+- `tests/report-live.test.tsx` Checks totals on both language tabs, empty queues and paging.
+- `src/features/reports/contentReviewApi.ts` Maps the API totals.
+- `src/features/reports/useContentReviewCount.ts` Shares the summary query.
+- `src/features/admin/AdminReportsPage.tsx` Passes counts to the tabs.
+- `src/features/navigation/AppSidebar.tsx` Preserves pending-only navigation count.
+
+### API
+- `GET /api/v1/works/content-review/pending-count` adds approved_count and rejected_count alongside pending_count. No request changes. Existing private no-store caching, authorization and errors remain in effect.
+
+### Database
+No migration required. The query uses existing tables and the regular_work_ids view.
+
+### Permissions and scope
+- The backend requires reports.manage for administrators and system administrators. Only public submission reviews are counted.
+
+### Frontend
+- /:language/admin/reports displays Pending, Approved and Rejected totals, including zero, in English and Arabic. Mobile tabs stack the number under its label. Existing loading, empty, error and dialog behavior stays unchanged.
+
+### Verification
+- [passed] python -m pytest -q (460 passed, 5 skipped) and python -m mypy src tests.
+- [passed] Read-only production comparison against each list query.
+- [passed] npm run build and npm test (130 Node, 738 Vitest).
+- [failed] An intermediate rerun after integrating Arabic toolbar CSS had one first-login route timing failure. Full suite passed on rerun.
+- [passed] Chrome with mocked data in nine layouts including both decision types and four-digit counts.
+- [not run] Live review decisions to preserve existing records.
+
+### Deployment
+- Deployed to Cloudflare version 3b331356-67de-4da8-8d83-39be4df166fa after the AWS main API update. English and Arabic reports routes returned 200 with matching JavaScript and CSS SHA256 hashes. No new settings.
+
+### Git
+- Branch: `feat/review-counts-104` to main
+- Commit: `3de8609`
+- Push: successful
+
+### Notes
+Retain the existing URL and pending_count for compatibility.
