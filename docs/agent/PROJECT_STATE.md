@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-SESSION-093](../collaboration/tasks/INKFIG-SESSION-093.md). Clear revoked sessions across tabs.
+
 2026-12-16 - [INKFIG-WATERMARK-092](../collaboration/tasks/INKFIG-WATERMARK-092.md). Visible public cards and open artwork details share a bounded status check for each exact work and exhibition. Private review screens and ready media do not use it.
 
 2026-12-16 - [INKFIG-HOME-OTHER-091](../collaboration/tasks/INKFIG-HOME-OTHER-091.md). Home shows Other once. Existing group filters and visibility checks are unchanged.

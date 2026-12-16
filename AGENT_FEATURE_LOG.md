@@ -21380,3 +21380,70 @@ Standard frontend workflow from main. No backend deployment or migration.
 
 ### Git
 Committed on main for the direct main push.
+
+
+## 2026-12-16 - Clear revoked sessions across tabs
+
+### Request
+
+Apply account bans and permission changes to signed-in users while preserving unrelated access after action-specific restrictions.
+
+### Changes
+
+- Clear the React Query cache and browser session for session.revoked or cross-tab sign-out and stop socket retries. Coordinate rotating cookie refreshes with Web Locks where supported. A restriction returning 403 does not sign out the user. Temporary refresh failures do not broadcast logout.
+- No changes to block scopes, durations or anonymous browsing rules.
+
+### Repositories
+
+- `inkfig-user-system` ? session validation and socket revocation
+- `inkfig-main-system` ? protected work and exhibition requests
+- `inkfig-user-FE` ? browser sign-out and refresh handling
+
+### Files
+
+- `src/features/auth/AuthContext.tsx` ? clear sessions across browser tabs
+- `src/features/notifications/LiveNotifications.tsx` ? handle revocation and stop retries
+- `src/api/httpClient.ts` ? coordinate refresh attempts and recognize invalid sessions
+- `tests/logout-footer.test.tsx` ? regression coverage or current-version authentication fixture
+- `tests/report-live.test.tsx` ? regression coverage or current-version authentication fixture
+- `tests/session-refresh.test.ts` ? regression coverage or current-version authentication fixture
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-SESSION-093.md` ? handoff
+
+### API
+
+- Protected requests require an active verified account with matching access-token version. Invalid session returns 401 and missing grants return 403. No new HTTP fields.
+- `POST /api/v1/auth/refresh` clears cookies on invalid refresh. `POST /api/v1/notifications/socket-ticket` signs a versioned ticket. WebSocket adds `session.revoked`.
+
+### Database
+
+No migration required. Reuse account, role, refresh token and WebSocket connection rows and existing indexes.
+
+### Permissions and scope
+
+Existing backend role and resource permissions remain required. Account restrictions affect all sessions. Publishing, participation and reporting blocks are specific to their scopes.
+
+### Frontend
+
+Browser session removal clears cached data in open tabs. No route or form changes.
+
+### Verification
+
+- [passed] npm.cmd test -- --maxWorkers=2 (129 Node and 716 Vitest passed)
+- [passed] npm.cmd run build (type checks and production bundle, existing chunk warning)
+- [passed] Two Chrome tabs on the production build with simulated API and WebSocket. One revocation returned both languages to login, without reconnects.
+- [passed] Both live language pages referenced the verified JS and CSS bundles.
+- [not run] Live suspension of a real user ? exercised with controlled fixtures instead.
+
+### Deployment
+
+Direct Cloudflare deployment 34faa4e1-472c-4da1-8fb4-ad0a13a26f97. No migration or new environment variable.
+
+### Git
+
+- Branch: `fix/session-enforcement-093` to `main`
+- Commit: `9505681`
+- Push: successful
+
+### Notes
+
+No real account was suspended to test this. WebSocket delivery is best effort. A disconnected browser can retain a stale view until its next authenticated request. Requests already authorized and previously issued signed media URLs are not retroactively canceled.
