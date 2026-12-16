@@ -1,19 +1,30 @@
 import { MoreHorizontal } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./mobileProfilePostMenu.css";
 
 const menuGap = 4;
 const viewportInset = 12;
+const exitDuration = 150;
+const swipeThreshold = 12;
 
 export function MobileProfilePostMenu({ label, children }: {
   label: string;
   children: (dismiss: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+
+  const dismiss = useCallback(() => {
+    dialog.current?.close?.();
+    setOpen(false);
+    setClosing(false);
+    trigger.current?.focus({ preventScroll: true });
+  }, []);
 
   useLayoutEffect(() => {
     const button = trigger.current;
@@ -54,20 +65,30 @@ export function MobileProfilePostMenu({ label, children }: {
 
     const openingWidth = window.innerWidth;
     const closeOnWidthChange = () => {
-      if (window.innerWidth !== openingWidth) setOpen(false);
+      if (window.innerWidth !== openingWidth) dismiss();
+    };
+    const openingScroll = window.scrollY;
+    const closeOnScroll = () => {
+      if (window.scrollY !== openingScroll) setClosing(true);
     };
     window.addEventListener("resize", closeOnWidthChange);
+    window.addEventListener("scroll", closeOnScroll, { passive: true });
     return () => {
       window.removeEventListener("resize", closeOnWidthChange);
+      window.removeEventListener("scroll", closeOnScroll);
       layer.close?.();
     };
-  }, [open]);
+  }, [open, dismiss]);
 
-  const dismiss = () => {
-    dialog.current?.close?.();
-    setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
-  };
+  useEffect(() => {
+    if (!open || !closing) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      dismiss();
+      return;
+    }
+    const timer = window.setTimeout(dismiss, exitDuration);
+    return () => window.clearTimeout(timer);
+  }, [open, closing, dismiss]);
 
   return <>
     <button ref={trigger} type="button" className="mobile-profile-post-menu-trigger"
@@ -77,8 +98,27 @@ export function MobileProfilePostMenu({ label, children }: {
     {open && createPortal(
       <dialog ref={dialog} className="mobile-profile-post-menu" aria-label={label}
         onCancel={event => { event.preventDefault(); dismiss(); }}
-        onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
-        <div ref={panel} className="mobile-profile-post-menu-panel" tabIndex={-1}>{children(dismiss)}</div>
+        onClick={event => { if (!closing && event.target === event.currentTarget) dismiss(); }}
+        onWheel={event => {
+          if (event.target === event.currentTarget && Math.abs(event.deltaY) > Math.abs(event.deltaX)) setClosing(true);
+        }}
+        onTouchStart={event => {
+          const touch = event.touches[0];
+          swipeStart.current = event.target === event.currentTarget && event.touches.length === 1
+            ? { x: touch.clientX, y: touch.clientY }
+            : null;
+        }}
+        onTouchMove={event => {
+          const start = swipeStart.current;
+          if (!start || event.touches.length !== 1) return;
+          const touch = event.touches[0];
+          const vertical = Math.abs(touch.clientY - start.y);
+          if (vertical >= swipeThreshold && vertical > Math.abs(touch.clientX - start.x)) setClosing(true);
+        }}
+        onTouchEnd={() => { swipeStart.current = null; }}
+        onTouchCancel={() => { swipeStart.current = null; }}>
+        <div ref={panel} className="mobile-profile-post-menu-panel" tabIndex={-1}
+          inert={closing} data-closing={closing || undefined}>{children(dismiss)}</div>
       </dialog>, document.body,
     )}
   </>;

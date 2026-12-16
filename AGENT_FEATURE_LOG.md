@@ -21345,3 +21345,38 @@ Standard frontend workflow from main. No backend deployment or migration.
 
 ### Git
 Committed on main for the direct main push.
+
+## 2026-12-16 - Dismiss the phone profile post menu on scroll
+
+### Request
+Fade out the open phone profile post menu when the user scrolls up or down.
+
+### Changes
+Fade the anchored menu on profile scrolling or when the user swipes vertically outside the panel. Close immediately when reduced motion is enabled.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/profile/MobileProfilePostMenu.tsx and src/features/profile/mobileProfilePostMenu.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Phone profile post menu only. No permission changes.
+
+### Frontend
+The menu stays beside the trigger during its fade. Scrolling within the options remains available, and the underlying cards cannot receive a tap during dismissal.
+
+### Verification
+Production build, 129 Node tests, and 710 Vitest tests passed. Chrome verified both vertical swipe directions, window scroll dismissal, reduced motion, and no desktop menu change.
+
+### Deployment
+Standard frontend workflow from main. No backend deployment or migration.
+
+### Git
+Committed on main for the direct main push.

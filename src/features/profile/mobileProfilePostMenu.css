@@ -58,6 +58,12 @@
 
   .mobile-profile-post-menu-panel[data-placement="above"] { transform: translateY(-100%); }
 
+  .mobile-profile-post-menu-panel[data-closing] { opacity: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-profile-post-menu-panel { transition: opacity 150ms ease; }
+  }
+
   .mobile-profile-post-menu-panel:focus { outline: none; }
 
   .mobile-profile-post-menu-panel button {
