@@ -21447,3 +21447,78 @@ Direct Cloudflare deployment 34faa4e1-472c-4da1-8fb4-ad0a13a26f97. No migration 
 ### Notes
 
 No real account was suspended to test this. WebSocket delivery is best effort. A disconnected browser can retain a stale view until its next authenticated request. Requests already authorized and previously issued signed media URLs are not retroactively canceled.
+
+
+## 2026-12-16 - Update open controls after restriction changes
+
+### Request
+
+Audit blocking, expiry and unblocking during active sessions.
+
+### Changes
+
+- The admin directory distinguishes pending verification and owner deactivation from suspension in English and Arabic. It disables activation and omits the account restriction option where activation is invalid. A batch of new restriction notices rechecks affected open report forms, exhibition eligibility, banner eligibility and personal submissions. Unrelated shows and the public gallery do not reload.
+- Kept existing publication rules, voting, frozen leaderboards and token revocation policy.
+
+### Repositories
+
+- `inkfig-user-system` guards status changes and reporter restrictions.
+- `inkfig-user-FE` updates administrative and personal controls.
+- `inkfig-main-system` verified without changes.
+
+### Files
+
+- `src/features/admin/AdminUsersPage.tsx` Render distinct status labels and prevent invalid activation
+- `src/features/admin/RestrictionsDialog.tsx` Omit invalid account actions
+- `src/features/admin/administrationApi.ts` Type account states
+- `src/features/exhibitions/ExhibitionsPage.tsx` Recheck open participation
+- `src/features/exhibitions/MyExhibitionSubmissionsPage.tsx` Refresh affected personal submissions
+- `src/features/home/HomeTypographyHero.tsx` Refresh banner eligibility
+- `src/features/notifications/LiveNotificationToasts.tsx` Forward new restriction notices
+- `src/features/notifications/restrictionChanges.ts` Coalesce and scope local updates
+- `src/features/reports/ReportDialog.tsx` Recheck open report form
+- `src/i18n/resources.ts` English and Arabic labels
+- `tests/admin-user-pagination.test.tsx` Check account controls
+- `tests/reports.test.tsx` Test reporting eligibility transitions
+- `tests/restriction-changes.test.tsx` Test scope and batching
+- `docs/collaboration/tasks/INKFIG-RESTRICTIONS-094.md` and `docs/agent/PROJECT_STATE.md` record verification.
+
+### API
+
+No API changes in this repository. GET /api/v1/admin/users and GET /api/v1/admin/users/{user_id}/restrictions add account_state (active, unverified, self_deactivated, admin_suspended). PATCH /api/v1/admin/users/{user_id}/status rejects owner deactivation or incomplete signup with 409. PUT /api/v1/reports/reporters/{user_id}/restriction restricts targets to users and supervisors. No new request fields.
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Backend grants users.read, users.status.manage and reports.manage apply to the relevant administration operations. Existing hierarchy and self restrictions apply. Access to personal exhibition and reporting actions is checked by the server, including exhibitions.participate and reports.create. Notices confer no permissions.
+
+### Frontend
+
+System Administration shows inactive totals and separate status labels. Exhibition and reporting controls recheck eligibility on relevant notices. Existing loading, failure, and retry states remain. No new routes or polling.
+
+### Verification
+
+- [passed] npm.cmd test -- --maxWorkers=2 (129 Node, 720 Vitest)
+- [passed] npm.cmd run build (existing chunk size warning)
+- [passed] Chrome fixtures for two-tab revocation, unrelated and relevant exhibition notices without gallery reloads
+- [passed] English and Arabic HTML and matching Cloudflare entry assets
+- [passed] Production health, guest and protected endpoints (12 checks)
+- [passed] Main backend regression suite (443 passed, 5 skipped), mypy and separate rollback test for exhibition restrictions
+- [not run] Suspension of a real account ? synthetic records only.
+
+### Deployment
+
+Cloudflare version 2245f4a1-a25e-4696-b857-638e4f9514a8. Verified live HTML and JS/CSS hashes. No new environment variables or migrations. Main API and workers unchanged.
+
+### Git
+
+- Branch: `fix/restriction-audit-094` to `main`
+- Commit: `fee267d`
+- Push: successful
+
+### Notes
+
+Delivery of live notices is best effort. If a notice is missed, reopen the affected screen. Manual or timed account restoration never revives old tokens. Existing full exhibition blocks suspend withdrawals while participation-only blocks do not.

@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-RESTRICTIONS-094](../collaboration/tasks/INKFIG-RESTRICTIONS-094.md). Update open controls after restriction changes.
+
 2026-12-16 - [INKFIG-SESSION-093](../collaboration/tasks/INKFIG-SESSION-093.md). Clear revoked sessions across tabs.
 
 2026-12-16 - [INKFIG-WATERMARK-092](../collaboration/tasks/INKFIG-WATERMARK-092.md). Visible public cards and open artwork details share a bounded status check for each exact work and exhibition. Private review screens and ready media do not use it.
