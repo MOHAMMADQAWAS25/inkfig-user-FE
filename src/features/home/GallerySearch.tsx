@@ -80,11 +80,11 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   }, [initialQuery, initialArtist, initialArtistName, location.key]);
 
   useEffect(()=>{
-    if(!selectedAccount||selectedAccount.avatar_url)return;
+    if(!session || !selectedAccount || selectedAccount.avatar_url)return;
     let active=true;const userId=selectedAccount.user_id;
     getPublicProfile(userId).then(profile=>{if(active)setSelectedAccount(current=>current?.user_id===userId?{...current,avatar_url:current.avatar_url??profile.avatar_url}:current);}).catch(()=>undefined);
     return()=>{active=false;};
-  },[selectedAccount?.user_id,selectedAccount?.avatar_url]);
+  },[session?.userId,selectedAccount?.user_id,selectedAccount?.avatar_url]);
   function resetSearch(query = "") {
     setSearchQuery(query);
     setSelectedAccount(null);
@@ -189,7 +189,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
     <form className="gallery-search" role="search" onSubmit={submitSearch} ref={searchRef} onClick={event=>{if(!(event.target instanceof Element)||event.target.closest('input, button, a, [role="listbox"], .recent-searches'))return;const input=inputRef.current;if(document.activeElement===input)openHistory();else input?.focus();}}>
       <Search aria-hidden="true" size={19} />
       <label className="sr-only" htmlFor={inputId}>{t("home.searchPlaceholder")}</label>
-      {selectedAccount&&<span className="search-user-badge"><Link className="search-user-profile" to={`/${language}/profile/${encodeURIComponent(selectedAccount.user_id)}`} aria-label={selectedAccount.full_name}><ProfileAvatar name={selectedAccount.full_name} url={selectedAccount.avatar_url} language={language} className="search-user-initial"/><strong>{selectedAccount.full_name}</strong></Link><button className="search-user-remove" type="button" aria-label={t("home.removeSelectedUser")} title={t("home.removeSelectedUser")} onClick={() => resetSearch(displayedSearch)}><X size={14} aria-hidden="true"/></button></span>}
+      {selectedAccount&&<span className="search-user-badge"><Link className="search-user-profile" state={session ? undefined : { artist: { id: selectedAccount.user_id, name: selectedAccount.full_name } }} to={`/${language}/profile/${encodeURIComponent(selectedAccount.user_id)}`} aria-label={selectedAccount.full_name}><ProfileAvatar name={selectedAccount.full_name} url={selectedAccount.avatar_url} language={language} className="search-user-initial"/><strong>{selectedAccount.full_name}</strong></Link><button className="search-user-remove" type="button" aria-label={t("home.removeSelectedUser")} title={t("home.removeSelectedUser")} onClick={() => resetSearch(displayedSearch)}><X size={14} aria-hidden="true"/></button></span>}
       <span className="gallery-search-field">
         <input id={inputId} ref={inputRef} type="search" maxLength={!selectedAccount && searchQuery.startsWith("@") ? 61 : 60} role="combobox" aria-autocomplete="list" aria-expanded={mentionQuery!==null||showHistory} aria-controls={showHistory?recentId:mentionQuery!==null?suggestionsId:undefined} aria-activedescendant={showHistory&&historyIndex>=0?`${recentId}-${historyIndex}`:mentionQuery!==null&&accountSuggestions[activeSuggestion]?`${suggestionsId}-${activeSuggestion}`:undefined} value={displayedSearch} placeholder={t("home.searchPlaceholder")} onFocus={openHistory} onClick={()=>{if(!historyOpen)openHistory();}} onBlur={event=>{if(!event.currentTarget.form?.contains(event.relatedTarget as Node|null)){setHistoryOpen(false);if(window.matchMedia?.("(max-width: 720px)").matches)setMentionQuery(null);}}} onChange={updateSearch} onKeyDown={handleSearchKeyDown} />
         <SearchHints visible={!displayedSearch} artistSelected={selectedAccount!==null}/>

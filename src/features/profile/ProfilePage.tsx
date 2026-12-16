@@ -1,3 +1,5 @@
+import { askGuest } from "../auth/GuestSignInDialog";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LoadError } from "../layout/LoadError";
@@ -152,6 +154,66 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
 const emptyTabs: Section[] = [];
 type ProfileSnapshot = { loaded: Section[]; profile: PublicProfile; posts: Work[]; likes: Work[]; saved: Work[]; cursors: PageCursors; section: Section };
 export function ProfilePage() {
+  const { session } = useAuth();
+  const { userId } = useParams();
+  return !session && userId ? <GuestArtist key={userId} id={userId}/> : <MemberProfilePage/>;
+}
+
+// The profile header and social graph require authentication. Guest identity
+// comes from the same public works as the gallery, or a public search result.
+function GuestArtist({ id }: { id: string }) {
+  const { language, t } = useI18n();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const active = useRouteActivity();
+  const surface = useRef<HTMLElement>(null);
+  useWheelGlide(surface, { enabled: active });
+  const artist = location.state?.artist;
+  const hint = artist?.id === id && typeof artist.name === "string" ? artist : undefined;
+  const query = useInfiniteQuery({
+    queryKey: ["guest-artist-works", id],
+    enabled: active,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => getUserWorks(id, pageParam),
+    getNextPageParam: page => page.next_cursor ? String(page.next_cursor) : undefined,
+    retry: false,
+  });
+  const works = query.data?.pages.flatMap(page => page.items) ?? [];
+  const first = works[0];
+  const name = first?.artist_name ?? hint?.name;
+  const avatar = first?.artist_avatar_url;
+  const open = (work: Work) => navigate(artworkPath(language, work.work_id), {
+    state: artworkNavigationState(location, { section: "posts", userId: id }),
+  });
+
+  return <main ref={surface} className="profile-page app-page-with-sidebar"><AppSidebar/>
+    {query.isPending ? <p className="profile-state" role="status">{t("profile.loading")}</p>
+      : query.isError && !first ? <LoadError message={t("profile.loadFailed")} retry={() => void query.refetch()}/>
+      : <>
+        {name && <section className="profile-intro">
+          <div className="profile-avatar"><ProfileAvatar name={name} url={avatar ?? null} language={language} className="" loading="eager"/></div>
+          <div className="profile-identity"><div className="profile-name-row"><h1 dir="auto">{name}</h1></div></div>
+          <div className="profile-actions guest-artist-actions">
+            <button type="button" className="profile-follow-button" onClick={() => askGuest("follow")}>{t("profile.follow")}</button>
+            <button type="button" className="profile-report-button" aria-label={t("reports.reportUser")} onClick={() => askGuest("reportUser")}>
+              <Flag aria-hidden="true" size={17}/><span>{t("reports.reportUser")}</span>
+            </button>
+          </div>
+        </section>}
+        <div className="profile-sections">
+          <ArtworkGrid works={works} canEdit={() => false} canLike canManage={false} canSave loadMedia
+            empty={t("profile.noArtistPosts")} language={language} t={t} onSelect={open}
+            onDelete={() => {}} onEdit={() => {}} onLike={() => askGuest("like")} onSave={() => askGuest("save")}/>
+          {query.isFetchNextPageError
+            ? <LoadError message={t("works.loadFailed")} retry={() => void query.fetchNextPage()}/>
+            : query.hasNextPage && <button type="button" className="pagination-load-more" disabled={query.isFetching}
+              onClick={() => void query.fetchNextPage()}>{t(query.isFetchingNextPage ? "works.loadingMore" : "works.loadMore")}</button>}
+        </div>
+      </>}
+  </main>;
+}
+
+function MemberProfilePage() {
   const client = useQueryClient(); const navigate = useNavigate(); const location = useLocation();
   const mobile = useMobileViewport();
   const routeActive = useRouteActivity();

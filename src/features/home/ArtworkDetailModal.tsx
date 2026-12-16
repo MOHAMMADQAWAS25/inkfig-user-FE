@@ -17,6 +17,7 @@ type ArtworkDetailModalProps = {
   canLike: boolean;
   canSave: boolean;
   canReport?: boolean;
+  onGuestReport?: () => void;
   onClose: () => void;
   onToggleLike: (work: Work) => void;
   onToggleSave: (work: Work) => void;
@@ -34,7 +35,7 @@ type ArtworkDetailModalProps = {
   t: (key: TranslationKey) => string;
 };
 
-export function ArtworkDetailModal({ language, work, canLike, canSave, canReport=false, onClose, onToggleLike, onToggleSave, creatorAction, extraDetails, mediaFooter, shareControls, footerInDetails=false, readOnly=false, showReactions=true, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
+export function ArtworkDetailModal({ language, work, canLike, canSave, canReport=false, onGuestReport, onClose, onToggleLike, onToggleSave, creatorAction, extraDetails, mediaFooter, shareControls, footerInDetails=false, readOnly=false, showReactions=true, containedInDialog=false, historyPreview=containedInDialog, interactionBusy=false, expandedFrom, t }: ArtworkDetailModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dismissSwipe = useRef<{x: number; y: number} | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
@@ -154,7 +155,7 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canReport
           {footerInDetails && mediaFooter && <div className="artwork-modal-details-footer">{mediaFooter}</div>}
           {!readOnly && shareControls && <div className="opened-artwork-action-grid">{shareControls}</div>}
           {!readOnly && canReport && <div className="artwork-modal-management">
-            <button className="artwork-modal-report" type="button" onClick={()=>setReporting(true)}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>
+            <button className="artwork-modal-report" type="button" onClick={onGuestReport ?? (()=>setReporting(true))}><Flag size={19}/><span>{t("reports.reportWork")}</span></button>
           </div>}
         </div>
       </section>

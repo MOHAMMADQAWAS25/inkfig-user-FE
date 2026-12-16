@@ -1093,10 +1093,13 @@ it.each([true, false])("shows the right guest action when registration open is %
   view();
   const toolbar = await screen.findByRole("navigation", { name: "Exhibition actions" });
   if (participation_open) {
-    expect(within(toolbar).getByRole("link", { name: "Sign in to participate" }).getAttribute("href")).toBe("/en/login");
+    const prompt = vi.fn();
+    window.addEventListener("inkfig:guest-sign-in", prompt, {once:true});
+    fireEvent.click(within(toolbar).getByRole("button", { name: "Participate" }));
+    expect(prompt).toHaveBeenCalledWith(expect.objectContaining({ detail:"participate" }));
   } else {
     expect(within(toolbar).getByRole("status").textContent).toBe("Participation closed");
-    expect(within(toolbar).queryByRole("link", { name: "Sign in to participate" })).toBeNull();
+    expect(within(toolbar).queryByRole("button", { name: "Participate" })).toBeNull();
   }
 });
 it("offers irreversible deletion only for a flagged exhibition rejection and resets on cancel", async () => {

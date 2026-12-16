@@ -1,0 +1,22 @@
+.guest-sign-in {width:min(412px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;margin:auto;box-sizing:border-box;color:var(--text);background:var(--surface);border:1px solid color-mix(in srgb,var(--primary) 42%, transparent);border-radius:26px;box-shadow:0 26px 92px #05070462;font-family:inherit;overflow:auto;}
+.guest-sign-in::backdrop {background:rgba(8,12,4,.57);backdrop-filter:blur(5px)}
+.guest-inner{background:radial-gradient(ellipse at top,var(--body-glow),transparent 64%);padding:32px 30px 30px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.guest-sign-in button{cursor:pointer;box-sizing:border-box;font:inherit;font-size:15px;min-height:46px;background:transparent;color:inherit;border:1px solid transparent;width:100%;border-radius:14px;display:grid;place-items:center;font-weight:600;transition:background .15s}
+.guest-sign-in .guest-close{position:absolute;inset-inline-end:10px;top:10px;width:40px;min-height:40px;border-radius:50%;color:var(--muted)}
+.guest-symbol{width:66px;height:66px;display:grid;place-items:center;background:var(--active-background);color:var(--primary);border-radius:50%;margin-bottom:6px}
+.guest-sign-in h2{font:inherit;font-weight:750;font-size:clamp(20px,4.4vw,23px);letter-spacing:-.025em;line-height:1.3;margin:0;text-wrap:balance}
+.guest-sign-in p{font-size:15px;color:var(--muted);margin:0 0 12px;line-height:1.55;text-wrap:balance}
+.guest-sign-in .guest-primary{background:var(--primary);color:var(--primary-ink)}
+.guest-sign-in .guest-primary:hover{background:var(--primary-hover)}
+.guest-sign-in .guest-secondary{border-color:var(--border)}
+
+.guest-sign-in button:not(.guest-primary):hover{background:var(--active-background);color:var(--text)}
+.guest-sign-in button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.guest-sign-in:dir(rtl) h2{letter-spacing:normal}
+@media(max-width:460px){.guest-inner{padding:28px 20px 22px}}
+@media(prefers-reduced-motion:no-preference){.guest-sign-in[open]{animation:guest-in .18s ease-out}@keyframes guest-in{from{opacity:0;transform:translateY(8px) scale(.98)}}}
+
+@media(max-width:650px){
+.profile-page .profile-intro .guest-artist-actions{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;width:100%;grid-column:1/-1;margin:0 0 14px;}
+.profile-page .profile-intro .guest-artist-actions button{grid-row:1;grid-column:auto;margin:0}
+}

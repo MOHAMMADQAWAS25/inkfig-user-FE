@@ -1,7 +1,7 @@
+import { askGuest } from "../auth/GuestSignInDialog";
 import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useId, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -16,7 +16,7 @@ const empty: RatingState = { average: null, vote_count: 0, my_rating: null, can_
 export function ExhibitionRatingControls({ exhibitionId, workId, rating = empty, votingOpen, showPersonalScore = true }: {
   exhibitionId: string; workId: string; rating?: RatingState; votingOpen: boolean; showPersonalScore?: boolean;
 }) {
-  const { session } = useAuth(); const { language, t } = useI18n(); const client = useQueryClient(); const id = useId();
+  const { session } = useAuth(); const { t } = useI18n(); const client = useQueryClient(); const id = useId();
   const [current, setCurrent] = useState(rating); const [score, setScore] = useState(rating.my_rating ?? 0);
   const [preview, setPreview] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,17 +46,17 @@ export function ExhibitionRatingControls({ exhibitionId, workId, rating = empty,
   return <section className="exhibition-rating-controls" aria-label={t("ratings.title")}>
     <RatingSummary rating={current}/>
     {showPersonalScore && current.my_rating !== null && <small>{t("ratings.yours").replace("{score}", String(current.my_rating))}</small>}
-    {allowed ? <form onSubmit={event => { event.preventDefault(); void submit(score); }}>
+    {(allowed || (!session && votingOpen && current.unavailable_reason !== "closed")) ? <form onSubmit={event => { event.preventDefault(); void submit(score); }}>
       <fieldset disabled={busy}><legend>{t("ratings.choose")}</legend><div className="exhibition-rating-stars" onPointerLeave={() => setPreview(null)}>
         {[1, 2, 3, 4, 5].map(value => <label key={value} onPointerEnter={event => { if (!busy && event.pointerType !== "touch") setPreview(value); }}>
-          <input type="radio" name={id} value={value} checked={score === value} aria-label={t("ratings.stars").replace("{score}", String(value))} onChange={() => { setScore(value); setPreview(null); }}/>
+          <input type="radio" name={id} value={value} checked={score === value} aria-label={t("ratings.stars").replace("{score}", String(value))} onChange={() => { if (!session){setPreview(null);askGuest("rate");return} setScore(value); setPreview(null); }}/>
           <Star size={24} fill={value <= (preview ?? score) ? "currentColor" : "none"} aria-hidden="true"/>
         </label>)}
       </div></fieldset>
-      <div className="exhibition-rating-buttons"><button type="submit" disabled={busy || score < 1 || score === current.my_rating}>{t(busy ? "ratings.saving" : current.my_rating === null ? "ratings.submit" : "ratings.change")}</button>
+      {session && <div className="exhibition-rating-buttons"><button type="submit" disabled={busy || score < 1 || score === current.my_rating}>{t(busy ? "ratings.saving" : current.my_rating === null ? "ratings.submit" : "ratings.change")}</button>
         {current.my_rating !== null && <button type="button" disabled={busy} onClick={() => void submit(null)}>{t("ratings.remove")}</button>}
-      </div>
-    </form> : !session && votingOpen ? <Link to={`/${language}/login`}>{t("ratings.signIn")}</Link> : <small>{t(!votingOpen || current.unavailable_reason === "closed" ? "ratings.closed" : current.unavailable_reason === "own_work" ? "ratings.own" : current.unavailable_reason === "organizer" ? "ratings.organizer" : "ratings.restricted")}</small>}
+      </div>}
+    </form> : <small>{t(!votingOpen || current.unavailable_reason === "closed" ? "ratings.closed" : current.unavailable_reason === "own_work" ? "ratings.own" : current.unavailable_reason === "organizer" ? "ratings.organizer" : "ratings.restricted")}</small>}
 
   </section>;
 }

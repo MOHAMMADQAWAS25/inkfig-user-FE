@@ -1,3 +1,4 @@
+import { GuestSignInDialog } from "../features/auth/GuestSignInDialog";
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -26,6 +27,7 @@ export function AppProviders({ children, client }: AppProvidersProps) {
           <AuthProvider>
             <VideoUploadProvider>{children}</VideoUploadProvider>
             <LiveNotifications />
+            <GuestSignInDialog />
           </AuthProvider>
           <ActionSuccessFeedback />
         </I18nProvider>

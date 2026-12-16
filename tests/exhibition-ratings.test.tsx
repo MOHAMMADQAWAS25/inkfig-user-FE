@@ -107,10 +107,24 @@ it.each(["own_work","organizer","restricted","closed"])("keeps %s galleries read
   expect(changeExhibitionRating).not.toHaveBeenCalled();
 });
 
-it("shows guests results and a sign-in link, not voting controls",()=>{
-  auth.session=null;mount({...initial,can_rate:false,unavailable_reason:"signed_out"});
+it("prompts a guest on a star without casting a vote or opening the card",()=>{
+  auth.session=null;
+  const prompt = vi.fn();
+  window.addEventListener("inkfig:guest-sign-in", prompt, {once:true});
+  mount({...initial,can_rate:false,unavailable_reason:"signed_out"},{card:true});
+  expect(screen.getAllByRole("radio")).toHaveLength(5);
+  fireEvent.click(screen.getAllByRole("radio")[3]);
+  expect(prompt).toHaveBeenCalledWith(expect.objectContaining({ detail:"rate" }));
+  expect(changeExhibitionRating).not.toHaveBeenCalled();
+  expect(openArtwork).not.toHaveBeenCalled();
+  expect(screen.queryByRole("radio",{checked:true})).toBeNull();
+});
+
+it("keeps voting closed for guests after an exhibition ends",()=>{
+  auth.session=null;
+  mount({...initial,can_rate:false,unavailable_reason:"closed"},{open:false});
   expect(screen.queryByRole("radio")).toBeNull();
-  expect(screen.getByRole("link",{name:"Sign in to rate in this gallery"}).getAttribute("href")).toBe("/en/login");
+  expect(screen.getByText("Voting is closed. Results remain visible.")).toBeTruthy();
 });
 
 it("preserves confirmed results on a failed request and permits a retry",async()=>{

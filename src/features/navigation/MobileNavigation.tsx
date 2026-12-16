@@ -1,3 +1,4 @@
+import { askGuest, guestLink } from "../auth/GuestSignInDialog";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Bookmark, Flag, House, LogOut, Menu, Plus, Settings, ShieldCheck, Trophy, UserRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
@@ -104,10 +105,10 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
     }
   }
   return <>
-    {slots && <>{createPortal(menu, slots.menu)}{createPortal(notifications, slots.notifications)}</>}
+    {slots && <>{createPortal(menu, slots.menu)}{session && createPortal(notifications, slots.notifications)}</>}
     <nav className="mobile-bottom-nav" dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
       <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={homePath} end aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
-      <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
+      <NavLink onClick={session ? scrollActiveTabToTop : guestLink("upload")} state={{ resetScroll: true }} to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
       <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar && avatar !== failedAvatar ? <img src={avatar} alt="" onError={() => setFailedAvatar(avatar)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
     </nav>
     {drawer && createPortal(<div className={`mobile-drawer-layer${closing ? " is-closing" : ""}`}>
@@ -116,11 +117,11 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
         <header className="mobile-drawer-header" dir="ltr"><img src={inkfigLogo} alt={t("app.name")}/><button className="mobile-drawer-close" type="button" aria-label={closeLabel} onClick={() => close()}><X aria-hidden="true" /></button></header>
         <div className="mobile-drawer-grid">
           <button type="button" aria-label={t("nav.exhibition")} onClick={() => go("exhibition")}><Trophy aria-hidden="true" /><span>{t("nav.exhibition")}</span>{exhibitionCount>0&&<span className="exhibition-count">{exhibitionCount>99?"99+":exhibitionCount}</span>}</button>
-          <button type="button" aria-label={t("accounts.findUsers")} onClick={() => close(onAccounts)}><span className="mobile-find-users-icon" aria-hidden="true"/><span>{t("accounts.findUsers")}</span></button>
-          <button type="button" aria-label={t("nav.saved")} onClick={() => go("profile?section=saved")}><Bookmark aria-hidden="true" /><span>{t("nav.saved")}</span></button>
+          {session && <button type="button" aria-label={t("accounts.findUsers")} onClick={() => close(onAccounts)}><span className="mobile-find-users-icon" aria-hidden="true"/><span>{t("accounts.findUsers")}</span></button>}
+          <button type="button" aria-label={t("nav.saved")} onClick={() => session ? go("profile?section=saved") : close(()=>askGuest("saved"))}><Bookmark aria-hidden="true" /><span>{t("nav.saved")}</span></button>
           {administration && <button type="button" aria-label={t("nav.administration")} onClick={() => go("admin/users")}><ShieldCheck aria-hidden="true" /><span>{t("nav.administration")}</span></button>}
           {reports && <button type="button" aria-label={t("nav.reports")} onClick={() => go("admin/reports")}><Flag aria-hidden="true" /><span>{t("nav.reports")}</span>{reportCount>0&&<span className="exhibition-count">{reportCount>99?"99+":reportCount}</span>}</button>}
-          <button type="button" aria-label={t("nav.settings")} onClick={() => go("settings")}><Settings aria-hidden="true" /><span>{t("nav.settings")}</span></button>
+          <button type="button" aria-label={t("nav.settings")} onClick={() => session ? go("settings") : close(()=>askGuest("settings"))}><Settings aria-hidden="true" /><span>{t("nav.settings")}</span></button>
           {session && <button type="button" aria-label={t("nav.logout")} onClick={() => close(signOut)}><LogOut aria-hidden="true" /><span>{t("nav.logout")}</span></button>}
         </div>
         <div className="mobile-drawer-preferences" dir="ltr" onClickCapture={handlePreferences}><ThemeToggle/><LanguageToggle/></div>

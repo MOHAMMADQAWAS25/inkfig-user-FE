@@ -1,3 +1,4 @@
+import { guestLink } from "../auth/GuestSignInDialog";
 import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouteActivity } from "../../app/RouteActivity";
@@ -240,7 +241,7 @@ export function HomeTypographyHero() {
         const registrationOpen = isParticipationOpen(event, now);
         const eventPath = `/${language}/exhibition/${event.exhibition_id}`;
         const action = period !== "upcoming" ? { path: eventPath, label: t("home.hero.exploreExhibition") }
-          : !session ? { path: `/${language}/login`, label: t("auth.signIn") }
+          : !session ? (registrationOpen ? { path: `/${language}/login`, label: t("exhibitions.participateAction") } : null)
           : active && canParticipate
             ? { path: `/${language}/upload?exhibition=${event.exhibition_id}`, label: t("exhibitions.participateAction") }
             : null;
@@ -260,7 +261,7 @@ export function HomeTypographyHero() {
               {period === "upcoming" && <ExhibitionCountdown key={registrationOpen ? "participation" : "start"}
                 eventAt={registrationOpen ? event.participation_closes_at : event.event_at}
                 kind={registrationOpen ? "participation" : "start"} active={active && !paused}/>}
-              {action && <Link className="home-typography-cta" to={action.path}>
+              {action && <Link className="home-typography-cta" to={action.path} onClick={!session && period === "upcoming" ? guestLink("participate") : undefined}>
                 {action.label}<ArrowRight aria-hidden="true" size={17}/>
               </Link>}
             </div>

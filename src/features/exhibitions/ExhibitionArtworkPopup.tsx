@@ -1,3 +1,4 @@
+import { askGuest } from "../auth/GuestSignInDialog";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LoadError } from "../layout/LoadError";
 import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
@@ -57,8 +58,8 @@ export function ExhibitionArtworkPopup({ workId, onClose, exhibitionId, rating, 
     finally { pending.current = false; if (active.current) setBusy(false); }
   }
   return <ExhibitionArtworkDialog title={query.data?.title ?? t("works.viewDetails")} expanded={Boolean(exhibitionId)} onClose={onClose}>
-    {query.data && !query.isError ? <ArtworkDetailModal containedInDialog footerInDetails={Boolean(exhibitionId)} interactionBusy={busy} language={language} work={query.data} canLike={can("works.like")} canSave={can("works.save")}
-      canReport={can("reports.create") && query.data.owner_user_id !== session?.userId} expandedFrom={exhibitionId ? origin : undefined} onClose={onClose} onToggleLike={work => void interact(work,"like")} onToggleSave={work => void interact(work,"save")} t={t}
+    {query.data && !query.isError ? <ArtworkDetailModal containedInDialog footerInDetails={Boolean(exhibitionId)} interactionBusy={busy} language={language} work={query.data} canLike={!session || can("works.like")} canSave={!session || can("works.save")}
+      onGuestReport={!session ? () => askGuest("report") : undefined} canReport={(!session || can("reports.create")) && query.data.owner_user_id !== session?.userId} expandedFrom={exhibitionId ? origin : undefined} onClose={onClose} onToggleLike={work => session ? void interact(work,"like") : askGuest("like")} onToggleSave={work => session ? void interact(work,"save") : askGuest("save")} t={t}
       mediaFooter={exhibitionId ? <>{currentRating ? <ExhibitionRatingControls key={`${exhibitionId}:${workId}`} exhibitionId={exhibitionId} workId={workId} rating={currentRating} votingOpen={votingOpen} showPersonalScore={false}/> : ratingQuery.isError ? <LoadError message={t("works.loadFailed")} retry={() => void ratingQuery.refetch()} busy={ratingQuery.isFetching}/> : <p role="status">{t("works.loading")}</p>}</> : undefined}
       shareControls={exhibitionId ? <div className="exhibition-expanded-share"><button type="button" onClick={()=>void share(true)}><Copy size={17}/>{t("artwork.copyLink")}</button><button type="button" onClick={()=>void share()}><Share2 size={17}/>{t("artwork.share")}</button></div> : undefined}
       creatorAction={exhibitionId && query.data.exhibitions?.some(event => event.exhibition_id === exhibitionId) &&

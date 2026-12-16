@@ -1,3 +1,4 @@
+import { askGuest, guestLink } from "../auth/GuestSignInDialog";
 import { Link } from "react-router-dom";
 import { Pencil, Upload, Images, Trash2, Trophy, MoreHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -33,12 +34,12 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, regist
     {!backToGallery && <>
     {manage && <Link to={`/${language}/exhibition/${id}/review`}>{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
     {(!signedIn || canParticipate) && <>
-    <Link to={signedIn ? `/${language}/exhibition/${id}/submissions` : `/${language}/login`}><Images size={17} aria-hidden="true"/>{t("exhibitions.mySubmissions")}</Link>
+    <Link onClick={signedIn ? undefined : guestLink("submissions")} to={signedIn ? `/${language}/exhibition/${id}/submissions` : `/${language}/login`}><Images size={17} aria-hidden="true"/>{t("exhibitions.mySubmissions")}</Link>
     </>}
     {!pendingDetails && (!registrationOpen
       ? <span className="exhibition-participation-status" role="status">{t("exhibitions.closed")}</span>
       : !signedIn
-        ? <Link to={`/${language}/login`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.login")}</Link>
+        ? <button className="primary-button" type="button" onClick={()=>askGuest("participate")}>{participateLabel}</button>
         : canParticipate && (available
           ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}>{participateLabel}</Link>
           : <button type="button" disabled>{participateLabel}</button>))}

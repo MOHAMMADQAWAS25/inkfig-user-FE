@@ -1,3 +1,4 @@
+import { askGuest } from "../auth/GuestSignInDialog";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LoadError } from "../layout/LoadError";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -125,20 +126,21 @@ export function ArtworkPage() {
         <section className="artwork-page-info" aria-labelledby="artwork-title">
           <OpenedArtworkDetails work={work} language={language} title={<h1 id="artwork-title">{work.title}</h1>}
             creatorAction={<>
+              {!session && <button type="button" onClick={()=>askGuest("follow")}>{t("profile.follow")}</button>}
               {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
               <OpenedArtworkOwnerMenu t={t} busy={deleting || deleteConfirmation.busy}
               onEdit={canEditWork(work, session) ? () => own ? navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : setEditingId(work.work_id) : undefined}
               onDelete={own && can("works.upload") ? requestDelete : undefined}
               onModerate={can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />
             </>} />
-          <div className="artwork-page-actions"><button type="button" disabled={!can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => like(work)}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => save(work)}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
+          <div className="artwork-page-actions"><button type="button" disabled={!!session && !can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => session ? like(work) : askGuest("like")}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!!session && !can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => session ? save(work) : askGuest("save")}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
           <div className={own ? "opened-artwork-action-grid has-owner-actions" : "opened-artwork-action-grid"}>
           <div className="artwork-page-share"><button type="button" onClick={() => void share(true)}><Copy size={19} />{t("artwork.copyLink")}</button><button type="button" onClick={() => void share()}><Share2 size={19} />{t("artwork.share")}</button></div>
             {own && <OpenedArtworkOwnerActions workId={work.work_id} t={t} />}
           </div>
           {editingId === work.work_id && <WorkEditDialog editing={work} onClose={() => setEditingId(undefined)}/>}
           <div className="artwork-page-manage">
-            {!own && can("reports.create") && <button type="button" onClick={() => setReporting(true)}><Flag size={16} />{t("reports.reportWork")}</button>}
+            {!own && (!session || can("reports.create")) && <button type="button" onClick={() => session ? setReporting(true) : askGuest("report")}><Flag size={16} />{t("reports.reportWork")}</button>}
           </div>
         </section>
       </article><h2 id="related-artworks-title" className="sr-only artwork-page-related-title">{relatedLabel}</h2></> : null;
