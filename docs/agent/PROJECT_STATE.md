@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-17 - [INKFIG-MEDIA-108](../collaboration/tasks/INKFIG-MEDIA-108.md). Responsive detail media, Data Saver, exclusive video hover, same-tab upload recovery and queue status are live. No storage, limit or API changes.
+
 2026-12-16 - [INKFIG-STAFF-107](../collaboration/tasks/INKFIG-STAFF-107.md). Admin menus hide new exhibition blocks for staff targets. Existing restrictions remain reversible.
 
 2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Guest artist profiles and action-specific sign-in prompts are live. Public @ search remains enabled.

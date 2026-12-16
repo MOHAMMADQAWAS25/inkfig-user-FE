@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-17 - [INKFIG-MEDIA-108](../collaboration/tasks/INKFIG-MEDIA-108.md). Settings includes Data Saver. Card retries, responsive artwork detail, desktop actual-size toggle and upload recovery share English and Arabic controls.
+
 2026-12-16 - [INKFIG-STAFF-107](../collaboration/tasks/INKFIG-STAFF-107.md). System Administration and admin submission menus offer new exhibition blocks for user targets only.
 
 2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Guests see artist names, avatars and public works. Hide Notifications, Find Users, social counts and private profile tabs.

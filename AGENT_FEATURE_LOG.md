@@ -22325,3 +22325,71 @@ Production build and all 83 related tests passed. Chrome verified exit on close 
 
 ### Deployment and Git
 Target main through Deploy frontend. GitHub records the push and deployment status.
+
+## 2026-12-17 - Responsive artwork viewing and upload recovery
+
+### Request
+
+Improve web browsing and unreliable uploads, verify the resource impact and check the release.
+
+### Changes
+
+- Select available preview variants by viewport and browser pixel density. Reuse a recently requested public preview while loading, then the displayed candidate for gutters. Expand to the supplied full view on demand. Support desktop actual-size viewing and retain mobile pinch.
+- Allow one hover preview at a time and release it offscreen or when leaving the page. Data Saver limits preview sizes and disables automatic playback.
+- Offer retry for failed cards and viewers and restore failed card images on reconnect. Reuse existing signed URL renewal and scoped access.
+- Limit automatic upload recovery to two transient retries with the same logical upload. Show offline, transfer, queue and processing states. Continue acknowledged jobs with status reads. Keep draft metadata in the active tab and prevent duplicate starts.
+- Preserve upload limits, authorization, storage, publication rules, backend services and Flutter.
+
+### Repositories
+
+- `inkfig-user-FE` web implementation, tests and documentation.
+
+### Files
+
+- `src/lib/mediaPreference.ts`, `src/features/settings/SettingsPage.tsx`, `src/i18n/resources.ts`, `src/styles.css` device preference, controls, language and styling.
+- `src/features/feed/LazyImage.tsx`, `src/features/feed/PostCard.tsx`, `src/features/home/HomeGalleryWall.tsx`, `src/features/profile/ProfilePage.tsx`, `src/features/exhibitions/ExhibitionArtworkCard.tsx` shared display and recovery.
+- `src/features/works/MediaRetry.tsx`, `ArtworkThumbnail.tsx`, `useMediaRenewal.ts`, `usePreviewImage.ts`, `VideoCardPreview.tsx` preview lifecycle.
+- `src/features/works/ArtworkImageExpand.tsx`, `ArtworkPageMedia.tsx`, `OpenedArtworkMedia.tsx`, `artworkViewer.css` responsive detail media and full-size viewer.
+- `src/features/works/UploadWorkPage.tsx`, `VideoUploadProvider.tsx`, `uploadTransport.ts`, `worksApi.ts` transient errors, upload identity, queue state and scoped drafts.
+- `tests/media-ux.test.tsx`, `tests/video-background-upload.test.tsx`, `tests/work-image-dimensions.test.ts`, `tests/gallery-interactions.test.tsx`, `tests/artwork-original-viewer.test.tsx` regression coverage.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md`, `docs/collaboration/tasks/INKFIG-MEDIA-108.md` handoff.
+
+### API
+
+No API changes. Reuse existing signed media fields, upload keys and publication status endpoint.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+No new permissions. Visitors see only public media returned by the backend. Owners, participants and reviewers retain backend-validated access to their existing scopes. Uploads still require existing publishing or exhibition access. Drafts are cleared on account change.
+
+### Frontend
+
+Settings, feed, profile, exhibitions, shared popups, artwork details and uploads. English and Arabic. Error recovery is user-triggered after automatic retries run out.
+
+### Verification
+
+- [passed] npm run build and node --test tests/*.test.mjs (130)
+- [failed] vitest run --maxWorkers=4 — four Windows worker startup timeouts
+- [passed] vitest run --maxWorkers=2 --pool=threads --testTimeout=15000 (755)
+- [passed] Backend media selection (189 passed, one isolated database test initially skipped). Reran tests/test_watermark_queue.py on disposable local PostgreSQL 18.6, all four passed including the previously skipped concurrency test. 190 distinct media checks passed.
+- [passed] Chrome comparison at widths 390, 820 and 1440 using the same public 1254 × 1254 PNG. Initial artwork payload 2,080,678 bytes before, 126,222 after, 44,446 in Data Saver. One request each. Desktop zoom and expansion passed. Settings persisted at 360 Arabic and 390 and 1366 English without horizontal overflow.
+- [passed] Live frontend SHA-256 hashes, guest home, artwork preview and expansion in Chrome, both API health endpoints. All three queue mappings enabled. Three work queues and three dead-letter queues empty at check time.
+- [not run] Production upload or load test — network and moderation paths exercised using controlled tests without publishing real files.
+
+### Deployment
+
+Web frontend directly deployed to Cloudflare, version 03e8d9bd-fb63-4399-9b0f-54dcc7e66e3e. No environment or backend changes.
+
+### Git
+
+- Branch: `feat/media-ux-108` to `main`
+- Commit: `2139f0a`, `95868a6`
+- Push: successful
+
+### Notes
+
+Single-artwork measurement, not a site-wide average. Files without variants still require the supplied image. The existing Vite chunk warning remains. The last 24 hours included five exhibition worker errors before its prior 12:38 UTC update. No later errors observed in that window. No permanent offline storage or byte-range upload resume.
