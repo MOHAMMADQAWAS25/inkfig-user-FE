@@ -36,9 +36,15 @@ export function setDataSaver(value: boolean) {
   try { localStorage.setItem(key, value ? "1" : "0"); } catch { /* Keep the tab preference. */ }
   notify();
 }
-function constrained() {
+function networkSavesData() {
   const connection = network();
-  return enabled || !!connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "");
+  return !!connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType ?? "");
+}
+function constrained() {
+  return enabled || networkSavesData();
+}
+export function useNetworkDataSaver() {
+  return useSyncExternalStore(subscribe, networkSavesData);
 }
 export function useDataSaver(manualOnly = false) {
   return useSyncExternalStore(subscribe, manualOnly ? () => enabled : constrained);

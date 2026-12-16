@@ -9,6 +9,11 @@ import { ThemeProvider } from "../src/theme/ThemeProvider";
 const signOut=vi.hoisted(()=>vi.fn());
 vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",fullName:"Viewer",email:"viewer@example.com"},signOut})}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:async()=>({avatar_url:"/viewer.png"}),searchProfiles:async()=>[{user_id:"artist",full_name:"Artist Name",avatar_url:null}]}));
+// Search history must not make real requests that outlive this test's DOM.
+vi.mock("../src/api/httpClient", () => ({
+  userApiBaseUrl: "https://user.test",
+  requestJson: async () => ({ data: [] }),
+}));
 afterEach(cleanup);
 function mount(entry: string | { pathname: string; state: { returnTo: string } } = "/en/artwork/art"){function Path(){const location=useLocation();return <output data-testid="path">{location.pathname}{location.search}</output>;}return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={[entry]}><ThemeProvider><I18nProvider><ArtworkHeader/><Path/></I18nProvider></ThemeProvider></MemoryRouter></QueryClientProvider>);}
 it("keeps the profile avatar available and sends artwork searches to existing home results",async()=>{

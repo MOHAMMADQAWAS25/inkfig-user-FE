@@ -11,7 +11,7 @@ import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
 import { Gauge } from "lucide-react";
-import { setDataSaver, useDataSaver } from "../../lib/mediaPreference";
+import { setDataSaver, useDataSaver, useNetworkDataSaver } from "../../lib/mediaPreference";
 import { ThemeToggle } from "../../theme/ThemeToggle";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { useAuth } from "../auth/AuthContext";
@@ -35,6 +35,8 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const { language, t } = useI18n();
   const saving = useDataSaver(true);
+  const networkSaving = useNetworkDataSaver();
+  const automatic = networkSaving && !saving;
   const { session, setSession, signOut } = useAuth();
   const [section, setSection] = useState<Section>(() => searchParams.get("section") === "security" ? "security" : "profile");
   const [profile, setProfile] = useState(blankProfile);
@@ -221,12 +223,12 @@ export function SettingsPage() {
       <div className="settings-preferences" role="group" aria-label={t("home.preferences")}>
         <ThemeToggle showLabel />
         <LanguageToggle showLabel />
-        <button type="button" className="icon-button media-saver-toggle" aria-pressed={saving}
+        <button type="button" className="icon-button media-saver-toggle" aria-pressed={saving} aria-describedby="media-saver-help"
           onClick={() => setDataSaver(!saving)}>
           <Gauge size={19} aria-hidden="true" />
-          <span>{t("media.saver")} · {t(saving ? "media.on" : "media.off")}</span>
+          <span>{t("media.saver")} · {t(automatic ? "media.automatic" : saving ? "media.on" : "media.off")}</span>
         </button>
-        <small className="media-saver-help">{t("media.saverHelp")}</small>
+        <small id="media-saver-help" className="media-saver-help">{t(automatic ? "media.autoHelp" : "media.saverHelp")}</small>
       </div>
     </aside>
     <section className="settings-panel">

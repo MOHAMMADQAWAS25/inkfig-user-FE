@@ -1,7 +1,6 @@
 import { notifyRestrictionChanges } from "./restrictionChanges";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
@@ -95,8 +94,8 @@ export function LiveNotificationToasts() {
     };
   }, []);
 
-  return toasts.length > 0 && createPortal(
-    <section className="live-notification-stack" aria-live="polite" aria-label={t("nav.notifications")}>
+  return toasts.length > 0 && (
+    <section className="live-notification-items" aria-live="polite" aria-label={t("nav.notifications")}>
       {toasts.map(item => <article className="live-notification-toast" key={item.notification_id}>
         <Link className="notification-avatar" to={`/${language}/profile/${item.actor_user_id}`} aria-label={item.actor_name} onClick={() => dismiss(item.notification_id)}>
           <ProfileAvatar name={item.actor_name} url={item.actor_avatar_url} language={language} className=""/>
@@ -115,6 +114,6 @@ export function LiveNotificationToasts() {
         </Link>}</ArtworkDisclosure>
         <button type="button" aria-label={t("notifications.close")} onClick={() => dismiss(item.notification_id)}><X aria-hidden="true" size={16}/></button>
       </article>)}
-    </section>, document.body
+    </section>
   );
 }

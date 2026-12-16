@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { DataSaverNotice } from "./DataSaverNotice";
 import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { getWebSocketTicket } from "./notificationApi";
@@ -78,5 +80,10 @@ export function LiveNotifications() {
     };
   }, [userId]);
 
-  return userId ? <LiveNotificationToasts key={userId} /> : null;
+  return createPortal(
+    <div className="live-notification-stack">
+      {userId && <LiveNotificationToasts key={userId} />}
+      <DataSaverNotice />
+    </div>, document.body,
+  );
 }
