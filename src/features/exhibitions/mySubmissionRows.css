@@ -409,3 +409,23 @@
 @container review-list (max-width: 37rem) {
   .exhibition-submission-record[data-queue="manage"] { grid-template-rows: 1.75rem 2rem var(--warnings-height) 3.5rem; }
 }
+
+/* Retain three aligned warning slots. Only tighten spacing on wide rows. */
+@container review-list (width > 71rem) {
+  .exhibition-submission-record[data-queue="manage"] {
+    --flag-height: 2rem;
+    --flag-gap: .3125rem;
+    border-radius: 18px;
+    background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 6%, var(--surface)), var(--surface) 68%);
+  }
+  [data-queue="manage"] .review-warnings > :is(.content-review-hint, .web-match-badge, .submission-duplicate) {
+    border-radius: 10px;
+    min-block-size: var(--flag-height);
+    block-size: var(--flag-height);
+  }
+  [data-queue="manage"] .review-warnings :is(.submission-duplicate, .web-match-badge)::after { inset: -2px 0; }
+  [data-queue="manage"] .exhibition-record-actions .review-approve:not(:disabled) {
+    background: var(--primary); color: var(--primary-ink); font-weight: 700;
+  }
+  [data-queue="manage"] .exhibition-record-thumbnail { border-radius: 15px; }
+}

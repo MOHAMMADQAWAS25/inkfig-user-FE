@@ -409,3 +409,28 @@
   .home-hero-arrows { gap: 3px; }
   .home-hero-slides .home-typography-cta { padding-inline: 9px; gap: 4px; }
 }
+
+/* Leave room for the phone dock below the first slide's controls. */
+@media (max-width: 720px) and (max-height: 740px) {
+  .home-hero-slides .hero-stage { height: clamp(110px, 22svh, 160px); width: min(75%, 300px); }
+  .home-hero-slides :is(.home-typography-copy, .home-exhibition-copy) { padding: 5px 10px 60px; }
+  .home-hero-slides :is(h1,h2) { font-size: clamp(24px, 6vw, 32px); margin: 6px 0; }
+  .home-typography-copy p, .home-exhibition-copy p { font-size: 12px; line-height: 1.4; }
+  .home-wall-actions { margin-top: 10px; }
+  .home-hero-slides .home-hero-arrows { bottom: 7px; }
+  .home-hero-arrows > button { width: 42px; height: 42px; }
+  .home-hero-slides .home-wall-frame { max-height: 96%; }
+}
+
+@media (min-width: 540px) and (max-width: 720px) and (max-height: 540px) {
+  .home-hero-slides > section { grid-template-columns: 55% 45%; grid-template-rows: auto; }
+  .home-hero-slides :is(.home-typography-copy, .home-exhibition-copy) { padding: 10px 8px; align-self: start; }
+  .home-hero-slides :is(h1, h2) { font-size: clamp(23px, 7.5svh, 30px); margin-block: 4px; }
+  .home-wall-actions { margin-top: 7px; gap: 5px; }
+  .home-hero-slides .home-typography-cta { padding-inline: 9px; gap: 4px; }
+  .home-hero-slides .hero-stage { grid-column: 2; align-self: start; width: 85%; margin-block: 10px 60px; }
+  .home-hero-slides .home-hero-arrows {
+    inset: auto; inset-block-start: 126px; inset-inline-end: 0; width: 45%;
+  }
+  .home-exhibition-copy .exhibition-countdown-units > span { width: min(11vw, 60px); }
+}

@@ -184,7 +184,7 @@ export function AdminWorkTypesPage() {
               <WorkTypeIcon code={type.code} nameEn={type.name_en} />
               <bdi dir={field === "ar" ? "rtl" : "ltr"}>{field === "ar" ? type.name_ar : type.name_en}</bdi>
             </span></td>)}
-            <td><WorkTypeLabel nameEn={type.group?.name_en} label={language === "ar" ? type.group?.name_ar : type.group?.name_en} /></td>
+            <td data-label={type.group ? t("admin.categoryGroup") : undefined}><WorkTypeLabel nameEn={type.group?.name_en} label={language === "ar" ? type.group?.name_ar : type.group?.name_en} /></td>
             {(canEdit || canDelete) && <td className="admin-category-delete-cell">
               {canEdit && <button type="button" className="admin-category-edit"
                 disabled={canManageGroups && !groups.data?.length}

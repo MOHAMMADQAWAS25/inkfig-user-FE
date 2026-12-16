@@ -2843,3 +2843,148 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .admin-user-row:hover { border-color:rgb(57 67 28 / .12); background:rgb(255 255 255 / .42); transform:none; }
   :root[data-theme="dark"] .admin-user-row:hover { border-color:#303a23; background:rgb(16 20 12 / .42); }
 }
+
+/* A short landscape window still needs every signed-in navigation item.
+   Scroll inside the rail when browser chrome leaves less room than two columns need. */
+@media (min-width: 721px) and (max-height: 675px) {
+  .app-sidebar {
+    padding: 9px 0; gap: 0; overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; scrollbar-width: none;
+  }
+  .app-sidebar .app-sidebar-logo { height: 44px; flex: 0 0 44px; }
+  .app-sidebar .app-sidebar-logo img { height: 42px; }
+  .app-sidebar .app-sidebar-nav {
+    display: grid; grid-template-columns: 44px 44px; grid-auto-rows: 46px;
+    width: 100%; gap: 5px 0; justify-content: center; margin: 12px 0; flex: none;
+  }
+  .app-sidebar .app-sidebar-nav :is(a,button), .app-sidebar a.app-sidebar-settings {
+    height: 44px; width: 44px; flex: 0 0 44px;
+  }
+  .app-sidebar .app-sidebar-nav svg { width: 20px; height: 20px; }
+  .app-sidebar .app-sidebar-settings { margin-top: auto; }
+  .app-sidebar .notification-badge { inset-inline-end: 0; top: -1px; }
+  .app-sidebar [data-tooltip]::after { display: none; }
+}
+
+/* Use the same tablet range for the settings grid and its navigation. */
+@media (min-width: 721px) and (max-width: 820px) {
+  .settings-page .settings-shell { grid-template-columns: minmax(0,1fr); gap: 18px; padding-block-start: 24px; max-width: 680px; }
+  .settings-page .settings-sections {
+    width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); overflow: visible;
+    gap: 6px; position: static; padding: 0; background: none; border: none;
+  }
+  .settings-sections .settings-heading { grid-column: 1/-1; display: flex; justify-content: space-between; margin-block-end: 12px; }
+  .settings-page .settings-sections > button {
+    position: relative; padding: 8px 7px; white-space: normal; min-height: 62px; min-width: 0;
+    justify-content: center; text-align: center; font-size: .875rem; border: 1px solid var(--border);
+    border-radius: 14px; flex-direction: column; gap: 6px;
+  }
+  .settings-page .settings-sections > button.active { background: var(--primary); color: var(--primary-ink); }
+  .settings-sections .backup-warning-icon { position: absolute; top: 6px; inset-inline-end: 7px; }
+  .settings-page .settings-panel { padding: 26px 30px; border-radius: 22px; }
+  .settings-panel form:has(select) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 19px; }
+  .settings-panel form:has(select) > * { grid-column: 1/-1; }
+  .settings-panel form > label:has(select), .settings-panel form > label:has(.date-input-shell) { grid-column: auto; }
+  .settings-panel form .settings-primary { justify-self: end; }
+}
+
+[dir="rtl"] .profile-avatar-camera > div { left: auto; right: 0; }
+.profile-avatar-camera > div { border-radius: 16px; box-shadow: 0 12px 42px rgb(0 0 0 / .26); }
+.profile-avatar-camera > div button { min-height: 44px; border-radius: 11px; }
+@media (max-width: 480px) {
+  .profile-page .profile-intro {
+    grid-template-columns: 76px minmax(0,1fr) 44px;
+    gap: 14px 12px; padding: 18px 2px 4px;
+  }
+  .profile-intro .profile-avatar { width: 76px; height: 76px; align-self: center; }
+  .profile-intro .profile-identity { display: contents; }
+  .profile-intro .profile-name-row { grid-column: 2; grid-row: 1; align-self: center; }
+  .profile-intro:not(:has(.profile-logout)) .profile-name-row { grid-column: 2 / -1; }
+  .profile-intro .profile-avatar-error { grid-column: 1 / -1; }
+  .profile-intro .profile-social-stats {
+    grid-column: 1/-1; margin: 0; border: 1px solid var(--border); border-radius: 15px;
+    padding: 10px 0; gap: 0; background: color-mix(in srgb,var(--surface) 82%,transparent);
+  }
+  .profile-intro .profile-social-stats > * {
+    text-align: center; justify-items: center; gap: 3px; min-height: 44px; align-content: center;
+  }
+  .profile-intro .profile-social-stats > * + * { border-inline-start: 1px solid var(--border); }
+  .profile-intro .profile-social-stats span { font-size: .75rem; }
+}
+
+/* Reports and Review Content share six columns. Adapt to the panel, including
+   when a detail pane is open. Retain table headers for assistive technology. */
+.reports-admin-page .moderation-table-panel { container: report-panel / inline-size; }
+@container report-panel (width < 820px) {
+  .reports-admin-page .moderation-table { display: block; min-width: 0; width: 100%; }
+  .moderation-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .moderation-table tbody { display: grid; grid-template-columns: minmax(0,1fr); padding: 10px; gap: 10px; }
+  .moderation-table tbody tr {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center;
+    background: color-mix(in srgb,var(--text) 3%,var(--surface)); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px;
+  }
+  .reports-admin-page .moderation-table td {
+    display: block; min-width: 0; padding: 0; border: none; white-space: normal;
+    width: auto; max-width: none; overflow-wrap: anywhere;
+  }
+  .moderation-table td:nth-child(3) { grid-area: 2 / 1; }
+  .reports-admin-page .moderation-table td:nth-child(4) { grid-column: 1/-1; padding-top: 8px; border-top: 1px solid var(--border); }
+  .moderation-table td[data-label]::before { content: attr(data-label); font-size: .75rem; display: block; color: var(--muted); margin-bottom: 3px; }
+  .reports-admin-page .moderation-table td:nth-child(5) { grid-column: 1/-1; color: var(--muted); font-size: .8rem; }
+  .moderation-table td:nth-child(6) { grid-area: 2 / 2; }
+  .reports-admin-page .moderation-target { min-width: 0; width: 100%; gap: 9px; text-align: start; }
+  .reports-admin-page .moderation-target-icon.work, .reports-admin-page .moderation-target-icon.work img {
+    width: 50px; height: 56px; flex: 0 0 50px; border-radius: 10px;
+  }
+  .moderation-table .moderation-target span:last-child { min-width: 0; }
+  .moderation-table .moderation-target :is(strong,small), .moderation-table .moderation-reason,
+  .moderation-table .content-review-hint { max-width: 100%; white-space: normal; }
+  .reports-admin-page .moderation-table td time { max-width: none; display: block; width: 100%; white-space: normal; }
+}
+
+@media (max-width: 720px) {
+  html:has(.mobile-bottom-nav) { scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom,0px)); }
+  .auth-form-column :is(.forgot-password-link,.auth-switch a) {
+    display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; font-weight: 650;
+  }
+  .auth-form-column .auth-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; justify-content: center; margin-top: 8px; }
+  .auth-form-column .login-card { border-radius: 24px; padding-inline: 22px; }
+  .login-card form.form-stack { gap: 10px; }
+  .login-card form .primary-button { border-radius: 13px; font-size: 1rem; min-height: 48px; }
+  .login-card form input, .login-card .password-input-shell { border-radius: 12px; }
+  .upload-page .upload-media-panel, .upload-page .upload-card { padding: 16px; border-radius: 21px; }
+  .upload-page .work-file-preview:not(:has(img,video)) {
+    min-height: 132px; gap: 6px; background: color-mix(in srgb,var(--primary) 6%,var(--surface));
+    border: 1px dashed var(--primary); border-radius: 15px;
+  }
+  .upload-page .work-file-requirements { padding-block: 8px 0; gap: 8px; }
+  .upload-page .upload-heading h1 { font-size: 1.375rem; }
+  .upload-page .upload-heading p { font-size: .85rem; }
+  .exhibition-detail-page .exhibition-toolbar { gap: 6px; padding: 6px; border-radius: 18px; }
+  .exhibition-detail-page .exhibition-toolbar > :is(a,button), .exhibition-detail-page .exhibition-options-trigger {
+    background: color-mix(in srgb,var(--primary) 7%,var(--surface)); border-radius: 12px;
+  }
+  .exhibition-detail-page .exhibition-toolbar .exhibition-leaderboard-link {
+    color: var(--primary); background: color-mix(in srgb,var(--primary) 13%,var(--surface));
+  }
+  .exhibitions-page .exhibition-gallery-heading { display: grid; gap: 9px; margin-block: 16px; justify-items: start; }
+  .exhibitions-page .exhibition-gallery-heading h1 { margin: 0; font-size: 1.56rem; overflow-wrap: anywhere; }
+  .exhibition-gallery-heading .exhibition-status { font-size: .75rem; padding: 4px 10px; }
+  .exhibition-artwork-grid .exhibition-artwork-card { border-radius: 21px; }
+  .exhibition-artwork-card .exhibition-artwork-media:has(img.exhibition-artwork-original) {
+    height: auto; min-height: 0;
+  }
+  .exhibition-artwork-media img.exhibition-artwork-original { height: auto; object-fit: contain; }
+  .exhibition-artwork-grid .exhibition-artwork-details { padding: 16px; gap: 4px; }
+  .exhibition-artwork-grid .exhibition-artwork-details h3 { margin: 0; }
+}
+@media (max-width: 440px) {
+  .upload-page .upload-card .work-type-options { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .upload-page .work-type-option { min-height: 48px; border-radius: 12px; padding: 10px; }
+}
+@media (max-width: 820px), (pointer: coarse) {
+  .upload-page .form-stack :is(input,textarea), .exhibitions-page .form-stack :is(input,textarea),
+  .reports-admin-page .moderation-filters select, .auth-photo-background .form-stack :is(input,select),
+  :is(.gallery-header, .artwork-header) .gallery-search input { font-size: 16px; }
+}

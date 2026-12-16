@@ -96,7 +96,7 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
           </button></td>
           <td><span className="moderation-type work">{item.is_video ? <Video size={18}/> : <FileImage size={18}/>}<small>{t(item.is_video ? "contentReview.video" : "contentReview.photo")}</small></span></td>
           <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
-          <td><ContentReviewUploader item={item} language={language}/></td>
+          <td data-label={t("contentReview.uploader")}><ContentReviewUploader item={item} language={language}/></td>
           <td><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time></td>
           <td><span className={`report-status ${item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
         </tr>)}</tbody></table></div>}

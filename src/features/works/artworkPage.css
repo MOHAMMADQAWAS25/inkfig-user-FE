@@ -110,3 +110,18 @@
   .artwork-page .artwork-page-actions button:has(.lucide-heart) { background:var(--surface); border-color:var(--border); }
   .artwork-page .artwork-page-actions button:has(.lucide-heart):is(:hover,:focus-visible):not(:disabled) { background:var(--surface-raised); border-color:var(--border); box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 10%,transparent); }
 }
+
+/* Both a small phone and a tablet's split view can have a narrow info pane. */
+.artwork-page-hero > .artwork-page-info { container: creator-pane / inline-size; }
+@container creator-pane (max-width: 320px) {
+  .artwork-page-creator { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; margin-bottom: 10px; }
+  .artwork-page-creator > :is(a, .artwork-creator-static) { grid-area: 1 / 1; max-width: none; }
+  .artwork-page-creator .opened-artwork-owner-menu { grid-area: 1 / 2; }
+  .artwork-page-creator > button {
+    grid-column: 1 / -1; grid-row: 2; width: 100%; min-height: 44px; border-radius: 13px;
+    background: var(--primary); color: var(--primary-ink);
+  }
+  .artwork-creator-identity { min-width: 0; max-width: none; }
+  .artwork-page-description p { font-size: .9rem; line-height: 1.45; }
+  .artwork-page-actions { min-height: 55px; margin-top: 10px; padding-block: 6px; }
+}
