@@ -21974,3 +21974,48 @@ No migration required
 
 ### Notes
 The initial 1024 px table overflow was fixed before release.
+
+## 2026-12-16 - Review Content status tabs
+
+### Request
+Replace the Review Content filter with three sections.
+
+### Changes
+- Pending opens first. Approved and Rejected load on demand. Tab selection closes the old preview and uses the selected status query with independent pagination.
+- Manual keyboard activation via Enter or Space avoids fetching on focus. Directional keys respect English and Arabic. Existing review decisions, notifications, permissions, counts and Reports history remain unchanged.
+
+### Repositories
+- `inkfig-user-FE` updates the web moderation screen.
+
+### Files
+- `src/features/reports/ContentReviewQueue.tsx` adds tab controls and connects the results panel.
+- `src/features/works/contentReview.css` styles equal-sized tabs and narrow layouts.
+- `tests/report-live.test.tsx` checks languages, status requests, pagination and read-only decisions.
+
+### API
+No API changes. Reuses GET /api/v1/works/content-review with status and cursor.
+
+### Database
+No migration required
+
+### Permissions and scope
+- Existing reports.manage authorization is enforced by the backend for administrators and system administrators. No changes in scope.
+
+### Frontend
+- /:language/admin/reports under Review Content uses three responsive tabs. Existing row dialogs, loading, empty, retry and load-more controls are retained.
+
+### Verification
+- [passed] npm run build and npm test (130 Node and 737 Vitest).
+- [passed] Chrome with mock API data for status switching, layout and decisions.
+- [not run] Live decisions on actual content to avoid changing user data.
+
+### Deployment
+- Direct Cloudflare release 2107a632-3d70-492e-a6a2-79458052a1b1. Verified English and Arabic report routes and matching JS and CSS hashes. No new configuration.
+
+### Git
+- Branch: `feat/content-review-tabs-103` to main
+- Commit: `014afe5`
+- Push: successful
+
+### Notes
+No extra requests for the two unopened lists.
