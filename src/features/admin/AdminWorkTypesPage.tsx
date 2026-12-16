@@ -2,7 +2,7 @@ import { WorkTypeIcon, WorkTypeLabel } from "../works/WorkTypeLabel";
 import { LoadError } from "../layout/LoadError";
 import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { describeFormError } from "../../api/describeActionError";
-import { Plus } from "lucide-react";
+import { ArrowRightLeft, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +32,7 @@ export function AdminWorkTypesPage() {
   const [deleting, setDeleting] = useState<WorkType | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<WorkTypeGroup | null>(null);
   const [editing, setEditing] = useState<WorkType | null>(null);
+  const [moving, setMoving] = useState(false);
   const [groupForm, setGroupForm] = useState<{ group?: WorkTypeGroup } | null>(null);
   const canCreate = Boolean(session && hasPermission(session.permissions, "work_types.create"));
   const canEdit = Boolean(session && hasPermission(session.permissions, "work_types.edit"));
@@ -49,9 +50,10 @@ export function AdminWorkTypesPage() {
   if (!session) return <Navigate replace to={`/${language}/login`} />;
   if (!allowed) return <Navigate replace to={`/${language}`} />;
 
-  function openForm(type: WorkType | null, group: { group?: WorkTypeGroup } | null = null) {
+  function openForm(type: WorkType | null, group: { group?: WorkTypeGroup } | null = null, moveOnly = false) {
     flushSync(() => {
       setEditing(type);
+      setMoving(moveOnly);
       setGroupForm(group);
       setError("");
     });
@@ -60,11 +62,11 @@ export function AdminWorkTypesPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!(groupForm ? canManageGroups : editing ? canEdit : canCreate && canManageGroups) || saving.current) return;
+    if (!(groupForm ? canManageGroups : editing ? canEdit : canCreate && canManageGroups) || (moving && !canManageGroups) || saving.current) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const nameEn = String(fields.get("en") ?? "").trim();
-    const nameAr = String(fields.get("ar") ?? "").trim();
+    const nameEn = moving && editing ? editing.name_en : String(fields.get("en") ?? "").trim();
+    const nameAr = moving && editing ? editing.name_ar : String(fields.get("ar") ?? "").trim();
     const groupId = String(fields.get("group") ?? editing?.group?.group_id ?? "");
     if (!nameAr || !/[a-z0-9]/i.test(nameEn.normalize("NFKD"))) {
       setError(t("admin.categoryNamesRequired"));
@@ -167,12 +169,16 @@ export function AdminWorkTypesPage() {
           </button>}
         </header>
         {canManageGroups && <section className="admin-work-type-groups">
-          <h3>{t("admin.categoryGroups")}</h3>
-          <button type="button" className="admin-category-edit" onClick={() => openForm(null, {})}>{t("admin.addCategoryGroup")}</button>
-          {groups.data?.map(group => <button type="button" className="admin-category-edit" key={group.group_id}
+          <div className="admin-group-toolbar">
+            <h3>{t("admin.categoryGroups")}</h3>
+            <button type="button" className="admin-group-add" onClick={() => openForm(null, {})}><Plus size={16} aria-hidden="true" />{t("admin.addCategoryGroup")}</button>
+          </div>
+          <div className="admin-group-grid">
+          {groups.data?.map(group => <button type="button" key={group.group_id} data-current={groupForm?.group?.group_id === group.group_id}
             onClick={() => openForm(null, { group })}>
             <WorkTypeLabel nameEn={group.name_en} label={language === "ar" ? group.name_ar : group.name_en} />
           </button>)}
+          </div>
         </section>}
         {groups.isError && <LoadError message={t("admin.categoryGroupsLoadFailed")} label={t("admin.tryAgain")} retry={() => void groups.refetch()} busy={groups.isFetching}/>}
         {types.isPending && <p role="status">{t("works.loadingTypes")}</p>}
@@ -186,12 +192,26 @@ export function AdminWorkTypesPage() {
             </span></td>)}
             <td data-label={type.group ? t("admin.categoryGroup") : undefined}><WorkTypeLabel nameEn={type.group?.name_en} label={language === "ar" ? type.group?.name_ar : type.group?.name_en} /></td>
             {(canEdit || canDelete) && <td className="admin-category-delete-cell">
-              {canEdit && <button type="button" className="admin-category-edit"
+              <details className="admin-row-actions" onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+              }} onKeyDown={event => {
+                if (event.key === "Escape" && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}>
+              <summary aria-label={`${t("admin.categoryActions")} · ${language === "ar" ? type.name_ar : type.name_en}`}><Ellipsis size={18} aria-hidden="true" /></summary>
+              <div className="admin-row-action-panel">
+              {canEdit && <button type="button"
                 disabled={canManageGroups && !groups.data?.length}
-                onClick={() => openForm(type)}>{t("admin.editCategory")}</button>}
-              {canDelete && <button type="button" className="admin-category-delete"
+                onClick={event => { event.currentTarget.closest("details")!.open = false; openForm(type); }}><Pencil size={15} aria-hidden="true" />{t("admin.editCategory")}</button>}
+              {canEdit && canManageGroups && <button type="button" disabled={!groups.data?.length}
+                onClick={event => { event.currentTarget.closest("details")!.open = false; openForm(type, null, true); }}><ArrowRightLeft size={15} aria-hidden="true" />{t("admin.moveCategory")}</button>}
+              {canDelete && <button type="button" className="admin-row-delete"
                 aria-label={t("admin.deleteCategoryNamed").replace("{name}", language === "ar" ? type.name_ar : type.name_en)}
-                onClick={() => { setError(""); setDeleting(type); }}>{t("admin.deleteCategory")}</button>}
+                onClick={event => { event.currentTarget.closest("details")!.open = false; setError(""); setDeleting(type); }}><Trash2 size={15} aria-hidden="true" />{t("admin.deleteCategory")}</button>}
+              </div>
+              </details>
             </td>}
           </tr>)}</tbody>
         </table>}
@@ -202,8 +222,8 @@ export function AdminWorkTypesPage() {
       onCancel={event => { if (saving.current) event.preventDefault(); }}
       onClose={() => { setEditing(null); setGroupForm(null); }}>
       <form key={groupForm ? groupForm.group?.group_id ?? "new-group" : editing?.type_id ?? "new"} onSubmit={submit}>
-        <h2 id="add-category-title">{t(groupForm ? groupForm.group ? "admin.editCategoryGroup" : "admin.addCategoryGroup" : editing ? "admin.editCategory" : "admin.addCategory")}</h2>
-        {nameFields.map(field => <label key={field}>{field === "ar" ? arabic : english}
+        <h2 id="add-category-title">{t(moving ? "admin.moveCategory" : groupForm ? groupForm.group ? "admin.editCategoryGroup" : "admin.addCategoryGroup" : editing ? "admin.editCategory" : "admin.addCategory")}</h2>
+        {!moving && nameFields.map(field => <label key={field}>{field === "ar" ? arabic : english}
           <input name={field} dir={field === "ar" ? "rtl" : "ltr"} required maxLength={120} disabled={pending}
             defaultValue={field === "ar" ? (groupForm?.group ?? editing)?.name_ar : (groupForm?.group ?? editing)?.name_en} />
         </label>)}

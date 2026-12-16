@@ -47,6 +47,7 @@ it("prefills and saves both names with edit-only access", async () => {
   const dialog = container.querySelector("dialog")!;
   dialog.showModal = () => dialog.setAttribute("open", "");
   dialog.close = () => dialog.removeAttribute("open");
+  fireEvent.click(await screen.findByLabelText("admin.categoryActions · Old category"));
   fireEvent.click(await screen.findByRole("button", { name: "admin.editCategory" }));
   expect(screen.queryByRole("button", { name: "admin.addCategory" })).toBeNull();
   expect(screen.queryByRole("button", { name: "admin.deleteCategoryNamed" })).toBeNull();
@@ -71,7 +72,8 @@ it("saves a different category group when the editor has group management access
   dialog.showModal = () => dialog.setAttribute("open", "");
   dialog.close = () => dialog.removeAttribute("open");
   await screen.findByRole("button", { name: "New group" });
-  fireEvent.click(await screen.findByRole("button", { name: "admin.editCategory" }));
+  fireEvent.click(await screen.findByLabelText("admin.categoryActions · Old category"));
+  fireEvent.click(await screen.findByRole("button", { name: "admin.moveCategory" }));
   const select = within(dialog).getByLabelText<HTMLSelectElement>("admin.categoryGroup");
   expect(select.required).toBe(true);
   expect(select.value).toBe(group.group_id);
@@ -86,6 +88,7 @@ it("requires confirmation before deleting a category with delete-only access", a
   permissions.current = ["work_types.delete"];
   mount();
   expect(screen.queryByRole("button", { name: "admin.addCategory" })).toBeNull();
+  fireEvent.click(await screen.findByLabelText("admin.categoryActions · Old category"));
   fireEvent.click(await screen.findByRole("button", { name: "admin.deleteCategoryNamed" }));
   expect(deleteWorkType).not.toHaveBeenCalled();
   vi.mocked(refreshWorkTypes).mockResolvedValue([]);
