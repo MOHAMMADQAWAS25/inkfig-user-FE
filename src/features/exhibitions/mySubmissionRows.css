@@ -72,13 +72,13 @@
 .exhibition-record-info .exhibition-status { text-align: center; inline-size: 6rem; }
 .exhibition-record-info .content-review-row-status .exhibition-withdrawal-badge { line-height: 1.15; font-size: .76rem; }
 .exhibition-withdrawal-badge svg { flex-shrink: 0; }
-.exhibition-record-info .review-warnings > :is(.content-review-hint, .submission-duplicate) {
+.exhibition-record-info .review-warnings > :is(.content-review-hint, .submission-duplicate, .web-match-badge) {
   min-block-size: 2.375rem;
   padding-block: 2px;
 }
-/* Keep a 44px tap area around the 38px duplicate button. */
-.review-warnings .submission-duplicate { position: relative; }
-.review-warnings .submission-duplicate::after { content: ""; position: absolute; inset: -4px 0; }
+/* Keep the hit area inside the gap between adjacent warning buttons. */
+.review-warnings :is(.submission-duplicate, .web-match-badge) { position: relative; }
+.review-warnings :is(.submission-duplicate, .web-match-badge)::after { content: ""; position: absolute; inset: -4px 0; }
 .exhibition-submission-record[data-review="true"] .exhibition-record-actions {
   grid-area: actions;
   display: flex;
@@ -134,7 +134,7 @@
 @container review-list (max-width: 23rem) {
   .exhibition-submission-record[data-review="true"] .exhibition-record-actions > button { font-size: .8rem; gap: .2rem; }
   .exhibition-submission-record[data-review="true"] .exhibition-record-actions > button > svg { display: none; }
-  .exhibition-record-info .content-review-hint, .exhibition-record-info .submission-duplicate { padding-inline: .4rem; font-size: .7rem; }
+  .exhibition-record-info :is(.content-review-hint, .submission-duplicate, .web-match-badge) { padding-inline: .4rem; font-size: .7rem; }
   .exhibition-record-info .content-review-row-status .exhibition-withdrawal-badge { font-size: .7rem; gap: .2rem; }
 }
 
@@ -376,4 +376,36 @@
 }
 @media (max-width: 420px) {
   .exhibition-record-summary.exhibition-blocked-summary { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Keep the three warning slots aligned in every pending row, with no dummy buttons. */
+.exhibition-submission-record[data-queue="manage"] {
+  --flag-height: 2.375rem;
+  --flag-gap: .5rem;
+  --warnings-height: calc(3 * var(--flag-height) + 2 * var(--flag-gap));
+  grid-template-rows: var(--warnings-height);
+}
+[data-queue="manage"] .review-warnings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, var(--flag-height));
+  justify-items: start;
+  gap: var(--flag-gap);
+}
+[data-queue="manage"] .review-warnings > .content-review-hint { grid-row: 1; }
+[data-queue="manage"] .review-warnings > .web-match-badge { grid-row: 2; }
+[data-queue="manage"] .review-warnings > .submission-duplicate { grid-row: 3; }
+[data-queue="manage"] .review-statuses .attempt-badge {
+  font-size: .74rem;
+  padding-inline: .3rem;
+  overflow-wrap: anywhere;
+}
+@container review-list (60rem < width <= 71rem) {
+  .exhibition-submission-record[data-queue="manage"] { grid-template-rows: repeat(2, calc((var(--warnings-height) - .5rem) / 2)); }
+}
+@container review-list (37rem < width <= 60rem) {
+  .exhibition-submission-record[data-queue="manage"] { grid-template-rows: repeat(2, calc((var(--warnings-height) - .5rem) / 2)) 2.75rem; }
+}
+@container review-list (max-width: 37rem) {
+  .exhibition-submission-record[data-queue="manage"] { grid-template-rows: 1.75rem 2rem var(--warnings-height) 3.5rem; }
 }

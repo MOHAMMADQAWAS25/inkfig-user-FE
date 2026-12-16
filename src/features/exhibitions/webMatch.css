@@ -1,12 +1,12 @@
 .web-match-badge, .web-match-details {
-  color: #473681;
-  background: #f2eeff;
-  border: 1px solid #b6a6de;
+  color: #104988;
+  background: #e8f3ff;
+  border: 1px solid #79afe4;
 }
 :root[data-theme="dark"] :is(.web-match-badge, .web-match-details) {
-  color: #e4dcff;
-  background: #2c2540;
-  border-color: #8070aa;
+  color: #b9deff;
+  background: #122e4b;
+  border-color: #427eb8;
 }
 .web-match-badge, .web-match-details strong, .web-match-details > div {
   display: flex;
@@ -14,17 +14,19 @@
   gap: .3rem;
 }
 .web-match-badge {
-  order: 1;
+  display: inline-flex;
+  gap: 6px;
   cursor: pointer;
   border-radius: 999px;
   max-inline-size: 100%;
   font: inherit;
   font-weight: 700;
-  font-size: .72rem;
-  padding: .3rem .42rem;
-  min-block-size: 1.85rem;
+  font-size: .78rem;
+  line-height: 1.3;
+  padding: 6px 10px;
   justify-content: center;
 }
+.web-match-badge svg { flex-shrink: 0; }
 .web-match-badge:hover, .web-match-badge:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .web-match-details, .web-check-state {
   font-size: .85rem;

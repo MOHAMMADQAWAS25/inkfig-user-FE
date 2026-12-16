@@ -63,6 +63,11 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const personalHistory = !manage && params.get("tab") === "history";
   const history = manage ? section === "history" : personalHistory;
   const queue = manage ? (section === "pending" ? "manage" : section) : personalHistory ? "my_history" : "current";
+  function photoCheck(item: Submission) {
+    if (queue !== "manage" || item.status !== "pending" || item.video_url || item.video_duration_ms ||
+        item.artwork_available === false || item.media_removed) return undefined;
+    return item.web_check;
+  }
   const [selection,setSelection] = useState<{queue:string;value:Status}>();
   const filter = selection?.queue === queue ? selection.value : "all";
   const [counts, setCounts] = useState<ReviewCounts>();
@@ -79,6 +84,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const selected = items.find(item => previewMatch
     ? item.possible_duplicate && `duplicate:${item.submission_id}:${item.possible_duplicate.submission_id}` === artworkPopup.workId
     : recordKey(item) === artworkPopup.workId) ?? null;
+  const selectedCheck = selected && photoCheck(selected);
   const withdrawalDecision = selected?.action === "withdrawal_approved" ? "approved"
     : selected?.action === "withdrawal_rejected" ? "rejected"
     : selected?.withdrawal_status === "pending" || selected?.withdrawal_status === "rejected" ? selected.withdrawal_status
@@ -367,16 +373,17 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             </div>
             <div className="content-review-row-status">
               <div className="review-statuses">
-                {queue === "manage" && item.status === "pending" && item.web_check?.status === "matched" &&
-                  <WebMatchBadge onClick={() => artworkPopup.open(recordKey(item))}/>}
                 <span className={`exhibition-status ${item.action?.endsWith("rejected") ? "rejected" : item.action?.endsWith("approved") ? "approved" : item.status}`}>{decisionLabel(item)}</span>
+                {queue === "manage" && attemptBadge(item)}
                 {item.action && <div className="review-byline"><bdi>{item.actor_name}</bdi>{submittedAt(item)}</div>}
                 {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.status.deletionPending")}</small>}
               </div>
               <div className="review-warnings">
                 {queue !== "manage" && reasonPreview(item)}
-                {attemptBadge(item)}
+                {queue !== "manage" && attemptBadge(item)}
                 {item.possible_explicit_content ? <ContentReviewHint/> : null}
+                {photoCheck(item)?.status === "matched" &&
+                  <WebMatchBadge onClick={() => artworkPopup.open(recordKey(item))}/>}
                 {duplicateBadge(item)}
               </div>
             </div>
@@ -479,8 +486,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               {duplicateBadge(selected)}
               {attemptBadge(selected)}
             </div> : (!hasWithdrawal || personalHistory) && personalStatus(selected)}
-            {queue === "manage" && selected.status === "pending" && selected.web_check &&
-              <WebMatchDetails check={selected.web_check}/>}
+            {selectedCheck && !work.video_url && <WebMatchDetails check={selectedCheck}/>}
             {!manage && <>{attemptBadge(selected)}{retryAction(selected, true)}</>}
             {manage && selected.action && <div className="submission-popup-date">
               <strong>{t("exhibitions.decidedBy")}</strong> <bdi>{selected.actor_name ?? "—"}</bdi>{submittedAt(selected)}

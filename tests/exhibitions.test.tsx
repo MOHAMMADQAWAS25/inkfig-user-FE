@@ -386,6 +386,25 @@ it("shows reviewer-only external matches without loading the images or taking a 
   expect(api.reviewSubmission).not.toHaveBeenCalled();
 });
 
+it("keeps the web badge with the other two warnings and ignores video or removed media", async () => {
+  state.role = "supervisor";
+  const flagged = { ...record, possible_duplicate: duplicate, possible_explicit_content: true, web_check: webCheck };
+  vi.mocked(api.getSubmissions).mockResolvedValue({ items: [
+    flagged,
+    { ...flagged, submission_id: "film", video_url: "/video.mp4" },
+    { ...flagged, submission_id: "removed", media_removed: true },
+    { ...flagged, submission_id: "approved", status: "approved" },
+  ], next_cursor: null });
+  view("/en/exhibition/event/review");
+  const badge = await screen.findByRole("button", {name: "Found online"});
+  const warnings = badge.closest(".review-warnings")!;
+  expect(warnings.children).toHaveLength(3);
+  expect(warnings.children[1]).toBe(badge);
+  expect(warnings.querySelector(".submission-duplicate")).toBeTruthy();
+  expect(warnings.querySelector(".content-review-hint")).toBeTruthy();
+  expect(api.reviewSubmission).not.toHaveBeenCalled();
+});
+
 it("opens the match from review details and returns to the flagged submission before the queue", async () => {
   state.role = "admin";
   const entry = { ...record, possible_duplicate: duplicate, possible_explicit_content: true };
