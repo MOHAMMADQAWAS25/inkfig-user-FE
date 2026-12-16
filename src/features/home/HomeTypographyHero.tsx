@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouteActivity } from "../../app/RouteActivity";
 import { usePageScrollLocked } from "../layout/usePageScrollLock";
 import { useQuery } from "@tanstack/react-query";
@@ -70,6 +70,22 @@ function ExhibitionTicket({ event, active }: { event: Exhibition; active: boolea
 export function HomeTypographyHero() {
   const headingId = useId();
   const hero = useRef<HTMLDivElement>(null);
+  const [layoutViewport, setLayoutViewport] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  useEffect(() => {
+    const updateWidth = () => {
+      const { innerWidth: width, innerHeight: height } = window;
+      // Phone toolbars change height as the user scrolls. Only a width
+      // change should select a different layout, including after rotation.
+      if (width !== layoutViewport.width) setLayoutViewport({ width, height });
+    };
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, [layoutViewport.width]);
+  const compact = layoutViewport.height <= 740;
+  const landscape = layoutViewport.width >= 540 && layoutViewport.height <= 540;
   const [inView, setInView] = useState(true);
   const routeActive = useRouteActivity();
   const locked = usePageScrollLocked();
@@ -164,6 +180,8 @@ export function HomeTypographyHero() {
   const canParticipate = checkEligibility && eligible;
   return (
     <div ref={hero} className="home-hero-slides" data-motion-paused={paused} data-reverse={reverse}
+      data-layout={landscape ? "landscape" : compact ? "compact" : undefined}
+      style={compact ? { "--hero-layout-height": `${layoutViewport.height}px` } as CSSProperties : undefined}
       role="region" aria-label={t("home.hero.slides")}
       onPointerOver={event => {
         if (event.pointerType === "mouse") setHovered(Boolean((event.target as Element).closest(".home-wall-frame, .home-typography-cta")));

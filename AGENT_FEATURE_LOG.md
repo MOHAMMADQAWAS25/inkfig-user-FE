@@ -21175,3 +21175,38 @@ Normal frontend deployment runs from main. No backend or migration deployment.
 
 ### Git
 Ported the approved preview commit f3e0485 onto main and pushed through the standard workflow.
+
+## 2026-12-16 - Publish the stable phone banner layout
+
+### Request
+Apply the approved phone preview to main without changing the banner's opening layout.
+
+### Changes
+Keep the layout chosen at page open while browser toolbar height changes. Recalculate when the window width changes, including on rotation.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/home/HomeTypographyHero.tsx and src/features/home/homeTypographyHero.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Phone homepage only. No permission changes.
+
+### Frontend
+The existing compact, regular, and landscape banner layouts retain their opening appearance. Browser toolbar movement no longer switches layouts mid-scroll.
+
+### Verification
+The production build passed. The approved source passed all 129 Node and 706 Vitest tests and a Chrome comparison at four phone configurations, including Arabic and landscape. Banner and filter geometry stayed stable across the old 740-pixel cutoff. Physical device verification is pending.
+
+### Deployment
+Frontend deployment runs from main through the standard workflow.
+
+### Git
+Applied approved preview commit 1b28785 to main.
