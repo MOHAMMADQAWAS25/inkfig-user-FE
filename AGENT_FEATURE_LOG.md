@@ -21082,3 +21082,61 @@ Verified AWS Lambda and EC2 health and code, restored EC2 as primary, then publi
 ### Notes
 
 Changes made by other visitors can appear on the next homepage load. Previously deployed Lens commits are now included in main.
+
+## 2026-12-16 - Show Other once on the home feed
+
+### Request
+
+Keep the selected Other button and remove the repeated tag below it.
+
+### Changes
+
+- Exclude direct selections from the subcategory row and omit that row when empty.
+- Retain group selection, search, artwork requests, highlighting and All works reset.
+
+### Repositories
+
+- `inkfig-user-FE` homepage and regression test.
+
+### Files
+
+- `src/features/home/HomePage.tsx` filters subcategories using direct_selection.
+- `tests/gallery-interactions.test.tsx` verifies a single selected control and reset.
+- `docs/agent/PROJECT_STATE.md` and `docs/collaboration/tasks/INKFIG-HOME-OTHER-091.md` record the release.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+Visitors and authenticated users see the same filters. Existing backend visibility checks remain in force. No permission changes.
+
+### Frontend
+
+English and Arabic homepages use the existing group filter. Ordinary subcategories remain selectable. No upload or administration changes.
+
+### Verification
+
+- [passed] npm.cmd test -- --maxWorkers=2 (129 Node and 706 Vitest)
+- [passed] npm.cmd run build (chunk size warning)
+- [failed] First live mobile browser check timed out at 15 seconds. The rerun completed successfully.
+- [passed] Chrome at 1440px English and 390px Arabic. Before had two buttons and two rows. Local and live builds had one button and one row, 20 filtered results on the first page and a working reset.
+
+### Deployment
+
+Direct Cloudflare frontend release 7b87477a-4617-4d62-94ac-92df594e7dd2. No backend or configuration changes.
+
+### Git
+
+- Branch: `fix/home-other-091` to `main`
+- Commit: `1f4d981`
+- Push: successful
+
+### Notes
+
+Only Other was populated during the live check. The regular group case was tested in the frontend suite.
