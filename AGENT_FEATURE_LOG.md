@@ -21581,3 +21581,64 @@ Direct Cloudflare web deployment cb356236-f19e-4121-9f95-7be8fc1ee935. No config
 ### Notes
 
 Network time adds to each delay. Found online is restricted to exhibition photos. Text-only resubmissions can reuse an existing match or clear result.
+
+## 2026-12-16 - Stabilize the responsive homepage banner
+
+### Request
+
+Keep the homepage banner at a consistent height as its contents change across phones, tablets and desktops.
+
+### Changes
+
+- Reserve a viewport-sized grid row before artwork or exhibition data arrives. Bound the frames and event ticket inside that space.
+- Keep navigation separate from the content and compact the title, date and countdown on short landscape phones.
+- Preserve rotation, reduced motion, guest sign-in, eligibility checks, artwork selection, search and feed scrolling.
+
+### Repositories
+
+- `inkfig-user-FE` handles the homepage layout.
+
+### Files
+
+- `src/features/home/homeTypographyHero.css` sizes the banner and its contents.
+- `tests/responsive-layout.test.mjs` checks the banner sizing rules.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md` and `docs/collaboration/tasks/INKFIG-BANNER-097.md` record the change and verification steps.
+
+### API
+
+No API changes
+
+### Database
+
+No migration required
+
+### Permissions and scope
+
+No new permissions. Visitors and signed-in users see the same layout. Backend visibility and participation checks remain authoritative.
+
+### Frontend
+
+English and Arabic homepages keep the work filters in place. Very short landscape screens show one event title line. Other layouts allow two.
+
+### Verification
+
+- [passed] npm.cmd test -- --maxWorkers=2 (130 Node and 723 Vitest)
+- [passed] npm.cmd run build (existing chunk size warning)
+- [passed] Local Chrome with delayed fixture data, 72 viewport configurations in both languages and 432 slide selections. At 390 × 844 the filters moved 77 px before the fix and 0 px after it.
+- [passed] Chrome checks with animated transitions at five sizes and a separate reduced-motion run with the empty artwork fallback. Inspected phone header and dock in portrait and landscape.
+- [passed] curl.exe returned 200 for /, /en/ and /ar/. Live CSS and JavaScript SHA-256 hashes matched the tested build.
+- [not run] Physical devices and Safari. Used Chrome emulation.
+
+### Deployment
+
+Direct Cloudflare deployment 8924bae4-8f83-45f2-a97c-3c72fa34236a. No backend or configuration changes.
+
+### Git
+
+- Branch: `fix/home-banner-097` to `main`
+- Commit: `0719819`
+- Push: successful
+
+### Notes
+
+The banner can resize when the screen width changes, including rotation. The existing phone toolbar behavior is preserved.
