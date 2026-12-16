@@ -21668,3 +21668,29 @@ Production build passed. Chrome phone emulation verified Back at a scrolled posi
 
 ### Deployment and Git
 Standard frontend deployment from main. No backend deployment.
+
+## 2026-12-16 - Hide homepage banner artwork captions
+
+### Request
+Remove artwork titles and artist usernames on hover from the main website banner.
+
+### Changes
+Remove the visual caption and its styles from the homepage gallery frames. Keep each artwork link's accessible name and destination.
+
+### Repositories and files
+inkfig-user-FE. HomeGalleryWall.tsx and homeGalleryWall.css.
+
+### API and database
+No API changes. No migration required.
+
+### Permissions and scope
+Homepage gallery banner only. No permission changes.
+
+### Frontend
+Hover and keyboard focus leave the artwork unobstructed.
+
+### Verification
+Production build passed. Chrome verified mouse hover, keyboard focus, and the labeled artwork link.
+
+### Deployment and Git
+Standard frontend workflow from main. No backend deployment.

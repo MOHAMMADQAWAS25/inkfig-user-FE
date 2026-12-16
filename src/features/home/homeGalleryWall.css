@@ -27,25 +27,10 @@
 }
 .home-wall-mat img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .home-wall-empty { margin: auto; padding: 8px; text-align: center; overflow-wrap: anywhere; }
-.home-wall-caption {
-  position: absolute;
-  inset: auto 1cqw 1cqw;
-  padding: 18% 6% 6%;
-  border-radius: 2%;
-  opacity: 0;
-  pointer-events: none;
-  background: linear-gradient(transparent, #10180df2);
-  color: #fffefa;
-  font-size: clamp(11px, 2cqw, 14px);
-}
-.home-wall-caption bdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-wall-frame:focus-within { z-index: 2; translate: 0 -2%; }
-.home-wall-frame:focus-within .home-wall-caption { opacity: 1; }
 @media (hover:hover) {
   .home-wall-frame:hover { z-index: 2; translate: 0 -2%; }
-  .home-wall-frame:hover .home-wall-caption { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .home-wall-frame { transition: translate .3s ease, transform .4s ease; }
-  .home-wall-caption { transition: opacity .2s ease; }
 }

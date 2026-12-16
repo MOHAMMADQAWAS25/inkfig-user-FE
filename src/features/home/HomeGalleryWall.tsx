@@ -42,7 +42,6 @@ function WallFrame({ entry, index, onFailure }: {
             loading="eager" decoding="async"
             onError={() => { setFailed(srcSet); onFailure(); }}/>}
       </Link>
-      <figcaption className="home-wall-caption"><strong><bdi>{title}</bdi></strong><bdi>{artist}</bdi></figcaption>
     </figure>
   );
 }
