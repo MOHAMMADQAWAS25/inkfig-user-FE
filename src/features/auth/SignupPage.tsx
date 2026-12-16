@@ -149,7 +149,7 @@ export function SignupPage() {
                 <ThemedSelect label={t("auth.gender")} required name="gender" value={form.gender} disabled={isSubmitting}
                   options={[{ value: "female", label: t("auth.genderFemale") }, { value: "male", label: t("auth.genderMale") }]}
                   onChange={value => updateField("gender", value as Gender)}/>
-                <DateOfBirthField label={t("auth.dateOfBirth")} value={form.date_of_birth} onChange={(value) => updateField("date_of_birth", value)} />
+                <DateOfBirthField themed label={t("auth.dateOfBirth")} value={form.date_of_birth} onChange={(value) => updateField("date_of_birth", value)} />
                 {hint("date_of_birth")}
               </div>
             </fieldset>

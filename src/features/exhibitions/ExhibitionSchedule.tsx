@@ -1,13 +1,13 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { numberLocale } from "../../i18n/numberLocale";
+import { CalendarGrid } from "../layout/CalendarGrid";
 import "./exhibitionSchedule.css";
 
 const fields = ["participation_opens_at", "participation_closes_at", "event_at", "event_ends_at"] as const;
 type Field = typeof fields[number];
 const pad = (number: number) => String(number).padStart(2, "0");
-const dateValue = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 function normalizeDigits(value: string) {
   return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) % 16));
@@ -25,8 +25,6 @@ export function ExhibitionSchedule({ values, language, onChange, hint }: {
     ? ["فتح باب المشاركة", "إغلاق باب المشاركة", "بداية المعرض", "نهاية المعرض"]
     : ["Participation opens", "Participation closes", "Exhibition starts", "Exhibition ends"];
   const [active, setActive] = useState<Field | null>(null);
-  const [showMonthList, setShowMonthList] = useState(false);
-  const monthListId = useId();
   const [month, setMonth] = useState(() => new Date());
   const [day, setDay] = useState("");
   const [time, setTime] = useState("0000");
@@ -103,21 +101,13 @@ export function ExhibitionSchedule({ values, language, onChange, hint }: {
     setDay(value?.slice(0, 10) ?? "");
     setTime(value ? `${pad(current.getHours() % 12 || 12)}${pad(current.getMinutes())}` : "0000");
     setPeriod(value && current.getHours() >= 12 ? "PM" : "AM");
-    setShowMonthList(false);
     setActive(field);
   }
 
   const hours = Number(time.slice(0, 2));
   const minutes = Number(time.slice(2));
   const validTime = time.length === 4 && hours >= 1 && hours <= 12 && minutes <= 59;
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const first = new Date(year, monthIndex, 1).getDay();
-  const days = new Date(year, monthIndex + 1, 0).getDate();
   const displayTime = time ? (time.length <= 2 ? time : `${time.slice(0, 2)}:${time.slice(2)}`) : "";
-  const weekdays = Array.from({ length: 7 }, (_, index) =>
-    new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(2026, 0, 4 + index)),
-  );
 
   return <>
     <div className="exhibition-editor-dates exhibition-schedule-timeline"><h3>{arabic ? "\u0627\u0644\u062c\u062f\u0648\u0644 \u0627\u0644\u0632\u0645\u0646\u064a" : "Schedule"}</h3><ol>
@@ -135,46 +125,7 @@ export function ExhibitionSchedule({ values, language, onChange, hint }: {
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="exhibition-schedule-picker-content">
         <h3 id={titleId}>{labels[fields.indexOf(active)]}</h3>
-        <div className="exhibition-schedule-month">
-          <button type="button" aria-label={arabic ? "الشهر السابق" : "Previous month"} onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><ChevronLeft size={20}/></button>
-          <button type="button" className="exhibition-schedule-month-heading" id={monthListId + "-toggle"} aria-expanded={showMonthList}
-            aria-controls={showMonthList ? monthListId : undefined} onClick={() => setShowMonthList(open => !open)}>
-            {new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month)}
-          </button>
-          <button type="button" aria-label={arabic ? "الشهر التالي" : "Next month"} onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}><ChevronRight size={20}/></button>
-        </div>
-        {showMonthList && <div className="exhibition-schedule-month-list" id={monthListId}>
-          <label>
-            {arabic ? "\u0627\u0644\u0633\u0646\u0629" : "Year"}
-            <select value={year} onChange={event => setMonth(new Date(Number(event.target.value), monthIndex, 1))}>
-              {Array.from({ length: 201 }, (_, index) => new Date().getFullYear() - 100 + index)
-                .concat(year).filter((value, index, years) => years.indexOf(value) === index)
-                .sort((a, b) => a - b)
-                .map(value => <option key={value} value={value}>{value}</option>)}
-            </select>
-          </label>
-          <div className="exhibition-schedule-month-options">
-            {Array.from({ length: 12 }, (_, index) => <button key={index} type="button"
-              aria-pressed={monthIndex === index} onClick={() => {
-                setMonth(new Date(year, index, 1));
-                setShowMonthList(false);
-                document.getElementById(monthListId + "-toggle")?.focus();
-              }}>
-              {new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(year, index, 1))}
-            </button>)}
-          </div>
-        </div>}
-        <div className="exhibition-schedule-calendar" hidden={showMonthList}>
-          {weekdays.map((name, index) => <small key={index}>{name}</small>)}
-          {Array.from({ length: first }, (_, index) => <span key={`blank-${index}`}/>)}
-          {Array.from({ length: days }, (_, index) => {
-            const n = index + 1;
-            const date = new Date(year, monthIndex, n);
-            const value = dateValue(date);
-            return <button key={n} type="button" aria-label={new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(date)}
-              aria-pressed={day === value} onClick={() => setDay(value)}>{n}</button>;
-          })}
-        </div>
+        <CalendarGrid language={language} month={month} setMonth={setMonth} day={day} setDay={setDay}/>
         <div className="exhibition-schedule-time">
           <label>{arabic ? "الوقت" : "Time"}
             <input ref={timeInput} dir="ltr" inputMode="numeric" placeholder="00:00" value={displayTime}

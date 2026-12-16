@@ -22393,3 +22393,20 @@ Web frontend directly deployed to Cloudflare, version 03e8d9bd-fb63-4399-9b0f-54
 ### Notes
 
 Single-artwork measurement, not a site-wide average. Files without variants still require the supplied image. The existing Vite chunk warning remains. The last 24 hours included five exhibition worker errors before its prior 12:38 UTC update. No later errors observed in that window. No permanent offline storage or byte-range upload resume.
+
+## 2026-12-17 - Match the sign-up birthday calendar to exhibitions
+
+### Request and changes
+Use the exhibition calendar grid and month/year selector on sign-up with date-only selection, Apply, Clear and Cancel. Preserve the existing latest birthday cutoff and ISO submission value. The settings field still uses its existing picker.
+
+### Repositories and files
+inkfig-user-FE. DateOfBirthField.tsx, SignupPage.tsx, ExhibitionSchedule.tsx and the shared CalendarGrid.tsx.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build, sign-up and exhibition tests, and all 63 foundation checks passed. Chrome verified date selection, clearing and the calendar cutoff at desktop English and mobile Arabic widths.
+
+### Deployment and Git
+Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.
