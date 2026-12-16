@@ -1,3 +1,4 @@
+import { VerificationDialog } from "./VerificationDialog";
 import { BlockDuration, type Duration } from "./BlockDuration";
 import { LoadError } from "../layout/LoadError";
 import { describeActionError } from "../../api/describeActionError";
@@ -41,6 +42,7 @@ export function AdminUsersPage(){
  const [statusReason,setStatusReason]=useState("");
  const [pending,setPending]=useState<PendingAction|null>(null);const [changing,setChanging]=useState(false);
  const [restricting,setRestricting]=useState<ManagedUser|null>(null);
+ const [verifying,setVerifying]=useState<ManagedUser|null>(null);
  const [editing,setEditing]=useState<ManagedUser|null>(null);
  const canEdit=Boolean(session&&hasPermission(session.permissions,"users.profile.edit"));
  const canRead=Boolean(session&&hasPermission(session.permissions,"users.read"));
@@ -71,6 +73,9 @@ export function AdminUsersPage(){
      const statusLabel = user.account_state === "self_deactivated" ? "admin.selfDeactivated"
        : user.account_state === "unverified" ? "admin.unverified" : user.is_active ? "admin.active" : "admin.suspended";
      return <article className="admin-user-row" key={user.user_id}><div className="admin-user-identity"><span className="admin-user-avatar"><ProfileAvatar className="admin-user-avatar-content" name={user.full_name} url={user.avatar_url} language={language}/></span><div><strong>{user.full_name}{ownAccount&&<small>{t("admin.you")}</small>}</strong><span>{user.email}</span></div>
+     {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger view-proof" disabled={changing}
+       title={t("admin.verification.title")} aria-label={`${t("admin.verification.title")}: ${user.full_name}`}
+       onClick={()=>setVerifying(user)}><ShieldCheck size={18}/></button>}
      {canManage && canEdit && <button type="button" className="admin-profile-trigger" disabled={changing}
        aria-label={t("admin.editProfile") + ": " + user.full_name} title={t("admin.editProfile")}
        onClick={()=>setEditing(user)}><Pencil size={17} aria-hidden="true"/></button>}
@@ -87,6 +92,9 @@ export function AdminUsersPage(){
  {restricting && canChangeStatus && canManageUser(restricting) &&
    <RestrictionsDialog key={restricting.user_id} userId={restricting.user_id} name={restricting.full_name}
      onClose={()=>setRestricting(null)}/>}
+ {verifying && canChangeStatus && canManageUser(verifying) &&
+   <VerificationDialog key={verifying.user_id} user={verifying} actorId={session.userId}
+     onClose={()=>setVerifying(null)} onSaved={()=>void client.invalidateQueries({queryKey:["admin-users"]})}/>}
  {editing && canEdit && canManageUser(editing) && <ManagedProfileDialog key={editing.user_id}
    user={editing} onClose={()=>setEditing(null)} onSaved={()=>{
      setEditing(null);

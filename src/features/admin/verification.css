@@ -1,0 +1,17 @@
+.admin-user-identity .admin-profile-trigger + .admin-profile-trigger{margin-inline-start:0}
+.admin-user-identity .view-proof{color:var(--primary)}
+.confirmation-content:has(.proof-info) .confirmation-description{margin-top:-10px;font-size:.92rem;direction:ltr;text-align:match-parent}
+:root[dir="rtl"] .confirmation-content:has(.proof-info) .confirmation-description{text-align:right}
+.confirmation-content:has(.proof-info) .confirmation-actions:has(.confirmation-primary:only-of-type){justify-content:flex-end}
+
+.proof-info{border-block:1px solid var(--border);padding-block:5px;margin-block:4px 0}
+.proof-info>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:9px;font-size:.92rem}
+.proof-info>div>span:first-child{color:var(--muted)}
+.proof-info b{font-weight:600;text-align:end;overflow-wrap:anywhere}
+.proof-user{min-width:0;display:inline-flex;align-items:center;gap:7px}
+.proof-user .admin-user-avatar{width:25px;height:25px;min-width:25px;flex:0 0 25px;display:grid;place-items:center;background:var(--surface-soft);color:var(--primary);border-radius:50%;font-size:13px}
+.proof-note{display:grid;gap:6px;font-size:.92rem}.proof-note blockquote{font-size:.9rem}
+.confirmation-content .proof-checkbox{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.confirmation-content .proof-checkbox input[type=checkbox]{width:18px;padding:0;margin:0;height:18px;flex:none;accent-color:var(--primary)}
+.confirmation-content:has(.proof-info) small.confirmation-description{margin:0;direction:inherit}
+@media(max-width:500px){.proof-info>div{font-size:.86rem;flex-wrap:wrap}.proof-info>div b{margin-inline-start:auto}}

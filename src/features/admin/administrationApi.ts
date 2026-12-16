@@ -39,3 +39,23 @@ export type ManagedUserFilters={limit?:number;query?:string;role?:AuthSession["r
 export async function getManagedUsersPage(cursor=0,filters:ManagedUserFilters={},signal?:AbortSignal){const query=new URLSearchParams({limit:String(filters.limit??10),cursor:String(cursor)});if(filters.query?.trim())query.set("query",filters.query.trim());if(filters.role)query.set("role",filters.role);if(filters.isActive!==undefined)query.set("is_active",String(filters.isActive));return (await requestJson<ManagedUserPage>(userApiBaseUrl,"GET",`/admin/users?${query.toString()}`,{signal})).data;}
 export async function setManagedUserRole(userId:string,role:AuthSession["role"]){return (await requestJson<ManagedUser>(userApiBaseUrl,"PATCH",`/admin/users/${userId}/role`,{body:{role}})).data;}
 export async function setManagedUserStatus(userId:string,isActive:boolean,reason?:string,duration_hours?:number){return (await requestJson<ManagedUser>(userApiBaseUrl,"PATCH",`/admin/users/${userId}/status`,{body:{is_active:isActive,reason,duration_hours:duration_hours??null}})).data;}
+
+export interface VerificationDetails {
+  method: "pending" | "email" | "manual" | "unknown";
+  verified_at: string | null;
+  reviewer_name?: string | null;
+  reviewer_avatar?: string | null;
+  reason?: string | null;
+  can_verify: boolean;
+  notification_sent?: boolean | null;
+}
+
+export async function getVerification(id: string, signal: AbortSignal) {
+  return (await requestJson<VerificationDetails>(userApiBaseUrl, "GET", `/admin/users/${id}/verification`, { signal })).data;
+}
+
+export async function verifySignup(user: ManagedUser, reason: string, confirmed: boolean) {
+  return (await requestJson<VerificationDetails>(userApiBaseUrl, "POST", `/admin/users/${user.user_id}/verification`, {
+    body: { email: user.email, reason, ownership_confirmed: confirmed },
+  })).data;
+}

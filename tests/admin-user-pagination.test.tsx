@@ -6,7 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AdminUsersPage } from "../src/features/admin/AdminUsersPage";
 import { getParticipantBlocks, blockParticipant, unblockParticipant } from "../src/features/exhibitions/exhibitionApi";
 import { setReporterRestriction } from "../src/features/reports/reportsApi";
-import { getRestrictions, setRestriction, getManagedUsersPage, getManagedProfile, updateManagedProfile, setManagedUserStatus, type ManagedUserPage } from "../src/features/admin/administrationApi";
+import { resendVerification } from "../src/features/auth/registrationApi";
+import { getVerification, verifySignup, getRestrictions, setRestriction, getManagedUsersPage, getManagedProfile, updateManagedProfile, setManagedUserStatus, type ManagedUserPage } from "../src/features/admin/administrationApi";
 import { ApiError } from "../src/api/httpClient";
 import { translations } from "../src/i18n/resources";
 
@@ -16,7 +17,8 @@ vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:"en",t:(key:keyof typeof translations.en)=>translations.en[key]})}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({getParticipantBlocks:vi.fn(),blockParticipant:vi.fn(),unblockParticipant:vi.fn()}));
 vi.mock("../src/features/reports/reportsApi",()=>({setReporterRestriction:vi.fn()}));
-vi.mock("../src/features/admin/administrationApi",()=>({getRestrictions:vi.fn(),setRestriction:vi.fn(),getManagedUsersPage:vi.fn(),setManagedUserRole:vi.fn(),setManagedUserStatus:vi.fn(),getManagedProfile:vi.fn(),updateManagedProfile:vi.fn()}));
+vi.mock("../src/features/auth/registrationApi",()=>({resendVerification:vi.fn()}));
+vi.mock("../src/features/admin/administrationApi",()=>({getVerification:vi.fn(),verifySignup:vi.fn(),getRestrictions:vi.fn(),setRestriction:vi.fn(),getManagedUsersPage:vi.fn(),setManagedUserRole:vi.fn(),setManagedUserStatus:vi.fn(),getManagedProfile:vi.fn(),updateManagedProfile:vi.fn()}));
 const clients:QueryClient[]=[];
 const user={user_id:"artist",email:"artist@example.com",full_name:"Remote match",role:"user" as const,is_active:true};
 const page:ManagedUserPage={items:[user],total:31,next_cursor:10,summary:{total:1000,active:800,administrators:5}};
@@ -247,4 +249,38 @@ it("changes a global participation restriction to a timed full block",async()=>{
   fireEvent.change(screen.getByRole("textbox",{name:translations.en["exhibitions.reason"]}),{target:{value:"Policy violation"}});
   fireEvent.click(screen.getByRole("dialog").querySelector("button[type=submit]")!);
   await waitFor(()=>expect(setRestriction).toHaveBeenCalledWith("artist","participation",true,"Policy violation","full",168));
+});
+
+it("loads verification on demand and confirms proof before activation", async () => {
+  vi.mocked(getVerification).mockResolvedValue({method:"pending", verified_at:null, can_verify:true});
+  vi.mocked(verifySignup).mockResolvedValue({method:"manual", verified_at:"2026-12-16T08:30:00Z",
+    can_verify:false, reason:"University reply",reviewer_name:"Reviewer", notification_sent:false});
+  mount();
+  const trigger=await screen.findByRole("button",{name:/Verification details: Remote match/});
+  expect(getVerification).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  const submit=await screen.findByRole("button",{name:"Verify account"});
+  expect(submit.hasAttribute("disabled")).toBe(true);
+  fireEvent.change(screen.getByRole("textbox",{name:"Reason for manual verification"}),{target:{value:" University reply "}});
+  expect(submit.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(submit);
+  await screen.findByText("Reviewer");
+  expect(screen.getByText("University reply")).toBeTruthy();
+  expect(screen.getByText(translations.en["admin.verification.noticeFailed"])).toBeTruthy();
+  expect(verifySignup).toHaveBeenCalledWith(user,"University reply",true);
+  expect(screen.queryByRole("button",{name:"Verify account"})).toBeNull();
+  expect(getManagedUsersPage).toHaveBeenCalledTimes(2);
+});
+
+it("allows resend without manual approval and prevents an immediate repeat", async () => {
+  auth.role="admin";
+  vi.mocked(getVerification).mockResolvedValue({method:"pending", verified_at:null, can_verify:false});
+  vi.mocked(resendVerification).mockResolvedValue({email:user.email,expires_in_seconds:300,resend_after_seconds:60,hourly_limit_reached:false});
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:/Verification details: Remote match/}));
+  fireEvent.click(await screen.findByText("Resend verification code"));
+  expect((await screen.findByText("Verification code sent.")).hasAttribute("disabled")).toBe(true);
+  expect(resendVerification).toHaveBeenCalledWith(user.email);
+  expect(screen.queryByText("Verify account")).toBeNull();
 });
