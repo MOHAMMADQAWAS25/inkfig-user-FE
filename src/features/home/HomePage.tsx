@@ -44,6 +44,9 @@ export function HomePage() {
   const activeCategory = searchParams.get("category") ?? "all";
   const selectedType = availableTypes?.find(type => activeCategory === type.type_id || activeCategory === type.code);
   const activeGroup = activeCategory.startsWith("group:") ? activeCategory.slice(6) : selectedType?.group?.group_id;
+  const subcategories = activeGroup
+    ? availableTypes?.filter(type => type.group?.group_id === activeGroup && !type.direct_selection) ?? []
+    : [];
   const groups = [...new Map((availableTypes ?? []).flatMap(type =>
     type.group ? [[type.group.group_id, type.group] as const] : [],
   )).values()];
@@ -155,8 +158,8 @@ export function HomePage() {
               key={type.type_id} onClick={() => selectCategory(type.type_id)}><WorkTypeLabel code={type.code} nameEn={type.name_en} label={language === "ar" ? type.name_ar : type.name_en} /></button>;
           })}
           </div>
-          {groups.some(group => group.group_id === activeGroup) && <div className="gallery-filter-row gallery-filter-categories">
-            {availableTypes?.filter(type => type.group?.group_id === activeGroup).map(type => (
+          {subcategories.length > 0 && <div className="gallery-filter-row gallery-filter-categories">
+            {subcategories.map(type => (
               <button key={type.type_id} type="button" className={selectedType === type ? "active" : ""}
                 aria-pressed={selectedType === type} onClick={() => selectCategory(type.type_id)}>
                 <WorkTypeLabel code={type.code} nameEn={type.name_en} label={language === "ar" ? type.name_ar : type.name_en} />

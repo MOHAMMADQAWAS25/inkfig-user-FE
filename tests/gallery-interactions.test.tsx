@@ -146,6 +146,19 @@ describe("home and panel interactions",()=>{
     expect(screen.getByRole<HTMLInputElement>("combobox").value).toBe("flowers");
     expect(getWorkTypes).not.toHaveBeenCalled();
   });
+  it("keeps Other highlighted without rendering another Other or an empty row", async () => {
+    vi.mocked(getFeedWorkTypes).mockResolvedValue([{
+      type_id: "other-id", code: "other", name_en: "Other", name_ar: "أخرى", direct_selection: true,
+      group: { group_id: "misc", name_en: "Other", name_ar: "أخرى", position: 4 },
+    }]);
+    render(<MemoryRouter initialEntries={["/en"]}><HomeWithScroll/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    fireEvent.click(await screen.findByRole("button", { name: "Other" }));
+    expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0].category).toBe("group:misc");
+    expect(screen.getByRole("button", { name: "Other" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".gallery-filter-categories")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: translations.en["home.filter.all"] }));
+    expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0].category).toBeUndefined();
+  });
   it("keeps the same banner mounted when filtering by group, type and all works", async () => {
     vi.mocked(getFeedWorkTypes).mockResolvedValue([{
       type_id: "art", code: "digital-art", name_en: "Digital art", name_ar: "فن رقمي",
