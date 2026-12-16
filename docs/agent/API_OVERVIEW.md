@@ -84,3 +84,5 @@ Coalesce bursts, preserve loaded rows, cancel stale scopes, recover on reconnect
 Do not mark notifications read merely for toasts. Do not trust hidden UI as authorization.
 Maintain loading/empty/error/retry and preserve401/403/404/409/422/429/503 meaning.
 Health/build/push success does not prove contracts are deployed or user flows work live.
+
+2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). GET /api/v1/admin/users/{user_id}/verification (users.status.manage) returns private details on demand. POST requires users.verify and system_administrator, email, reason and ownership_confirmed=true. Conflict 409 on stale or ineligible signup.

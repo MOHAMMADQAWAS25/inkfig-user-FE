@@ -21772,3 +21772,58 @@ Regression coverage checks all three active tabs, including an active profile su
 
 ### Deployment and Git
 Standard frontend workflow from main. No backend deployment.
+
+## 2026-12-16 - Audit manual signup verification
+
+### Request
+Implement the reviewed verification shield and dialog in User Management.
+
+### Changes
+- Display how and when an email was verified. For manual verification show reviewer and reason.
+- Require explicit proof confirmation and a trimmed reason. The backend activates both account and profile, invalidates codes and records the decision together. A late resend cannot restore a completed challenge.
+- Send an English SES notice after commit. Show delivery failure separately. No role, suspension, owner deactivation, artwork or mobile changes.
+
+### Repositories
+- `inkfig-user-system` handles verification, audit and email.
+- `inkfig-user-FE` adds the dialog and directory refresh.
+
+### Files
+- `src/features/admin/AdminUsersPage.tsx` — managed verification
+- `src/features/admin/administrationApi.ts` — managed verification
+- `src/features/admin/VerificationDialog.tsx` — managed verification
+- `src/features/admin/verification.css` — managed verification
+- `src/features/layout/ConfirmationDialog.tsx` — single close action
+- `src/i18n/resources.ts` — English and Arabic strings
+- `tests/admin-user-pagination.test.tsx` — regression tests
+- `docs/collaboration/tasks/INKFIG-VERIFY-099.md` and agent memory record scope and release.
+
+### API
+- GET /api/v1/admin/users/{user_id}/verification returns no-store method, timestamp, reviewer, reason and manual eligibility for manageable targets.
+- POST /api/v1/admin/users/{user_id}/verification requires current email, reason (3–255), and ownership_confirmed=true. Returns updated details and notification_sent. 401/403 for unauthorized, 404 missing, 409 stale, 422 invalid.
+- POST /api/v1/auth/resend-verification reuses existing cooldown and hourly limits.
+
+### Database
+- Migration: `20261216_033_manual_email_verification.sql` in user backend. Adds users.verify and private RLS audit table with target PK (cascade), reviewer FK/index, no self, timestamp and reason. No backfill. Keep audit data on rollback.
+
+### Permissions and scope
+- Directory requires users.read. Details require users.status.manage, administrator hierarchy and no self. Manual action requires system_administrator and users.verify. Backend checks live grants. No tenant scope.
+
+### Frontend
+- /:language/admin/users loads details on demand. English/Arabic responsive dialog has loading, retry, cooldown, proof, conflict and email failure feedback. No new page.
+
+### Verification
+- [passed] python -m pytest -q (219 passed, 1 skipped), python -m mypy src tests (142 files)
+- [passed] npm test (130 Node + 732 Vitest), npm run build
+- [passed] Temporary PostgreSQL concurrency, suspension, invalidation, ordinary email verification and legacy method. Chrome mock API at 6 sizes from 320 to 1366 px.
+- [not run] Live account activation or real email delivery to a student to avoid altering a signup.
+
+### Deployment
+- User migration 033 applied and verified. Direct AWS user API 30f0abe passed checksum, health and anonymous GET/POST denial (401). Cloudflare web 05f3cf2, version def80935-e4ad-467d-8b60-2e81fe92ada5 passed English and Arabic route checks and bundle SHA256. No new environment settings.
+
+### Git
+- Branch: `feat/admin-verification-099` to main
+- Commit: `05f3cf2`
+- Push: successful
+
+### Notes
+Legacy method displays as unknown without a matching consumed code or audit entry. Failed SES notices do not undo activation.

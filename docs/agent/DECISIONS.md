@@ -76,3 +76,5 @@ Updated: 2026-11-15. Read current source before relying on historical UI descrip
   not shipped algorithms. Do not document them as implemented.
 - 2026-11-15 workflow: independent clones/direct-main/published handoffs and bounded
   current files supersede whole historical-log rereads. Existing log remains append-only.
+
+2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). Manual verification is an exception for independently confirmed email ownership. The current users.verify grant and system_administrator role are both required. Signup codes remain the default.

@@ -134,3 +134,5 @@ label styling/translations and phone navigation visibility remain unchanged.
 - No approved UI for generated tags/personalized preference setup yet.
 - Home scroll performance, physical Safari/iOS and live Google ranking remain unverified,
   not implied by prior synthetic-layout tests or successful compilation.
+
+2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). System Administration → User Management shows a verification shield for manageable accounts. The dialog is localized in English and Arabic.
