@@ -1,6 +1,6 @@
 # Frontend user flows
 
-2026-12-16 - [INKFIG-WEB-DETECTION-086](../collaboration/tasks/INKFIG-WEB-DETECTION-086.md). Only pending Review Submissions shows Found online. Open details for up to five full or partial external matches. No fetching previews, automatic decisions or polling. Reopen the queue to see completed checks.
+2026-12-16 - [INKFIG-EXHIBITION-LENS-087](../collaboration/tasks/INKFIG-EXHIBITION-LENS-087.md). Pending reviewers with exhibitions.manage can open a blue Found online pill in the reserved middle warning slot for up to five external sources. No automatic decision. Public, personal, history, video and regular upload flows are excluded. Reused photos inherit completed results without another search.
 
 2026-12-16 - [INKFIG-BANNER-084](../collaboration/tasks/INKFIG-BANNER-084.md). Open a framed work from Home or use the arrows, dots, keyboard or horizontal swipes to browse exhibitions. Rotation advances every six seconds when active. Reduced motion keeps manual navigation and skips automatic changes.
 
