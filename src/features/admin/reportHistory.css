@@ -31,3 +31,44 @@
   .moderation-dashboard .moderation-toolbar > div { inline-size: 100%; }
   .moderation-dashboard .moderation-toolbar .moderation-tabs button { flex: 1 1 auto; }
 }
+
+.report-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  min-inline-size: 0;
+}
+.report-outcomes .report-status {
+  display: inline-block;
+  max-inline-size: 100%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  color: #54554c;
+  background: #edede6;
+}
+.report-outcomes :is(.outcome-suspended,.outcome-post_deleted) {
+  color: #872d2c;
+  background: #fbe2de;
+}
+.report-outcomes .outcome-exhibition_removed { color: #82410b; background: #ffead3; }
+.report-outcomes .outcome-related { color: #204e78; background: #deefff; }
+:root[data-theme="dark"] .report-outcomes .report-status { color: #e2e2d5; background: #35382f; }
+:root[data-theme="dark"] .report-outcomes :is(.outcome-suspended,.outcome-post_deleted) {
+  color: #ffc0b9;
+  background: #502624;
+}
+:root[data-theme="dark"] .report-outcomes .outcome-exhibition_removed { color: #ffd29e; background: #503218; }
+:root[data-theme="dark"] .report-outcomes .outcome-related { color: #afd8ff; background: #193953; }
+
+/* A long outcome must never determine the width of the target or reason. */
+@container report-panel (width < 820px) {
+  .reports-admin-page .moderation-table td:has(> .report-outcomes) {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+  .reports-admin-page .moderation-table tr:has(.report-outcomes) td:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}

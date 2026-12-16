@@ -27,12 +27,32 @@ import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ReportDetailsDialog } from "../reports/ReportDetailsDialog";
 import { reportFilterReasons } from "../reports/reportReasons";
-import { deleteReportedArtwork, suspendReportedUser, getReports, reviewReport, setReporterRestriction, type ReportItem, removeReportedExhibitionWork, reportActions, type ReportAction } from "../reports/reportsApi";
+import { deleteReportedArtwork, suspendReportedUser, getReports, reviewReport, setReporterRestriction, type ReportItem, removeReportedExhibitionWork, type ReportAction } from "../reports/reportsApi";
 import { getWork, type Work } from "../works/worksApi";
 import { getPublicProfile, type PublicProfile } from "../profile/profileApi";
 
 
-type Filter="history"|"dismissed"|"actioned";
+// Earlier review markers belong to the timeline, not the outcome filter.
+const accountOutcomes = ["suspended", "dismissed"] as const;
+const allOutcomes = [
+ ...accountOutcomes, "post_deleted", "exhibition_removed", "related", "unavailable",
+] as const satisfies readonly ReportAction[];
+type Outcome = typeof allOutcomes[number];
+
+function ReportBadges({item}: {item: ReportItem}) {
+ const {t}=useI18n();
+ if(item.status!=="actioned"){
+  return <span className={`report-status ${item.status}`}>{t(`reports.status.${item.status}`)}</span>;
+ }
+ const decisions = new Set(item.history?.map(event=>event.action));
+ const outcomes = allOutcomes.filter(value=>value!=="dismissed" && decisions.has(value));
+ return <span className="report-outcomes">
+  {outcomes.length ? outcomes.map(value=>
+   <span className={`report-status outcome-${value}`} key={value}>{t(`reports.outcome.${value}`)}</span>
+  ) : <span className="report-status outcome-legacy">{t("reports.event.legacy_action")}</span>}
+ </span>;
+}
+
 type Queue="user"|"work"|"history";
 type Target="all"|"user"|"work";
 
@@ -65,19 +85,18 @@ export function AdminReportsPage(){
  const summary = useReportSummary();
  const {session}=useAuth();const {language,t}=useI18n();
  const [loadFailure,setLoadFailure]=useState<"first"|"more"|null>(null);
- const [items,setItems]=useState<ReportItem[]>([]);const [filter,setFilter]=useState<Filter>("history");const [cursor,setCursor]=useState<number|null>(null);const [loading,setLoading]=useState(true);const [loadingMore,setLoadingMore]=useState(false);const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState("");
+ const [items,setItems]=useState<ReportItem[]>([]);const [cursor,setCursor]=useState<number|null>(null);const [loading,setLoading]=useState(true);const [loadingMore,setLoadingMore]=useState(false);const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState("");
  const confirmation = useConfirmAction();
  const canManage=Boolean(session&&hasPermission(session.permissions,"reports.manage"));
  const [section,setSection]=useState<"reports"|"content">("reports");
  const [queue,setQueue]=useState<Queue>("user");
  const [historyType,setHistoryType]=useState<Target>("all");
- const [action,setAction]=useState<ReportAction|"all">("all");
+ const [action,setAction]=useState<Outcome|"all">("all");
  const type=queue==="history"?historyType:queue;
  const [reason,setReason]=useState("all");const [oldest,setOldest]=useState(false);
  const reasons=reportFilterReasons(type);
  function changeType(value:Queue){
   setQueue(value);
-  setFilter("history");
   setHistoryType("all");
   setAction("all");
   if(!reportFilterReasons(value==="history"?"all":value).some(item=>item===reason))setReason("all");
@@ -108,7 +127,7 @@ export function AdminReportsPage(){
   setLoadingMore(append);setLoading(!append);setError("");setLoadFailure(null);
   try{
    const offset=next??0;
-   const page=await getReports(queue==="history"?filter:"pending",offset,{
+   const page=await getReports(queue==="history"?"history":"pending",offset,{
     targetType:type==="all"?undefined:type,reasonCode:reason==="all"?undefined:reason,
     ...(queue==="history"&&action!=="all"?{action}:{}),sort:oldest?"oldest":"newest"
    });
@@ -119,7 +138,7 @@ export function AdminReportsPage(){
   }catch{if(request===generation.current)setLoadFailure(append?"more":"first");}
   finally{if(request===generation.current){setLoading(false);setLoadingMore(false);}}
  }
- useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);if(canManage&&section==="reports")void load();return()=>{generation.current++;};},[canManage,queue,action,filter,type,reason,oldest,session?.userId,section]);
+ useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);if(canManage&&section==="reports")void load();return()=>{generation.current++;};},[canManage,queue,action,type,reason,oldest,session?.userId,section]);
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canManage)return <Navigate replace to={`/${language}`}/>;
  function refreshQueue() {
   setSelectedId(null);
@@ -214,18 +233,16 @@ export function AdminReportsPage(){
   <div className="moderation-filters">
    {queue==="history"&&<>
     <select aria-label={t("reports.typeLabel")} value={historyType} onChange={event=>{
-     setHistoryType(event.target.value as Target);setReason("all");
+     const next=event.target.value as Target;
+     setHistoryType(next);
+     setReason("all");
+     if(next==="user"&&!accountOutcomes.some(value=>value===action))setAction("all");
     }}>
      {(["all","work","user"] as const).map(value=><option key={value} value={value}>{t(`reports.type.${value}`)}</option>)}
     </select>
-    <select aria-label={t("reports.filterStatus")} value={filter} onChange={event=>setFilter(event.target.value as Filter)}>
-     <option value="history">{t("reports.status.all")}</option>
-     <option value="dismissed">{t("reports.status.dismissed")}</option>
-     <option value="actioned">{t("reports.status.actioned")}</option>
-    </select>
-    <select aria-label={t("reports.actions")} value={action} onChange={event=>setAction(event.target.value as ReportAction|"all")}>
+    <select aria-label={t("reports.actions")} value={action} onChange={event=>setAction(event.target.value as Outcome|"all")}>
      <option value="all">{t("reports.allActions")}</option>
-     {reportActions.map(value=><option key={value} value={value}>{t(`reports.event.${value}`)}</option>)}
+     {(historyType==="user"?accountOutcomes:allOutcomes).map(value=><option key={value} value={value}>{t(`reports.outcome.${value}`)}</option>)}
     </select>
    </>}
    <select aria-label={t("reports.reason")} value={reason} onChange={event=>setReason(event.target.value)}><option value="all">{t("reports.allReasons")}</option>{reasons.map(value=><option key={value} value={value}>{t(`reports.reason.${value}` as TranslationKey)}</option>)}</select>
@@ -233,7 +250,7 @@ export function AdminReportsPage(){
  {loadFailure&&<LoadError message={t("reports.loadFailed")} retry={()=>void load(loadFailure==="more")}/>}
  {!selected&&error&&!busy&&<DialogActionError message={error}/>}
  <div className="moderation-layout"><div className="moderation-table-panel">
- {loading?<p className="reports-state" role="status">{t("reports.loading")}</p>:loadFailure&&visible.length===0?null:visible.length===0?<div className="admin-empty"><Flag size={34}/><h3>{t("reports.empty")}</h3><p>{t("reports.emptyDescription")}</p></div>:<div className="moderation-table-scroll"><table className="moderation-table"><thead><tr><th>{t("reports.report")}</th><th>{t("reports.typeLabel")}</th><th>{t("reports.reason")}</th><th>{t("reports.reporter")}</th><th>{t(queue==="history"?"reports.decisionDate":"reports.date")}</th><th>{t("reports.statusLabel")}</th></tr></thead><tbody>{visible.map(item=><tr key={item.report_id} className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td data-label={t("reports.reporter")}><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><ProfileAvatar className="moderation-reporter-avatar" name={item.reporter_name} url={item.reporter_avatar_url} language={language} />{item.reporter_name}</Link></td><td><time>{date(queue==="history"?item.reviewed_at??item.created_at:item.created_at)}</time></td><td><span className={`report-status ${item.status}`}>{t(`reports.status.${item.status}` as TranslationKey)}</span></td></tr>)}</tbody></table></div>}
+ {loading?<p className="reports-state" role="status">{t("reports.loading")}</p>:loadFailure&&visible.length===0?null:visible.length===0?<div className="admin-empty"><Flag size={34}/><h3>{t("reports.empty")}</h3><p>{t("reports.emptyDescription")}</p></div>:<div className="moderation-table-scroll"><table className="moderation-table"><thead><tr><th>{t("reports.report")}</th><th>{t("reports.typeLabel")}</th><th>{t("reports.reason")}</th><th>{t("reports.reporter")}</th><th>{t(queue==="history"?"reports.decisionDate":"reports.date")}</th><th>{t("reports.statusLabel")}</th></tr></thead><tbody>{visible.map(item=><tr key={item.report_id} className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td data-label={t("reports.reporter")}><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><ProfileAvatar className="moderation-reporter-avatar" name={item.reporter_name} url={item.reporter_avatar_url} language={language} />{item.reporter_name}</Link></td><td><time>{date(queue==="history"?item.reviewed_at??item.created_at:item.created_at)}</time></td><td><ReportBadges item={item}/></td></tr>)}</tbody></table></div>}
  <footer className="moderation-table-footer"><small>{t("reports.loadedCount").replace("{count}",String(visible.length)).replace("{total}",String(total))}</small>{!loadFailure&&cursor!==null&&<button className="pagination-load-more" type="button" disabled={loadingMore||loading} onClick={()=>void load(true)}>{t(loadingMore?"reports.loading":"reports.loadMore")}</button>}</footer></div>
  {selected&&<ReportDetailsDialog title={t("reports.detailsTitle")} closeLabel={t("reports.closeDetails")} busy={!!busy || confirmation.busy} onClose={()=>setSelectedId(null)}>
  <div className="moderation-detail-columns"><div className="moderation-detail-media" dir={language==="ar"?"rtl":"ltr"}>
@@ -247,7 +264,7 @@ export function AdminReportsPage(){
  {workPreview
    ? <OpenedArtworkDetails work={workPreview} language={language} title={<h2 className="opened-artwork-title">{workPreview.title}</h2>} />
    : <><h2>{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}>{selected.target_user_name}<ExternalLink size={14}/></Link></>}
- <section className="moderation-detail-box"><h3>{t("reports.detailsTitle")}</h3><dl><div><dt>{t("reports.reason")}</dt><dd><span className={`moderation-reason ${selected.reason_code}`}>{t(`reports.reason.${selected.reason_code}` as TranslationKey)}</span></dd></div><div><dt>{t("reports.reporter")}</dt><dd>{selected.reporter_name}</dd></div><div><dt>{t("reports.date")}</dt><dd>{date(selected.created_at)}</dd></div><div><dt>{t("reports.statusLabel")}</dt><dd><span className={`report-status ${selected.status}`}>{t(`reports.status.${selected.status}` as TranslationKey)}</span></dd></div></dl><h4>{t("reports.message")}</h4><p className="moderation-message">{selected.details??t("reports.noMessage")}</p>{events.length===0&&selected.reviewer_notes&&<p>{selected.reviewer_notes}</p>}</section>
+ <section className="moderation-detail-box"><h3>{t("reports.detailsTitle")}</h3><dl><div><dt>{t("reports.reason")}</dt><dd><span className={`moderation-reason ${selected.reason_code}`}>{t(`reports.reason.${selected.reason_code}` as TranslationKey)}</span></dd></div><div><dt>{t("reports.reporter")}</dt><dd>{selected.reporter_name}</dd></div><div><dt>{t("reports.date")}</dt><dd>{date(selected.created_at)}</dd></div><div><dt>{t("reports.statusLabel")}</dt><dd><ReportBadges item={selected}/></dd></div></dl><h4>{t("reports.message")}</h4><p className="moderation-message">{selected.details??t("reports.noMessage")}</p>{events.length===0&&selected.reviewer_notes&&<p>{selected.reviewer_notes}</p>}</section>
  {events.length>0&&<section className="moderation-detail-box">
   <h3>{t("reports.timeline")}</h3>
   <ol className="report-timeline">{events.map(event=><li key={event.action}>

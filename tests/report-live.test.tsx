@@ -583,3 +583,35 @@ it("uses history filters and only offers the outstanding exhibition decision", a
   for(const name of ["reports.deleteWork","reports.suspendUser","reports.dismiss"] as const)
     expect(dialog.queryByRole("button",{name:translations.en[name]})).toBeNull();
 });
+
+it.each(["en","ar"] as const)("shows both outcomes and limits the action filter by target (%s)",async language=>{
+  state.language=language;
+  const strings=translations[language];
+  const event={actor_name:"Manager",occurred_at:report.created_at,duration_hours:null,reason:null,exhibition_name:null,source_report_id:null};
+  const item:ReportItem={...report,status:"actioned",target_type:"work",target_work_title:"Lake",target_work_id:"w1",target_work_available:false,
+    history:[{...event,action:"legacy_review"},{...event,action:"suspended"},{...event,action:"post_deleted"}]};
+  vi.mocked(getReports).mockResolvedValue({items:[item],next_cursor:null});
+  render(<AdminReportsPage/>,{wrapper});
+  fireEvent.click(screen.getByRole("button",{name:strings["reports.history"]}));
+  const actions=screen.getByRole<HTMLSelectElement>("combobox",{name:strings["reports.actions"]});
+  const values=()=>Array.from(actions.options,option=>option.value);
+  expect(values()).toEqual(["all","suspended","dismissed","post_deleted","exhibition_removed","related","unavailable"]);
+  fireEvent.change(actions,{target:{value:"post_deleted"}});
+  await waitFor(()=>expect(getReports).toHaveBeenLastCalledWith("history",0,expect.objectContaining({action:"post_deleted"})));
+  const row=await screen.findByRole("row",{name:/Lake/});
+  const verify=(element:HTMLElement)=>{
+    const pills=element.querySelectorAll(".report-outcomes .report-status");
+    expect(Array.from(pills,pill=>pill.textContent)).toEqual([strings["reports.outcome.suspended"],strings["reports.outcome.post_deleted"]]);
+    expect(element.textContent).not.toContain(strings["reports.status.actioned"]);
+  };
+  verify(row);
+  fireEvent.click(row.querySelector(".moderation-target")!);
+  const dialog=await screen.findByRole("dialog");
+  verify(dialog);
+  expect(within(dialog).getByText(strings["reports.event.legacy_review"])).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button",{name:strings["reports.closeDetails"]}));
+  fireEvent.change(screen.getByRole("combobox",{name:strings["reports.typeLabel"]}),{target:{value:"user"}});
+  expect(values()).toEqual(["all","suspended","dismissed"]);
+  expect(actions.value).toBe("all");
+  await waitFor(()=>expect(getReports).toHaveBeenLastCalledWith("history",0,{targetType:"user",reasonCode:undefined,sort:"newest"}));
+});
