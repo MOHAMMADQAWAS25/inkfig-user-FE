@@ -22308,3 +22308,20 @@ Production build and all 22 related auth and guest browsing tests passed.
 
 ### Deployment and Git
 Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.
+
+## 2026-12-17 - Animate guest sign-in prompt dismissal
+
+### Request and changes
+Fade and move the prompt out over the matching 180 ms entrance duration. Fade the backdrop and keep the page locked until dismissal finishes. Close immediately with reduced motion.
+
+### Repositories and files
+inkfig-user-FE. GuestSignInDialog.tsx and guestSignIn.css.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build and all 83 related tests passed. Chrome verified exit on close button, backdrop click and Escape, plus reduced motion.
+
+### Deployment and Git
+Target main through Deploy frontend. GitHub records the push and deployment status.

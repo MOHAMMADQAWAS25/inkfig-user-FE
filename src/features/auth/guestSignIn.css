@@ -14,7 +14,15 @@
 .guest-sign-in button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .guest-sign-in:dir(rtl) h2{letter-spacing:normal}
 @media(max-width:460px){.guest-inner{padding:28px 20px 22px}}
-@media(prefers-reduced-motion:no-preference){.guest-sign-in[open]{animation:guest-in .18s ease-out}@keyframes guest-in{from{opacity:0;transform:translateY(8px) scale(.98)}}}
+@media (prefers-reduced-motion: no-preference) {
+  .guest-sign-in[open] { animation: guest-in .18s ease-out both; }
+  .guest-sign-in[open]::backdrop { animation: guest-backdrop-in .18s ease-out both; }
+  .guest-sign-in[open][data-closing] { animation: guest-out .18s ease-in both; }
+  .guest-sign-in[open][data-closing]::backdrop { animation: guest-backdrop-in .18s ease-in reverse both; }
+  @keyframes guest-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+  @keyframes guest-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+  @keyframes guest-backdrop-in { from { opacity: 0; } }
+}
 
 @media(max-width:650px){
 .profile-page .profile-intro .guest-artist-actions{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;width:100%;grid-column:1/-1;margin:0 0 14px;}

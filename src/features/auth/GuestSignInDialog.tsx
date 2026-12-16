@@ -40,6 +40,7 @@ export function GuestSignInDialog() {
   const { key } = useLocation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [action, setAction] = useState<Action | null>(null);
+  const [closing, setClosing] = useState(false);
   usePageScrollLock(Boolean(action));
 
   useEffect(() => {
@@ -47,7 +48,10 @@ export function GuestSignInDialog() {
     if (session) return;
     function show(event: Event) {
       const next = (event as CustomEvent<Action>).detail;
-      if (Object.hasOwn(icons, next)) setAction(next);
+      if (Object.hasOwn(icons, next)) {
+        setClosing(false);
+        setAction(next);
+      }
     }
     window.addEventListener(promptEvent, show);
     return () => window.removeEventListener(promptEvent, show);
@@ -61,11 +65,25 @@ export function GuestSignInDialog() {
     return () => node.close();
   }, [action]);
 
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    if (!closing || !node) return;
+    if (getComputedStyle(node).animationName !== "guest-out") {
+      setAction(null);
+      return;
+    }
+    const fallback = window.setTimeout(() => setAction(null), 220);
+    return () => window.clearTimeout(fallback);
+  }, [closing, action]);
+
   if (!action) return null;
   const Icon = icons[action];
-  const close = () => setAction(null);
-  return <dialog className="guest-sign-in" ref={dialog} dir={language === "ar" ? "rtl" : "ltr"}
+  const close = () => setClosing(true);
+  return <dialog className="guest-sign-in" data-closing={closing || undefined} ref={dialog} dir={language === "ar" ? "rtl" : "ltr"}
     aria-labelledby="guest-title" aria-describedby="guest-description"
+    onAnimationEnd={event => {
+      if (closing && event.target === event.currentTarget && event.animationName === "guest-out") setAction(null);
+    }}
     onCancel={event => { event.preventDefault(); close(); }}
     onClick={event => { if (event.target === event.currentTarget) close(); }}
     onKeyDown={event => {
@@ -76,8 +94,8 @@ export function GuestSignInDialog() {
       <div className="guest-symbol"><Icon size={30} strokeWidth={1.8} aria-hidden/></div>
       <h2 id="guest-title">{t(`guest.${action}.title`)}</h2>
       <p id="guest-description">{t(`guest.${action}.detail`)}</p>
-      <button type="button" className="guest-primary" onClick={() => navigate(`/${language}/login`)}>{t("auth.signIn")}</button>
-      <button type="button" className="guest-secondary" onClick={() => navigate(`/${language}/signup`)}>{t("auth.createAccount")}</button>
+      <button type="button" className="guest-primary" onClick={() => !closing && navigate(`/${language}/login`)}>{t("auth.signIn")}</button>
+      <button type="button" className="guest-secondary" onClick={() => !closing && navigate(`/${language}/signup`)}>{t("auth.createAccount")}</button>
     </div>
   </dialog>;
 }
