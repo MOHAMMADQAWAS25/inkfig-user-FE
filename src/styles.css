@@ -3003,13 +3003,13 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .exhibition-date-row + .exhibition-date-row { border-block-start: 2px solid color-mix(in srgb, var(--border) 65%, currentColor); }
 .exhibition-date-row h2 { margin: 0; font: inherit; font-weight: 700; }
 .exhibition-detail-card .exhibition-date-row dl {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, max-content));
   gap: 2.5rem;
   margin: 0;
 }
 .exhibition-detail-card .exhibition-date-row dl > div:first-child { grid-column: auto; }
 .exhibition-date-row dd { font-weight: 600; }
-.exhibition-date-row dl > div:last-child { position: relative; }
+.exhibition-date-row dl > div:last-child dd { position: relative; }
 .exhibition-date-arrow {
   position: absolute;
   inset-inline-start: calc(-1.25rem - 9px);
@@ -3019,4 +3019,26 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 [dir="rtl"] .exhibition-date-arrow { scale: -1 1; }
 @container (max-width: 29rem) {
   .exhibition-date-row { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+}
+
+.exhibition-card-date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 2.5rem;
+  max-inline-size: 36rem;
+  margin: 0;
+}
+.exhibition-card-date-range dt { font-size: .78rem; color: var(--muted); }
+.exhibition-card-date-range dd { margin: .25rem 0 0; font-size: .92rem; font-weight: 600; }
+.exhibition-card-date-range > div:last-child dd { position: relative; }
+.exhibition-card-date-range svg {
+  position: absolute;
+  inset-inline-start: calc(-1.25rem - 9px);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+.exhibition-card-date-range:dir(rtl) svg { scale: -1 1; }
+@media (max-width: 560px) {
+  .exhibition-card-date-range { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .exhibition-card-date-range svg { display: none; }
 }

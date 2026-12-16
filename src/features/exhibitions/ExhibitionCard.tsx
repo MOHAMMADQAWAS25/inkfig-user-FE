@@ -2,7 +2,7 @@ import { usePreviewImage } from "../works/usePreviewImage";
 import { numberLocale } from "../../i18n/numberLocale";
 import { Link } from "react-router-dom";
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, CalendarDays, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Trophy } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ExhibitionCountdown } from "./ExhibitionCountdown";
 import type { Exhibition } from "./exhibitionApi";
@@ -27,6 +27,7 @@ export function ExhibitionCard({
   const [failedBanner, setFailedBanner] = useState<string>();
   const banner = exhibition.banner_url;
   const preview = usePreviewImage(banner ?? "", exhibition.banner_sizes, "(max-width: 760px) 95vw, min(44vw, 600px)");
+  const dateFormat = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium", timeStyle: "short" });
   const Heading = detail ? "h1" : "h3";
   const content = (
     <>
@@ -56,16 +57,19 @@ export function ExhibitionCard({
         </span>
         <Heading>{exhibition.name}</Heading>
         <p className="exhibition-card-description">{exhibition.description}</p>
-        {!detail && <small className="exhibition-card-date">
-          <CalendarDays size={16} aria-hidden="true" />
-          <time dateTime={exhibition.event_at}>
-            {new Intl.DateTimeFormat(numberLocale(language), {
-              dateStyle: "medium",
-              timeStyle: "short",
-            }).format(new Date(exhibition.event_at))}
-          </time>
-        </small>}
-        {current && <small className="exhibition-card-date"><CalendarDays size={16} aria-hidden="true"/><span>{t("exhibitions.ends")}: <time dateTime={exhibitionEnd(exhibition)}>{new Intl.DateTimeFormat(numberLocale(language),{dateStyle:"medium",timeStyle:"short"}).format(new Date(exhibitionEnd(exhibition)))}</time></span></small>}
+        {!detail && <dl className="exhibition-card-date-range">
+          <div>
+            <dt>{t("exhibitions.cardStarts")}</dt>
+            <dd><time dateTime={exhibition.event_at}>{dateFormat.format(new Date(exhibition.event_at))}</time></dd>
+          </div>
+          <div>
+            <dt>{t("exhibitions.ends")}</dt>
+            <dd>
+              <ArrowRight size={18} aria-hidden="true"/>
+              <time dateTime={exhibitionEnd(exhibition)}>{dateFormat.format(new Date(exhibitionEnd(exhibition)))}</time>
+            </dd>
+          </div>
+        </dl>}
         {(!past || detail) && !current && <ExhibitionCountdown eventAt={exhibition.event_at} />}
         {children}
         {!detail && <span className="exhibition-card-link">

@@ -22274,3 +22274,20 @@ Production build and all 81 exhibition tests passed.
 
 ### Deployment and Git
 Target main through the Deploy frontend workflow. GitHub tracks the push and deployment.
+
+## 2026-12-17 - Release exhibition listing date ranges
+
+### Request and changes
+Display both exhibition dates on upcoming, current and past cards. Center direction-aware arrows between the date text on listing cards and in both rows on upcoming exhibition details. Stack listing dates on narrow screens.
+
+### Repositories and files
+inkfig-user-FE. ExhibitionCard.tsx, resources.ts and styles.css.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build and all 81 exhibition tests passed. The local listing preview was checked in Chrome in English and Arabic.
+
+### Deployment and Git
+Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.
