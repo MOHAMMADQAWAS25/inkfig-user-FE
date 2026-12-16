@@ -21930,3 +21930,47 @@ No migration required. The existing actioned status remains unchanged.
 
 ### Notes
 Unknown legacy actions remain visible under All actions. No backfill or changes to Review Content.
+
+## 2026-12-16 - Align History badges
+
+### Request
+Align report outcome badges across History rows, including dismissals.
+
+### Changes
+- Dismissed outcomes now use the shared outcome container. Stack multiple badges on one centerline with matching widths and padding. Reduce cell padding on narrow tables before the mobile layout takes over.
+- No changes to report decisions, filters, permissions or content review.
+
+### Repositories
+- `inkfig-user-FE` updates the report presentation.
+
+### Files
+- `src/features/admin/AdminReportsPage.tsx` groups dismissed outcomes consistently.
+- `src/features/admin/reportHistory.css` sizes and centers badges and adjusts table spacing.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+- Existing reports.manage backend checks for administrators and system administrators remain unchanged. No tenant scope changes.
+
+### Frontend
+- /:language/admin/reports History uses the same badge alignment in English and Arabic, including compact layouts. Existing dialogs, loading and error handling remain.
+
+### Verification
+- [passed] npm run build and npm test (130 Node, 735 Vitest).
+- [passed] Chrome with simulated outcomes in twelve layouts. Verified centers, dimensions, table overflow, details and target visibility.
+- [not run] Production moderation actions because this adjustment is visual.
+
+### Deployment
+- Direct Cloudflare deployment b734a5b6-c57c-4b1a-a989-04e9e4d2b389. Verified English and Arabic routes plus JS and CSS hashes. No configuration changes.
+
+### Git
+- Branch: `fix/report-alignment-102` to main
+- Commit: `2455425`
+- Push: successful
+
+### Notes
+The initial 1024 px table overflow was fixed before release.

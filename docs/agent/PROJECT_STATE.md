@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-REPORTS-102](../collaboration/tasks/INKFIG-REPORTS-102.md). History badges, including dismissals, share a centered column and stack for multiple decisions.
+
 2026-12-16 - [INKFIG-REPORTS-101](../collaboration/tasks/INKFIG-REPORTS-101.md). History rows and details use exact outcomes with a single action filter. Compact report panels reserve a separate line for badges.
 
 2026-12-16 - [INKFIG-REPORTS-100](../collaboration/tasks/INKFIG-REPORTS-100.md). User migration 034 replaces Reviewed with pending queues and action history. Reports share live totals. Exhibition removal uses its own permission and workflow. No reporter outcome notices.
