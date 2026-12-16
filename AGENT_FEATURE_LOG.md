@@ -21210,3 +21210,38 @@ Frontend deployment runs from main through the standard workflow.
 
 ### Git
 Applied approved preview commit 1b28785 to main.
+
+## 2026-12-16 - Float phone profile post actions above the gallery
+
+### Request
+Open the phone profile three-dot menu in front of the gallery. For cards near the bottom, show the menu above the whole card. Close it on an outside tap without shifting the page.
+
+### Changes
+Show the mobile post actions in a viewport-positioned modal dialog with a transparent backdrop. Anchor below the trigger when there is room or above the card when space below is limited. Fit the panel to the visible area and scroll its contents in short viewports.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+ProfilePage.tsx, MobileProfilePostMenu.tsx, mobileProfilePostMenu.css, and src/styles.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Only the phone profile grid's existing authorized actions change presentation. Desktop retains its existing menu.
+
+### Frontend
+Opening or dismissing the floating menu keeps the profile grid and scroll position steady. The native top layer blocks taps from reaching cards behind the menu. Both LTR and RTL placement are supported.
+
+### Verification
+Production build, 129 Node tests, and 706 Vitest tests passed. Chrome with simulated profile data verified English and Arabic phone placement, outside-tap dismissal over a card, unchanged page and card geometry, and the existing desktop menu.
+
+### Deployment
+Standard frontend deployment from main. No backend deployment or migration.
+
+### Git
+Committed on main for the approved direct main push.

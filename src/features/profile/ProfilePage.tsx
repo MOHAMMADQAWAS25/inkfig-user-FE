@@ -25,6 +25,8 @@ import { canEditWork } from "../works/workEditAccess";
 import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import { SmoothDetails } from "../layout/SmoothDetails";
+import { MobileProfilePostMenu } from "./MobileProfilePostMenu";
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { CardMedia } from "../feed/CardMedia";
 import { useQueryClient } from "@tanstack/react-query";
@@ -54,6 +56,7 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
   onLike:(work:Work)=>void; onSave:(work:Work)=>void; onSelect:(work:Work)=>void;
   t:(key:TranslationKey)=>string; works:FeedWork[];
 }) {
+  const mobile = useMobileViewport();
   const grid = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<{ width: number; first: Set<number>; visible: Set<number> }>();
   const [released, setReleased] = useState(false);
@@ -116,6 +119,11 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
     const canDownload = downloadOwnerId !== undefined && downloadOwnerId === work.owner_user_id;
 
     const editable = canEdit(work);
+    const postActions = (dismiss?: () => void) => <>
+      {canDownload && <OriginalDownloadAction workId={work.work_id} t={t}/>}
+      {editable && <button type="button" onClick={() => { dismiss?.(); onEdit(work); }}><Pencil size={16}/>{t("works.editPost")}</button>}
+      {canManage && <button className="danger" type="button" onClick={() => { dismiss?.(); onDelete(work); }}><Trash2 size={16}/>{t("works.deletePost")}</button>}
+    </>;
     return <article className={`artwork-card ${canManage || canDownload || editable ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
       <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
         <ArtworkThumbnail className="artwork-image" mediaRef={{ workId: work.work_id }} src={work.image_url} title={work.title}
@@ -130,14 +138,12 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
       <button className={`artwork-pin-like ${work.liked_by_me?"liked":""}`} disabled={!canLike} aria-label={likeCountLabel(work.like_count,t)} type="button" onClick={()=>onLike(work)}><Heart size={18} fill={work.liked_by_me?"currentColor":"none"}/><span>{work.like_count}</span></button>
       {canSave&&<button className={`artwork-pin-save ${work.saved_by_me?"saved":""}`} aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} type="button" onClick={()=>onSave(work)}><Bookmark size={21} fill={work.saved_by_me?"currentColor":"none"}/></button>}
     </CardMedia>
-      {(canManage || canDownload || editable) && <SmoothDetails className="artwork-owner-menu">
-        <summary aria-label={t("works.managePost")} title={t("works.managePost")}><MoreHorizontal size={19}/></summary>
-        <div>
-          {canDownload && <OriginalDownloadAction workId={work.work_id} t={t}/>}
-          {editable && <button type="button" onClick={() => onEdit(work)}><Pencil size={16}/>{t("works.editPost")}</button>}
-          {canManage && <button className="danger" type="button" onClick={() => onDelete(work)}><Trash2 size={16}/>{t("works.deletePost")}</button>}
-        </div>
-      </SmoothDetails>}
+      {(canManage || canDownload || editable) && (mobile
+        ? <MobileProfilePostMenu label={t("works.managePost")}>{postActions}</MobileProfilePostMenu>
+        : <SmoothDetails className="artwork-owner-menu">
+          <summary aria-label={t("works.managePost")} title={t("works.managePost")}><MoreHorizontal size={19}/></summary>
+          <div>{postActions()}</div>
+        </SmoothDetails>)}
     </article>;
   })}</div>;
 }
