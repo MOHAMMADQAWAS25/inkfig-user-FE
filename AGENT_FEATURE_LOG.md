@@ -22190,3 +22190,53 @@ Production build and 103 related tests passed on the release baseline. The previ
 
 ### Deployment and Git
 Release commit targets main and triggers the standard Deploy frontend workflow. GitHub records the commit and push result.
+
+## 2026-12-16 - Hide exhibition blocks for staff targets
+
+### Request
+Hide both exhibition block options when managing a supervisor or administrator.
+
+### Changes
+- Show new single and all-exhibition blocks only for user targets in System Administration and the admin review menu. Wait for the existing restrictions lookup before offering new blocks.
+- Preserve lifting previous blocks after promotion. Leave account, reporting and publishing controls unchanged.
+
+### Repositories
+- `inkfig-user-FE` changes the web controls and tests.
+
+### Files
+- `src/features/admin/RestrictionsDialog.tsx` filters available scopes by target role.
+- `src/features/exhibitions/ExhibitionWorkMenu.tsx` uses the same role check in admin review actions.
+- `tests/admin-user-pagination.test.tsx` and `tests/exhibitions.test.tsx` cover staff, promoted accounts, denied lookups and users.
+- `docs/agent/PROJECT_STATE.md`, `docs/agent/SCREENS.md` and `docs/collaboration/tasks/INKFIG-STAFF-107.md` record the change.
+
+### API
+No API changes
+
+### Database
+No migration required
+
+### Permissions and scope
+- Existing admin hierarchy, users.read, users.status.manage, exhibitions.manage and reports.manage checks remain. Backend authorization is unchanged. UI visibility adds no new backend rule.
+
+### Frontend
+- System Administration and admin submission menus use the target role. English and Arabic reuse existing labels. Supervisors' own single-event review tools remain unchanged.
+
+### Verification
+- [passed] node --test tests/*.test.mjs (130)
+- [passed] vitest run --maxWorkers=4 (748)
+- [passed] npm run build including TypeScript. Vite warned about large chunks.
+- [passed] Live asset SHA256 match and headless Chrome on local and deployed builds with simulated supervisor, admin and user records.
+- [not run] Live restriction mutations to avoid changing real accounts.
+
+### Deployment
+- Frontend only. No settings or migrations required.
+- [failed] npx --offline wrangler deploy because npm lacked the cached package.
+- [passed] Direct Cloudflare deployment via Wrangler 4.173.1. Release 3530261d-b038-445f-87b8-5977d58b831c.
+
+### Git
+- Branch: `feat/staff-block-controls-107` to `main`
+- Commit: `5bc9e45`
+- Push: successful
+
+### Notes
+Existing restrictions remain in effect until lifted or expired.

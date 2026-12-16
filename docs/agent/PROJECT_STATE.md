@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-16 - [INKFIG-STAFF-107](../collaboration/tasks/INKFIG-STAFF-107.md). Admin menus hide new exhibition blocks for staff targets. Existing restrictions remain reversible.
+
 2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Guest artist profiles and action-specific sign-in prompts are live. Public @ search remains enabled.
 
 2026-12-16 - [INKFIG-OWNER-105](../collaboration/tasks/INKFIG-OWNER-105.md). My Submissions now permits owner metadata edits on pending exhibition uploads only using pending_submission_id. Decision locking is server-side. Existing staff privileges are unchanged.

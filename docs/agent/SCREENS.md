@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-16 - [INKFIG-STAFF-107](../collaboration/tasks/INKFIG-STAFF-107.md). System Administration and admin submission menus offer new exhibition blocks for user targets only.
+
 2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Guests see artist names, avatars and public works. Hide Notifications, Find Users, social counts and private profile tabs.
 
 2026-12-16 - [INKFIG-BANNER-097](../collaboration/tasks/INKFIG-BANNER-097.md). Home slides share a fixed track sized for the viewport. Short landscape phones show a single-line event title with the date and status together.
