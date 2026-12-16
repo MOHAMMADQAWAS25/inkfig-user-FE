@@ -48,6 +48,28 @@ async function openRestrictions() {
   fireEvent.click(trigger);
   await screen.findByText("Public publishing");
 }
+it.each(["supervisor","admin","system_administrator"] as const)("hides both exhibition restrictions for a %s target", async role => {
+  vi.mocked(getRestrictions).mockResolvedValueOnce({...restrictions, role, participation_blocked:false});
+  await openRestrictions();
+  expect(screen.queryByText(translations.en["blocks.single"])).toBeNull();
+  expect(screen.queryByText(translations.en["blocks.participation"])).toBeNull();
+  expect(screen.queryByText(translations.en["blocks.unblockAll"])).toBeNull();
+  expect(screen.getByText(translations.en["blocks.account"])).toBeTruthy();
+  if (role === "supervisor") expect(screen.getByText(translations.en["blocks.reporting"])).toBeTruthy();
+  expect(getParticipantBlocks).not.toHaveBeenCalled();
+});
+
+it("only offers to lift a pre-existing all-exhibitions block after promotion", async () => {
+  vi.mocked(getRestrictions).mockResolvedValueOnce({...restrictions, role:"supervisor", participation_full:true});
+  await openRestrictions();
+  fireEvent.click(screen.getByText(translations.en["blocks.unblockAll"]));
+  expect(screen.queryByText(translations.en["blocks.single"])).toBeNull();
+  expect(screen.queryByText(translations.en["blocks.participation"])).toBeNull();
+  expect(screen.queryByRole("textbox", {name:translations.en["exhibitions.reason"]})).toBeNull();
+  fireEvent.click(screen.getByRole("button", {name:"Unblock"}));
+  await waitFor(() => expect(setRestriction).toHaveBeenCalledWith("artist","participation",false));
+});
+
 it.each(["publishing","participation","reporting","account"] as const)("changes only the selected restriction %s", async scope => {
   await openRestrictions();
   fireEvent.click(screen.getByText(translations.en[`blocks.${scope}`]));

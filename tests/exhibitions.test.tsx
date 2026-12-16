@@ -584,6 +584,20 @@ it.each(["en", "ar"] as const)("unblocks a participant outside the first blocks 
   expect(api.blockParticipant).not.toHaveBeenCalled();
 });
 
+it("hides both new block actions for a submission by a promoted supervisor", async () => {
+  state.role = "admin";
+  vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist"}],next_cursor:null});
+  vi.mocked(getRestrictions).mockResolvedValue({
+    role:"supervisor", is_active:true, publishing_blocked:false, reporting_blocked:false, participation_blocked:false,
+  });
+  view("/en/exhibition/event/review");
+  fireEvent.click(await screen.findByRole("button",{name:/Artwork actions/}));
+  await waitFor(()=>expect(screen.queryByText(translations.en["blocks.checkAll"])).toBeNull());
+  expect(getRestrictions).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button",{name:translations.en["exhibitions.block"]})).toBeNull();
+  expect(screen.queryByRole("button",{name:translations.en["blocks.blockAll"]})).toBeNull();
+});
+
 it("keeps the all-exhibition unblock independent of the single-event block", async () => {
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist",blocked_in_exhibition:true}],next_cursor:null});
@@ -645,7 +659,7 @@ it("allows retry without guessing block status or exposing actions on a denied t
   await waitFor(()=>expect(getRestrictions).toHaveBeenCalledTimes(2));
   await waitFor(()=>expect(screen.queryByText(translations.en["blocks.checkAll"])).toBeNull());
   expect(screen.queryByRole("button",{name:/in all exhibitions/i})).toBeNull();
-  expect(screen.getByRole("button",{name:translations.en["exhibitions.block"]})).toBeTruthy();
+  expect(screen.queryByRole("button",{name:translations.en["exhibitions.block"]})).toBeNull();
   expect(setRestriction).not.toHaveBeenCalled();
 });
 
@@ -658,8 +672,8 @@ it("renders a horizontal review identity with avatar and distinct action color h
   expect(screen.getByRole("button",{name:"Approve"}).className).toBe("review-approve");
   expect(screen.getByRole("button",{name:"Reject"}).className).toBe("review-reject");
   fireEvent.click(screen.getByRole("button", {name:/Artwork actions/}));
-  expect(screen.getByRole("button",{name:translations.en["exhibitions.block"]})).toBeTruthy();
   expect(await screen.findByRole("button",{name:"Block in all exhibitions"})).toBeTruthy();
+  expect(screen.getByRole("button",{name:translations.en["exhibitions.block"]})).toBeTruthy();
   expect(screen.queryByRole("button",{name:"Remove from exhibition"})).toBeNull();
   expect(container.querySelector(".exhibition-submission-record")?.getAttribute("data-review")).toBe("true");
   expect(container.querySelector(".exhibition-record-artist img")?.getAttribute("src")).toBe("/artist.png");

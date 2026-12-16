@@ -17,7 +17,8 @@ import { getWork, type FeedWork } from "../works/worksApi";
 import { getSubmissionArtwork, removeExhibitionWork } from "./exhibitionApi";
 import "./exhibitionWorkMenu.css";
 
-function AllExhibitionsAction({ actorId, userId, onSelect }: {
+function AdminBlockActions({ actorId, userId, onSelect, onBlockOne }: {
+  onBlockOne?: () => void;
   actorId: string;
   userId: string;
   onSelect: (state: Restrictions) => void;
@@ -36,11 +37,17 @@ function AllExhibitionsAction({ actorId, userId, onSelect }: {
     return <button type="button" onClick={() => void access.refetch()}>
       <RefreshCw size={17}/>{t("blocks.retryAll")}</button>;
   }
-  return <button type="button" onClick={() => onSelect(access.data)}>
-    {access.data.participation_blocked
-      ? <><CircleCheck size={17}/>{t("blocks.unblockAll")}</>
-      : <><Ban size={17}/>{t("blocks.blockAll")}</>}
-  </button>;
+  const participant = access.data.role === "user";
+  if (!participant && !access.data.participation_blocked) return null;
+  return <>
+    {participant && onBlockOne && <button type="button" onClick={onBlockOne}>
+      <Ban size={17}/>{t("exhibitions.block")}</button>}
+    <button type="button" onClick={() => onSelect(access.data)}>
+      {access.data.participation_blocked
+        ? <><CircleCheck size={17}/>{t("blocks.unblockAll")}</>
+        : <><Ban size={17}/>{t("blocks.blockAll")}</>}
+    </button>
+  </>;
 }
 
 type Props = {
@@ -139,6 +146,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       setError(describeActionError(cause, t, t("exhibitions.failed")));
     } finally { setBusy(false); }
   }
+  const openSingleBlock = block && (() => { setAnchor(null); trigger.current?.focus(); block(); });
   return <div className="exhibition-work-options" onClick={event => event.stopPropagation()}>
     <button type="button" className="exhibition-options-button" aria-expanded={!!anchor}
       aria-label={t("exhibitions.artworkActions") + " · " + item.title} ref={trigger} disabled={disabled || busy}
@@ -150,11 +158,12 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
               ...(anchor.bottom + (manageAll ? 192 : 128) + (canEdit ? 52 : 0) <= window.innerHeight ? {top:anchor.bottom + 4} : {bottom:window.innerHeight - anchor.top + 4})}}>
       {canEdit && <button type="button" onClick={() => void edit()}>
         <Pencil size={17}/>{t("works.editPost")}</button>}
-      {block && <button type="button" onClick={() => { setAnchor(null); trigger.current?.focus(); block(); }}>
+      {openSingleBlock && (!manageAll || item.blocked_in_exhibition) && <button type="button" onClick={openSingleBlock}>
         {item.blocked_in_exhibition
           ? <><CircleCheck size={17}/>{t("blocks.unblockOne")}</>
           : <><Ban size={17}/>{t("exhibitions.block")}</>}</button>}
-      {manageAll && item.user_id && session && <AllExhibitionsAction actorId={session.userId} userId={item.user_id}
+      {manageAll && item.user_id && session && <AdminBlockActions actorId={session.userId} userId={item.user_id}
+        onBlockOne={item.blocked_in_exhibition ? undefined : openSingleBlock}
         onSelect={state => { setAnchor(null); trigger.current?.focus(); setRestrict(state); }}/>}
       {canRemove && <button type="button" className="remove-entry" onClick={() => {
         setAnchor(null); trigger.current?.focus(); setError(""); setReason(""); setConfirm(true);

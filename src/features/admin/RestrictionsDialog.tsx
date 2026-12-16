@@ -22,7 +22,7 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
   const { session } = useAuth();
   const { t, language } = useI18n();
   const client = useQueryClient();
-  const [scope, setScope] = useState<Scope | null>(participationOnly ? "participation" : null);
+  const [selectedScope, setScope] = useState<Scope | null>(participationOnly ? "participation" : null);
   const [selected, setSelected] = useState("");
   const [choice, setChoice] = useState<BlockChoice>();
   const [duration,setDuration] = useState<Duration>();
@@ -40,7 +40,19 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
   // Confirm the exact action selected in the reviewer menu, even if another admin acts.
   const state = participationOnly ?? access.data;
   const canReport = state && ["user", "supervisor"].includes(state.role) && hasPermission(grants, "reports.manage");
-  const canBlockOne = hasPermission(grants, "exhibitions.manage");
+  const canBlockExhibitions = state?.role === "user";
+  const canBlockOne = canBlockExhibitions && hasPermission(grants, "exhibitions.manage");
+  const scopes: Scope[] = participationOnly ? [] : ["publishing"];
+  // Promotions must not strand an existing restriction or allow it to be extended.
+  if (canBlockExhibitions || state?.participation_blocked) scopes.push("participation");
+  if (!participationOnly) {
+    if (canReport) scopes.push("reporting");
+    if (canBlockOne) scopes.push("single");
+    if (state?.account_state !== "unverified" && state?.account_state !== "self_deactivated") {
+      scopes.push("account");
+    }
+  }
+  const scope = selectedScope && scopes.includes(selectedScope) ? selectedScope : null;
   const exhibitions = useInfiniteQuery({
     queryKey: ["participant-blocks", session?.userId, userId],
     queryFn: ({pageParam, signal}) => getParticipantBlocks(userId, pageParam, signal),
@@ -50,14 +62,6 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
   });
   const choices = exhibitions.data?.pages.flatMap(page => page.items) ?? [];
   const exhibition = choices.find(item => item.exhibition_id === selected);
-  const scopes: Scope[] = participationOnly ? ["participation"] : ["publishing", "participation"];
-  if (!participationOnly) {
-    if (canReport) scopes.push("reporting");
-    if (canBlockOne) scopes.push("single");
-    if (state?.account_state !== "unverified" && state?.account_state !== "self_deactivated") {
-      scopes.push("account");
-    }
-  }
   const flags = {
     publishing: state?.publishing_blocked, participation: state?.participation_blocked,
     reporting: state?.reporting_blocked, single: exhibition ? exhibition.reason !== null : undefined,
@@ -67,10 +71,10 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
   const isExhibition = scope === "participation" || scope === "single";
   const current = !blocked ? undefined : scope === "single" ? exhibition?.level ?? "full"
     : state?.participation_full ? "full" : "participation";
-  const level = choice ?? (blocked ? "none" : scope === "single" ? "full" : "participation");
+  const level = !canBlockExhibitions ? "none" : choice ?? (blocked ? "none" : scope === "single" ? "full" : "participation");
   const lifting = isExhibition ? level === "none" : !!blocked && !editDuration;
   const deadline = scope === "single" ? exhibition?.expires_at : scope ? state?.deadlines?.[scope] : null;
-  const ready = !!state && scope && scopes.includes(scope) && typeof blocked === "boolean" &&
+  const ready = !!state && scope && typeof blocked === "boolean" &&
     (lifting || reason.trim().length >= 3);
   const label = blocked && !lifting ? t("blocks.change") : scope === "account" ? t(blocked ? "admin.activate" : "admin.suspend")
     : t(lifting ? "blocks.restore" : blocked ? "blocks.change" : "blocks.block");
@@ -122,7 +126,7 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
     {state && <fieldset disabled={busy} className="restriction-options">
       {scopes.map(key => <label key={key} className="restriction-option">
         <input type="radio" name="scope" checked={scope === key} onChange={() => { setScope(key); setReason(""); setChoice(undefined); setEditDuration(false); setDuration(undefined); setError(""); }}/>
-        <span>{t(`blocks.${key}`)}</span>
+        <span>{t(key === "participation" && !canBlockExhibitions ? "blocks.unblockAll" : `blocks.${key}`)}</span>
         {typeof flags[key] === "boolean" && <small data-blocked={flags[key]}>{t(flags[key] ? "blocks.blocked" : "blocks.allowed")}</small>}
       </label>)}
       {scope === "single" && <>
@@ -141,7 +145,7 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
         {exhibition?.reason && <blockquote dir="auto">{exhibition.reason}</blockquote>}
       </>}
       {scope === "participation" && state.participation_reason && <blockquote dir="auto">{state.participation_reason}</blockquote>}
-      {isExhibition && typeof blocked === "boolean" && <BlockLevelPicker current={current} value={level}
+      {canBlockExhibitions && isExhibition && typeof blocked === "boolean" && <BlockLevelPicker current={current} value={level}
         onChange={next => { setChoice(next); setReason(""); }}/>}
       {blocked && <Deadline until={deadline}/>}
       {blocked && !isExhibition && <button type="button" className="restriction-change-button" aria-expanded={editDuration}
