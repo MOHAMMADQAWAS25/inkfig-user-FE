@@ -45,7 +45,8 @@ export function AdminUsersPage(){
  const canEdit=Boolean(session&&hasPermission(session.permissions,"users.profile.edit"));
  const canRead=Boolean(session&&hasPermission(session.permissions,"users.read"));
  const canChangeRoles=Boolean(session&&hasPermission(session.permissions,"users.role.manage"));const canChangeStatus=Boolean(session&&hasPermission(session.permissions,"users.status.manage"));
- const assignableRoles = session?.role === "system_administrator" ? roles : lowerRoles;
+ const manageableRoles = session?.role === "system_administrator" ? roles : lowerRoles;
+ const assignableRoles: readonly AuthSession["role"][] = manageableRoles.filter(role => role !== "viewer");
  const canManageUser = (user: ManagedUser) => Boolean(session && user.user_id !== session.userId &&
    (session.role === "system_administrator" || (session.role === "admin" && lowerRoles.includes(user.role))));
  const directory=useQuery<ManagedUserPage>({queryKey:["admin-users",scope,page],enabled:canRead && (settledQuery.length === 0 || settledQuery.length >= 3),placeholderData:previous=>previous,
@@ -72,7 +73,10 @@ export function AdminUsersPage(){
      {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger restrictions-trigger" disabled={changing}
        aria-label={t("blocks.title") + ": " + user.full_name} title={t("blocks.title")}
        onClick={()=>setRestricting(user)}><Ban size={17} aria-hidden="true"/></button>}
-    </div><span className={`admin-status ${user.is_active?"active":"suspended"}`}><i/>{t(user.is_active?"admin.active":"admin.suspended")}</span><label className="admin-role-control"><span>{t("admin.roleLabel")}</span><select aria-label={`${t("admin.roleLabel")}: ${user.full_name}`} value={user.role} disabled={!canManage||!canChangeRoles||changing} onChange={event=>setPending({kind:"role",user,role:event.target.value as AuthSession["role"]})}>{(canManage ? assignableRoles : roles).map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><button type="button" disabled={!canManage||!canChangeStatus||changing} className={user.is_active?"admin-suspend":"admin-activate"} onClick={()=>{setStatusReason("");setDuration(undefined);setPending({kind:"status",user,isActive:!user.is_active});}}>{user.is_active?<UserX size={17}/>:<UserCheck size={17}/>}<span>{t(user.is_active?"admin.suspend":"admin.activate")}</span></button></article>})}</div>}
+    </div><span className={`admin-status ${user.is_active?"active":"suspended"}`}><i/>{t(user.is_active?"admin.active":"admin.suspended")}</span><label className="admin-role-control"><span>{t("admin.roleLabel")}</span><select aria-label={`${t("admin.roleLabel")}: ${user.full_name}`} value={user.role} disabled={!canManage||!canChangeRoles||changing} onChange={event=>setPending({kind:"role",user,role:event.target.value as AuthSession["role"]})}>
+      {!assignableRoles.includes(user.role) && <option disabled value={user.role}>{t(`admin.role.${user.role}`)}</option>}
+      {assignableRoles.map(role => <option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}
+    </select></label><button type="button" disabled={!canManage||!canChangeStatus||changing} className={user.is_active?"admin-suspend":"admin-activate"} onClick={()=>{setStatusReason("");setDuration(undefined);setPending({kind:"status",user,isActive:!user.is_active});}}>{user.is_active?<UserX size={17}/>:<UserCheck size={17}/>}<span>{t(user.is_active?"admin.suspend":"admin.activate")}</span></button></article>})}</div>}
    {!loading&&total>PAGE_SIZE&&<nav className="admin-pagination" aria-label={t("admin.pagination")}><button type="button" disabled={page===1} onClick={()=>setPage(current=>current-1)}><ChevronLeft size={18}/><span>{t("admin.previous")}</span></button><span>{t("admin.pageOf").replace("{page}",String(page)).replace("{pages}",String(pageCount))}</span><button type="button" disabled={page===pageCount} onClick={()=>setPage(current=>current+1)}><span>{t("admin.next")}</span><ChevronRight size={18}/></button></nav>}
   </section>
  </section>

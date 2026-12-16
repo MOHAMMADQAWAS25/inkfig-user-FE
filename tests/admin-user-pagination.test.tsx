@@ -204,10 +204,24 @@ it.each(["admin", "system_administrator"])("applies the backend management limit
   const selectors = screen.getAllByRole<HTMLSelectElement>("combobox", {name:/^Role:/});
   expect(selectors.map(select => select.disabled)).toEqual([false, true, role === "admin", role === "admin"]);
   expect(Array.from(selectors[0].options, option => option.value)).toEqual(
-    role === "admin" ? ["viewer", "user", "supervisor"] : ["viewer", "user", "supervisor", "admin", "system_administrator"],
+    role === "admin" ? ["user", "supervisor"] : ["user", "supervisor", "admin", "system_administrator"],
   );
   expect(screen.getAllByRole<HTMLButtonElement>("button", {name:translations.en["admin.suspend"]}).map(button => button.disabled))
     .toEqual([false, true, role === "admin", role === "admin"]);
+});
+
+it.each(["admin", "system_administrator"])("keeps existing viewers manageable without offering Viewer to %s", async role => {
+  auth.role = role;
+  auth.permissions.push("users.role.manage");
+  vi.mocked(getManagedUsersPage).mockResolvedValue({...page, items: [{...user, role: "viewer"}]});
+  mount();
+  const select = await screen.findByRole<HTMLSelectElement>("combobox", {name: "Role: Remote match"});
+  expect(select.disabled).toBe(false);
+  expect(select.value).toBe("viewer");
+  expect(select.selectedOptions[0].disabled).toBe(true);
+  expect(Array.from(select.options).some(option => option.value === "user" && !option.disabled)).toBe(true);
+  fireEvent.change(select, {target: {value: "user"}});
+  expect(await screen.findByText(translations.en["admin.confirmRoleTitle"])).toBeTruthy();
 });
 
 it("changes a global participation restriction to a timed full block",async()=>{
