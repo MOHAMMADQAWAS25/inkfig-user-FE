@@ -177,7 +177,7 @@ export async function getOriginalDownload(workId: string): Promise<string> {
 
 const validatedPhotos = new WeakSet<File>();
 
-export async function uploadWork(input: {typeId:string; secondaryTypeId?:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; resubmittedFromId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onReview?:()=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
+export async function uploadWork(input: {typeId:string; secondaryTypeId?:string; title:string; description:string; links:{label:string;url:string}[]; file:File; poster?:Blob; exhibitionId?:string; resubmittedFromId?:string; videoUploadKey?:string; onVideoPrepared?:(id:string)=>void; photoUploadKey?:string; photoDraftId?:string; onPhotoPrepared?:(id:string)=>void; onUploaded?:(id:string)=>void; onStage?:PublicationStageHandler; onReview?:()=>void; onProgress?:(percent:number|null)=>void; signal?:AbortSignal}): Promise<string> {
   if (input.poster) {
     if (!["video/mp4","video/webm"].includes(input.file.type) || input.file.size < 1 || input.file.size > 6*1024*1024) {
       throw new Error("The compressed video must fit within 6 MiB.");
@@ -202,7 +202,7 @@ export async function uploadWork(input: {typeId:string; secondaryTypeId?:string;
   if (input.photoUploadKey && prepared.photo_state) {
     input.onUploaded?.(prepared.work_id);
     if (prepared.photo_state === "pending_review") input.onReview?.();
-    if (prepared.photo_state === "uploaded") await publishUploadedWork(prepared.work_id, input.signal, true, input.onReview);
+    if (prepared.photo_state === "uploaded") await publishUploadedWork(prepared.work_id, input.signal, true, input.onReview, input.onStage);
     return prepared.work_id;
   }
   if (input.poster && !input.videoUploadKey && !prepared.poster_upload_url) throw new Error("Video upload is temporarily unavailable.");
@@ -218,7 +218,7 @@ export async function uploadWork(input: {typeId:string; secondaryTypeId?:string;
         ? Math.max(0, Math.min(100, Math.floor(100 * received / expected))) : null);
     } : undefined, input.signal)));
   input.onUploaded?.(prepared.work_id);
-  await publishUploadedWork(prepared.work_id, input.signal, input.videoUploadKey ? "video" : Boolean(input.photoUploadKey), input.onReview);
+  await publishUploadedWork(prepared.work_id, input.signal, input.videoUploadKey ? "video" : Boolean(input.photoUploadKey), input.onReview, input.onStage);
   return prepared.work_id;
 }
 
@@ -245,9 +245,10 @@ async function uploadWorkObject(url:string, file:Blob, format?: "raw" | "multipa
   if (!response.ok) throw new Error("Upload failed");
 }
 
+type PublicationStageHandler = (stage: "queued" | "processing") => void;
 type PublicationState = { status: "queued" | "processing" | "pending_review" | "published" };
 
-export async function waitForPublication(id: string, signal?: AbortSignal): Promise<PublicationState["status"]> {
+export async function waitForPublication(id: string, signal?: AbortSignal, onStage?: PublicationStageHandler): Promise<PublicationState["status"]> {
   const startedAt = Date.now();
   const deadline = startedAt + 50 * 60_000;
   while (Date.now() < deadline) {
@@ -260,11 +261,12 @@ export async function waitForPublication(id: string, signal?: AbortSignal): Prom
       `/works/${encodeURIComponent(id)}/publication`, { signal });
     if (data?.status === "pending_review" || data?.status === "published") return data.status;
     if (data?.status !== "queued" && data?.status !== "processing") break;
+    onStage?.(data.status);
   }
   throw new ApiError(503, "Could not confirm publication. Please retry.");
 }
 
-export async function publishUploadedWork(id:string, signal?:AbortSignal, recoverPhoto: boolean | "video" = false, onReview?: () => void):Promise<string> {
+export async function publishUploadedWork(id:string, signal?:AbortSignal, recoverPhoto: boolean | "video" = false, onReview?: () => void, onStage?: PublicationStageHandler):Promise<string> {
   const path = `/works/${encodeURIComponent(id)}/publish?background=true`;
   async function publish(): Promise<void> {
     const result = signal
@@ -274,7 +276,8 @@ export async function publishUploadedWork(id:string, signal?:AbortSignal, recove
     const status = result.data?.status;
     if (status === "pending_review") onReview?.();
     else if (status === "queued" || status === "processing") {
-      if (await waitForPublication(id, signal) === "pending_review") onReview?.();
+      onStage?.(status);
+      if (await waitForPublication(id, signal, onStage) === "pending_review") onReview?.();
     } else throw new ApiError(503, "Could not confirm publication. Please retry.");
   }
   if (recoverPhoto) {

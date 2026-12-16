@@ -8,7 +8,7 @@ import { useMobileViewport } from "../../lib/useMobileViewport";
 import { useArtworkImagePan } from "./useArtworkImagePan";
 import { artworkImageProtection } from "./artworkImageProtection";
 
-export type ArtworkImageLabels = { retry?: string; expand: string; close: string; fit: string; actual: string; failed: string };
+export type ArtworkImageLabels = { retryVideo?: string; retry?: string; expand: string; close: string; fit: string; actual: string; failed: string };
 
 export function ArtworkImageExpand({ url, title, labels, mediaRef }: { mediaRef?: MediaRef; url: string; title: string; labels: ArtworkImageLabels }) {
   const location = useLocation(), navigate = useNavigate();
@@ -32,8 +32,30 @@ function OriginalImage({ active, url, title, labels, onClose, mediaRef }: { medi
   const close = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState(false);
   const mobile = useMobileViewport();
+  const [actual, setActual] = useState(false);
+  const [large, setLarge] = useState(false);
+  const zoomed = !mobile && actual && large;
+  const viewport = useRef<HTMLDivElement>(null);
   const pan = useArtworkImagePan();
   usePageScrollLock(true);
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element || mobile || failed) return;
+    function measure() {
+      const image = pan.image.current;
+      if (image && element) setLarge(image.naturalWidth > element.clientWidth || image.naturalHeight > element.clientHeight);
+    }
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, [mobile, failed, pan.image]);
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element || !zoomed) return;
+    element.scrollLeft = (element.scrollWidth - element.clientWidth) / 2;
+    element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+    element.focus({ preventScroll: true });
+  }, [zoomed]);
   useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const node = dialog.current; node?.showModal(); close.current?.focus({ preventScroll: true });
@@ -41,7 +63,10 @@ function OriginalImage({ active, url, title, labels, onClose, mediaRef }: { medi
   }, []);
   return createPortal(<dialog ref={dialog} className="artwork-original-dialog" data-closing={!active} aria-label={title} aria-modal="true" onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()} onTouchCancel={event => event.stopPropagation()} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <button className="artwork-original-close" ref={close} type="button" aria-label={labels.close} title={labels.close} onClick={onClose}><X size={23}/></button>
-    <div className="artwork-original-viewport" data-artwork-pan={mobile || undefined}
+    {!mobile && large && !failed && <button type="button" className="artwork-scale-toggle"
+      onClick={() => setActual(value => !value)}>{zoomed ? labels.fit : labels.actual}</button>}
+    <div className="artwork-original-viewport" ref={viewport} data-actual={zoomed || undefined}
+      tabIndex={zoomed ? 0 : undefined} data-artwork-pan={mobile || undefined}
       onPointerDown={mobile ? pan.start : undefined} onPointerMove={mobile ? pan.move : undefined}
       onPointerUp={mobile ? pan.end : undefined} onPointerCancel={mobile ? pan.end : undefined}
       onLostPointerCapture={mobile ? pan.end : undefined}
@@ -49,6 +74,11 @@ function OriginalImage({ active, url, title, labels, onClose, mediaRef }: { medi
       {failed ? <div role="status">{labels.failed}
         {labels.retry && <button type="button" className="text-button" onClick={() => setFailed(false)}>{labels.retry}</button>}
       </div> : <img {...artworkImageProtection} className="artwork-original-image" ref={pan.image}
+        onLoad={event => {
+          const image = event.currentTarget;
+          if (viewport.current) setLarge(image.naturalWidth > viewport.current.clientWidth || image.naturalHeight > viewport.current.clientHeight);
+        }}
+        onClick={!mobile && large ? () => setActual(value => !value) : undefined}
         style={mobile && pan.view.scale > 1 ? { transform: `translate(${pan.view.x}px,${pan.view.y}px) scale(${pan.view.scale})` } : undefined} src={fresh?.image_url ?? url} alt={title} decoding="async" onError={() => retry(() => setFailed(true))}/>}
     </div>
   </dialog>, document.body);

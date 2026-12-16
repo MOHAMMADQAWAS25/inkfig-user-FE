@@ -1,3 +1,4 @@
+import { ApiError } from "../src/api/httpClient";
 import { TransferInterrupted } from "../src/features/works/uploadTransport";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,11 +8,11 @@ import { I18nProvider } from "../src/i18n/I18nProvider";
 import { VideoUploadProvider, useVideoUpload } from "../src/features/works/VideoUploadProvider";
 import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
 import { encodeVideo } from "../src/features/works/backgroundVideoUpload";
-import { getWork, publishUploadedWork, uploadWork } from "../src/features/works/worksApi";
+import { getWork, publishUploadedWork, uploadWork, waitForPublication } from "../src/features/works/worksApi";
 
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { userId: "owner" } }) }));
 vi.mock("../src/features/works/worksApi", () => ({
-  getWork: vi.fn(), publishUploadedWork: vi.fn(), uploadWork: vi.fn(),
+  getWork: vi.fn(), waitForPublication: vi.fn(), publishUploadedWork: vi.fn(), uploadWork: vi.fn(),
 }));
 vi.mock("../src/features/works/backgroundVideoUpload", async importOriginal => ({
   ...await importOriginal<typeof import("../src/features/works/backgroundVideoUpload")>(),
@@ -65,7 +66,7 @@ it("converts even a small untrimmed MOV and retries an uncertain publish without
   expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ file: clip }));
   expect(encodeVideo).toHaveBeenCalledTimes(1);
   expect(getWork).not.toHaveBeenCalled();
-  expect(publishUploadedWork).toHaveBeenCalledWith("already-staged", expect.any(AbortSignal), "video", expect.any(Function));
+  expect(publishUploadedWork).toHaveBeenCalledWith("already-staged", expect.any(AbortSignal), "video", expect.any(Function), expect.any(Function));
   unmount();
 });
 
@@ -129,7 +130,7 @@ it("sends the exhibition with a new video and retries the same upload", async ()
   expect(getEligibleExhibitions).toHaveBeenCalledTimes(1);
   expect(uploadWork).toHaveBeenCalledTimes(1);
   expect(getWork).not.toHaveBeenCalled();
-  expect(publishUploadedWork).toHaveBeenCalledWith("exhibition-draft", expect.any(AbortSignal), "video");
+  expect(publishUploadedWork).toHaveBeenCalledWith("exhibition-draft", expect.any(AbortSignal), "video", undefined, expect.any(Function));
   unmount();
 });
 
@@ -211,4 +212,25 @@ it("bounds automatic photo retries and restores draft text without retaining the
     expect(restored).not.toHaveProperty("file");
     expect(manager.takePhotoDraft("show", "prev")).toBeUndefined();
   } finally { unmount(); vi.useRealTimers(); }
+});
+
+it("only checks status after an accepted upload loses its connection", async () => {
+  vi.mocked(encodeVideo).mockResolvedValueOnce(clip);
+  vi.mocked(uploadWork).mockImplementationOnce(async input => {
+    input.onUploaded?.("accepted");
+    input.onStage?.("queued");
+    throw new ApiError(0, "");
+  });
+  vi.mocked(waitForPublication).mockResolvedValueOnce("published");
+  const { unmount } = render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
+    <I18nProvider><VideoUploadProvider><Form /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  fireEvent.click(screen.getByText("Publish clip"));
+  await screen.findByText(/Connection interrupted/);
+  fireEvent(window, new Event("online"));
+  await screen.findByText("Your video is now live.");
+  expect(uploadWork).toHaveBeenCalledTimes(1);
+  expect(publishUploadedWork).not.toHaveBeenCalled();
+  expect(waitForPublication).toHaveBeenCalledWith("accepted", expect.any(AbortSignal), expect.any(Function));
+  unmount();
 });

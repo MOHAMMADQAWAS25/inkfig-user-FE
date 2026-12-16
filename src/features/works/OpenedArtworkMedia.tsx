@@ -26,6 +26,7 @@ export function OpenedArtworkMedia({ work, t, variant, readOnly }: {
     failureLabel={t("feed.imageFailed")}
     imageLabels={{
       retry: t("media.retryImage"),
+      retryVideo: t("feed.retry"),
       expand: t("artwork.viewOriginal"),
       close: t("artwork.closeOriginal"),
       fit: t("artwork.fitImage"),

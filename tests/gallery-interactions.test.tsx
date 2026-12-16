@@ -749,7 +749,7 @@ describe("upload preview and card reset",()=>{
     expect(uploadWork).toHaveBeenCalledTimes(1);
     expect(uploadWork).toHaveBeenCalledWith(expect.objectContaining({ exhibitionId: "event" }));
     fireEvent.click(screen.getByRole("button", {name:translations.en["feed.retry"]}));
-    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work", expect.any(AbortSignal), true));
+    await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work", expect.any(AbortSignal), true, undefined, expect.any(Function)));
     await screen.findByText(translations.en["exhibitions.submitted"]);
     expect(uploadWork).toHaveBeenCalledTimes(1);
     expect(getEligibleExhibitions).toHaveBeenCalledExactlyOnceWith(0,"event");

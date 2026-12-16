@@ -10,7 +10,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { getEligibleExhibitions } from "../exhibitions/exhibitionApi";
 import { encodeVideo, needsVideoEncoding, sendLocalVideo, VideoPreparationError, type VideoUploadInput } from "./backgroundVideoUpload";
-import { publishUploadedWork, uploadWork } from "./worksApi";
+import { publishUploadedWork, uploadWork, waitForPublication } from "./worksApi";
 import { isMovSource, isMkvSource } from "./videoSource";
 import { WorkImageDimensionsError } from "./workImageDimensions";
 import { ContentReviewNotice } from "./ContentReviewNotice";
@@ -19,9 +19,9 @@ import "./videoUploadToast.css";
 export const VIDEO_ARTWORK_PUBLISHED = "inkfig:video-artwork-published";
 export type VideoArtworkPublished = { ownerId: string; workId: string; exhibitionId?: string };
 
-type Phase = "offline" | "reconnecting" | "preparing" | "compressing" | "uploading" | "publishing" | "success" | "error";
+type Phase = "queued" | "offline" | "reconnecting" | "preparing" | "compressing" | "uploading" | "publishing" | "success" | "error";
 const phaseLabel = {
-  offline: "media.waitOnline", reconnecting: "media.retryTransfer",
+  queued: "media.queued", offline: "media.waitOnline", reconnecting: "media.retryTransfer",
   preparing: "works.backgroundPreparing", compressing: "works.backgroundCompressing",
   uploading: "works.backgroundUploading", publishing: "works.backgroundPublishing",
   success: "works.backgroundSuccess", error: "works.backgroundFailed",
@@ -40,6 +40,7 @@ function draftFrom({ title, description, typeId, secondaryTypeId, links, exhibit
 
 type Job = {
   retries?: number;
+  acknowledged?: "queued" | "processing";
   ownerId: string;
   key: string;
   input: ArtworkUploadInput;
@@ -129,23 +130,27 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       const onProgress = (progress: number | null) => show({ phase: "uploading", progress });
       let pendingReview = false;
       const onReview = () => { pendingReview = true; };
+      const onStage = (stage: "queued" | "processing") => {
+        if (job.acknowledged === stage) return;
+        job.acknowledged = stage;
+        show({ phase: stage === "queued" ? "queued" : "publishing" });
+      };
       if (!job.publishedId) {
-        if (job.draftId && (videoInput ? !job.videoReconcile : !job.photoReconcile)) {
+        if (job.draftId && job.acknowledged) {
+          // An accepted job needs only a status check after a connection drop.
+          show({ phase: job.acknowledged === "queued" ? "queued" : "publishing" });
+          const status = await waitForPublication(job.draftId, signal, onStage);
+          if (status === "pending_review" && !job.input.exhibitionId) onReview();
+          job.publishedId = job.draftId;
+        } else if (job.draftId && (videoInput ? !job.videoReconcile : !job.photoReconcile)) {
           show({ phase: "publishing" });
-          if (!videoInput) {
-            job.publishedId = job.input.exhibitionId
-              ? await publishUploadedWork(job.draftId, signal, true)
-              : await publishUploadedWork(job.draftId, signal, true, onReview);
-          } else {
-            job.publishedId = job.input.exhibitionId
-              ? await publishUploadedWork(job.draftId, signal, "video")
-              : await publishUploadedWork(job.draftId, signal, "video", onReview);
-          }
+          job.publishedId = await publishUploadedWork(job.draftId, signal, videoInput ? "video" : true,
+            job.input.exhibitionId ? undefined : onReview, onStage);
         } else {
           show({ phase: "uploading", progress: null });
           job.publishedId = videoInput && localReview && !job.input.exhibitionId
             ? await sendLocalVideo(videoInput, job.prepared, job.key, signal, onProgress, () => show({ phase: "publishing" }))
-            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, onReview, videoUploadKey: videoInput ? job.key : undefined, onVideoPrepared: id => {
+            : await uploadWork({ ...job.input, file: job.prepared, signal, onProgress, onReview, onStage, videoUploadKey: videoInput ? job.key : undefined, onVideoPrepared: id => {
                 job.draftId = id;
                 job.videoReconcile = true;
               }, photoUploadKey: videoInput ? undefined : job.key, photoDraftId: videoInput ? undefined : job.draftId, onPhotoPrepared: id => {
@@ -189,6 +194,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           controller.abort();
           return;
         }
+        if (error instanceof ApiError && error.status !== 0) job.acknowledged = undefined;
         let recovery: Recovery = "retry";
         let message = describeActionError(error, t, error instanceof Error ? error.message :
           t(videoInput ? "works.backgroundFailed" : "works.photoFailed"));
@@ -273,6 +279,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
 
   function dismiss() {
     window.clearTimeout(timer.current);
+    current.current?.controller?.abort();
     current.current = null;
     recoveryDraft.current = null;
     setToast(null);
@@ -337,7 +344,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           </div>}
           {toast.phase === "error" && recovery && recovery !== "dismiss" &&
             <button type="button" className="text-button" onClick={() => recover(recovery)}>{t(recoveryLabel[recovery])}</button>}
-          {((recovery === "retry" && !current.current?.draftId) || toast.phase === "offline") &&
+          {(recovery === "retry" || toast.phase === "offline") && !current.current?.draftId &&
             <button type="button" className="text-button" onClick={() => recover("photo")}>{t("media.restoreDraft")}</button>}
         </div>
         {(toast.phase === "success" || toast.phase === "error" || toast.phase === "offline" || toast.phase === "reconnecting") && <button type="button" className="icon-button"

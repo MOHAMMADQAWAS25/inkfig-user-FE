@@ -25,7 +25,8 @@ it.each(["published", "pending_review"])("polls after a single publish until %s"
     .mockResolvedValueOnce({status:202, data:{status:"queued"}})
     .mockResolvedValueOnce({status:200, data:{status:"processing"}})
     .mockResolvedValueOnce({status:200, data:{status}});
-  const result = publishUploadedWork("work", undefined, "video", onReview);
+  const onStage = vi.fn();
+  const result = publishUploadedWork("work", undefined, "video", onReview, onStage);
   await vi.advanceTimersByTimeAsync(3999);
   expect(requestJson).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(1);
@@ -34,6 +35,7 @@ it.each(["published", "pending_review"])("polls after a single publish until %s"
     ["POST", "/works/work/publish?background=true"],
     ["GET", "/works/work/publication"], ["GET", "/works/work/publication"],
   ]);
+  expect(onStage.mock.calls).toEqual([["queued"], ["processing"]]);
   expect(onReview).toHaveBeenCalledTimes(status === "pending_review" ? 1 : 0);
   expect(vi.getTimerCount()).toBe(0);
 });

@@ -149,7 +149,7 @@ function ArtworkPageMediaSource({ mediaRef, renew = failed => failed(), url, tit
     {failed ? <div className="artwork-page-media-error" role="status">{failureLabel}
         {imageLabels?.retry && <button type="button" className="text-button" onClick={() => {
           preview.reset(); setFailed(false); setReady(false);
-        }}>{imageLabels.retry}</button>}
+        }}>{isVideo ? imageLabels.retryVideo ?? imageLabels.retry : imageLabels.retry}</button>}
       </div>
       : mimeType.startsWith("video/")
         ? <video className={imageClass} style={videoSize} src={url} poster={poster} aria-label={title} controls autoPlay={!readOnly && !saving} playsInline preload={readOnly || saving ? "none" : "auto"} onLoadedMetadata={event => { const { videoWidth, videoHeight } = event.currentTarget; setReady(true); setNatural({width:videoWidth,height:videoHeight}); onDimensions?.(videoWidth,videoHeight); }} onError={() => renew(() => setFailed(true))} />
