@@ -22410,3 +22410,20 @@ Production build, sign-up and exhibition tests, and all 63 foundation checks pas
 
 ### Deployment and Git
 Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.
+
+## 2026-12-17 - Refine mobile visitor profile actions
+
+### Request and changes
+Add a 22 px gap after Follow or Unfollow for admins viewing someone else's profile. On mobile, keep Report to the right of Follow or Unfollow whenever both actions are available.
+
+### Repositories and files
+inkfig-user-FE. ProfilePage.tsx and styles.css.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build and all 18 related tests passed. Chrome checked the layout at 320, 390, 650 and 1440 px, including RTL.
+
+### Deployment and Git
+Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.

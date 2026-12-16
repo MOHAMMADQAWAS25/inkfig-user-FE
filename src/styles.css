@@ -3058,3 +3058,13 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .exhibition-artwork-card:has(> .media-retry-control) { position: relative; }
 .exhibition-artwork-card > .media-retry-control { inset-block-start: 90px; inset-inline-end: 50%; }
 @media (max-width: 1100px) { .exhibition-artwork-card > .media-retry-control { inset-inline-end: 0; } }
+
+@media (max-width: 650px) {
+  .profile-intro .profile-visitor-actions[data-admin-view] { margin-block-end: 22px; }
+  .profile-intro .profile-visitor-actions:has(> .profile-report-button) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    direction: ltr;
+  }
+  .profile-visitor-actions > .profile-follow-button { min-width: 0; }
+}
