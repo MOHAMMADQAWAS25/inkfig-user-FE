@@ -5,13 +5,12 @@ import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { ArrowLeft, KeyRound, Layers, ShieldCheck, UserRound, MailCheck, Shield, UserRoundPen, X, TriangleAlert, Mail } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
-import { Gauge } from "lucide-react";
-import { setDataSaver, useDataSaver, useNetworkDataSaver } from "../../lib/mediaPreference";
+import { DataSaverSettings } from "./DataSaverSettings";
 import { ThemeToggle } from "../../theme/ThemeToggle";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { useAuth } from "../auth/AuthContext";
@@ -34,9 +33,7 @@ export function SettingsPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { language, t } = useI18n();
-  const saving = useDataSaver(true);
-  const networkSaving = useNetworkDataSaver();
-  const automatic = networkSaving && !saving;
+  const { hash } = useLocation();
   const { session, setSession, signOut } = useAuth();
   const [section, setSection] = useState<Section>(() => searchParams.get("section") === "security" ? "security" : "profile");
   const [profile, setProfile] = useState(blankProfile);
@@ -76,6 +73,14 @@ export function SettingsPage() {
     return () => window.clearInterval(timer);
   }, [cooldown > 0]);
 
+  // A browser preference can outlast sign-out. Guests only get the device control.
+  if (!session && hash === "#data-saver") return <main className="app-page-with-sidebar settings-page">
+    <AppSidebar />
+    <section className="settings-panel device-preferences">
+      <h1>{t("nav.settings")}</h1>
+      <DataSaverSettings />
+    </section>
+  </main>;
   if (!session) return <Navigate replace to={`/${language}/login`} />;
   const notify = (nextMessage: string) => { showActionSuccess(nextMessage); setError(""); };
   const fail = (nextError: string) => setError(nextError);
@@ -223,12 +228,7 @@ export function SettingsPage() {
       <div className="settings-preferences" role="group" aria-label={t("home.preferences")}>
         <ThemeToggle showLabel />
         <LanguageToggle showLabel />
-        <button type="button" className="icon-button media-saver-toggle" aria-pressed={saving} aria-describedby="media-saver-help"
-          onClick={() => setDataSaver(!saving)}>
-          <Gauge size={19} aria-hidden="true" />
-          <span>{t("media.saver")} · {t(automatic ? "media.automatic" : saving ? "media.on" : "media.off")}</span>
-        </button>
-        <small id="media-saver-help" className="media-saver-help">{t(automatic ? "media.autoHelp" : "media.saverHelp")}</small>
+        <DataSaverSettings />
       </div>
     </aside>
     <section className="settings-panel">

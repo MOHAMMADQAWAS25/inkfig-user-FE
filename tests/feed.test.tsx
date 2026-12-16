@@ -1,4 +1,5 @@
 import React, { type ReactNode } from "react";
+import { setDataSaver } from "../src/lib/mediaPreference";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -388,12 +389,15 @@ describe("sentinel and media", () => {
     fireEvent.error(original);
     expect(screen.getByLabelText("Art 1: Unavailable")).toBeTruthy();
   });
-  it("uses lazy decoding and lower quality on Save-Data", () => {
+  it("uses lazy decoding and lower quality on Save-Data in Automatic mode", () => {
+    setDataSaver("automatic");
     Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true } });
     render(<LazyImage work={work(1)} width={400} failureLabel="Unavailable" />);
     const image = screen.getByAltText("Art 1");
     expect(image.getAttribute("loading")).toBe("lazy"); expect(image.getAttribute("decoding")).toBe("async");
     expect(image.getAttribute("srcset")).not.toContain("736w");
+    act(() => setDataSaver("off"));
+    expect(image.getAttribute("srcset")).toContain("736w");
     Object.defineProperty(navigator, "connection", { configurable: true, value: undefined });
   });
   it("keeps DOM bounded with 10,000 items and exposes retry, empty and end states", () => {

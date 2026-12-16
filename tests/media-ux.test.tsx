@@ -7,7 +7,7 @@ import { VideoCardPreview } from "../src/features/works/VideoCardPreview";
 import { setDataSaver } from "../src/lib/mediaPreference";
 
 afterEach(() => {
-  act(() => setDataSaver(false));
+  act(() => setDataSaver("off"));
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -19,7 +19,7 @@ it("uses only the provided exhibition variants, caps data saver, and recovers th
     imageLabels={{retry:"Retry",expand:"Open",close:"Close",fit:"Fit",actual:"Actual",failed:"Error"}}/></MemoryRouter>);
   const image = screen.getByAltText("Pic");
   expect(image.getAttribute("srcset")).toContain("/marked-736");
-  act(() => setDataSaver(true));
+  act(() => setDataSaver("on"));
   expect(image.getAttribute("srcset")).toBe("/marked-236 236w, /marked-474 474w");
   fireEvent.error(image);
   expect(image.hasAttribute("srcset")).toBe(false);
@@ -63,7 +63,7 @@ it("allows only one preview, releases it offscreen and prevents hover playback w
   expect(container.querySelector("video")?.getAttribute("src")).toBe("/two");
   act(() => observe([{ isIntersecting:false }]));
   expect(container.querySelector("video")).toBeNull();
-  act(() => setDataSaver(true));
+  act(() => setDataSaver("on"));
   hover(0);
   expect(container.querySelector("video")).toBeNull();
   unmount();

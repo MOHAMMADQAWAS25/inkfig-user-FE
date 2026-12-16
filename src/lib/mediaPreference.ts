@@ -6,14 +6,21 @@ type Network = EventTarget & { saveData?: boolean; effectiveType?: string };
 function network() {
   return (navigator as Navigator & { connection?: Network }).connection;
 }
-function readPreference() {
-  try { return localStorage.getItem(key) === "1"; } catch { return false; }
+export type DataSaverMode = "off" | "on" | "automatic";
+function readPreference(): DataSaverMode {
+  try {
+    const value = localStorage.getItem(key);
+    // Keep existing explicit on/off choices. Missing or invalid values default to off.
+    if (value === "1") return "on";
+    if (value === "automatic") return "automatic";
+  } catch { /* Storage can be disabled. */ }
+  return "off";
 }
-let enabled = readPreference();
+let mode = readPreference();
 function notify() { listeners.forEach(listener => listener()); }
 function sync(event: StorageEvent) {
   if (event.key === key || event.key === null) {
-    enabled = readPreference();
+    mode = readPreference();
     notify();
   }
 }
@@ -31,9 +38,10 @@ function subscribe(listener: () => void) {
     }
   };
 }
-export function setDataSaver(value: boolean) {
-  enabled = value;
-  try { localStorage.setItem(key, value ? "1" : "0"); } catch { /* Keep the tab preference. */ }
+export function setDataSaver(value: DataSaverMode) {
+  mode = value;
+  const stored = value === "automatic" ? value : value === "on" ? "1" : "0";
+  try { localStorage.setItem(key, stored); } catch { /* Keep the tab preference. */ }
   notify();
 }
 function networkSavesData() {
@@ -41,13 +49,13 @@ function networkSavesData() {
   return !!connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType ?? "");
 }
 function constrained() {
-  return enabled || networkSavesData();
+  return mode === "on" || (mode === "automatic" && networkSavesData());
 }
-export function useNetworkDataSaver() {
-  return useSyncExternalStore(subscribe, networkSavesData);
+export function useDataSaverMode() {
+  return useSyncExternalStore(subscribe, () => mode);
 }
-export function useDataSaver(manualOnly = false) {
-  return useSyncExternalStore(subscribe, manualOnly ? () => enabled : constrained);
+export function useDataSaver() {
+  return useSyncExternalStore(subscribe, constrained);
 }
 
 export function previewCandidates<T extends {w: number}>(variants: readonly T[], saving: boolean) {

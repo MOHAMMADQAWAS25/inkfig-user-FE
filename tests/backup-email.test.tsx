@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
@@ -103,7 +103,9 @@ it("requires a fresh explicit destination choice each time Settings recovery ope
   fireEvent.click(screen.getByRole("button", { name: "Forgot your password?" }));
   await screen.findByRole("radio", { name: /Backup email/ });
   expect(requestPasswordReset).toHaveBeenLastCalledWith(profile.email, undefined);
-  expect(screen.getAllByRole("radio").every(input => !(input as HTMLInputElement).checked)).toBe(true);
+  const destinations = within(screen.getByRole("dialog", { name: "Reset password" })).getAllByRole<HTMLInputElement>("radio");
+  expect(destinations).toHaveLength(2);
+  expect(destinations.every(input => !input.checked)).toBe(true);
 });
 
 it("localizes the optional security section in Arabic", () => {
