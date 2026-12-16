@@ -21140,3 +21140,38 @@ Direct Cloudflare frontend release 7b87477a-4617-4d62-94ac-92df594e7dd2. No back
 ### Notes
 
 Only Other was populated during the live check. The regular group case was tested in the frontend suite.
+
+## 2026-12-16 - Stabilize mobile home scrolling and round banner transitions
+
+### Request
+Apply the two approved local phone preview changes to main.
+
+### Changes
+Keep the mobile homepage feed's rendering window steady while the browser toolbar changes height. Clip both slides to the same rounded frame throughout the crossfade.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/feed/Feed.tsx, src/features/home/HomePage.tsx, and src/features/home/homeTypographyHero.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Mobile homepage only. No permission changes.
+
+### Frontend
+Use a stable results height on phones and retain native scrolling, carousel navigation, and autoplay.
+
+### Verification
+The main-based production build passed with the existing bundle-size warning. All 129 Node and 706 Vitest tests passed. The local preview passed Chrome checks for transitions and simulated browser-height changes in English and Arabic, including phone landscape. Physical phone verification is pending.
+
+### Deployment
+Normal frontend deployment runs from main. No backend or migration deployment.
+
+### Git
+Ported the approved preview commit f3e0485 onto main and pushed through the standard workflow.

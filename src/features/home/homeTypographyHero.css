@@ -376,7 +376,15 @@
   .hero-stage::before, .hero-stage::after { height: 53%; width: 104%; }
 }
 @media (max-width:720px) {
-  .home-hero-slides { min-block-size: 0; margin-block-end: 12px; border-radius: 18px; }
+  .home-hero-slides {
+    --hero-radius: 18px;
+    min-block-size: 0;
+    margin-block-end: 12px;
+    border-radius: var(--hero-radius);
+    /* Clip the entire crossfade, including independently painted slides. */
+    clip-path: inset(0 round var(--hero-radius));
+  }
+  .home-hero-slides ~ .home-feed-results { min-block-size: calc(100svh - 150px); }
   .home-hero-slides > section {
     grid-template-columns: 100%;
     grid-template-rows: auto 1fr;

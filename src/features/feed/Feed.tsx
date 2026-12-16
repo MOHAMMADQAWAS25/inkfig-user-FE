@@ -14,6 +14,7 @@ type FeedProps = {
   loadMore: () => void; retry: () => void; emptyMessage: string;
   renderItem: (work: FeedWork, width: number, priority: boolean, deferMedia: boolean) => ReactNode;
   prioritizeFirstRow?: boolean;
+  stableViewportHeight?: boolean;
   restoreScroll?: boolean;
   /** Optional, always-mounted detail block; ordinary feeds keep their existing geometry. */
   featured?: { key: string; content: ReactNode; minWidth?: number };
@@ -21,7 +22,7 @@ type FeedProps = {
 };
 
 /** Window-scroll virtualization with one frame-coalesced measurement per scroll burst. */
-export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", listMaxWidth = 470, loading, loadingMore, error, hasNextPage, loadMore, retry, emptyMessage, renderItem, prioritizeFirstRow = false, restoreScroll = true, featured, label }: FeedProps) {
+export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", listMaxWidth = 470, loading, loadingMore, error, hasNextPage, loadMore, retry, emptyMessage, renderItem, prioritizeFirstRow = false, stableViewportHeight = false, restoreScroll = true, featured, label }: FeedProps) {
   const { language, t } = useI18n();
   const active = useRouteActivity();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -118,15 +119,19 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
     if (!active) return;
     let frame: number | undefined;
     let measuredBucket = NaN, lastHeight = 0;
+    // The mobile home feed already buffers two screens in each direction.
+    // Keep that window steady as the browser's toolbar expands and collapses.
+    const initialHeight = window.innerHeight;
     const measure = () => {
       frame = undefined;
       if (document.hidden) return;
       const scroll = window.scrollY;
       if (restored.current) lastScroll.current = scroll;
-      const step = Math.max(128, Math.floor(window.innerHeight / 2));
+      const height = stableViewportHeight ? initialHeight : window.innerHeight;
+      const step = Math.max(128, Math.floor(height / 2));
       const bucket = Math.floor(scroll / step);
-      if (bucket !== measuredBucket || window.innerHeight !== lastHeight) {
-        measuredBucket = bucket; lastHeight = window.innerHeight;
+      if (bucket !== measuredBucket || height !== lastHeight) {
+        measuredBucket = bucket; lastHeight = height;
         const top = -(containerRef.current?.getBoundingClientRect().top ?? 0);
         // Two screens in each direction, with a practical minimum for small windows.
         // Round outwards so a half-screen scroll never outruns the rendered buffer.
@@ -143,7 +148,7 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
     const resume = () => { measuredBucket = NaN; schedule(); };
     measure();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", resume);
+    if (!stableViewportHeight) window.addEventListener("resize", resume);
     document.addEventListener("visibilitychange", resume);
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
@@ -151,7 +156,7 @@ export const Feed = memo(function Feed({ items, cacheKey, layout = "masonry", li
       window.removeEventListener("resize", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [width, cacheKey, positions, active]);
+  }, [width, cacheKey, positions, active, stableViewportHeight]);
 
   // Give the first row a head start only on a fresh home feed. Keep every
   // measured card and its controls mounted while waiting for those images.

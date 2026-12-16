@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useScrollHeader } from "./useScrollHeader";
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { prepareHomeFeedScroll } from "./homeFeedScroll";
 import { useWheelGlide } from "../layout/useWheelGlide";
 import { HomeTypographyHero } from "./HomeTypographyHero";
@@ -31,6 +32,7 @@ import { SmoothDetails } from "../layout/SmoothDetails";
 
 export function HomePage() {
   useScrollHeader();
+  const mobile = useMobileViewport();
   const { session, signOut } = useAuth();
   const { language, t } = useI18n();
   const { data: availableTypes, isSuccess, isFetchedAfterMount } = useQuery({
@@ -171,7 +173,7 @@ export function HomePage() {
           <Feed key={feed.cacheKey} restoreScroll={false} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
             error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
             emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
-            prioritizeFirstRow renderItem={renderCard} />
+            prioritizeFirstRow stableViewportHeight={mobile} renderItem={renderCard} />
         </div>
 
       </section>
