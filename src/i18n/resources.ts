@@ -909,6 +909,7 @@ const en = {
   "reports.workDeleted": "Post deleted and action recorded on the report.",
   "reports.userSuspended": "Account suspended and action recorded on the report.",
   "reports.actionFailed": "The requested action could not be completed.",
+  "reports.actionConflict": "This report changed. Review its current status before trying again.",
   "reports.loadMore": "Load more reports",
 } as const;
 
@@ -1823,6 +1824,7 @@ const ar: Record<TranslationKey, string> = {
   "reports.workDeleted": "تم حذف المنشور وتسجيل الإجراء في البلاغ.",
   "reports.userSuspended": "تم إيقاف الحساب وتسجيل الإجراء في البلاغ.",
   "reports.actionFailed": "تعذر تنفيذ الإجراء المطلوب.",
+  "reports.actionConflict": "تغيّر هذا البلاغ. راجع حالته الحالية قبل المحاولة مجددًا.",
   "reports.loadMore": "تحميل المزيد من البلاغات",
 };
 

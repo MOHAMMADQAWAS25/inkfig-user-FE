@@ -9,9 +9,9 @@ import { getWebSocketTicket } from "../src/features/notifications/notificationAp
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
 import { AdminReportsPage } from "../src/features/admin/AdminReportsPage";
 import { getContentReview } from "../src/features/reports/contentReviewApi";
-import { getPendingReportCount, getReports, reviewReport, setReporterRestriction, type ReportItem } from "../src/features/reports/reportsApi";
+import { deleteReportedArtwork, getPendingReportCount, getReports, reviewReport, setReporterRestriction, type ReportItem } from "../src/features/reports/reportsApi";
 import { translations } from "../src/i18n/resources";
-import { deleteWorkAsModerator, getWork } from "../src/features/works/worksApi";
+import { getWork } from "../src/features/works/worksApi";
 import { getPublicProfile } from "../src/features/profile/profileApi";
 
 const state=vi.hoisted(()=>({permissions:["reports.manage"] as string[],language:"en" as "en"|"ar"}));
@@ -20,11 +20,11 @@ vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:state.language,t
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/notifications/useNotificationInbox",()=>({useNotificationInbox:()=>({items:[],unread:0,loading:false,cursor:null,loadingMore:false})}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[]}),getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
-vi.mock("../src/features/reports/reportsApi",()=>({getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),setReporterRestriction:vi.fn()}));
+vi.mock("../src/features/reports/reportsApi",()=>({getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),deleteReportedArtwork:vi.fn(),suspendReportedUser:vi.fn(),setReporterRestriction:vi.fn()}));
 vi.mock("../src/features/reports/contentReviewApi", async importOriginal => ({
   ...await importOriginal<typeof import("../src/features/reports/contentReviewApi")>(), getContentReview: vi.fn(), decideContentReview: vi.fn() }));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfilesPage:vi.fn()}));
-vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn(),deleteWorkAsModerator:vi.fn()}));
+vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn()}));
 vi.mock("../src/features/admin/administrationApi",()=>({setManagedUserStatus:vi.fn()}));
 
 class Socket {
@@ -488,8 +488,11 @@ it("requires a moderator-written deletion reason instead of forwarding private r
   expect(confirm.disabled).toBe(true);
   fireEvent.change(dialog.getByRole("textbox"), {target: {value: "  Copyright violation confirmed.  "}});
   fireEvent.click(confirm);
-  await waitFor(() => expect(deleteWorkAsModerator).toHaveBeenCalledWith("work", "Copyright violation confirmed."));
-  expect(reviewReport).toHaveBeenCalledWith("report", "actioned");
+  await waitFor(() => expect(deleteReportedArtwork).toHaveBeenCalledWith("report", "Copyright violation confirmed."));
+  await waitFor(() => expect(screen.queryByRole("button", { name: translations.en["reports.markReviewed"] })).toBeNull());
+  expect(screen.queryByRole("button", { name: translations.en["reports.dismiss"] })).toBeNull();
+  expect(screen.queryByRole("button", { name: label })).toBeNull();
+  expect(reviewReport).not.toHaveBeenCalled();
 });
 
 it("requires a reason of 3 to 255 characters for deletion from Reports", async () => {
@@ -512,7 +515,7 @@ it("requires a reason of 3 to 255 characters for deletion from Reports", async (
   fireEvent.change(reason, {target:{value:"abc"}});
   expect(confirm.disabled).toBe(false);
   fireEvent.click(confirm);
-  await waitFor(() => expect(deleteWorkAsModerator).toHaveBeenCalledWith("work", "abc"));
+  await waitFor(() => expect(deleteReportedArtwork).toHaveBeenCalledWith("report", "abc"));
 });
 
 it("ends the live session on revocation without reconnecting or refreshing counters", async () => {

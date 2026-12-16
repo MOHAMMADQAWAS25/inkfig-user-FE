@@ -79,8 +79,8 @@ test("provides a permission-gated paginated administration report queue", () => 
   assert.match(appSidebar, /reports\.manage/);
   assert.match(adminReportsPage, /getReports/);
   assert.match(adminReportsPage, /reviewReport/);
-  assert.match(adminReportsPage, /deleteWorkAsModerator/);
-  assert.match(adminReportsPage, /setManagedUserStatus/);
+  assert.match(adminReportsPage, /deleteReportedArtwork/);
+  assert.match(adminReportsPage, /suspendReportedUser/);
   assert.match(adminReportsPage, /cursor/);
 });
 

@@ -1,3 +1,4 @@
+import { ApiError } from "../../api/httpClient";
 import { DialogActionError } from "../layout/FeedbackToast";
 import { LoadError } from "../layout/LoadError";
 import { useMediaRenewal } from "../works/useMediaRenewal";
@@ -23,10 +24,10 @@ import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ReportDetailsDialog } from "../reports/ReportDetailsDialog";
 import { reportFilterReasons } from "../reports/reportReasons";
-import { getReports, reviewReport, setReporterRestriction, type ReportItem, type ReportStatus } from "../reports/reportsApi";
-import { deleteWorkAsModerator, getWork, type Work } from "../works/worksApi";
+import { deleteReportedArtwork, suspendReportedUser, getReports, reviewReport, setReporterRestriction, type ReportItem, type ReportStatus } from "../reports/reportsApi";
+import { getWork, type Work } from "../works/worksApi";
 import { getPublicProfile, type PublicProfile } from "../profile/profileApi";
-import { setManagedUserStatus } from "./administrationApi";
+
 
 type Filter="all"|ReportStatus;
 
@@ -102,39 +103,36 @@ export function AdminReportsPage(){
  }
  useEffect(()=>{setSelectedId(null);setItems([]);setCursor(null);setTotal(0);setTypeCounts({all:0,work:0,user:0});if(canManage&&section==="reports")void load();return()=>{generation.current++;};},[canManage,filter,type,reason,oldest,session?.userId,section]);
  if(!session)return <Navigate replace to={`/${language}/login`}/>;if(!canManage)return <Navigate replace to={`/${language}`}/>;
- async function update(item:ReportItem,status:Exclude<ReportStatus,"pending">){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t(`reports.result.${status}`));}catch(cause){setError(describeActionError(cause,t,t("reports.actionFailed")));}finally{setBusy(null)}}
+ async function update(item:ReportItem,status:"reviewed"|"dismissed"){setBusy(item.report_id);setError("");try{await reviewReport(item.report_id,status);setItems(current=>current.map(entry=>entry.report_id===item.report_id?{...entry,status}:entry));showActionSuccess(t(`reports.result.${status}`));}catch(cause){setError(reportActionError(cause));}finally{setBusy(null)}}
+ function reportActionError(cause: unknown) {
+  if (cause instanceof ApiError && cause.status === 409 && cause.message === "This report has changed. Refresh and try again.") {
+   void load();
+   return t("reports.actionConflict");
+  }
+  return describeActionError(cause, t, t("reports.actionFailed"));
+ }
  function removeWork(item: ReportItem) {
-  const workId = item.target_work_id;
-  if (!workId) return;
-  let workRemoved = false;
+  if (!item.target_work_id) return;
   confirmation.request({
    title: t("reports.deleteWork"), subject: item.target_work_title ?? undefined, description: t("reports.confirmDeleteWork"),
-   confirmLabel: t("reports.deleteWork"), danger: true, failure: t("reports.actionFailed"), success: t("reports.workDeleted"),
+   confirmLabel: t("reports.deleteWork"), danger: true, failure: reportActionError, success: t("reports.workDeleted"),
    requireDeletionReason: true,
    run: async reason => {
-    if (!workRemoved) {
-     await deleteWorkAsModerator(workId, reason);
-     workRemoved = true;
-    }
-    await reviewReport(item.report_id, "actioned");
+    await deleteReportedArtwork(item.report_id, reason);
     setItems(current => current.map(entry => entry.report_id === item.report_id
      ? { ...entry, status: "actioned", target_work_available: false, target_work_published: false } : entry));
    },
   });
  }
  function suspendUser(item: ReportItem) {
-  let userSuspended = false;
+
   confirmation.request({
    title: t("reports.suspendUser"), description: t("reports.confirmSuspendUser").replace("{name}", item.target_user_name),
-   confirmLabel: t("reports.suspendUser"), danger: true, failure: t("reports.actionFailed"), success: t("reports.userSuspended"),
+   confirmLabel: t("reports.suspendUser"), danger: true, failure: reportActionError, success: t("reports.userSuspended"),
    requireBlockReason: true,
    run: async (reason, duration) => {
-    if (!userSuspended) {
-     await setManagedUserStatus(item.target_user_id, false, reason, duration);
-     userSuspended = true;
-    }
-    await reviewReport(item.report_id, "actioned");
-    setItems(current => current.map(entry => entry.report_id === item.report_id ? { ...entry, status: "actioned" } : entry));
+    await suspendReportedUser(item.report_id, reason, duration);
+    setItems(current => current.map(entry => entry.report_id === item.report_id ? { ...entry, status: "actioned", target_user_active: false } : entry));
    },
   });
  }
@@ -182,6 +180,6 @@ export function AdminReportsPage(){
  <section className="moderation-detail-box"><h3>{t("reports.detailsTitle")}</h3><dl><div><dt>{t("reports.reason")}</dt><dd><span className={`moderation-reason ${selected.reason_code}`}>{t(`reports.reason.${selected.reason_code}` as TranslationKey)}</span></dd></div><div><dt>{t("reports.reporter")}</dt><dd>{selected.reporter_name}</dd></div><div><dt>{t("reports.date")}</dt><dd>{date(selected.created_at)}</dd></div><div><dt>{t("reports.statusLabel")}</dt><dd><span className={`report-status ${selected.status}`}>{t(`reports.status.${selected.status}` as TranslationKey)}</span></dd></div></dl><h4>{t("reports.message")}</h4><p className="moderation-message">{selected.details??t("reports.noMessage")}</p>{selected.reviewer_notes&&<p>{selected.reviewer_notes}</p>}</section>
  <div className="moderation-view-links">{selectedWorkId&&<Link to={`/${language}?work=${selectedWorkId}`}><ExternalLink size={15}/>{t("reports.viewPost")}</Link>}<Link to={`/${language}/profile/${selected.target_user_id}`}><UserRound size={15}/>{t("reports.viewProfile")}</Link></div>
  {selected.reporter_can_be_restricted&&selected.reporter_user_id!==session.userId&&<section className="moderation-detail-box"><h3>{t("reports.reporter")}: {selected.reporter_name}</h3><div className="moderation-actions"><button type="button" className={selected.reporter_reporting_blocked?undefined:"danger"} disabled={!!busy} onClick={()=>void restrictReporter(selected)}><ShieldBan size={16}/>{t(selected.reporter_reporting_blocked?"reports.unblockReporter":"reports.blockReporter")}</button></div></section>}
- <section className="moderation-detail-box"><h3>{t("reports.actions")}</h3><div className="moderation-actions"><button type="button" disabled={!!busy} onClick={()=>void update(selected,"reviewed")}><CheckCircle2 size={16}/>{t("reports.markReviewed")}</button><button type="button" disabled={!!busy} onClick={()=>void update(selected,"dismissed")}><X size={16}/>{t("reports.dismiss")}</button>{selected.target_work_id&&selected.target_work_title&&selected.target_work_published!==false&&hasPermission(session.permissions,"works.delete_any")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void removeWork(selected)}><Trash2 size={16}/>{t("reports.deleteWork")}</button>}{hasPermission(session.permissions,"users.status.manage")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void suspendUser(selected)}><ShieldBan size={16}/>{t("reports.suspendUser")}</button>}</div></section>
+ {selected.status!=="dismissed"&&<section className="moderation-detail-box"><h3>{t("reports.actions")}</h3><div className="moderation-actions">{selected.status==="pending"&&<button type="button" disabled={!!busy} onClick={()=>void update(selected,"reviewed")}><CheckCircle2 size={16}/>{t("reports.markReviewed")}</button>}{selected.status!=="actioned"&&<button type="button" disabled={!!busy} onClick={()=>void update(selected,"dismissed")}><X size={16}/>{t("reports.dismiss")}</button>}{selected.target_work_id&&selected.target_work_title&&selected.target_work_published!==false&&hasPermission(session.permissions,"works.delete_any")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void removeWork(selected)}><Trash2 size={16}/>{t("reports.deleteWork")}</button>}{selected.target_user_active!==false&&hasPermission(session.permissions,"users.status.manage")&&<button type="button" className="danger" disabled={!!busy} onClick={()=>void suspendUser(selected)}><ShieldBan size={16}/>{t("reports.suspendUser")}</button>}</div></section>}
  </div></div></ReportDetailsDialog>}</div><p className="moderation-scope-note">{t("reports.loadedScope")}</p></section>}</section>{confirmation.dialog}</main>;
 }
