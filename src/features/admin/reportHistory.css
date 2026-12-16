@@ -1,0 +1,33 @@
+.reports-admin-page .moderation-dashboard .moderation-toolbar,
+.moderation-dashboard .moderation-toolbar .moderation-tabs,
+.moderation-dashboard .moderation-toolbar .moderation-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+.moderation-dashboard .moderation-toolbar .moderation-filters select {
+  flex: 1 1 9rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.report-timeline {
+  list-style: none;
+  margin: .75rem 0 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.report-timeline li {
+  border-inline-start: 2px solid currentColor;
+  padding-inline-start: .8rem;
+  display: grid;
+  gap: .3rem;
+}
+.report-timeline li + li { margin-block-start: 1rem; }
+.report-timeline time { opacity: .8; font-size: .85rem; }
+.report-timeline li p { margin: 0; white-space: pre-wrap; }
+@media (max-width: 640px) {
+  .moderation-dashboard .moderation-toolbar > div { inline-size: 100%; }
+  .moderation-dashboard .moderation-toolbar .moderation-tabs button { flex: 1 1 auto; }
+}

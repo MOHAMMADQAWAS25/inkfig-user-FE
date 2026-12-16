@@ -20,7 +20,7 @@ vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:state.language,t
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/notifications/useNotificationInbox",()=>({useNotificationInbox:()=>({items:[],unread:0,loading:false,cursor:null,loadingMore:false})}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[]}),getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
-vi.mock("../src/features/reports/reportsApi",()=>({getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),deleteReportedArtwork:vi.fn(),suspendReportedUser:vi.fn(),setReporterRestriction:vi.fn()}));
+vi.mock("../src/features/reports/reportsApi",async importOriginal=>({ ...await importOriginal<typeof import("../src/features/reports/reportsApi")>(),removeReportedExhibitionWork:vi.fn(),getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),deleteReportedArtwork:vi.fn(),suspendReportedUser:vi.fn(),setReporterRestriction:vi.fn()}));
 vi.mock("../src/features/reports/contentReviewApi", async importOriginal => ({
   ...await importOriginal<typeof import("../src/features/reports/contentReviewApi")>(), getContentReview: vi.fn(), getPendingContentReviewCount: vi.fn(), decideContentReview: vi.fn() }));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfilesPage:vi.fn()}));
@@ -125,6 +125,8 @@ it.each(["en","ar"] as const)("shows unique type-scoped reasons and clears only 
   await waitFor(()=>expect(getReports).toHaveBeenCalled());
   const select=screen.getByRole<HTMLSelectElement>("combobox",{name:translations[language]["reports.reason"]});
   const values=()=>Array.from(select.options,option=>option.value);
+  const history=new RegExp(translations[language]["reports.history"]);
+  fireEvent.click(screen.getByRole("button",{name:history}));
   const all=values();
   expect(new Set(all).size).toBe(all.length);
   expect(all).toEqual(expect.arrayContaining(["copyright","violence","explicit_content","impersonation","spam"]));
@@ -140,7 +142,7 @@ it.each(["en","ar"] as const)("shows unique type-scoped reasons and clears only 
   await waitFor(()=>expect(getReports).toHaveBeenLastCalledWith("pending",0,{targetType:"work",reasonCode:"spam",sort:"newest"}));
   const work=values();
   expect(work).not.toContain("sexual_content");
-  fireEvent.click(screen.getByRole("button",{name:new RegExp(translations[language]["reports.type.all"])}));
+  fireEvent.click(screen.getByRole("button",{name:history}));
   expect(values()).toEqual(all);
   expect(new Set([...work,"impersonation","harassment","spam","hate_speech","other"])).toEqual(new Set(all));
 });
@@ -252,7 +254,7 @@ it("routes notification read receipts to the unread badge and new notifications 
     window.removeEventListener("inkfig:notification-received",toast);
   }
 });
-const report={report_id:"report",reporter_user_id:"reporter",reporter_name:"Reporter",reporter_reporting_blocked:false,reporter_can_be_restricted:true,target_type:"user",target_user_id:"target",target_user_name:"Target",target_work_id:null,target_work_title:null,reason_code:"spam",details:null,status:"pending",reviewer_notes:null,created_at:"2026-10-19T12:00:00Z",reviewed_at:null} as ReportItem;
+const report={regular_work:true,report_id:"report",reporter_user_id:"reporter",reporter_name:"Reporter",reporter_reporting_blocked:false,reporter_can_be_restricted:true,target_type:"user",target_user_id:"target",target_user_name:"Target",target_work_id:null,target_work_title:null,reason_code:"spam",details:null,status:"pending",reviewer_notes:null,created_at:"2026-10-19T12:00:00Z",reviewed_at:null} as ReportItem;
 it("opens report details from the reporter cell and keeps the reporter link separate", async () => {
   vi.mocked(getReports).mockResolvedValue({ items: [report], next_cursor: null });
   render(<AdminReportsPage/>, { wrapper });
@@ -376,14 +378,14 @@ it("prevents dismissal during review and closes cleanly when the reviewed row le
   let finish!:()=>void;
   vi.mocked(reviewReport).mockReturnValueOnce(new Promise<void>(resolve=>{finish=resolve;}));
   const {dialog}=await openReport();
-  fireEvent.click(within(dialog).getByRole("button",{name:translations.en["reports.markReviewed"]}));
+  fireEvent.click(within(dialog).getByRole("button",{name:translations.en["reports.dismiss"]}));
   const close=within(dialog).getByRole<HTMLButtonElement>("button",{name:translations.en["reports.closeDetails"]});
   expect(close.disabled).toBe(true);
   fireEvent(dialog,new Event("cancel",{cancelable:true}));
   fireEvent.click(dialog,{clientX:-1,clientY:-1});
   expect(screen.getByRole("dialog")).toBe(dialog);
   await act(async()=>finish());
-  expect(reviewReport).toHaveBeenCalledWith("report","reviewed");
+  expect(reviewReport).toHaveBeenCalledWith("report","dismissed");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.body.style.position).toBe("");
 });
@@ -391,7 +393,7 @@ it("prevents dismissal during review and closes cleanly when the reviewed row le
 it("shows moderation errors inside the popup rather than behind it",async()=>{
   vi.mocked(reviewReport).mockRejectedValueOnce(new Error("Offline"));
   const {dialog}=await openReport();
-  fireEvent.click(within(dialog).getByRole("button",{name:translations.en["reports.markReviewed"]}));
+  fireEvent.click(within(dialog).getByRole("button",{name:translations.en["reports.dismiss"]}));
   expect((await within(dialog).findByRole("alert")).textContent).toBe(translations.en["reports.actionFailed"]);
   expect(screen.getAllByRole("alert")).toHaveLength(1);
 });
@@ -460,7 +462,7 @@ it("places the reported artwork in the media column and all details/actions in t
   expect(fireEvent.contextMenu(image)).toBe(false);
   expect(within(content).getByRole("heading",{name:translations.en["reports.detailsTitle"]})).toBeTruthy();
   expect(within(content).getByText("Original artwork description")).toBeTruthy();
-  expect(within(content).getByRole("button",{name:translations.en["reports.markReviewed"]})).toBeTruthy();
+  expect(within(content).getByRole("button",{name:translations.en["reports.dismiss"]})).toBeTruthy();
   expect(within(media).queryByRole("button")).toBeNull();
   expect(within(content).queryByRole("img")).toBeNull();
 });
@@ -488,7 +490,7 @@ it("keeps a deleted artwork report reviewable without requesting missing artwork
   expect(getPublicProfile).not.toHaveBeenCalledWith("target");
   expect(within(dialog).queryByRole("link",{name:translations.en["reports.viewPost"]})).toBeNull();
   expect(within(dialog).queryByRole("button",{name:translations.en["reports.deleteWork"]})).toBeNull();
-  expect(within(dialog).getByRole("button",{name:translations.en["reports.markReviewed"]})).toBeTruthy();
+  expect(within(dialog).getByRole("button",{name:translations.en["reports.dismiss"]})).toBeTruthy();
 });
 
 it("requires a moderator-written deletion reason instead of forwarding private report text", async () => {
@@ -511,7 +513,7 @@ it("requires a moderator-written deletion reason instead of forwarding private r
   fireEvent.change(dialog.getByRole("textbox"), {target: {value: "  Copyright violation confirmed.  "}});
   fireEvent.click(confirm);
   await waitFor(() => expect(deleteReportedArtwork).toHaveBeenCalledWith("report", "Copyright violation confirmed."));
-  await waitFor(() => expect(screen.queryByRole("button", { name: translations.en["reports.markReviewed"] })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("button", { name: translations.en["reports.dismiss"] })).toBeNull());
   expect(screen.queryByRole("button", { name: translations.en["reports.dismiss"] })).toBeNull();
   expect(screen.queryByRole("button", { name: label })).toBeNull();
   expect(reviewReport).not.toHaveBeenCalled();
@@ -559,4 +561,25 @@ it("ends the live session on revocation without reconnecting or refreshing count
     vi.useRealTimers();
     window.removeEventListener("inkfig:auth-expired", expired);
   }
+});
+
+it("uses history filters and only offers the outstanding exhibition decision", async()=>{
+  state.permissions.push("works.delete_any","exhibitions.remove_work","users.status.manage");
+  const item:ReportItem={...report,target_type:"work",target_work_id:"entry",target_work_title:"Study",regular_work:false,
+    status:"actioned",exhibitions:[{exhibition_id:"e",name:"Autumn"}],history:[{
+    action:"suspended",actor_name:"Moderator",occurred_at:report.created_at,duration_hours:24,reason:"Rule violation",
+    exhibition_name:null,source_report_id:null
+  }]};
+  vi.mocked(getReports).mockResolvedValue({items:[item],next_cursor:null});
+  const {container}=render(<AdminReportsPage/>,{wrapper});
+  fireEvent.click(screen.getByRole("button",{name:translations.en["reports.history"]}));
+  fireEvent.change(screen.getByRole("combobox",{name:translations.en["reports.actions"]}),{target:{value:"suspended"}});
+  await waitFor(()=>expect(getReports).toHaveBeenLastCalledWith("history",0,expect.objectContaining({action:"suspended"})));
+  await screen.findByText("Study");
+  fireEvent.click(container.querySelector(".moderation-target")!);
+  const dialog=within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("Rule violation")).toBeTruthy();
+  expect(dialog.getByRole("button",{name:/Autumn/})).toBeTruthy();
+  for(const name of ["reports.deleteWork","reports.suspendUser","reports.dismiss"] as const)
+    expect(dialog.queryByRole("button",{name:translations.en[name]})).toBeNull();
 });

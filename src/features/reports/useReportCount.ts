@@ -6,12 +6,17 @@ import { getPendingReportCount } from "./reportsApi";
 
 /** Fetch only a summary while the reports page is closed. */
 export function useReportCount() {
+  return useReportSummary(true)?.pending_count;
+}
+
+// The sidebar owns the live subscription. The queue observes the same cached summary.
+export function useReportSummary(listen = false) {
   const { session } = useAuth();
   const enabled = Boolean(session && hasPermission(session.permissions, "reports.manage"));
   const client = useQueryClient();
   const userId = session?.userId;
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !listen) return;
     let timer = 0;
     let dirty = false;
     let active = true;
@@ -35,11 +40,11 @@ export function useReportCount() {
       window.removeEventListener("inkfig:reports-changed", update);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [client, enabled, userId]);
+  }, [client, enabled, listen, userId]);
   const query = useQuery({
     queryKey: ["report-count", userId],
     queryFn: ({ signal }) => getPendingReportCount(signal),
     enabled, staleTime: 30_000, retry: false, refetchOnWindowFocus: false,
   });
-  return enabled ? query.data?.pending_count : undefined;
+  return enabled ? query.data : undefined;
 }
