@@ -5,6 +5,19 @@ import test from "node:test";
 const source = path => readFileSync(new URL("../src/" + path, import.meta.url), "utf8");
 const styles = source("styles.css");
 
+test("home reserves the banner track before featured exhibitions load", () => {
+  const css = source("features/home/homeTypographyHero.css");
+  const banner = css.match(/^\.home-hero-slides \{([^}]+)\}/m)?.[1] ?? "";
+  assert.match(banner, /^\s*block-size: clamp\(/m);
+  assert.match(banner, /grid-template-rows: minmax\(0, 1fr\)/);
+  assert.match(css, /\.home-hero-slides > section \{[^}]*min-block-size: 0/);
+  assert.match(css, /grid-template-rows: var\(--stage-height\) minmax\(0, 1fr\)/);
+  for (const layout of ["compact", "landscape"]) {
+    const rule = css.split(`.home-hero-slides[data-layout="${layout}"] {`)[1]?.split("}")[0] ?? "";
+    assert.match(rule, /block-size: (calc|clamp)\(/);
+  }
+});
+
 test("tablet settings stack navigation and content across the whole intermediate range", () => {
   const range = styles.match(/@media \(min-width: 721px\) and \(max-width: 820px\) \{[\s\S]*?\n\}/g) ?? [];
   assert.ok(range.some(rule =>
