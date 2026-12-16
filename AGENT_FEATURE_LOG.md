@@ -21310,3 +21310,38 @@ Published directly to Cloudflare version 7b999813-ff53-4b90-8e99-612fc845fd5e. N
 ### Notes
 
 The dashboard alarms have no email subscription. Rendering still takes time. The browser stops after 14 checks, roughly three minutes in the foreground. A later revisit can check again.
+
+## 2026-12-16 - Keep the phone profile post menu close to its trigger
+
+### Request
+Open the phone profile post menu close to the three dots, keep it still during scrolling, and remove the trigger highlight while the menu is open.
+
+### Changes
+Anchor the overlay four pixels from the trigger, flipping above the button near the bottom. Measure its screen position when it opens rather than tracking the card as the page scrolls.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+src/features/profile/MobileProfilePostMenu.tsx and src/features/profile/mobileProfilePostMenu.css.
+
+### API
+No API changes.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Phone profile post menu only. No permission changes.
+
+### Frontend
+The phone menu keeps outside-tap dismissal and suppresses the trigger's open-state highlight. If space is limited, the menu can scroll internally. Width changes close the menu.
+
+### Verification
+Production build and full frontend tests passed. Chrome verified the gap, position during scroll, outside-tap dismissal, and absence of the open-state ring at 390px English and 320px Arabic. Desktop kept its existing menu.
+
+### Deployment
+Standard frontend workflow from main. No backend deployment or migration.
+
+### Git
+Committed on main for the direct main push.

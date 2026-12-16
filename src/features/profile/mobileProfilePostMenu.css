@@ -14,6 +14,13 @@
     background: transparent;
     color: #17254c;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-profile-post-menu-trigger[aria-expanded="true"] {
+    background: transparent;
+    box-shadow: none;
+    outline: none;
   }
 
   :root[data-theme="dark"] .mobile-profile-post-menu-trigger { color: #f7f2d8; }
@@ -48,6 +55,8 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+
+  .mobile-profile-post-menu-panel[data-placement="above"] { transform: translateY(-100%); }
 
   .mobile-profile-post-menu-panel:focus { outline: none; }
 

@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./mobileProfilePostMenu.css";
 
-const menuGap = 8;
+const menuGap = 4;
 const viewportInset = 12;
 
 export function MobileProfilePostMenu({ label, children }: {
@@ -19,59 +19,46 @@ export function MobileProfilePostMenu({ label, children }: {
     const button = trigger.current;
     const layer = dialog.current;
     const menu = panel.current;
-    const card = button?.closest(".artwork-card");
-    if (!open || !button || !layer || !menu || !card) return;
+    if (!open || !button || !layer || !menu) return;
 
+    // Measure the button once so scrolling the feed cannot move the open menu.
+    const anchor = button.getBoundingClientRect();
     const viewport = window.visualViewport;
-    const position = () => {
-      const layerRect = layer.getBoundingClientRect();
-      const anchor = button.getBoundingClientRect();
-      const cardRect = card.getBoundingClientRect();
-      const viewLeft = viewport?.offsetLeft ?? 0;
-      const viewTop = viewport?.offsetTop ?? 0;
-      const viewWidth = viewport?.width ?? window.innerWidth;
-      const viewBottom = viewTop + (viewport?.height ?? window.innerHeight);
-      const dockTop = document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect().top;
-      const topEdge = viewTop + viewportInset;
-      const bottomEdge = Math.min(viewBottom, dockTop != null && dockTop > topEdge ? dockTop : viewBottom) - viewportInset;
-      const screenRoom = Math.max(0, bottomEdge - topEdge);
-
-      menu.style.maxWidth = Math.max(0, viewWidth - 2 * viewportInset) + "px";
-      const width = menu.offsetWidth;
-      const preferredLeft = getComputedStyle(button).direction === "rtl" ? anchor.left : anchor.right - width;
-      const left = Math.max(viewLeft + viewportInset, Math.min(preferredLeft, viewLeft + viewWidth - viewportInset - width));
-
-      const naturalHeight = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
-      const belowAnchor = anchor.bottom + menuGap;
-      const aboveCard = cardRect.top - menuGap;
-      const opensAbove = belowAnchor + naturalHeight > bottomEdge;
-      const roomAbove = aboveCard - topEdge;
-      // When the card reaches the top edge, use the visible area and let
-      // the menu scroll instead of moving any cards.
-      const room = opensAbove && roomAbove >= 48 ? roomAbove : screenRoom;
-      const top = opensAbove ? Math.max(topEdge, aboveCard - Math.min(naturalHeight, room)) : belowAnchor;
-
-      menu.style.left = left - layerRect.left + "px";
-      menu.style.top = top - layerRect.top + "px";
-      menu.style.maxHeight = room + "px";
-    };
+    const viewLeft = viewport?.offsetLeft ?? 0;
+    const viewTop = viewport?.offsetTop ?? 0;
+    const viewWidth = viewport?.width ?? window.innerWidth;
+    const viewBottom = viewTop + (viewport?.height ?? window.innerHeight);
+    const dockTop = document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect().top;
+    const topEdge = viewTop + viewportInset;
+    const bottomEdge = Math.min(viewBottom, dockTop != null && dockTop > topEdge ? dockTop : viewBottom) - viewportInset;
 
     if (typeof layer.showModal === "function") layer.showModal();
     else layer.setAttribute("open", "");
-    position();
+    const layerRect = layer.getBoundingClientRect();
+    menu.style.maxWidth = Math.max(0, viewWidth - 2 * viewportInset) + "px";
+    const width = menu.offsetWidth;
+    const preferredLeft = getComputedStyle(button).direction === "rtl" ? anchor.left : anchor.right - width;
+    const left = Math.max(viewLeft + viewportInset, Math.min(preferredLeft, viewLeft + viewWidth - viewportInset - width));
+    const naturalHeight = menu.offsetHeight;
+    const belowAnchor = anchor.bottom + menuGap;
+    const aboveAnchor = anchor.top - menuGap;
+    const roomBelow = bottomEdge - belowAnchor;
+    const roomAbove = aboveAnchor - topEdge;
+    const opensAbove = naturalHeight > roomBelow && roomAbove > roomBelow;
+
+    menu.dataset.placement = opensAbove ? "above" : "below";
+    menu.style.left = left - layerRect.left + "px";
+    menu.style.top = (opensAbove ? aboveAnchor : belowAnchor) - layerRect.top + "px";
+    menu.style.maxHeight = Math.max(0, opensAbove ? roomAbove : roomBelow) + "px";
     menu.focus({ preventScroll: true });
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(position);
-    observer?.observe(menu);
-    window.addEventListener("scroll", position, { passive: true });
-    window.addEventListener("resize", position);
-    viewport?.addEventListener("resize", position);
-    viewport?.addEventListener("scroll", position);
+
+    const openingWidth = window.innerWidth;
+    const closeOnWidthChange = () => {
+      if (window.innerWidth !== openingWidth) setOpen(false);
+    };
+    window.addEventListener("resize", closeOnWidthChange);
     return () => {
-      observer?.disconnect();
-      window.removeEventListener("scroll", position);
-      window.removeEventListener("resize", position);
-      viewport?.removeEventListener("resize", position);
-      viewport?.removeEventListener("scroll", position);
+      window.removeEventListener("resize", closeOnWidthChange);
       layer.close?.();
     };
   }, [open]);
