@@ -9,6 +9,7 @@ import { useWheelGlide } from "../layout/useWheelGlide";
 import type { FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
+  ArrowRight,
   Plus,
   Trophy,
   CalendarDays,
@@ -420,7 +421,13 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
                       <h2>{t(heading)}</h2>
                       <dl>
                         <div><dt>{t(startLabel)}</dt><dd><time dateTime={start}>{date(start)}</time></dd></div>
-                        <div><dt>{t(endLabel)}</dt><dd><time dateTime={end}>{date(end)}</time></dd></div>
+                        <div>
+                          <dt>{t(endLabel)}</dt>
+                          <dd>
+                            <ArrowRight className="exhibition-date-arrow" size={18} aria-hidden="true"/>
+                            <time dateTime={end}>{date(end)}</time>
+                          </dd>
+                        </div>
                       </dl>
                     </div>
                   ))}

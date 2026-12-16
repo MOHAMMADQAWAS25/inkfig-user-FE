@@ -22257,3 +22257,20 @@ Production build and all 81 exhibition tests passed.
 
 ### Deployment and Git
 Target main through the standard Deploy frontend workflow. The push and deployment are tracked by GitHub.
+
+## 2026-12-17 - Refine the exhibition schedule arrows and divider
+
+### Request and changes
+Center full direction-aware arrows between each date pair and strengthen the divider between the two schedule rows.
+
+### Repositories and files
+inkfig-user-FE. ExhibitionsPage.tsx and styles.css.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build and all 81 exhibition tests passed.
+
+### Deployment and Git
+Target main through the Deploy frontend workflow. GitHub tracks the push and deployment.
