@@ -22291,3 +22291,20 @@ Production build and all 81 exhibition tests passed. The local listing preview w
 
 ### Deployment and Git
 Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.
+
+## 2026-12-17 - Match guest sign-in hover styling
+
+### Request and changes
+Share the Sign in hover background, lift, shadow and transition with Continue as guest. Use the theme's primary button text color during hover.
+
+### Repositories and files
+inkfig-user-FE. src/styles.css.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build and all 22 related auth and guest browsing tests passed.
+
+### Deployment and Git
+Target main through the standard Deploy frontend workflow. GitHub tracks the push and deployment.

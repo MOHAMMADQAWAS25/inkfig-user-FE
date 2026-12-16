@@ -309,8 +309,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .date-input-shell input::-webkit-calendar-picker-indicator { display: none; }
 .form-stack .verification-code-input { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.42em; text-align: center; }
 .form-stack small { color: var(--muted); line-height: 1.45; }
-.primary-button { min-height: 44px; border: 1px solid var(--primary); border-radius: 6px; background: var(--primary); color: var(--primary-ink); font-weight: 750; cursor: pointer; transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
-.primary-button:hover:not(:disabled) { background: var(--primary-hover); box-shadow: 0 8px 18px rgb(16 20 12 / 0.18); transform: translateY(-2px); }
+.primary-button { min-height: 44px; border: 1px solid var(--primary); border-radius: 6px; background: var(--primary); color: var(--primary-ink); font-weight: 750; cursor: pointer; }
+.primary-button, .auth-guest-link { transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+.primary-button:hover:not(:disabled), .auth-guest-link:hover { background: var(--primary-hover); box-shadow: 0 8px 18px rgb(16 20 12 / 0.18); transform: translateY(-2px); }
 .primary-button:active:not(:disabled) { box-shadow: none; transform: translateY(0) scale(0.99); }
 .primary-button:disabled { cursor: not-allowed; opacity: 0.55; }
 .text-button { margin-top: 18px; padding: 6px 0; border: 0; background: transparent; color: var(--primary); cursor: pointer; }
@@ -324,7 +325,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .auth-switch { margin: 20px 0 0; color: var(--muted); font-size: 0.9rem; }
 .auth-switch a { color: var(--primary); }
 .auth-guest-link { display: grid; place-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--primary); border-radius: 10px; color: var(--text); text-align: center; text-decoration: none; }
-.auth-guest-link:hover { background: var(--surface); }
+.auth-guest-link:hover { color: var(--primary-ink); }
 .auth-guest-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .auth-switch a, .forgot-password-link, .text-button { transition: color 180ms ease, opacity 180ms ease; }
 .forgot-password-link { justify-self: end; margin-top: -6px; color: var(--primary); font-size: 0.86rem; }
