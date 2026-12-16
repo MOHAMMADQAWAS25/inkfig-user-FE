@@ -146,6 +146,13 @@ export async function saveWorkTypeGroup(group: Omit<WorkTypeGroup, "group_id">, 
   if (cached) cacheWorkTypes(sortWorkTypes(cached.map(type => type.group?.group_id === data.group_id ? { ...type, group: data } : type)));
   return data;
 }
+
+export async function getFeedWorkTypes(): Promise<WorkType[]> {
+  // Upload and administration use the full catalog in session storage.
+  const { data } = await requestJson<WorkType[]>(mainApiBaseUrl, "GET", "/works/types?feed_only=true");
+  return sortWorkTypes(data.filter(isAvailableWorkType));
+}
+
 export function getWorkTypes(): Promise<WorkType[]> {
   const cached = readCachedWorkTypes();
   return cached ? Promise.resolve(cached) : refreshWorkTypes();

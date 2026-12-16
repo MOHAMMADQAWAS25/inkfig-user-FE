@@ -15,7 +15,7 @@ import { usePageScroll } from "../src/app/usePageScroll";
 import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
-import { getGalleryWallWorks, getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
+import { getGalleryWallWorks, getFeedWorkTypes, getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
 import { getEligibleExhibitions, listExhibitions, type Exhibition } from "../src/features/exhibitions/exhibitionApi";
 import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { requestJson } from "../src/api/httpClient";
@@ -33,7 +33,7 @@ vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCou
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[],unread_count:0,next_cursor:null}),getUnreadNotificationCount:vi.fn().mockResolvedValue({unread_count:0}),notificationTarget:()=>"/en/exhibition",getWebSocketTicket:vi.fn().mockRejectedValue(new Error("offline")),markNotificationsRead:vi.fn()}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfiles:vi.fn().mockResolvedValue([]),searchProfilesPage:vi.fn().mockResolvedValue({items:[],next_cursor:null})}));
-vi.mock("../src/features/works/worksApi",async importOriginal=>({...await importOriginal<typeof import("../src/features/works/worksApi")>(),getGalleryWallWorks:vi.fn().mockResolvedValue([]),getWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
+vi.mock("../src/features/works/worksApi",async importOriginal=>({...await importOriginal<typeof import("../src/features/works/worksApi")>(),getGalleryWallWorks:vi.fn().mockResolvedValue([]),getWorkTypes:vi.fn(),getFeedWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
 vi.mock(import("../src/features/feed/useInfiniteFeed"), async original => ({...await original(), useInfiniteFeed: vi.fn()}));
 vi.mock("../src/features/feed/Feed",()=>({Feed:()=>null}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({listExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getEligibleExhibitions:vi.fn().mockResolvedValue({items:[{name:"Spring exhibition"}],next_cursor:null})}));
@@ -46,6 +46,7 @@ beforeEach(()=>{
   vi.mocked(searchProfiles).mockResolvedValue([]);
   vi.spyOn(window,"scrollTo").mockImplementation(()=>undefined);
   vi.stubGlobal("URL",Object.assign(URL,{createObjectURL:vi.fn().mockReturnValue("blob:preview"),revokeObjectURL:vi.fn()}));
+  vi.mocked(getFeedWorkTypes).mockResolvedValue([{type_id:"art",code:"digital-art",name_en:"Digital art",name_ar:"Art"}]);
   vi.mocked(getWorkTypes).mockResolvedValue([{type_id:"art",code:"digital-art",name_en:"Digital art",name_ar:"فن رقمي"}]);
   vi.mocked(useInfiniteFeed).mockReturnValue({items:[],setItems:vi.fn(),cacheKey:"test",loading:false,loadingMore:false,error:null,hasNextPage:false,loadMore:vi.fn(),retry:vi.fn()} as unknown as ReturnType<typeof useInfiniteFeed>);
 });
@@ -135,8 +136,18 @@ describe("home and panel interactions",()=>{
     await waitFor(() => expect(updated.isConnected).toBe(false));
     expect(screen.getByRole("img", {name:"Second, artwork by Artist"})).toBeTruthy();
   });
+  it("shows only All works for an empty catalog and clears stale filters without losing search", async () => {
+    vi.mocked(getFeedWorkTypes).mockResolvedValue([]);
+    render(<MemoryRouter initialEntries={["/en?q=flowers&category=group:empty"]}><HomeWithScroll/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    const filters = document.getElementById("home-artwork-filters")!;
+    expect(filters.querySelectorAll("button")).toHaveLength(1);
+    await waitFor(() => expect(filters.querySelector("button")?.getAttribute("aria-pressed")).toBe("true"));
+    expect(filters.querySelectorAll("button")).toHaveLength(1);
+    expect(screen.getByRole<HTMLInputElement>("combobox").value).toBe("flowers");
+    expect(getWorkTypes).not.toHaveBeenCalled();
+  });
   it("keeps the same banner mounted when filtering by group, type and all works", async () => {
-    vi.mocked(getWorkTypes).mockResolvedValue([{
+    vi.mocked(getFeedWorkTypes).mockResolvedValue([{
       type_id: "art", code: "digital-art", name_en: "Digital art", name_ar: "فن رقمي",
       group: { group_id: "visual", name_en: "Visual arts", name_ar: "فنون بصرية", position: 1 },
     }]);

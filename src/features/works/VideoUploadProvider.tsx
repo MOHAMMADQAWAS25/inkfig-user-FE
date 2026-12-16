@@ -160,6 +160,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         return;
       }
       void client.invalidateQueries({ queryKey: ["artwork-feed"] });
+      void client.invalidateQueries({ queryKey: ["work-types", "feed"] });
       void client.invalidateQueries({ queryKey: ["related-artworks"] });
       client.removeQueries({ queryKey: ["profile-gallery", job.ownerId, job.ownerId], exact: true });
       if (job.input.exhibitionId) {

@@ -22,7 +22,8 @@ export function ArtworkVisibilityRefresh() {
     client.removeQueries({ queryKey: ["profile-gallery"] });
     void client.invalidateQueries({ predicate: query => {
       const key = String(query.queryKey[0]);
-      return publicArtworkQueries.has(key) || (includeExhibitions && exhibitionArtworkQueries.has(key));
+      return publicArtworkQueries.has(key) || (key === "work-types" && query.queryKey[1] === "feed") ||
+        (includeExhibitions && exhibitionArtworkQueries.has(key));
     } });
     window.dispatchEvent(new Event("inkfig:artwork-visibility-changed"));
   }, [client]);

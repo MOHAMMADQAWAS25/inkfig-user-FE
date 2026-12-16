@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cacheWorkTypes, readCachedWorkTypes } from "../src/features/works/workTypesCache";
-import { getFeed, getWorkTypes } from "../src/features/works/worksApi";
+import { getFeed, getFeedWorkTypes, getWorkTypes } from "../src/features/works/worksApi";
 import { requestJson } from "../src/api/httpClient";
 vi.mock("../src/api/httpClient",()=>({mainApiBaseUrl:"/api",requestJson:vi.fn()}));
 const types=[{type_id:"official-id",code:"digital-art",name_en:"Digital Art",name_ar:"فن رقمي"}];
@@ -39,6 +39,15 @@ it("supports empty catalogs and storage-disabled browsers without blocking netwo
   vi.spyOn(Storage.prototype,"setItem").mockImplementation(()=>{throw new Error("Quota");});
   vi.mocked(requestJson).mockResolvedValueOnce({data:types,status:200});
   expect(await getWorkTypes()).toEqual(types);
+});
+
+it("keeps empty feed filters separate from the full upload catalog", async () => {
+  cacheWorkTypes(types);
+  vi.mocked(requestJson).mockResolvedValueOnce({data:[],status:200});
+  expect(await getFeedWorkTypes()).toEqual([]);
+  expect(requestJson).toHaveBeenCalledWith("/api", "GET", "/works/types?feed_only=true");
+  expect(await getWorkTypes()).toEqual(types);
+  expect(requestJson).toHaveBeenCalledOnce();
 });
 
 it("sends one filter per request for group, category and legacy links", async () => {

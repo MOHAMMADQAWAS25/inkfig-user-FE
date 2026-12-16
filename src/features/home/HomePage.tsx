@@ -11,10 +11,9 @@ import { useWheelGlide } from "../layout/useWheelGlide";
 import { HomeTypographyHero } from "./HomeTypographyHero";
 import { GallerySearch, artworkQuery } from "./GallerySearch";
 import { FirstLoginBackupPrompt } from "./FirstLoginBackupPrompt";
-import { workCategories } from "../works/workCategories";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
-import { getWorkTypes, setWorkLike, setWorkSave } from "../works/worksApi";
+import { getFeedWorkTypes, setWorkLike, setWorkSave } from "../works/worksApi";
 import type { Work } from "../works/worksApi";
 import { feedViewer, useInfiniteFeed } from "../feed/useInfiniteFeed";
 import { Feed } from "../feed/Feed";
@@ -34,7 +33,10 @@ export function HomePage() {
   useScrollHeader();
   const { session, signOut } = useAuth();
   const { language, t } = useI18n();
-  const { data: availableTypes } = useQuery({ queryKey: ["work-types"], queryFn: getWorkTypes, staleTime: 300_000 });
+  const { data: availableTypes, isSuccess, isFetchedAfterMount } = useQuery({
+    queryKey: ["work-types", "feed"], queryFn: getFeedWorkTypes,
+    staleTime: 0, refetchOnWindowFocus: false,
+  });
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -45,6 +47,14 @@ export function HomePage() {
   const groups = [...new Map((availableTypes ?? []).flatMap(type =>
     type.group ? [[type.group.group_id, type.group] as const] : [],
   )).values()];
+  const missingCategory = isSuccess && isFetchedAfterMount && activeCategory !== "all" &&
+    !selectedType && !groups.some(group => group.group_id === activeGroup);
+  useEffect(() => {
+    if (!missingCategory || searchParams.has("work")) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("category");
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  }, [missingCategory, searchParams, setSearchParams]);
   const artistId = searchParams.get("artist");
   const submittedAccount = artistId ? { full_name: searchParams.get("artistName") ?? "" } : null;
   const normalizedArtworkSearch = artworkQuery(searchParams.get("q") ?? "", submittedAccount);
@@ -132,9 +142,6 @@ export function HomePage() {
         <div id="home-artwork-filters" className="gallery-filters" role="group" aria-label={t("home.filters")}>
           <div className="gallery-filter-row">
           <button className={activeCategory === "all" ? "active" : ""} type="button" aria-pressed={activeCategory === "all"} onClick={() => selectCategory("all")}><LayoutGrid aria-hidden="true" />{t("home.filter.all")}</button>
-          {!availableTypes && workCategories.map((category) => (
-            <button className={activeCategory === category.code ? "active" : ""} type="button" aria-pressed={activeCategory === category.code} key={category.code} onClick={() => selectCategory(category.code)}><WorkTypeLabel code={category.code} label={t(category.label)} /></button>
-          ))}
           {groups.map(group => {
             const selected = activeGroup === group.group_id;
             return <button key={group.group_id} type="button" className={selected ? "active" : ""} aria-pressed={selected}
@@ -148,7 +155,7 @@ export function HomePage() {
               key={type.type_id} onClick={() => selectCategory(type.type_id)}><WorkTypeLabel code={type.code} nameEn={type.name_en} label={language === "ar" ? type.name_ar : type.name_en} /></button>;
           })}
           </div>
-          {activeGroup && <div className="gallery-filter-row gallery-filter-categories">
+          {groups.some(group => group.group_id === activeGroup) && <div className="gallery-filter-row gallery-filter-categories">
             {availableTypes?.filter(type => type.group?.group_id === activeGroup).map(type => (
               <button key={type.type_id} type="button" className={selectedType === type ? "active" : ""}
                 aria-pressed={selectedType === type} onClick={() => selectCategory(type.type_id)}>
