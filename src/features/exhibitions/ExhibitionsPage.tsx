@@ -306,8 +306,9 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   }
   const date = (value: string) =>
     new Intl.DateTimeFormat(numberLocale(language), {
-      dateStyle: "medium",
-      timeStyle: "short",
+      month: "short", day: "numeric",
+      year: new Date(value).getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
+      hour: "numeric", minute: "2-digit",
     }).format(new Date(value));
   if (creating && !canAdminister) return <Navigate replace to={`/${language}/exhibition`}/>;
   const EditorTitle = creating ? "h1" : "h2";
@@ -410,21 +411,20 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
             <>
               {started ? <header className="exhibition-gallery-heading"><span className="exhibition-status">{t(exhibitionPeriod(selected, now) === "current" ? "exhibitions.currentBadge" : "exhibitions.past")}</span><h1>{selected.name}</h1></header> : <ExhibitionCard exhibition={selected} past={false} detail>
               <section className="exhibition-summary">
-                <dl>
-                  <div>
-                    <dt>{t("exhibitions.eventDate")}</dt>
-                    <dd>{date(selected.event_at)}</dd>
-                  </div>
-                  <div><dt>{t("exhibitions.ends")}</dt><dd>{date(exhibitionEnd(selected))}</dd></div>
-                  <div>
-                    <dt>{t("exhibitions.opens")}</dt>
-                    <dd>{date(selected.participation_opens_at)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("exhibitions.closes")}</dt>
-                    <dd>{date(selected.participation_closes_at)}</dd>
-                  </div>
-                </dl>
+                <div className="exhibition-date-rows">
+                  {([
+                    ["exhibitions.scheduleParticipation", "exhibitions.scheduleOpens", selected.participation_opens_at, "exhibitions.scheduleCloses", selected.participation_closes_at],
+                    ["exhibitions.scheduleExhibition", "exhibitions.scheduleStarts", selected.event_at, "exhibitions.scheduleEnds", exhibitionEnd(selected)],
+                  ] as const).map(([heading, startLabel, start, endLabel, end]) => (
+                    <div className="exhibition-date-row" key={heading}>
+                      <h2>{t(heading)}</h2>
+                      <dl>
+                        <div><dt>{t(startLabel)}</dt><dd><time dateTime={start}>{date(start)}</time></dd></div>
+                        <div><dt>{t(endLabel)}</dt><dd><time dateTime={end}>{date(end)}</time></dd></div>
+                      </dl>
+                    </div>
+                  ))}
+                </div>
               </section>
               </ExhibitionCard>}
               {Date.parse(selected.event_at) <= now && <section className="exhibition-public-works" aria-label={t("exhibitions.works")}>

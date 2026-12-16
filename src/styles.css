@@ -2991,3 +2991,37 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .reports-admin-page .moderation-filters select, .auth-photo-background .form-stack :is(input,select),
   :is(.gallery-header, .artwork-header) .gallery-search input { font-size: 16px; }
 }
+
+.exhibition-date-rows { container-type: inline-size; }
+.exhibition-date-row {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, .7fr) minmax(0, 2fr);
+  align-items: center;
+  gap: .75rem;
+  padding-block: .65rem;
+}
+.exhibition-date-row + .exhibition-date-row { border-block-start: 1px solid var(--border); }
+.exhibition-date-row h2 { margin: 0; font: inherit; font-weight: 700; }
+.exhibition-detail-card .exhibition-date-row dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.6rem;
+  margin: 0;
+}
+.exhibition-detail-card .exhibition-date-row dl > div:first-child { grid-column: auto; }
+.exhibition-date-row dd { font-weight: 600; }
+.exhibition-date-row dl > div:last-child { position: relative; }
+.exhibition-date-row dl > div:last-child::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1.15rem;
+  inset-block-start: 50%;
+  width: .6rem;
+  aspect-ratio: 1;
+  border-block-start: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  transform: translateY(-50%) rotate(45deg);
+}
+[dir="rtl"] .exhibition-date-row dl > div:last-child::before { transform: translateY(-50%) rotate(-45deg); }
+@container (max-width: 29rem) {
+  .exhibition-date-row { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+}

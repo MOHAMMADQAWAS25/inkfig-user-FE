@@ -22240,3 +22240,20 @@ No migration required
 
 ### Notes
 Existing restrictions remain in effect until lifted or expired.
+
+## 2026-12-17 - Group dates on upcoming exhibition details
+
+### Request and changes
+Group the four dates into Participation and Exhibition rows beneath the existing countdown. Stack the row headings above their dates in narrow layouts and mirror the arrows in Arabic. Keep the year on dates outside the current calendar year.
+
+### Repositories and files
+inkfig-user-FE. ExhibitionsPage.tsx, resources.ts and styles.css.
+
+### API, database and permissions
+No changes.
+
+### Verification
+Production build and all 81 exhibition tests passed.
+
+### Deployment and Git
+Target main through the standard Deploy frontend workflow. The push and deployment are tracked by GitHub.
