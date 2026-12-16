@@ -35,9 +35,11 @@ export async function decideContentReview(id: string, status: Exclude<ContentRev
   await requestJson<null>(mainApiBaseUrl, "PATCH", "/works/content-review/" + encodeURIComponent(id), { body: { status } });
 }
 
-export async function getPendingContentReviewCount(signal?: AbortSignal): Promise<number> {
-  const result = await requestJson<{ pending_count: number }>(
+export type ContentReviewCounts = Record<ContentReviewStatus, number>;
+
+export async function getContentReviewCounts(signal?: AbortSignal): Promise<ContentReviewCounts> {
+  const { data } = await requestJson<{ pending_count: number; approved_count: number; rejected_count: number }>(
     mainApiBaseUrl, "GET", "/works/content-review/pending-count", { signal },
   );
-  return result.data.pending_count;
+  return { pending: data.pending_count, approved: data.approved_count, rejected: data.rejected_count };
 }

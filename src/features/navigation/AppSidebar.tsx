@@ -73,7 +73,7 @@ export const AppSidebar = memo(function AppSidebar() {
   const {items:notifications,unread:unreadCount,loading:notificationsLoading,cursor:notificationsCursor,loadingMore:notificationsLoadingMore}=inbox;
   const exhibitionCounts=useExhibitionCounts();
   const pendingReports = useReportCount();
-  const pendingContent = useContentReviewCount();
+  const pendingContent = useContentReviewCount()?.pending;
   const reportCount = (pendingReports ?? 0) + (pendingContent ?? 0);
   const activePanel = accountsOpen ? "account-discovery-panel" : notificationsOpen ? "notifications-panel" : null;
   usePageScrollLock(activePanel !== null);

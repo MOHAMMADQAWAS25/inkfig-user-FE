@@ -8,7 +8,7 @@ import { LiveNotifications } from "../src/features/notifications/LiveNotificatio
 import { getWebSocketTicket } from "../src/features/notifications/notificationApi";
 import { AppSidebar } from "../src/features/navigation/AppSidebar";
 import { AdminReportsPage } from "../src/features/admin/AdminReportsPage";
-import { getContentReview, getPendingContentReviewCount } from "../src/features/reports/contentReviewApi";
+import { getContentReview, getContentReviewCounts } from "../src/features/reports/contentReviewApi";
 import { deleteReportedArtwork, getPendingReportCount, getReports, reviewReport, setReporterRestriction, type ReportItem } from "../src/features/reports/reportsApi";
 import { translations } from "../src/i18n/resources";
 import { getWork } from "../src/features/works/worksApi";
@@ -22,7 +22,7 @@ vi.mock("../src/features/notifications/useNotificationInbox",()=>({useNotificati
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[]}),getWebSocketTicket:vi.fn().mockResolvedValue({websocket_url:"wss://example.test",ticket:"ticket"}),notificationTarget:()=>"/en"}));
 vi.mock("../src/features/reports/reportsApi",async importOriginal=>({ ...await importOriginal<typeof import("../src/features/reports/reportsApi")>(),removeReportedExhibitionWork:vi.fn(),getPendingReportCount:vi.fn(),getReports:vi.fn(),reviewReport:vi.fn(),deleteReportedArtwork:vi.fn(),suspendReportedUser:vi.fn(),setReporterRestriction:vi.fn()}));
 vi.mock("../src/features/reports/contentReviewApi", async importOriginal => ({
-  ...await importOriginal<typeof import("../src/features/reports/contentReviewApi")>(), getContentReview: vi.fn(), getPendingContentReviewCount: vi.fn(), decideContentReview: vi.fn() }));
+  ...await importOriginal<typeof import("../src/features/reports/contentReviewApi")>(), getContentReview: vi.fn(), getContentReviewCounts: vi.fn(), decideContentReview: vi.fn() }));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfilesPage:vi.fn()}));
 vi.mock("../src/features/works/worksApi",()=>({getWork:vi.fn()}));
 vi.mock("../src/features/admin/administrationApi",()=>({setManagedUserStatus:vi.fn()}));
@@ -55,13 +55,13 @@ afterEach(()=>{cleanup();for(const client of clients)client.clear();clients.leng
 const signal=()=>window.dispatchEvent(new Event("inkfig:reports-changed"));
 
 it("adds pending content reviews to the nav total and badges the review tab", async () => {
-  vi.mocked(getPendingContentReviewCount).mockResolvedValueOnce(6);
+  vi.mocked(getContentReviewCounts).mockResolvedValueOnce({pending:6,approved:50,rejected:7});
   render(<AdminReportsPage/>, { wrapper });
   const review = screen.getByRole("button", { name: /Review Content/ });
   await waitFor(() => expect(review.querySelector("span")?.textContent).toBe("6"));
   const nav = screen.getByRole("link", { name: translations.en["nav.reports"] });
   await waitFor(() => expect(nav.querySelector(".notification-badge")?.textContent).toBe("10"));
-  expect(getPendingContentReviewCount).toHaveBeenCalledOnce();
+  expect(getContentReviewCounts).toHaveBeenCalledOnce();
 });
 
 it("links the uploader from the review row and flagged video dialog", async () => {
@@ -619,7 +619,7 @@ it.each(["en","ar"] as const)("shows both outcomes and limits the action filter 
 it.each(["en","ar"] as const)("uses three on-demand review tabs with independent pages (%s)",async language=>{
   state.language=language;
   const strings=translations[language];
-  vi.mocked(getPendingContentReviewCount).mockResolvedValue(1);
+  vi.mocked(getContentReviewCounts).mockResolvedValue({pending:1,approved:26,rejected:1});
   vi.mocked(getContentReview).mockImplementation(async(status,cursor)=>({
     items:[{work_id:status+cursor,title:"Work "+status+cursor,artist_name:"Artist",status,image_url:null,created_at:"2026-12-16T10:00:00Z"}],
     next_cursor:status==="approved"&&cursor===0?25:null
@@ -629,9 +629,10 @@ it.each(["en","ar"] as const)("uses three on-demand review tabs with independent
   fireEvent.click(screen.getByRole("button",{name:strings["contentReview.title"]}));
   const group=within(screen.getByRole("tablist",{name:strings["contentReview.title"]}));
   const [pending,approved,rejected]=group.getAllByRole("tab");
-  expect(group.getAllByRole("tab").map(tab=>tab.textContent)).toEqual([
-    strings["contentReview.status.pending"],strings["contentReview.status.approved"],strings["contentReview.status.rejected"]
-  ]);
+  await waitFor(()=>expect(group.getAllByRole("tab").map(tab=>tab.textContent)).toEqual([
+    strings["contentReview.status.pending"]+" 1",strings["contentReview.status.approved"]+" 26",strings["contentReview.status.rejected"]+" 1"
+  ]));
+  expect(getContentReviewCounts).toHaveBeenCalledOnce();
   expect(screen.queryByRole("combobox")).toBeNull();
   await screen.findByText("Work pending0");
   expect(pending.getAttribute("aria-selected")).toBe("true");
@@ -642,10 +643,11 @@ it.each(["en","ar"] as const)("uses three on-demand review tabs with independent
   await screen.findByText("Work approved0");
   fireEvent.click(screen.getByRole("button",{name:strings["reports.loadMore"]}));
   await screen.findByText("Work approved25");
+  expect(approved.querySelector("span")?.textContent).toBe("26");
   fireEvent.click(rejected);
   await screen.findByText("Work rejected0");
   expect(screen.queryByText("Work approved25")).toBeNull();
-  expect(screen.getByRole("tabpanel",{name:strings["contentReview.status.rejected"]})).toBeTruthy();
+  expect(screen.getByRole("tabpanel",{name:strings["contentReview.status.rejected"]+" 1"})).toBeTruthy();
   expect(vi.mocked(getContentReview).mock.calls.map(([status,offset])=>[status,offset])).toEqual([
     ["pending",0],["approved",0],["approved",25],["rejected",0]
   ]);
@@ -653,4 +655,14 @@ it.each(["en","ar"] as const)("uses three on-demand review tabs with independent
   const dialog=within(screen.getByRole("dialog"));
   expect(dialog.queryByRole("button",{name:strings["exhibitions.approve"]})).toBeNull();
   expect(dialog.queryByRole("button",{name:strings["exhibitions.reject"]})).toBeNull();
+});
+
+it("shows zeroes for empty content queues and does not fetch their lists",async()=>{
+  vi.mocked(getContentReviewCounts).mockResolvedValue({pending:0,approved:0,rejected:0});
+  vi.mocked(getContentReview).mockResolvedValue({items:[],next_cursor:null});
+  render(<AdminReportsPage/>,{wrapper});
+  fireEvent.click(screen.getByRole("button",{name:/Review Content/}));
+  await waitFor(()=>expect(screen.getAllByRole("tab").map(tab=>tab.querySelector("span")?.textContent)).toEqual(["0","0","0"]));
+  expect(getContentReview).toHaveBeenCalledOnce();
+  expect(getContentReviewCounts).toHaveBeenCalledOnce();
 });

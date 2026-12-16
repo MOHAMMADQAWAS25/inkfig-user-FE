@@ -12,7 +12,7 @@ import { ArtworkThumbnail } from "../works/ArtworkThumbnail";
 import { ContentReviewHint } from "../works/ContentReviewHint";
 import { ContentReviewTimestamp } from "../works/ContentReviewTimestamp";
 import { ReportDetailsDialog } from "./ReportDetailsDialog";
-import { decideContentReview, getContentReview, reviewThumbnailUrl, type ContentReviewItem, type ContentReviewStatus } from "./contentReviewApi";
+import { decideContentReview, getContentReview, reviewThumbnailUrl, type ContentReviewCounts, type ContentReviewItem, type ContentReviewStatus } from "./contentReviewApi";
 
 const statuses = ["pending", "approved", "rejected"] as const;
 
@@ -29,7 +29,7 @@ function ContentReviewUploader({ item, language }: { item: ContentReviewItem; la
   </Link> : <span className={className}>{identity}</span>;
 }
 
-export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
+export function ContentReviewQueue({ reviewerId, counts }: { reviewerId: string; counts?: ContentReviewCounts }) {
   const { language, t } = useI18n();
   const id = useId();
   const [status, setStatus] = useState<ContentReviewStatus>("pending");
@@ -97,6 +97,7 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
               document.getElementById(`${id}-${target}`)?.focus();
             }}>
             {t(`contentReview.status.${value}`)}
+            {counts?.[value] !== undefined && <>{" "}<span dir="ltr">{counts[value]}</span></>}
           </button>
         ))}
       </div>

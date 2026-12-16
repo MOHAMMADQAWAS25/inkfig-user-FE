@@ -86,7 +86,8 @@ function ReportThumbnail({item}:{item:ReportItem}){
  return media?.imageUrl?<><img {...(item.target_type === "work" ? artworkImageProtection : {})} {...preview.attributes} alt="" loading="lazy" decoding="async" onError={()=>retry(()=>preview.onFailure(()=>setMedia(null)))}/>{media.videoUrl&&<VideoCardPreview mediaRef={mediaRef} key={media.videoUrl} url={media.videoUrl} durationMs={media.durationMs}/>}</>:item.target_type==="work"?<FileImage size={26}/>:<UserRound size={26}/>;
 }
 export function AdminReportsPage(){
- const pendingContent = useContentReviewCount();
+ const reviewCounts = useContentReviewCount();
+ const pendingContent = reviewCounts?.pending;
  const summary = useReportSummary();
  const {session}=useAuth();const {language,t}=useI18n();
  const [loadFailure,setLoadFailure]=useState<"first"|"more"|null>(null);
@@ -223,7 +224,7 @@ export function AdminReportsPage(){
   <button type="button" className={section==="reports"?"active":""} aria-pressed={section==="reports"} onClick={()=>setSection("reports")}>{t("nav.reports")}{pending!==undefined&&<span>{pending}</span>}</button>
   <button type="button" className={section==="content"?"active":""} aria-pressed={section==="content"} onClick={()=>setSection("content")}>{t("contentReview.title")}{pendingContent !== undefined && <span>{pendingContent}</span>}</button>
  </div>
- {section==="content" ? <ContentReviewQueue reviewerId={session.userId}/> : <section className="moderation-dashboard" aria-label={t("reports.queue")}>
+ {section==="content" ? <ContentReviewQueue reviewerId={session.userId} counts={reviewCounts}/> : <section className="moderation-dashboard" aria-label={t("reports.queue")}>
  <div className="moderation-toolbar">
   <div className="moderation-tabs" role="group" aria-label={t("reports.filterType")}>
    {(["user","work","history"] as const).map(value=>{

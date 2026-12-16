@@ -29,13 +29,14 @@
 .reports-admin-page .moderation-toolbar .moderation-tabs.review-status-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  inline-size: min(100%, 26rem);
+  inline-size: min(100%, 32rem);
   gap: .375rem;
 }
 .reports-admin-page .moderation-toolbar .review-status-tabs button {
   justify-content: center;
   min-inline-size: 0;
   min-block-size: 44px;
+  gap: .4rem;
   padding-inline: .35rem;
   font-size: .9rem;
   font-weight: 600;
@@ -44,6 +45,19 @@
 .reports-admin-page .review-status-tabs button:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+.reports-admin-page .review-status-tabs button span {
+  min-inline-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (max-width: 500px) {
+  .reports-admin-page .moderation-toolbar .moderation-tabs.review-status-tabs button {
+    flex-direction: column;
+    gap: .2rem;
+    padding-block: .4rem;
+    border-radius: 1rem;
+  }
 }
 @media (max-width: 380px) {
   .reports-admin-page .moderation-toolbar .moderation-tabs.review-status-tabs button {
