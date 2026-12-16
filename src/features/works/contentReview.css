@@ -26,7 +26,31 @@
   border-color: var(--primary);
 }
 .content-review-details .moderation-actions .content-review-approve:hover { background: var(--primary-hover); }
-.moderation-toolbar .content-review-filter { display: flex; }
+.reports-admin-page .moderation-toolbar .moderation-tabs.review-status-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  inline-size: min(100%, 26rem);
+  gap: .375rem;
+}
+.reports-admin-page .moderation-toolbar .review-status-tabs button {
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: .35rem;
+  font-size: .9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.reports-admin-page .review-status-tabs button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .reports-admin-page .moderation-toolbar .moderation-tabs.review-status-tabs button {
+    padding-inline: .15rem;
+    font-size: .8rem;
+  }
+}
 .content-review-uploader {
   width: fit-content;
   min-width: 0;

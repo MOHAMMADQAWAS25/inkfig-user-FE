@@ -615,3 +615,42 @@ it.each(["en","ar"] as const)("shows both outcomes and limits the action filter 
   expect(actions.value).toBe("all");
   await waitFor(()=>expect(getReports).toHaveBeenLastCalledWith("history",0,{targetType:"user",reasonCode:undefined,sort:"newest"}));
 });
+
+it.each(["en","ar"] as const)("uses three on-demand review tabs with independent pages (%s)",async language=>{
+  state.language=language;
+  const strings=translations[language];
+  vi.mocked(getPendingContentReviewCount).mockResolvedValue(1);
+  vi.mocked(getContentReview).mockImplementation(async(status,cursor)=>({
+    items:[{work_id:status+cursor,title:"Work "+status+cursor,artist_name:"Artist",status,image_url:null,created_at:"2026-12-16T10:00:00Z"}],
+    next_cursor:status==="approved"&&cursor===0?25:null
+  }));
+  render(<AdminReportsPage/>,{wrapper});
+  expect(getContentReview).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:strings["contentReview.title"]}));
+  const group=within(screen.getByRole("tablist",{name:strings["contentReview.title"]}));
+  const [pending,approved,rejected]=group.getAllByRole("tab");
+  expect(group.getAllByRole("tab").map(tab=>tab.textContent)).toEqual([
+    strings["contentReview.status.pending"],strings["contentReview.status.approved"],strings["contentReview.status.rejected"]
+  ]);
+  expect(screen.queryByRole("combobox")).toBeNull();
+  await screen.findByText("Work pending0");
+  expect(pending.getAttribute("aria-selected")).toBe("true");
+  fireEvent.keyDown(pending,{key:language==="ar"?"ArrowLeft":"ArrowRight"});
+  expect(document.activeElement).toBe(approved);
+  expect(getContentReview).toHaveBeenCalledOnce();
+  fireEvent.click(approved);
+  await screen.findByText("Work approved0");
+  fireEvent.click(screen.getByRole("button",{name:strings["reports.loadMore"]}));
+  await screen.findByText("Work approved25");
+  fireEvent.click(rejected);
+  await screen.findByText("Work rejected0");
+  expect(screen.queryByText("Work approved25")).toBeNull();
+  expect(screen.getByRole("tabpanel",{name:strings["contentReview.status.rejected"]})).toBeTruthy();
+  expect(vi.mocked(getContentReview).mock.calls.map(([status,offset])=>[status,offset])).toEqual([
+    ["pending",0],["approved",0],["approved",25],["rejected",0]
+  ]);
+  fireEvent.click(screen.getByText("Work rejected0"));
+  const dialog=within(screen.getByRole("dialog"));
+  expect(dialog.queryByRole("button",{name:strings["exhibitions.approve"]})).toBeNull();
+  expect(dialog.queryByRole("button",{name:strings["exhibitions.reject"]})).toBeNull();
+});

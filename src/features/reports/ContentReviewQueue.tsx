@@ -1,5 +1,5 @@
 import { LoadError } from "../layout/LoadError";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileImage, ShieldAlert, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -31,6 +31,7 @@ function ContentReviewUploader({ item, language }: { item: ContentReviewItem; la
 
 export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
   const { language, t } = useI18n();
+  const id = useId();
   const [status, setStatus] = useState<ContentReviewStatus>("pending");
   const [activeId, setActiveId] = useState<string | null>(null);
   const confirmation = useConfirmAction();
@@ -74,16 +75,35 @@ export function ContentReviewQueue({ reviewerId }: { reviewerId: string }) {
   }
 
   return <section className="moderation-dashboard" aria-label={t("contentReview.title")}>
-    <div className="moderation-toolbar"><div className="moderation-filters content-review-filter">
-      <select aria-label={t("reports.filterStatus")} value={status} onChange={event => {
-        const next = event.target.value;
-        if (next === "pending" || next === "approved" || next === "rejected") setStatus(next);
-        setActiveId(null);
-      }}>
-        {statuses.map(value => <option key={value} value={value}>{t(`contentReview.status.${value}`)}</option>)}
-      </select>
-    </div></div>
-    <div className="moderation-table-panel">
+    <div className="moderation-toolbar">
+      <div className="moderation-tabs review-status-tabs" role="tablist" aria-label={t("contentReview.title")}>
+        {statuses.map((value, index) => (
+          <button type="button" role="tab" key={value} id={`${id}-${value}`}
+            aria-selected={status === value} aria-controls={`${id}-panel`}
+            tabIndex={status === value ? 0 : -1} className={status === value ? "active" : undefined}
+            onClick={() => { setActiveId(null); setStatus(value); }}
+            onKeyDown={event => {
+              // Arrow keys move focus only. Enter and Space activate without prefetching the other queues.
+              const forward = language === "ar" ? -1 : 1;
+              let next: number;
+              switch (event.key) {
+                case "Home": next = 0; break;
+                case "End": next = statuses.length - 1; break;
+                case "ArrowLeft": next = index - forward; break;
+                case "ArrowRight": next = index + forward; break;
+                default: return;
+              }
+              event.preventDefault();
+              const target = statuses[(next + statuses.length) % statuses.length];
+              document.getElementById(`${id}-${target}`)?.focus();
+            }}>
+            {t(`contentReview.status.${value}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+    <div className="moderation-table-panel" role="tabpanel" id={`${id}-panel`}
+      aria-labelledby={`${id}-${status}`} aria-busy={query.isFetching} tabIndex={0}>
       {query.isPending ? <p className="reports-state" role="status">{t("reports.loading")}</p> :
         query.isError && items.length === 0 ? <LoadError message={t("reports.loadFailed")} retry={() => void query.refetch()} busy={query.isFetching}/> :
         items.length === 0 ? <div className="admin-empty"><ShieldAlert size={30}/><h3>{t("contentReview.empty")}</h3></div> :
