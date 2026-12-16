@@ -21642,3 +21642,29 @@ Direct Cloudflare deployment 8924bae4-8f83-45f2-a97c-3c72fa34236a. No backend or
 ### Notes
 
 The banner can resize when the screen width changes, including rotation. The existing phone toolbar behavior is preserved.
+
+## 2026-12-16 - Close phone profile editor with browser Back
+
+### Request
+Return to the current profile when pressing Back from Edit post opened via the phone menu.
+
+### Changes
+Open the phone profile editor as a same-page history entry. Closing or saving dismisses that entry. Ignore a late close after Back has already left the editor.
+
+### Repositories and files
+inkfig-user-FE. ProfilePage.tsx and mobile-profile.test.tsx.
+
+### API and database
+No API changes. No migration required.
+
+### Permissions and scope
+Existing edit permissions apply. The change is scoped to the profile card menu on phones.
+
+### Frontend
+Browser Back dismisses the editor while preserving the profile tab and scroll position.
+
+### Verification
+Production build passed. Chrome phone emulation verified Back at a scrolled position and Forward reopening the editor. Added regression coverage for Back from the phone menu.
+
+### Deployment and Git
+Standard frontend deployment from main. No backend deployment.

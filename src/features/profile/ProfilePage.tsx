@@ -152,6 +152,7 @@ const emptyTabs: Section[] = [];
 type ProfileSnapshot = { loaded: Section[]; profile: PublicProfile; posts: Work[]; likes: Work[]; saved: Work[]; cursors: PageCursors; section: Section };
 export function ProfilePage() {
   const client = useQueryClient(); const navigate = useNavigate(); const location = useLocation();
+  const mobile = useMobileViewport();
   const routeActive = useRouteActivity();
   const {session,signOut}=useAuth();
   const canReadProfile=Boolean(session&&hasPermission(session.permissions,"profile.read_own"));
@@ -302,6 +303,13 @@ export function ProfilePage() {
   }, [searchParams, ownProfile, session?.userId, session?.permissions, canReadProfile]);
   const avatarSelection = useRef(0);
   useEffect(() => () => { avatarSelection.current++; }, []);
+  const mobileEditId = location.state?.profilePostEditor;
+  const editorEntry = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    editorEntry.current = mobileEditId ? location.key : null;
+    return () => { editorEntry.current = null; };
+  }, [location.key, mobileEditId]);
+
   if(!session)return <Navigate replace to={`/${language}/login`}/>;
   if(!canReadProfile)return <Navigate replace to={`/${language}`}/>;
 
@@ -427,8 +435,13 @@ export function ProfilePage() {
       },
     });
   }
+  const mobileEditing = posts.find(work => work.work_id === mobileEditId && canEditWork(work, session));
   function beginEdit(work: Work) {
-    setEditing(work);
+    if (mobile) {
+      navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+        state: { profilePostEditor: work.work_id },
+      });
+    } else setEditing(work);
     setMutationError("");
   }
   function savedEdit(updated: FeedWork) {
@@ -472,6 +485,8 @@ export function ProfilePage() {
     <AnimatedPresence open={Boolean(connectionKind)}>{connectionKind&&<div className="profile-connections-backdrop" role="presentation" onMouseDown={event=>event.target===event.currentTarget&&setConnectionKind(null)}><section className="profile-connections-dialog" role="dialog" aria-modal="true" aria-labelledby="connections-title"><header><h2 id="connections-title">{t(connectionKind==="followers"?"profile.followers":"profile.following")}</h2><button type="button" aria-label={t("profile.closeConnections")} onClick={()=>setConnectionKind(null)}><X size={20}/></button></header>{connectionsLoading?<p>{t("profile.loadingConnections")}</p>:connectionsFailed&&!accounts.length?<LoadError message={t("feedback.connections")} retry={()=>void openConnections(connectionKind)}/>:!accounts.length?<p>{t("profile.noConnections")}</p>:<div className="profile-account-list">{accounts.map(account=><div className="profile-account-row" key={account.user_id}><Link to={`/${language}/profile/${account.user_id}`} onClick={()=>setConnectionKind(null)}><span>{account.full_name.charAt(0).toUpperCase()}</span><strong>{account.full_name}</strong></Link>{account.user_id!==session.userId&&<button type="button" disabled={followBusy===account.user_id} className={account.is_following?"following":""} onClick={()=>toggleAccountFollow(account)}>{t(account.is_following?"profile.unfollow":"profile.follow")}</button>}</div>)}{connectionsFailed&&<LoadError message={t("feedback.connections")} retry={()=>void loadMoreConnections()}/>}{connectionsCursor!==null&&!connectionsFailed&&<button className="pagination-load-more" type="button" disabled={connectionsLoadingMore} onClick={()=>void loadMoreConnections()}>{t(connectionsLoadingMore?"works.loadingMore":"works.loadMore")}</button>}</div>}</section></div>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(avatarCropFile)}>{avatarCropFile&&<ProfileAvatarCropDialog busy={avatarBusy} file={avatarCropFile} onCancel={closeAvatarCrop} onSave={saveCroppedAvatar} t={t}/>}</AnimatedPresence>
     <AnimatedPresence open={Boolean(reportingUser&&profile)}>{reportingUser&&profile&&<ReportDialog targetType="user" targetUserId={profile.user_id} onClose={()=>setReportingUser(false)} t={t}/>}</AnimatedPresence>
+    {mobileEditing && <WorkEditDialog key={location.key} editing={mobileEditing} onSaved={savedEdit}
+      onClose={() => { if (editorEntry.current === location.key) navigate(-1); }}/>}
     {editing && <WorkEditDialog key={editing.work_id} editing={editing} onSaved={savedEdit} onClose={() => setEditing(null)}/>}
     {confirmation.dialog}
   </main>;

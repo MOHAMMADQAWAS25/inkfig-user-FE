@@ -1,6 +1,6 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfilePage } from "../src/features/profile/ProfilePage";
@@ -32,6 +32,37 @@ function renderProfile(path = "/en/profile") {
 }
 
 describe("mobile profile controls",()=>{
+  it("closes an editor opened from the phone menu on browser Back", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = query => ({
+      matches: query === "(max-width: 720px)", media: query,
+      addEventListener() {}, removeEventListener() {},
+    } as MediaQueryList);
+    try {
+      function BrowserBack() {
+        const navigate = useNavigate();
+        return <><button onClick={() => navigate(-1)}>Browser Back</button><ProfilePage /></>;
+      }
+      const { container } = render(<QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/en", "/en/profile?section=posts"]}>
+          <Routes>
+            <Route path="/en" element={<h1>Home</h1>} />
+            <Route path="/:language/profile" element={<BrowserBack />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>);
+      fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
+      fireEvent.click(screen.getByRole("button", { name: "Edit post" }));
+      expect(container.querySelector(".work-edit-dialog")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Browser Back" }));
+      expect(container.querySelector(".work-edit-dialog")).toBeNull();
+      expect(screen.getByRole("link", { name: "View artwork details: My artwork" })).toBeTruthy();
+      expect(getUserWorks).toHaveBeenCalledOnce();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("shows all private totals immediately, independent of loaded pages", async () => {
     vi.mocked(getPublicProfile).mockResolvedValueOnce({
       user_id:"viewer", full_name:"Viewer", avatar_url:null, is_self:true, is_following:false,
