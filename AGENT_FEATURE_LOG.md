@@ -22701,3 +22701,17 @@ Production build and all 31 related tests passed. Chrome checked mobile English 
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Lock horizontal homepage banner swipes
+
+### Request and changes
+Detect swipe direction while the finger is moving. Prevent page panning after a clearly horizontal start, keep native vertical scrolling, and leave multitouch gestures alone.
+
+### Repositories and files
+inkfig-user-FE. HomeTypographyHero.tsx.
+
+### Verification
+Production build and eight mobile checks passed. Chrome mobile emulation with browser-dispatched touch gestures confirmed that a diagonal horizontal swipe advances the banner without scrolling and a vertical swipe scrolls without changing slides.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.

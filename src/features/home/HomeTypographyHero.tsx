@@ -108,7 +108,7 @@ export function HomeTypographyHero() {
   const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [reverse, setReverse] = useState(false);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  const touch = useRef<{ x: number; y: number; scrollY: number; axis: "pending" | "horizontal" | "vertical" } | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   const { data: exhibitions = [] } = useQuery({
     queryKey: ["home-banner-exhibitions"],
@@ -120,6 +120,37 @@ export function HomeTypographyHero() {
   const past = exhibitions.filter(event => exhibitionPeriod(event, now) === "past")
     .sort((a, b) => Date.parse(exhibitionEnd(b)) - Date.parse(exhibitionEnd(a)));
   const events = scheduled.length ? scheduled : past.slice(0, 1);
+  const canSwipe = events.length > 0;
+  useEffect(() => {
+    const banner = hero.current;
+    if (!banner || !canSwipe) return;
+
+    function lockSwipe(event: globalThis.TouchEvent) {
+      if (event.touches.length !== 1) {
+        touch.current = null;
+        return;
+      }
+      const start = touch.current;
+      if (!start) return;
+      const dx = Math.abs(event.touches[0].clientX - start.x);
+      const dy = Math.abs(event.touches[0].clientY - start.y);
+      if (start.axis === "pending" && Math.max(dx, dy) > 7) {
+        start.axis = dx > dy * 1.3 ? "horizontal" : "vertical";
+      }
+      if (start.axis !== "horizontal") return;
+      if (!event.cancelable) {
+        start.axis = "vertical";
+        return;
+      }
+      event.preventDefault();
+      if (window.scrollY !== start.scrollY) window.scrollTo({ top: start.scrollY, behavior: "instant" });
+    }
+
+    // React delegates touchmove passively, so cancel horizontal panning on the banner itself.
+    banner.addEventListener("touchmove", lockSwipe, { passive: false });
+    return () => banner.removeEventListener("touchmove", lockSwipe);
+  }, [canSwipe]);
+
   const exhibit = events.find(event => event.exhibition_id === slideId);
   const current = exhibit ? events.indexOf(exhibit) + 1 : 0;
   const dotStart = Math.max(0, Math.min(current - 2, events.length - 4));
@@ -192,13 +223,15 @@ export function HomeTypographyHero() {
       onPointerLeave={() => setHovered(false)}
       onTouchStart={event => {
         const first = event.touches[0];
-        touch.current = event.touches.length === 1 ? { x: first.clientX, y: first.clientY } : null;
+        touch.current = canSwipe && event.touches.length === 1
+          ? { x: first.clientX, y: first.clientY, scrollY: window.scrollY, axis: "pending" }
+          : null;
       }}
       onTouchCancel={() => { touch.current = null; }}
       onTouchEnd={event => {
         const start = touch.current;
         touch.current = null;
-        if (!start || event.touches.length || !event.changedTouches.length) return;
+        if (start?.axis !== "horizontal" || event.touches.length || event.changedTouches.length !== 1) return;
         const dx = event.changedTouches[0].clientX - start.x;
         const dy = event.changedTouches[0].clientY - start.y;
         if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) move((dx < 0) === (language === "en") ? 1 : -1);
