@@ -17,6 +17,7 @@ type ConfirmationDialogProps = {
   busy?: boolean;
   busyLabel?: string;
   confirmDisabled?: boolean;
+  keepActionsInline?: boolean;
   closeOnly?: boolean;
   alert?: boolean;
   error?: string;
@@ -26,7 +27,7 @@ type ConfirmationDialogProps = {
 
 export function ConfirmationDialog({
   title, description, subject, confirmLabel, onConfirm, onCancel, danger, busy, busyLabel,
-  confirmDisabled, closeOnly, alert, error, inlineError, children,
+  confirmDisabled, keepActionsInline, closeOnly, alert, error, inlineError, children,
 }: ConfirmationDialogProps) {
   const { t } = useI18n();
   const id = useId();
@@ -67,7 +68,7 @@ export function ConfirmationDialog({
       {description && <p id={`${id}-description`} className="confirmation-description">{description}</p>}
       {children}
       {error && !busy && (inlineError ? <p className="confirmation-error" role="alert">{error}</p> : <DialogActionError message={error}/>)}
-      <div className="confirmation-actions">
+      <div className="confirmation-actions" data-inline={keepActionsInline || undefined}>
         {!closeOnly && <button ref={cancel} type="button" disabled={busy} onClick={onCancel}>{t("confirmation.cancel")}</button>}
         <button className="confirmation-primary" type="submit" disabled={busy || confirmDisabled}>
           {busy ? busyLabel ?? t("confirmation.working") : confirmLabel}

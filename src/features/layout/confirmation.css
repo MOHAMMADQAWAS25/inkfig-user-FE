@@ -63,6 +63,9 @@
 .confirmation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-start: 8px; }
 .confirmation-actions button { min-height: 44px; max-width: 100%; padding: 9px 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); font: inherit; font-weight: 650; overflow-wrap: anywhere; cursor: pointer; }
 .confirmation-actions .confirmation-primary { border-color: transparent; background: var(--primary); color: var(--primary-ink); }
+.confirmation-actions[data-inline] { flex-wrap: nowrap; }
+.confirmation-actions[data-inline] button { flex: 0 0 auto; }
+.confirmation-actions[data-inline] .confirmation-primary { flex: 0 1 auto; min-inline-size: 0; }
 .confirmation-dialog[data-danger="true"] .confirmation-primary { background: #a9342c; color: #fff9f6; }
 .confirmation-actions button:hover:not(:disabled) { filter: brightness(1.08); }
 .confirmation-actions button:disabled { opacity: .6; cursor: default; }

@@ -202,6 +202,7 @@ export function AdminReportsPage(){
    title: label, confirmLabel: label, danger: blocked, failure: t("reports.actionFailed"), success: t(blocked ? "blocks.reportingBlocked" : "blocks.reportingRestored"),
    description: t(blocked ? "reports.confirmBlockReporter" : "reports.confirmUnblockReporter").replace("{name}", item.reporter_name),
    requireBlockReason: blocked,
+   keepActionsInline: blocked,
    run: async (reason, duration) => {
     await setReporterRestriction(item.reporter_user_id, blocked, blocked ? reason : undefined, duration);
     setItems(current => current.map(report => report.reporter_user_id === item.reporter_user_id

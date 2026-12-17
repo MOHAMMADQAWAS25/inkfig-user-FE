@@ -5,7 +5,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { describeActionError } from "../../api/describeActionError";
 import { showActionError, showActionSuccess } from "./ActionSuccessFeedback";
 
-type Action = Pick<ComponentProps<typeof ConfirmationDialog>, "title" | "description" | "subject" | "confirmLabel" | "danger"> & {
+type Action = Pick<ComponentProps<typeof ConfirmationDialog>, "title" | "description" | "subject" | "confirmLabel" | "danger" | "keepActionsInline"> & {
   run: (reason: string, duration?: Duration) => Promise<void>;
   requireDeletionReason?: boolean;
   requireBlockReason?: boolean;
@@ -55,7 +55,7 @@ export function useConfirmAction() {
   }
 
   const dialog = action && <ConfirmationDialog title={action.title} description={action.description}
-    subject={action.subject} confirmLabel={action.confirmLabel} danger={action.danger}
+    subject={action.subject} confirmLabel={action.confirmLabel} danger={action.danger} keepActionsInline={action.keepActionsInline}
     busy={busy} error={error} confirmDisabled={reasonMissing}
     onConfirm={() => void confirm()} onCancel={() => setAction(null)}>
     {action.requireBlockReason && <BlockDuration value={duration} onChange={setDuration}/>}
