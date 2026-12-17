@@ -131,7 +131,7 @@ export function ArtworkPage() {
               <OpenedArtworkOwnerMenu t={t} busy={deleting || deleteConfirmation.busy}
               onEdit={canEditWork(work, session) ? () => own ? navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : setEditingId(work.work_id) : undefined}
               onDelete={own && can("works.upload") ? requestDelete : undefined}
-              onModerate={can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />
+              onModerate={work.regular_work !== false && can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />
             </>} />
           <div className="artwork-page-actions"><button type="button" disabled={!!session && !can("works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} onClick={() => session ? like(work) : askGuest("like")}><Heart size={22} fill={work.liked_by_me ? "currentColor" : "none"} />{work.like_count}</button><button className="artwork-save-icon" type="button" disabled={!!session && !can("works.save")} aria-label={t(work.saved_by_me ? "home.unsaveWork" : "home.saveWork")} aria-pressed={work.saved_by_me} onClick={() => session ? save(work) : askGuest("save")}><Bookmark aria-hidden="true" size={22} fill={work.saved_by_me ? "currentColor" : "none"} /></button></div>
           <div className={own ? "opened-artwork-action-grid has-owner-actions" : "opened-artwork-action-grid"}>
