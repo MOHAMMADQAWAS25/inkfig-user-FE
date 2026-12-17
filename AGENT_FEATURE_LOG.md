@@ -22687,3 +22687,17 @@ Production build and all nine category tests passed, including inside and outsid
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Refine the mobile User Management directory
+
+### Request and changes
+Align the result count with the title, place the filters side by side, and group account status and action icons above the full-width role selector and Suspend or Activate button. Keep both existing labels, dialogs and permissions.
+
+### Repositories and files
+inkfig-user-FE. AdminUsersPage.tsx and styles.css.
+
+### Verification
+Production build and all 31 related tests passed. Chrome checked mobile English and RTL layouts at 320 and 390 px and the desktop controls at 1440 px.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.

@@ -65,7 +65,7 @@ export function AdminUsersPage(){
  return <main className="admin-page users-admin-page app-page-with-sidebar"><AppSidebar/><section className="admin-shell">
   <AdministrationTabs />
   <section className="admin-stats" aria-label={t("admin.overview")}><article><Users/><div><strong>{summary.total}</strong><span>{t("admin.totalUsers")}</span></div></article><article><UserCheck/><div><strong>{activeCount}</strong><span>{t("admin.activeUsers")}</span></div></article><article><UserX/><div><strong>{summary.total-activeCount}</strong><span>{t("admin.suspendedUsers")}</span></div></article><article><ShieldCheck/><div><strong>{elevatedCount}</strong><span>{t("admin.administrators")}</span></div></article></section>
-  <section className="admin-directory"><header><div><h2>{t("admin.directory")}</h2><p>{t("admin.directoryDescription")}</p></div><span>{language === "ar" ? formatArabicCount("results", total) : t("admin.results").replace("{count}",String(total))}</span></header>
+  <section className="admin-directory admin-user-directory"><header><div><h2>{t("admin.directory")}</h2><p>{t("admin.directoryDescription")}</p></div><span>{language === "ar" ? formatArabicCount("results", total) : t("admin.results").replace("{count}",String(total))}</span></header>
    <div className="admin-filters"><label className="admin-search"><Search size={18}/><span className="sr-only">{t("admin.search")}</span><input type="search" maxLength={60} value={query} placeholder={t("admin.searchPlaceholder")} onChange={event=>setQuery(event.target.value)}/>{query&&<button type="button" aria-label={t("admin.clearSearch")} onClick={()=>setQuery("")}><X size={16}/></button>}</label><label><span className="sr-only">{t("admin.filterRole")}</span><select value={roleFilter} onChange={event=>setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">{t("admin.allRoles")}</option>{roles.map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><label><span className="sr-only">{t("admin.filterStatus")}</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)}><option value="all">{t("admin.allStatuses")}</option><option value="active">{t("admin.active")}</option><option value="suspended">{t("admin.inactive")}</option></select></label></div>
    {((error&&!pending)||directory.error)&&<LoadError message={error||t("admin.loadFailed")} label={t("admin.tryAgain")} retry={()=>void loadUsers()}/>}
    {loading?<div className="admin-loading" aria-label={t("admin.loading")}>{Array.from({length:5},(_,index)=><span key={index}/>)}</div>:directory.error?null:visibleUsers.length===0?<div className="admin-empty"><Users size={34}/><h3>{t("admin.noUsers")}</h3><p>{t("admin.noUsersDescription")}</p></div>:<div className="admin-user-list">{visibleUsers.map(user=>{const ownAccount=user.user_id===session.userId;const canManage=canManageUser(user);
@@ -73,6 +73,7 @@ export function AdminUsersPage(){
      const statusLabel = user.account_state === "self_deactivated" ? "admin.selfDeactivated"
        : user.account_state === "unverified" ? "admin.unverified" : user.is_active ? "admin.active" : "admin.suspended";
      return <article className="admin-user-row" key={user.user_id}><div className="admin-user-identity"><span className="admin-user-avatar"><ProfileAvatar className="admin-user-avatar-content" name={user.full_name} url={user.avatar_url} language={language}/></span><div><strong>{user.full_name}{ownAccount&&<small>{t("admin.you")}</small>}</strong><span>{user.email}</span></div>
+     <div className="admin-user-tools">
      {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger view-proof" disabled={changing}
        title={t("admin.verification.title")} aria-label={`${t("admin.verification.title")}: ${user.full_name}`}
        onClick={()=>setVerifying(user)}><ShieldCheck size={18}/></button>}
@@ -82,6 +83,7 @@ export function AdminUsersPage(){
      {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger restrictions-trigger" disabled={changing}
        aria-label={t("blocks.title") + ": " + user.full_name} title={t("blocks.title")}
        onClick={()=>setRestricting(user)}><Ban size={17} aria-hidden="true"/></button>}
+     </div>
     </div><span className={`admin-status ${user.is_active?"active":"suspended"}`}><i/>{t(statusLabel)}</span><label className="admin-role-control"><span>{t("admin.roleLabel")}</span><select aria-label={`${t("admin.roleLabel")}: ${user.full_name}`} value={user.role} disabled={!canManage||!canChangeRoles||changing} onChange={event=>setPending({kind:"role",user,role:event.target.value as AuthSession["role"]})}>
       {!assignableRoles.includes(user.role) && <option disabled value={user.role}>{t(`admin.role.${user.role}`)}</option>}
       {assignableRoles.map(role => <option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}

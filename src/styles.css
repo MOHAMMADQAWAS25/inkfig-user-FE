@@ -3097,3 +3097,50 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .work-suggestions .suggestion-fill, .work-suggestions .recent-search-remove { display: grid; place-items: center; height: 44px; width: 44px; border-radius: 10px; color: var(--muted); }
 .work-suggestions .suggestion-fill:hover, .work-suggestions .recent-search-remove:hover { background: var(--surface-raised); color: var(--text); }
 [dir="rtl"] .suggestion-fill svg { transform: scaleX(-1); }
+
+.admin-user-identity > .admin-user-tools { display: contents; }
+.admin-user-identity > .admin-user-tools:empty { display: none; }
+
+@media (max-width: 680px) {
+  .admin-user-directory > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 10px;
+  }
+  .admin-user-directory > header > div { display: contents; }
+  .admin-user-directory > header h2 { grid-area: 1 / 1; margin: 0; }
+  .admin-user-directory > header > span { grid-area: 1 / 2; color: var(--primary); }
+  .admin-user-directory > header p { grid-area: 2 / 1 / auto / -1; margin: 0; }
+  .admin-user-directory .admin-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-user-directory .admin-search { grid-column: 1 / -1; }
+  .admin-user-directory .admin-filters select { padding-inline: 10px 22px; }
+  .admin-user-directory .admin-user-row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .admin-user-directory .admin-user-identity { display: contents; }
+  .admin-user-directory .admin-user-avatar { grid-area: 1 / 1; }
+  .admin-user-directory .admin-user-identity > div:not(.admin-user-tools) { grid-area: 1 / 2 / auto / -1; }
+  .admin-user-directory .admin-user-tools:not(:empty) {
+    grid-area: 2 / 3;
+    display: flex;
+    gap: 6px;
+  }
+  .admin-user-directory .admin-user-tools button { margin-inline-start: 0; }
+  .admin-user-directory .admin-status {
+    grid-area: 2 / 1 / auto / 3;
+    justify-self: start;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .admin-user-directory .admin-status i { flex: none; }
+  .admin-user-directory .admin-role-control {
+    grid-area: 3 / 1 / auto / -1;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--border);
+  }
+  .admin-user-directory .admin-user-row > :is(.admin-suspend, .admin-activate) {
+    grid-area: 4 / 1 / auto / -1;
+  }
+}
