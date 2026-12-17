@@ -23150,3 +23150,48 @@ feat/shared-search-1218 to main, direct release.
 ### Notes
 
 No user account or search history was added for production testing. Only successful unfiltered first pages can introduce phrases.
+## 2026-12-18 - Compact the mobile exhibition toolbar
+
+### Request
+
+Apply option A from the approved mobile gallery mockup.
+
+### Changes
+
+Place the back link and compact admin options trigger on the top row, followed by the title and exhibition status, then the existing actions. Show closed participation as an inline status with a lock icon.
+
+### Repositories
+
+inkfig-user-FE.
+
+### Files
+
+ExhibitionsPage.tsx, ExhibitionToolbar.tsx, and exhibitionToolbarMenu.css.
+
+### API
+
+No changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Applies to opened current and past galleries at the existing 720px mobile breakpoint. Uses the existing actions, routes, and permission checks.
+
+### Frontend
+
+Reuses the existing gallery heading, menu, and theme tokens. The mobile toolbar remains in normal page flow.
+
+### Verification
+
+Chrome checked the compact layout at 320, 390, and 720px in both directions and themes. Frontend build and suites were run before pushing.
+
+### Deployment
+
+Frontend deployment follows the main branch push.
+
+### Git
+
+fix/mobile-exhibition-toolbar to main.

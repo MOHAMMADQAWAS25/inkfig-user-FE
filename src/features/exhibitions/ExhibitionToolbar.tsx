@@ -1,7 +1,7 @@
 import { askGuest, guestLink } from "../auth/GuestSignInDialog";
 import { Link } from "react-router-dom";
-import { Pencil, Upload, Images, Trash2, Trophy, MoreHorizontal } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Pencil, Upload, Images, Trash2, Trophy, MoreHorizontal, Lock, ListChecks } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDismissOnly } from "../layout/useDismissOnly";
 import "./exhibitionToolbarMenu.css";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -9,9 +9,9 @@ import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionNavbar } from "./ExhibitionNavbar";
 import { useExhibitionCounts } from "./useExhibitionCounts";
 
-export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, registrationOpen, available, started, busy, onEdit, onDelete, pendingDetails, backToGallery = false }: {
+export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, registrationOpen, available, started, busy, onEdit, onDelete, pendingDetails, mobileHeading, backToGallery = false }: {
   id: string; manage: boolean; signedIn: boolean; canParticipate?: boolean; registrationOpen?: boolean; available?: boolean;
-  started: boolean; busy?: boolean; onEdit?: () => void; onDelete?: () => void; backToGallery?: boolean; pendingDetails?: boolean;
+  started: boolean; busy?: boolean; onEdit?: () => void; onDelete?: () => void; backToGallery?: boolean; pendingDetails?: boolean; mobileHeading?: ReactNode;
 }) {
   const { language, t } = useI18n();
   const [open,setOpen]=useState(false);
@@ -26,25 +26,7 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, regist
   const pending=(counts?.submissions??0)+(counts?.withdrawals??0);
   const leaderboardLabel = <><Trophy size={17} aria-hidden="true"/>{t("exhibitions.leaderboard")}</>;
   const participateLabel = <><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</>;
-  return <ExhibitionNavbar pending={pendingDetails} label={t("exhibitions.actions")}>
-    <ExhibitionBackButton to={`/${language}/exhibition${backToGallery ? `/${id}` : ""}`} label={backToGallery ? (language === "ar" ? "المعرض" : "Exhibition") : (language === "ar" ? "المعارض" : "Exhibitions")} showLabel/>
-    {started
-      ? <Link className="exhibition-leaderboard-link" to={`/${language}/exhibition/${id}/leaderboard`}>{leaderboardLabel}</Link>
-      : <button type="button" className="exhibition-leaderboard-link" disabled>{leaderboardLabel}</button>}
-    {!backToGallery && <>
-    {manage && <Link to={`/${language}/exhibition/${id}/review`}>{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
-    {(!signedIn || canParticipate) && <>
-    <Link onClick={signedIn ? undefined : guestLink("submissions")} to={signedIn ? `/${language}/exhibition/${id}/submissions` : `/${language}/login`}><Images size={17} aria-hidden="true"/>{t("exhibitions.mySubmissions")}</Link>
-    </>}
-    {!pendingDetails && (!registrationOpen
-      ? <span className="exhibition-participation-status" role="status">{t("exhibitions.closed")}</span>
-      : !signedIn
-        ? <button className="primary-button" type="button" onClick={()=>askGuest("participate")}>{participateLabel}</button>
-        : canParticipate && (available
-          ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}>{participateLabel}</Link>
-          : <button type="button" disabled>{participateLabel}</button>))}
-    {!onDelete && manage && onEdit && <button className="primary-button" disabled={busy} onClick={onEdit}><Pencil size={17} aria-hidden="true"/>{t("exhibitions.edit")}</button>}
-    {onDelete && <div ref={root} className="exhibition-toolbar-options" onKeyDown={event=>{
+  const options = onDelete && <div ref={root} className="exhibition-toolbar-options" onKeyDown={event=>{
       if(event.key==='Escape' && open){event.preventDefault();event.stopPropagation();setOpen(false);trigger.current?.focus();}
     }}>
       <button ref={trigger} type="button" className="exhibition-options-trigger" aria-label={language==='ar'?'خيارات المعرض':'Exhibition options'} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} disabled={busy} onClick={()=>setOpen(value=>!value)} onKeyDown={event=>{if(event.key==='ArrowDown'){event.preventDefault();setOpen(true);}}}><MoreHorizontal size={22} aria-hidden="true"/></button>
@@ -58,7 +40,27 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, regist
         {manage && onEdit && <button type="button" role="menuitem" disabled={busy} onClick={()=>{setOpen(false);trigger.current?.focus();onEdit();}}><Pencil size={17} aria-hidden="true"/>{t('exhibitions.edit')}</button>}
         <button type="button" role="menuitem" className="exhibition-options-delete" disabled={busy} onClick={()=>{setOpen(false);trigger.current?.focus();onDelete();}}><Trash2 size={17} aria-hidden="true"/>{t('exhibitions.delete')}</button>
       </div>}
-    </div>}
+    </div>;
+  return <ExhibitionNavbar pending={pendingDetails} label={t("exhibitions.actions")}>
+    <ExhibitionBackButton to={`/${language}/exhibition${backToGallery ? `/${id}` : ""}`} label={backToGallery ? (language === "ar" ? "المعرض" : "Exhibition") : (language === "ar" ? "المعارض" : "Exhibitions")} showLabel/>
+    {mobileHeading && <>{options}{mobileHeading}</>}
+    {started
+      ? <Link className="exhibition-leaderboard-link" to={`/${language}/exhibition/${id}/leaderboard`}>{leaderboardLabel}</Link>
+      : <button type="button" className="exhibition-leaderboard-link" disabled>{leaderboardLabel}</button>}
+    {!backToGallery && <>
+    {manage && <Link to={`/${language}/exhibition/${id}/review`}>{mobileHeading && <ListChecks size={17} aria-hidden="true"/>}{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
+    {(!signedIn || canParticipate) && <>
+    <Link onClick={signedIn ? undefined : guestLink("submissions")} to={signedIn ? `/${language}/exhibition/${id}/submissions` : `/${language}/login`}><Images size={17} aria-hidden="true"/>{t("exhibitions.mySubmissions")}</Link>
+    </>}
+    {!pendingDetails && (!registrationOpen
+      ? <span className="exhibition-participation-status" role="status">{mobileHeading && <Lock size={15} aria-hidden="true"/>}{t("exhibitions.closed")}</span>
+      : !signedIn
+        ? <button className="primary-button" type="button" onClick={()=>askGuest("participate")}>{participateLabel}</button>
+        : canParticipate && (available
+          ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}>{participateLabel}</Link>
+          : <button type="button" disabled>{participateLabel}</button>))}
+    {!onDelete && manage && onEdit && <button className="primary-button" disabled={busy} onClick={onEdit}><Pencil size={17} aria-hidden="true"/>{t("exhibitions.edit")}</button>}
+    {!mobileHeading && options}
     </>}
   </ExhibitionNavbar>;
 }

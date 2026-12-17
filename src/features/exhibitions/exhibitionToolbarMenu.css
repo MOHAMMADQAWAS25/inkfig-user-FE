@@ -19,3 +19,48 @@
 .exhibition-options-menu button:hover { background:color-mix(in srgb,var(--primary) 12%,var(--surface)); }
 .exhibition-options-menu button.exhibition-options-delete { color:var(--danger); }
 .exhibition-options-menu button:disabled { opacity:.5; cursor:not-allowed; }
+
+@media (max-width: 720px) {
+  .exhibition-detail-page .exhibition-toolbar:has(> .exhibition-gallery-heading) {
+    grid-auto-rows: auto;
+    padding: 0 0 10px;
+    border: 0;
+    border-block-end: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .exhibition-detail-page .exhibition-toolbar:has(> .exhibition-gallery-heading) > .exhibition-back-button {
+    justify-self: start;
+    inline-size: fit-content;
+    padding-inline: 0 8px;
+    border: 0;
+    background: transparent;
+  }
+  .exhibition-toolbar:has(> .exhibition-gallery-heading) > .exhibition-toolbar-options {
+    justify-self: end;
+    inline-size: 44px;
+  }
+  .exhibition-detail-page .exhibition-toolbar:has(> .exhibition-gallery-heading) .exhibition-options-trigger {
+    border-color: transparent;
+    background: transparent;
+  }
+  .exhibition-detail-page .exhibition-toolbar > .exhibition-gallery-heading {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-block: 2px 6px;
+  }
+  .exhibition-toolbar > .exhibition-gallery-heading h1 { order: -1; min-inline-size: 0; }
+  .exhibition-toolbar:has(> .exhibition-gallery-heading) > .exhibition-participation-status {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-block-size: 28px;
+    padding: 0;
+    background: transparent;
+  }
+}

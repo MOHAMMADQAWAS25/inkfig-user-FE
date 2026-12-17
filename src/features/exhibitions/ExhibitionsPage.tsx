@@ -1,3 +1,4 @@
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { LoadError } from "../layout/LoadError";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
@@ -76,6 +77,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   const [items, setItems] = useState<Record<ExhibitionPeriod,Exhibition[]>>({current:[],upcoming:[],past:[]});
   const gallery = useExhibitionGallery(exhibitionId, session?.userId ?? "guest");
   const { selected, now, started, submissions } = gallery;
+  const mobile = useMobileViewport();
   const { search } = useLocation();
   useEffect(() => {
     if (selected) document.title = `${selected.name} | InkFig`;
@@ -311,6 +313,8 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
       year: new Date(value).getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
       hour: "numeric", minute: "2-digit",
     }).format(new Date(value));
+  const galleryHeading = selected && started ? (<header className="exhibition-gallery-heading"><span className="exhibition-status">{t(exhibitionPeriod(selected, now) === "current" ? "exhibitions.currentBadge" : "exhibitions.past")}</span><h1>{selected.name}</h1></header>) : undefined;
+
   if (creating && !canAdminister) return <Navigate replace to={`/${language}/exhibition`}/>;
   const EditorTitle = creating ? "h1" : "h2";
   return (
@@ -331,7 +335,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
             </Link>
           )}
         </header>}
-        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} registrationOpen={selected?.participation_open} available={available} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
+        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar mobileHeading={mobile ? galleryHeading : undefined} pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} registrationOpen={selected?.participation_open} available={available} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
         {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
         {eligibilityFailed && <LoadError message={t("exhibitions.eligibilityFailed")} retry={() => setEligibilityRetry(n => n + 1)}/>}
         {!exhibitionId && error && <LoadError message={error} busy={loading || busy} retry={() => setListRetry(n => n + 1)}/>}
@@ -410,7 +414,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
         ) : (
           selected && (
             <>
-              {started ? <header className="exhibition-gallery-heading"><span className="exhibition-status">{t(exhibitionPeriod(selected, now) === "current" ? "exhibitions.currentBadge" : "exhibitions.past")}</span><h1>{selected.name}</h1></header> : <ExhibitionCard exhibition={selected} past={false} detail>
+              {started ? (!mobile && galleryHeading) : <ExhibitionCard exhibition={selected} past={false} detail>
               <section className="exhibition-summary">
                 <div className="exhibition-date-rows">
                   {([
