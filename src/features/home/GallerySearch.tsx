@@ -121,7 +121,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
     setHistoryOpen(false);
     inputRef.current?.focus();
   }
-  useEffect(()=>{setSuggestionsFailed(false);if(mentionQuery===null||mentionQuery.trim().length<3 || mentionQuery.trim().length>60){setAccountSuggestions([]);setAccountSearchLoading(false);return;}let active=true;setAccountSuggestions([]);setAccountSearchLoading(true);const timer=window.setTimeout(()=>{searchProfiles(mentionQuery.trim()).then(items=>{if(active){setAccountSuggestions(items);setActiveSuggestion(0)}}).catch(()=>{if(active)setSuggestionsFailed(true)}).finally(()=>{if(active)setAccountSearchLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;window.clearTimeout(timer)};},[mentionQuery,searchRetry]);
+  useEffect(()=>{setSuggestionsFailed(false);if(mentionQuery===null||!mentionQuery.trim().length || mentionQuery.trim().length>60){setAccountSuggestions([]);setAccountSearchLoading(false);return;}let active=true;const controller=new AbortController();setAccountSuggestions([]);setAccountSearchLoading(true);const timer=window.setTimeout(()=>{searchProfiles(mentionQuery.trim(),controller.signal).then(items=>{if(active){setAccountSuggestions(items);setActiveSuggestion(0)}}).catch(()=>{if(active)setSuggestionsFailed(true)}).finally(()=>{if(active)setAccountSearchLoading(false)});},SEARCH_DEBOUNCE_MS);return()=>{active=false;controller.abort();window.clearTimeout(timer)};},[mentionQuery,searchRetry]);
   useDismissOnly(historyOpen || mentionQuery !== null, target => Boolean(searchRef.current?.contains(target)), () => {
     setMentionQuery(null);
     setHistoryOpen(false);

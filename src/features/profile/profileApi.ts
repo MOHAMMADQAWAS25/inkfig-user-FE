@@ -35,6 +35,7 @@ export async function searchProfilesPage(
   query: string,
   cursor?: number,
   limit = 20,
+  signal?: AbortSignal,
 ): Promise<ProfileSearchPage> {
   const parameters = new URLSearchParams({ query, limit: String(limit) });
   if (cursor !== undefined) parameters.set("cursor", String(cursor));
@@ -43,12 +44,13 @@ export async function searchProfilesPage(
       userApiBaseUrl,
       "GET",
       `/profiles/search?${parameters.toString()}`,
+      { signal },
     )
   ).data;
 }
 
-export async function searchProfiles(query: string): Promise<ProfileSearchResult[]> {
-  return (await searchProfilesPage(query, undefined, 8)).items;
+export async function searchProfiles(query: string, signal?: AbortSignal): Promise<ProfileSearchResult[]> {
+  return (await searchProfilesPage(query, undefined, 8, signal)).items;
 }
 
 const pendingOwnProfiles = new Map<string, Promise<PublicProfile>>();
