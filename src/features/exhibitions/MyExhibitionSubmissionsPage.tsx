@@ -479,18 +479,31 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       </div>
     </ExhibitionArtworkDialog>}
     {workLoading && <p role="status">{t("exhibitions.loading")}</p>}
-    {selected?.artwork_available === false && <ExhibitionArtworkDialog title={selected.title} onClose={artworkPopup.close}>
+    {selected?.artwork_available === false && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={selected.title} onClose={artworkPopup.close}>
+      <div className="artwork-modal-backdrop" onMouseDown={event => {
+        if (event.target === event.currentTarget) artworkPopup.close();
+      }}>
+      <div className="artwork-modal artwork-fixed-viewer">
+        <button className="artwork-modal-close" type="button" aria-label={t("works.closeDetails")} onClick={artworkPopup.close}><X/></button>
+        <div className="submission-unavailable-preview">
+          {selected.media_removed && <Trash2 aria-hidden="true" size={32}/>}
+          <p>{t(selected.media_removed ? "exhibitions.mediaRemovedByAdmin" : "artwork.unavailable")}</p>
+        </div>
+        <div className="artwork-modal-content">
+        <h2>{selected.title}</h2>
       <section className="exhibition-submission-context">
-        <button className="artwork-modal-close" type="button" aria-label={t("exhibitions.backToExhibition")} onClick={artworkPopup.close}><X/></button>
-        <h2>{selected.title}</h2><p>{decisionLabel(selected)}</p>
-        {selected.media_removed && <p>{t("exhibitions.mediaRemoved")}</p>}
+        <span className={`exhibition-status ${selected.status}`}>{decisionLabel(selected)}</span>
         {selected.actor_name && <p>{selected.actor_name}</p>}{submittedAt(selected)}
         {selected.withdrawal_reason && <p>{t("exhibitions.deletionReason")} · {selected.withdrawal_reason}</p>}
         {(selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason) && <p>
           {t(selected.removal_reason ? "exhibitions.removalReason" : selected.rejection_reason ? "exhibitions.rejectionReason" : "exhibitions.withdrawalDecisionReason")} · {selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}
         </p>}
         {selected.media_removed && retryAction(selected, true)}
-      </section></ExhibitionArtworkDialog>}
+      </section>
+        </div>
+      </div>
+      </div>
+    </ExhibitionArtworkDialog>}
     {selected && selected.artwork_available !== false && work && work.work_id === (match?.work_id ?? selected.work_id) && <ExhibitionArtworkDialog personalSubmission={!manage} reviewSubmission={manage} title={work.title} onClose={artworkPopup.close}>
       <ArtworkDetailModal containedInDialog historyPreview readOnly={manage || history} showReactions={false}
         creatorAction={!manage ? pendingEditor(selected, work) : !match && (selected.status === "approved" || selected.status === "pending") &&

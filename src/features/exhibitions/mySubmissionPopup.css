@@ -1,4 +1,10 @@
 /* Submission popups share details spacing. */
+.submission-unavailable-preview {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:12px; min-block-size:180px; padding:24px; text-align:center;
+  background:var(--surface-raised); color:var(--text);
+}
+.submission-unavailable-preview p { margin:0; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .artwork-modal-content { gap:16px; padding:56px 28px 28px; min-width:0; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .artwork-modal-content > * { flex-shrink:0; min-width:0; max-width:100%; }
 :is(.exhibition-personal-artwork-popup,.exhibition-review-artwork-popup) .artwork-modal-type-tag { position:static; inset:auto; align-self:flex-start; white-space:normal; }
