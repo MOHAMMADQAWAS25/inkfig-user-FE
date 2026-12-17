@@ -189,3 +189,9 @@
   .reports-admin-page .content-review-timestamp:hover { border-color: var(--border); }
   body:has(.reports-admin-page) .confirmation-actions button:hover:not(:disabled) { filter: none; }
 }
+
+@media (max-width: 720px) {
+  .reports-admin-page .report-queues[data-queue="history"] .moderation-table tbody tr:not(.selected, .report-history-day):hover {
+    background: color-mix(in srgb, var(--text) 3%, var(--surface));
+  }
+}

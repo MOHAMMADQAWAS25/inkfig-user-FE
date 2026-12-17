@@ -22757,3 +22757,17 @@ Production build, 59 reports and permissions tests, and three report popup layou
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Remove mobile History card hover highlighting
+
+### Request and changes
+Keep unselected History cards at their normal background on hover at phone widths.
+
+### Repositories and files
+inkfig-user-FE. src/features/admin/reportHistory.css.
+
+### Verification
+Production build and three report layout checks passed. Chrome confirmed that card backgrounds stay constant on hover in light and dark themes at phone width.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.
