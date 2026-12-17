@@ -52,6 +52,9 @@ it("keeps a category action available when a touch moves focus away", async () =
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(edit);
   expect(dialog.open).toBe(true);
+  expect(document.documentElement.style.overflow).toBe("hidden");
+  fireEvent(dialog, new Event("close"));
+  expect(document.documentElement.style.overflow).toBe("");
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
 });
 
@@ -107,6 +110,7 @@ it("requires confirmation before deleting a category with delete-only access", a
   fireEvent.click(await screen.findByLabelText("admin.categoryActions · Old category"));
   fireEvent.click(await screen.findByRole("button", { name: "admin.deleteCategoryNamed" }));
   expect(deleteWorkType).not.toHaveBeenCalled();
+  expect(document.documentElement.style.overflow).toBe("hidden");
   vi.mocked(refreshWorkTypes).mockResolvedValue([]);
   fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "admin.deleteCategory" }));
   await screen.findByText("admin.categoryDeleted");

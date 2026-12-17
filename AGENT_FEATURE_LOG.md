@@ -22645,3 +22645,17 @@ Production build and eight category tests passed. Chrome layout checks passed at
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Lock scrolling behind artwork category dialogs
+
+### Request and changes
+Use the shared page scroll lock for the category and group editor, contain scrolling inside the dialog, and block backdrop touch scrolling for editor and Delete dialogs. Remove hover effects from category action buttons while retaining keyboard focus styles.
+
+### Repositories and files
+inkfig-user-FE. AdminWorkTypesPage.tsx, administrationTabs.css, and admin-work-type-deletion.test.tsx.
+
+### Verification
+Production build and all eight category tests passed, including scroll lock assertions for editing and deletion.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.

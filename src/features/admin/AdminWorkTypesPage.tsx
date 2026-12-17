@@ -13,6 +13,7 @@ import { hasPermission } from "../../lib/permissions";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
+import { usePageScrollLock } from "../layout/usePageScrollLock";
 import {
   createWorkType, deleteWorkType, refreshWorkTypes, editWorkType, getWorkTypeGroups, saveWorkTypeGroup, deleteWorkTypeGroup,
   type WorkType, type WorkTypeGroup,
@@ -26,6 +27,8 @@ export function AdminWorkTypesPage() {
   const client = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const saving = useRef(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  usePageScrollLock(editorOpen);
   const openMenu = useRef<HTMLDetailsElement>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
@@ -68,6 +71,7 @@ export function AdminWorkTypesPage() {
 
   function openForm(type: WorkType | null, group: { group?: WorkTypeGroup } | null = null, moveOnly = false) {
     flushSync(() => {
+      setEditorOpen(true);
       setEditing(type);
       setMoving(moveOnly);
       setGroupForm(group);
@@ -173,7 +177,7 @@ export function AdminWorkTypesPage() {
     }
   }
 
-  return <main className="admin-page users-admin-page app-page-with-sidebar">
+  return <main className="admin-page users-admin-page artwork-categories-page app-page-with-sidebar">
     <AppSidebar />
     <section className="admin-shell">
       <AdministrationTabs />
@@ -242,7 +246,7 @@ export function AdminWorkTypesPage() {
     </section>
     <dialog ref={dialog} className="admin-category-dialog" aria-labelledby="add-category-title"
       onCancel={event => { if (saving.current) event.preventDefault(); }}
-      onClose={() => { setEditing(null); setGroupForm(null); }}>
+      onClose={() => { setEditorOpen(false); setEditing(null); setGroupForm(null); }}>
       <form key={groupForm ? groupForm.group?.group_id ?? "new-group" : editing?.type_id ?? "new"} onSubmit={submit}>
         <h2 id="add-category-title">{t(moving ? "admin.moveCategory" : groupForm ? groupForm.group ? "admin.editCategoryGroup" : "admin.addCategoryGroup" : editing ? "admin.editCategory" : "admin.addCategory")}</h2>
         {!moving && nameFields.map(field => <label key={field}>{field === "ar" ? arabic : english}

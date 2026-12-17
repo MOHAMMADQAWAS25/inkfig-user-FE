@@ -16,19 +16,18 @@
 .admin-group-grid button, .admin-group-add { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); background: transparent; font: inherit; cursor: pointer; }
 .admin-group-grid button .work-type-label { overflow-wrap: anywhere; }
 .admin-group-add { border-color: var(--primary); }
-.admin-group-grid button:is(:hover, :focus-visible, [data-current="true"]) { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
+.admin-group-grid button:is(:focus-visible, [data-current="true"]) { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
 .admin-row-actions { position: relative; display: inline-block; text-align: start; }
 .admin-row-actions summary { display: grid; place-items: center; width: 34px; height: 32px; list-style: none; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
 .admin-row-actions summary::-webkit-details-marker { display: none; }
 .admin-row-actions[open] summary { background: var(--primary); color: var(--primary-ink); }
 .admin-row-action-panel { position: absolute; z-index: 2; inset-inline-end: 0; inset-block-start: calc(100% + 4px); width: max-content; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px #0005; }
 .admin-row-action-panel button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
-.admin-row-action-panel button:hover { background: var(--input-background); }
 .admin-row-action-panel button:disabled { opacity: .55; cursor: default; }
 .admin-row-action-panel .admin-row-delete { color: var(--danger); }
 .admin-category-dialog select { inline-size: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-background); color: var(--text); font: inherit; }
 .admin-categories > p:empty { display: none; }
-.admin-category-dialog { width: min(460px, calc(100% - 32px)); border-radius: 18px; padding: 24px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.admin-category-dialog { box-sizing: border-box; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; width: min(460px, calc(100% - 32px)); border-radius: 18px; padding: 24px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .admin-category-dialog::backdrop { background: rgb(0 0 0 / .62); }
 .admin-category-dialog h2 { margin: 0 0 16px; }
 .admin-category-dialog label { display: grid; gap: 6px; margin-bottom: 14px; }
@@ -63,3 +62,14 @@
   .admin-categories tbody td button { font-size: .8rem; min-height: 44px; padding: 5px; margin: 0; border-radius: 10px; }
   .admin-categories tbody td .admin-category-edit { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 }
+
+.artwork-categories-page :is(.admin-categories, .admin-category-dialog) .primary-button:hover:not(:disabled) {
+  background: var(--primary);
+  box-shadow: none;
+  transform: none;
+}
+
+body:has(.artwork-categories-page) .confirmation-actions button:hover:not(:disabled) { filter: none; }
+
+.artwork-categories-page .admin-category-dialog::backdrop,
+body:has(.artwork-categories-page) .confirmation-dialog::backdrop { touch-action: none; }
