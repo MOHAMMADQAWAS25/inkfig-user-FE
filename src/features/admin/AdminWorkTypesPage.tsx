@@ -263,15 +263,17 @@ export function AdminWorkTypesPage() {
           </select>
         </label>}
         {error && !deletingGroup && !deleting && <p role="alert" className="form-message error-message">{error}</p>}
-        <div className="admin-category-actions">
-          {groupForm?.group && <button type="button" className="admin-category-delete" disabled={pending} onClick={() => {
+        <div className={groupForm?.group ? "admin-category-actions admin-group-edit-actions" : "admin-category-actions"}>
+          <button type="button" disabled={pending} onClick={() => dialog.current?.close()}>{t("exhibitions.cancel")}</button>
+          <button type="submit" className="primary-button" disabled={pending || (!groupForm && !groups.data?.length && !(editing && !canManageGroups && editing.group))}>{t(pending ? "admin.applying" : groupForm?.group ? "works.saveChanges" : groupForm ? "admin.saveCategoryGroup" : editing ? "admin.saveCategory" : "admin.addCategory")}</button>
+        </div>
+        {groupForm?.group && <div className="admin-group-delete-section">
+          <button type="button" className="admin-category-delete" disabled={pending} onClick={() => {
             setDeletingGroup(groupForm.group ?? null);
             setError("");
             dialog.current?.close();
-          }}>{t("admin.deleteCategoryGroup")}</button>}
-          <button type="button" disabled={pending} onClick={() => dialog.current?.close()}>{t("exhibitions.cancel")}</button>
-          <button type="submit" className="primary-button" disabled={pending || (!groupForm && !groups.data?.length && !(editing && !canManageGroups && editing.group))}>{t(pending ? "admin.applying" : groupForm ? "admin.saveCategoryGroup" : editing ? "admin.saveCategory" : "admin.addCategory")}</button>
-        </div>
+          }}><Trash2 size={18} aria-hidden="true" />{t("admin.deleteCategoryGroup")}</button>
+        </div>}
       </form>
     </dialog>
     {deleting && <ConfirmationDialog danger alert busy={pending} error={error}

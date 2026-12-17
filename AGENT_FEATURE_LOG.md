@@ -22659,3 +22659,17 @@ Production build and all eight category tests passed, including scroll lock asse
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Reorder Edit category group dialog actions
+
+### Request and changes
+Place Cancel and Save changes side by side and put the red Delete group action with a trash icon below a divider. Keep the existing delete confirmation.
+
+### Repositories and files
+inkfig-user-FE. AdminWorkTypesPage.tsx and administrationTabs.css.
+
+### Verification
+Production build and all eight category tests passed.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.
