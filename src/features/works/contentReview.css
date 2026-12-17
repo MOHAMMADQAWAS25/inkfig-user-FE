@@ -98,3 +98,11 @@ a.content-review-uploader:focus-visible { outline: 2px solid var(--primary); out
   cursor: pointer;
 }
 .content-review-timestamp:hover { border-color: var(--primary); }
+.report-status.content-review-rejected-status {
+  background: #f7dedc;
+  color: #8b2929;
+}
+:root[data-theme="dark"] .report-status.content-review-rejected-status {
+  background: #502624;
+  color: #ffc0b9;
+}

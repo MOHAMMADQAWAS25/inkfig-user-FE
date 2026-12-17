@@ -152,7 +152,7 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
           <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
           <td data-label={t("contentReview.uploader")}><ContentReviewUploader item={item} language={language}/></td>
           <td><ReportDate value={item.created_at} language={language} dateOnly /></td>
-          <td><span className={`report-status ${item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
+          <td><span className={`report-status ${item.status === "rejected" ? "content-review-rejected-status" : item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
         </tr>)}</tbody></table></div>}
       {query.isError && items.length > 0 && <LoadError message={t("reports.loadFailed")} busy={query.isFetching}
         retry={() => query.isFetchNextPageError ? void query.fetchNextPage() : void query.refetch()}/>}
