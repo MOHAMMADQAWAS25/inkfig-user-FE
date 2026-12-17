@@ -22631,3 +22631,17 @@ Production build and eight category tests passed, including touch-style focus lo
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Compact mobile artwork category cards
+
+### Request and changes
+Put the two localized names side by side with a thin separator, show the category group below, and place the actions trigger in the top corner on phones.
+
+### Repositories and files
+inkfig-user-FE. src/features/admin/administrationTabs.css.
+
+### Verification
+Production build and eight category tests passed. Chrome layout checks passed at 320 px in English, 390 px in RTL, and 1440 px on desktop.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.
