@@ -20,7 +20,7 @@ vi.mock("../src/features/works/worksApi", () => ({ getWork: vi.fn(), getWorkType
 vi.mock("../src/features/works/relatedArtworksApi", () => ({ getRelatedArtworks: vi.fn() }));
 vi.mock("../src/features/profile/profileApi", () => ({ getPublicProfile: vi.fn(), setProfileFollow: vi.fn() }));
 vi.mock("../src/features/feed/Feed", () => ({ Feed: ({ items, renderItem, loadMore, hasNextPage, error, retry, restoreScroll, featured }: any) => <section data-testid="related-feed" data-restore={String(restoreScroll)}>{featured?.content}{items.map((item: FeedWork) => <div key={item.work_id}>{renderItem(item, 250, false)}</div>)}{hasNextPage && <button onClick={loadMore}>Load more related</button>}{error && <button onClick={retry}>Retry related</button>}</section> }));
-const sample: FeedWork = { work_id: "one", owner_user_id: "artist", artist_name: "Artist", artist_avatar_url: "/avatar.png", title: "Jerusalem’s Serenity", description: "A peaceful moment in Jerusalem.", type_id: "art", type_name_en: "Digital Art", type_name_ar: "فن رقمي", image_url: "/art.png", mime_type: "image/png", links: [{ url: "https://example.com", label: "Portfolio" }], created_at: "2026-10-11T12:00:00Z", like_count: 12, liked_by_me: false, saved_by_me: false };
+const sample: FeedWork = { regular_work: true, work_id: "one", owner_user_id: "artist", artist_name: "Artist", artist_avatar_url: "/avatar.png", title: "Jerusalem’s Serenity", description: "A peaceful moment in Jerusalem.", type_id: "art", type_name_en: "Digital Art", type_name_ar: "فن رقمي", image_url: "/art.png", mime_type: "image/png", links: [{ url: "https://example.com", label: "Portfolio" }], created_at: "2026-10-11T12:00:00Z", like_count: 12, liked_by_me: false, saved_by_me: false };
 function Page() { const location = useLocation(); return <ArtworkPage key={location.pathname} />; }
 it("shows exhibition membership links below the category on the opened artwork",async()=>{
   vi.mocked(getWork).mockResolvedValue({...sample,exhibitions:[{exhibition_id:"event",name:"Student exhibition",year:2026}]});
@@ -138,7 +138,7 @@ it("handles unavailable artwork without requesting recommendations", async () =>
 });
 
 it("offers owner edit navigation and localizes Arabic", async () => {
-  auth.session = { userId: "artist", permissions: ["works.upload"] };
+  auth.session = { userId: "artist", permissions: ["works.edit_own", "works.delete_own"] };
   mount("ar"); await screen.findByRole("heading", { level: 1, name: sample.title });
   expect(getPublicProfile).toHaveBeenCalledExactlyOnceWith("artist", "artist");
   expect(screen.getByRole("heading", { name: "أعمال فنية ذات صلة" })).toBeTruthy();
@@ -185,7 +185,7 @@ it("closes moderator deletion with Escape without deleting artwork", async () =>
 });
 
 it.each([false, true])("checks exhibition edit permission on the owner's menu (granted %s)", async granted => {
-  auth.session = { userId: "artist", permissions: granted ? ["works.upload", "exhibition_works.edit"] : ["works.upload"] };
+  auth.session = { userId: "artist", permissions: granted ? ["works.delete_own", "exhibition_works.edit"] : ["works.delete_own"] };
   vi.mocked(getWork).mockResolvedValue({ ...sample, exhibitions: [{ exhibition_id: "event", name: "Show", year: 2026 }] });
   mount();
   fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
@@ -199,7 +199,7 @@ it.each([
   [true, "works.edit_any", false],
   [true, "exhibition_works.edit_any", true],
 ] as const)("enforces exhibition=%s for staff grant %s", async (exhibition, grant, editable) => {
-  auth.session = {userId: "staff", permissions: ["works.upload", grant]};
+  auth.session = {userId: "staff", permissions: [grant]};
   vi.mocked(getWork).mockResolvedValue({...sample, has_exhibition: exhibition});
   vi.mocked(getWorkTypes).mockResolvedValue([]);
   vi.mocked(updateWork).mockResolvedValue(undefined);
@@ -220,16 +220,15 @@ it.each([
 });
 
 it("does not let the owner-only permission edit another artist's exhibition work", async () => {
-  auth.session = { userId: "staff", permissions: ["works.upload", "exhibition_works.edit", "works.delete_any"] };
-  vi.mocked(getWork).mockResolvedValue({ ...sample, has_exhibition: true });
+  auth.session = { userId: "staff", permissions: ["exhibition_works.edit", "works.delete_any"] };
+  vi.mocked(getWork).mockResolvedValue({ ...sample, has_exhibition: true, regular_work: false });
   mount();
-  fireEvent.click(await screen.findByRole("button", { name: "Manage post" }));
-  expect(screen.queryByRole("button", { name: "Edit post" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Delete as administrator" })).toBeTruthy();
+  await screen.findByRole("heading", { name: sample.title });
+  expect(screen.queryByRole("button", {name: "Manage post"})).toBeNull();
 });
 
 it("keeps download visible while grouping edit and delete", async () => {
-  auth.session = { userId: "artist", permissions: ["works.upload", "exhibitions.participate"] };
+  auth.session = { userId: "artist", permissions: ["works.edit_own", "works.delete_own", "exhibitions.participate"] };
   mount();
   await screen.findByRole("heading", { name: sample.title });
   expect(screen.getByRole("button", { name: "Download original" })).toBeTruthy();

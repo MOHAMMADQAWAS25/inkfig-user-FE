@@ -10,7 +10,7 @@ import { getPublicProfile } from "../src/features/profile/profileApi";
 import { getOriginalDownload, getUserWorks, getWork, getLikedWorks, getSavedWorks } from "../src/features/works/worksApi";
 
 const { session, signOut, artwork } = vi.hoisted(()=>({
-  session:{userId:"viewer",fullName:"Viewer",permissions:["profile.read_own","works.upload","works.like","works.save","exhibitions.participate"]},
+  session:{userId:"viewer",fullName:"Viewer",permissions:["profile.read_own","works.edit_own","works.delete_own","works.like","works.save","exhibitions.participate"]},
   signOut:vi.fn(),
   artwork:{work_id:"work",owner_user_id:"viewer",artist_name:"Viewer",title:"My artwork",description:"Art",type_id:"art",type_name_en:"Art",type_name_ar:"Art",image_url:"/art.png",mime_type:"image/png",created_at:"2026-10-14T12:00:00Z",links:[],like_count:0,liked_by_me:false,saved_by_me:false},
 }));

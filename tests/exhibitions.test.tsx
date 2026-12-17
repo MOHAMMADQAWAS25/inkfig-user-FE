@@ -29,7 +29,7 @@ const state = vi.hoisted(() => ({ role: "user" as string, language: "en" as "en"
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
-    session: state.role === "guest" ? null : { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage"] : [])] },
+    session: state.role === "guest" ? null : { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload","works.edit_own"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage"] : [])] },
   }),
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({

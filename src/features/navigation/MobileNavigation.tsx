@@ -104,11 +104,12 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
       close(() => setLanguage(language === "ar" ? "en" : "ar"));
     }
   }
+  const showUpload = !session || session.permissions.includes("works.upload");
   return <>
     {slots && <>{createPortal(menu, slots.menu)}{session && createPortal(notifications, slots.notifications)}</>}
-    <nav className="mobile-bottom-nav" dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
+    <nav className="mobile-bottom-nav" data-upload={showUpload} dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
       <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={homePath} end aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
-      <NavLink onClick={session ? scrollActiveTabToTop : guestLink("upload")} state={{ resetScroll: true }} to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>
+      {showUpload && <NavLink onClick={session ? scrollActiveTabToTop : guestLink("upload")} state={{ resetScroll: true }} to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>}
       <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar && avatar !== failedAvatar ? <img src={avatar} alt="" onError={() => setFailedAvatar(avatar)}/> : <span aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
     </nav>
     {drawer && createPortal(<div className={`mobile-drawer-layer${closing ? " is-closing" : ""}`}>

@@ -5,12 +5,13 @@ const key = "inkfig.auth-session";
 afterEach(() => localStorage.removeItem(key));
 
 it.each(["admin", "system_administrator"])("clears stale report creation access for %s only", role => {
-  const retained = ["reports.manage", "works.upload"];
+  const retained = ["reports.manage"];
   if (role === "system_administrator") retained.push("system.manage");
   localStorage.setItem(key, JSON.stringify({
     userId: "me", role, fullName: "Test", email: "test@example.com",
-    permissions: ["reports.create", ...retained],
+    permissions: ["reports.create", "works.upload", ...retained],
   }));
+  retained.push("works.edit_own", "works.delete_own");
   expect(loadStartupSession()?.permissions).toEqual(retained);
   expect(JSON.parse(localStorage.getItem(key)!).permissions).toEqual(retained);
 });

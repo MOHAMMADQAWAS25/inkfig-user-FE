@@ -21,9 +21,9 @@ let expiredDuringStartup = false;
 function rememberExpiry() { expiredDuringStartup = true; }
 
 // Older saved sessions may still carry the former administrator grant.
-function sessionWithCurrentReportAccess(session: AuthSession): AuthSession {
+function sessionWithCurrentAccess(session: AuthSession): AuthSession {
   if (session.role !== "admin" && session.role !== "system_administrator") return session;
-  return { ...session, permissions: session.permissions.filter(code => code !== "reports.create") };
+  return { ...session, permissions: session.permissions.filter(code => code !== "reports.create" && code !== "works.upload") };
 }
 
 export function loadStartupSession() {
@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       setSession: (nextSession) => {
         queryClient.clear();
-        const current = sessionWithCurrentReportAccess(nextSession);
+        const current = sessionWithCurrentAccess(nextSession);
         localStorage.setItem(SESSION_KEY, JSON.stringify(current));
         setSessionState(current);
       },
@@ -104,8 +104,15 @@ function loadSession(): AuthSession | null {
   try {
     const stored = JSON.parse(value) as AuthSession;
     if (!stored.email || !stored.fullName || !stored.userId || !stored.role || !Array.isArray(stored.permissions)) throw new Error("Invalid session");
-    const session = sessionWithCurrentReportAccess({
-      email: stored.email, fullName: stored.fullName, permissions: stored.permissions,
+    // Upgrade only the cached display permissions from before migration 060.
+    // The API always checks the current database grants for each operation.
+    const permissions = [...stored.permissions];
+    if (permissions.includes("works.upload") && !permissions.includes("works.edit_own") &&
+        !permissions.includes("works.delete_own") && stored.role !== "viewer") {
+      permissions.push("works.edit_own", "works.delete_own");
+    }
+    const session = sessionWithCurrentAccess({
+      email: stored.email, fullName: stored.fullName, permissions,
       role: stored.role, userId: stored.userId,
     });
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));

@@ -8,12 +8,12 @@ export function canEditWork(work: Work, editor: Editor | null | undefined): bool
 }
 
 export function canEditMetadata(editor: Editor | null | undefined, ownerId: string | undefined, exhibition: boolean) {
-  if (!editor?.permissions || !hasPermission(editor.permissions, "works.upload")) return false;
-  if (editor.userId === ownerId) return !exhibition || hasPermission(editor.permissions, "exhibition_works.edit");
+  if (!editor?.permissions) return false;
+  if (editor.userId === ownerId) return hasPermission(editor.permissions, exhibition ? "exhibition_works.edit" : "works.edit_own");
   return hasPermission(editor.permissions, exhibition ? "exhibition_works.edit_any" : "works.edit_any");
 }
 
 export function canEditPendingSubmission(editor: Editor | null | undefined, ownerId: string | undefined): boolean {
   return Boolean(editor && editor.userId === ownerId &&
-    hasPermission(editor.permissions, "works.upload") && hasPermission(editor.permissions, "exhibitions.participate"));
+    hasPermission(editor.permissions, "works.edit_own") && hasPermission(editor.permissions, "exhibitions.participate"));
 }

@@ -14,9 +14,9 @@ function render(element: React.ReactElement, client = new QueryClient()) {
   return renderTesting(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
 }
 
-const state = vi.hoisted(() => ({ language: "en", signOut: vi.fn(), setLanguage: vi.fn() }));
+const state = vi.hoisted(() => ({ language: "en", permissions: ["works.upload"], signOut: vi.fn(), setLanguage: vi.fn() }));
 vi.mock("../src/i18n/I18nProvider", () => ({ useI18n: () => ({ language: state.language, setLanguage: state.setLanguage, t: (key: keyof typeof translations.en) => translations.en[key] }) }));
-vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { userId: "me", fullName: "Viewer" }, signOut: state.signOut }) }));
+vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { userId: "me", fullName: "Viewer", permissions: state.permissions }, signOut: state.signOut }) }));
 vi.mock("../src/features/profile/profileApi", () => ({ getPublicProfile: vi.fn().mockResolvedValue({ avatar_url: "/avatar.png" }) }));
 vi.mock("../src/theme/ThemeToggle", () => ({ ThemeToggle: () => <button aria-label="Theme"><svg /></button> }));
 vi.mock("../src/i18n/LanguageToggle", () => ({ LanguageToggle: () => <button className="language-toggle" aria-label="Language" onClick={() => state.setLanguage("immediate")}><svg /></button> }));
@@ -41,6 +41,15 @@ it("shows pending reports on the mobile Reports entry, capped at 99+",()=>{
 function navigation() {
   return render(<MemoryRouter initialEntries={[`/${state.language}`]}><MobileNavigation unreadCount={2} notificationsOpen={false} onNotifications={notifications} onAccounts={accounts} administration={false} reports={false}/><header><span id="mobile-menu-slot"/><span id="mobile-notifications-slot"/></header><Probe/></MemoryRouter>);
 }
+it("centers the remaining links when upload is unavailable", () => {
+  state.permissions = ["works.edit_any", "system.manage"];
+  try {
+    const { container } = navigation();
+    const dock = container.querySelector(".mobile-bottom-nav")!;
+    expect(dock.getAttribute("data-upload")).toBe("false");
+    expect([...dock.querySelectorAll("a")].map(a => a.getAttribute("href"))).toEqual(["/en", "/en/profile"]);
+  } finally { state.permissions = ["works.upload"]; }
+});
 it.each(["en", "ar"])("mirrors three bottom links with the language in %s", language => {
   state.language = language;
   const { container } = navigation();

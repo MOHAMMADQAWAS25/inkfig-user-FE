@@ -67,7 +67,9 @@ export const AppSidebar = memo(function AppSidebar() {
   const items = [
     { to: homePath, label: t("nav.home"), icon: House, className: "mobile-nav-home", end: true },
     { to: `/${language}/exhibition`, label: t("nav.exhibition"), icon: Trophy, className: "mobile-nav-exhibition" },
-    { to: `/${language}/upload`, label: t("nav.upload"), icon: Plus, className: "mobile-nav-upload", onClick: session ? undefined : guestLink("upload") },
+    ...(!session || hasPermission(session.permissions, "works.upload") ? [
+      { to: `/${language}/upload`, label: t("nav.upload"), icon: Plus, className: "mobile-nav-upload", onClick: session ? undefined : guestLink("upload") },
+    ] : []),
   ];
   const showUserManagement=Boolean(session && hasPermission(session.permissions, "users.read"));
   const showReportAdministration=Boolean(session&&hasPermission(session.permissions,"reports.manage"));

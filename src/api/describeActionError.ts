@@ -5,7 +5,11 @@ type Translate = (key: TranslationKey) => string;
 
 export function isExhibitionDeletionBlocked(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409
-    && error.message === "Request removal from approved exhibitions before deleting this work.";
+    && [
+      "Request removal from approved exhibitions before deleting this work.",
+      "Use the exhibition submission controls to remove this artwork.",
+      "This artwork is part of an exhibition. Open the exhibition and request deletion from your submission.",
+    ].includes(error.message);
 }
 
 export function describeActionError(error: unknown, t: Translate, fallback: string): string {
