@@ -389,12 +389,23 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: repeat(3, var(--flag-height));
-  justify-items: start;
+  justify-items: stretch;
   gap: var(--flag-gap);
 }
 [data-queue="manage"] .review-warnings > .content-review-hint { grid-row: 1; }
 [data-queue="manage"] .review-warnings > .web-match-badge { grid-row: 2; }
 [data-queue="manage"] .review-warnings > .submission-duplicate { grid-row: 3; }
+[data-queue="manage"] .review-statuses > :is(.exhibition-status, .attempt-badge),
+[data-queue="manage"] .review-warnings > :is(.content-review-hint, .web-match-badge, .submission-duplicate) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--flag-height);
+}
+[data-queue="manage"] .review-statuses > :is(.exhibition-status, .attempt-badge) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 [data-queue="manage"] .review-statuses .attempt-badge {
   font-size: .74rem;
   padding-inline: .3rem;
@@ -417,6 +428,10 @@
     --flag-gap: .3125rem;
     border-radius: 18px;
     background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 6%, var(--surface)), var(--surface) 68%);
+  }
+  [data-queue="manage"] .review-statuses > :is(.exhibition-status, .attempt-badge) {
+    block-size: var(--flag-height);
+    white-space: nowrap;
   }
   [data-queue="manage"] .review-warnings > :is(.content-review-hint, .web-match-badge, .submission-duplicate) {
     border-radius: 10px;
