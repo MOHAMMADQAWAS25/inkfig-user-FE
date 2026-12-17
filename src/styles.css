@@ -3204,3 +3204,10 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 @media (max-width: 359px) {
   .profile-artwork-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.admin-user-row .admin-status:is([data-status-label="admin.active"], [data-status-label="admin.unverified"]) {
+  box-sizing: border-box;
+  inline-size: 6.5rem;
+  max-inline-size: 100%;
+  justify-content: center;
+  text-align: center;
+}
