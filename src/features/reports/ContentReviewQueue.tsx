@@ -1,11 +1,12 @@
 import { LoadError } from "../layout/LoadError";
 import { useId, useRef, useState } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileImage, ShieldAlert, Video, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ReportDate } from "./ReportDate";
 import { useConfirmAction } from "../layout/useConfirmAction";
+import { getRestrictions, setRestriction } from "../admin/administrationApi";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { ArtworkThumbnail } from "../works/ArtworkThumbnail";
@@ -29,7 +30,11 @@ function ContentReviewUploader({ item, language }: { item: ContentReviewItem; la
   </Link> : <span className={className}>{identity}</span>;
 }
 
-export function ContentReviewQueue({ reviewerId, counts }: { reviewerId: string; counts?: ContentReviewCounts }) {
+export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: {
+  reviewerId: string;
+  counts?: ContentReviewCounts;
+  canManagePublishing?: boolean;
+}) {
   const { language, t } = useI18n();
   const id = useId();
   const [status, setStatus] = useState<ContentReviewStatus>("pending");
@@ -45,6 +50,32 @@ export function ContentReviewQueue({ reviewerId, counts }: { reviewerId: string;
   });
   const items = query.data?.pages.flatMap(page => page.items) ?? [];
   const selected = items.find(item => item.work_id === activeId);
+  const ownerId = selected?.owner_user_id;
+  const restrictionKey = ["user-restrictions", reviewerId, ownerId];
+  const restrictions = useQuery({
+    queryKey: restrictionKey,
+    enabled: Boolean(canManagePublishing && ownerId && ownerId !== reviewerId),
+    queryFn: ({ signal }) => getRestrictions(ownerId!, signal),
+    retry: false,
+  });
+  const blockLabel = t("contentReview.blockPublishing");
+  function blockPublishing(item: ContentReviewItem, owner: string) {
+    confirmation.request({
+      title: blockLabel,
+      subject: item.artist_name,
+      description: t("blocks.publishingHint"),
+      confirmLabel: blockLabel,
+      danger: true,
+      requireBlockReason: true,
+      keepActionsInline: true,
+      success: t("blocks.publishingBlocked"),
+      failure: t("reports.actionFailed"),
+      run: async (reason, duration) => {
+        await setRestriction(owner, "publishing", true, reason, undefined, duration);
+        await client.invalidateQueries({ queryKey: ["user-restrictions", reviewerId, owner] });
+      },
+    });
+  }
   const refreshed = useRef(0);
   function renewPreview() {
     if (selected?.status !== "pending" || Date.now() - refreshed.current < 10_000) return;
@@ -148,6 +179,14 @@ export function ContentReviewQueue({ reviewerId, counts }: { reviewerId: string;
               <button className="content-review-approve" type="button" disabled={confirmation.busy} onClick={() => decide(selected, "approved")}><Check size={17}/>{t("exhibitions.approve")}</button>
             </div>
           </> : <span>{t(`contentReview.status.${selected.status}`)}</span>}
+          {canManagePublishing && ownerId && ownerId !== reviewerId && restrictions.isSuccess &&
+            <div className="moderation-actions">
+              <button className="danger" type="button" disabled={confirmation.busy || restrictions.data.publishing_blocked}
+                onClick={() => blockPublishing(selected, ownerId)}>
+                <ShieldAlert size={17} aria-hidden="true"/>
+                {restrictions.data.publishing_blocked ? t("blocks.publishingBlocked") : blockLabel}
+              </button>
+            </div>}
         </div>
       </div>
     </ReportDetailsDialog> : null}

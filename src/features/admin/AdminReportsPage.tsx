@@ -225,7 +225,7 @@ export function AdminReportsPage(){
   <button type="button" className={section==="reports"?"active":""} aria-pressed={section==="reports"} onClick={()=>setSection("reports")}>{t("nav.reports")}{pending!==undefined&&<span>{pending}</span>}</button>
   <button type="button" className={section==="content"?"active":""} aria-pressed={section==="content"} onClick={()=>setSection("content")}>{t("contentReview.title")}{pendingContent !== undefined && <span>{pendingContent}</span>}</button>
  </div>
- {section==="content" ? <ContentReviewQueue reviewerId={session.userId} counts={reviewCounts}/> : <section className="moderation-dashboard report-queues" data-queue={queue} aria-label={t("reports.queue")}>
+ {section==="content" ? <ContentReviewQueue reviewerId={session.userId} counts={reviewCounts} canManagePublishing={hasPermission(session.permissions,"users.status.manage")}/> : <section className="moderation-dashboard report-queues" data-queue={queue} aria-label={t("reports.queue")}>
  <div className="moderation-toolbar">
   <div className="moderation-tabs report-queue-tabs" role="group" aria-label={t("reports.filterType")}>
    {(["user","work","history"] as const).map(value=>{
