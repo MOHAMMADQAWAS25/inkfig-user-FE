@@ -16,7 +16,7 @@ import { OpenedArtworkMedia } from "../works/OpenedArtworkMedia";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { usePreviewImage, type PreviewSizes } from "../works/usePreviewImage";
 import { VideoCardPreview } from "../works/VideoCardPreview";
-import { Flag, ShieldBan, Trash2, UserRound, FileImage, ExternalLink, X } from "lucide-react";
+import { CalendarDays, Flag, ShieldBan, Trash2, UserRound, FileImage, ExternalLink, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 
@@ -262,7 +262,10 @@ export function AdminReportsPage(){
   const startsDay = queue === "history" && (!previous || new Date(decisionDate).toDateString()
     !== new Date(previous.reviewed_at ?? previous.created_at).toDateString());
   return <Fragment key={item.report_id}>
-    {startsDay && <tr className="report-history-day"><th colSpan={6}><ReportDate value={decisionDate} language={language} dateOnly /></th></tr>}
+    {startsDay && <tr className="report-history-day"><th colSpan={6}>
+      <CalendarDays size={17} aria-hidden="true" />
+      <ReportDate value={decisionDate} language={language} dateOnly />
+    </th></tr>}
     <tr className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td data-label={t("reports.reporter")}><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><ProfileAvatar className="moderation-reporter-avatar" name={item.reporter_name} url={item.reporter_avatar_url} language={language} />{item.reporter_name}</Link></td><td><span className="report-date-full"><ReportDate value={queue === "history" ? decisionDate : item.created_at} language={language} /></span>
       {queue === "history" && <span className="report-history-time"><ReportDate value={decisionDate} language={language} timeOnly /></span>}
     </td><td><ReportBadges item={item}/></td></tr>

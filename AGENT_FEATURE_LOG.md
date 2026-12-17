@@ -22743,3 +22743,17 @@ Production build, 59 reports and permissions tests, and three popup layout check
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Match mobile History cards to Post Reports
+
+### Request and changes
+Use a calendar icon and thin rule for History date headers. Match the Post Reports thumbnail and title row, pair the reason with the resolved outcome, and align the reporter and time below them.
+
+### Repositories and files
+inkfig-user-FE. AdminReportsPage.tsx and reportHistory.css.
+
+### Verification
+Production build, 59 reports and permissions tests, and three report popup layout checks passed. Chrome checked the card layout at 320 px in English and 390 px in Arabic, and confirmed the mobile date heading stays hidden on desktop.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.

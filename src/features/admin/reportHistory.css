@@ -137,30 +137,45 @@
 
   .reports-admin-page .report-queues[data-queue="history"] .moderation-table .report-history-day {
     display: block;
-    padding: 6px 10px;
-    border-radius: 7px;
+    padding: 5px 3px;
     border: 0;
-    background: var(--surface-raised);
+    background: transparent;
   }
-  .reports-admin-page .report-history-day th { padding: 0; text-align: start; }
-  .reports-admin-page .report-queues[data-queue="history"] tbody tr:not(.report-history-day) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) auto;
-    grid-template-areas: "target outcome kind" "reason reason reason" "reporter reporter time";
+  .reports-admin-page .report-history-day th {
+    display: flex;
+    align-items: center;
     gap: 8px;
+    padding: 0;
+    border: 0;
+    color: var(--text);
+    text-align: start;
+    font-weight: 700;
   }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(1) { grid-area: target; }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(2) { grid-area: kind; }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(3) { grid-area: reason; }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(4) { grid-area: reporter; }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(5) { grid-area: time; align-self: end; text-align: end; }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(6) { grid-area: outcome; }
-  .reports-admin-page .report-queues[data-queue="history"] td .report-status { width: auto; font-size: .72rem; }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-target-icon {
-    inline-size: 34px;
-    block-size: 38px;
-    flex-basis: 34px;
+  .reports-admin-page .report-history-day th svg { flex: none; color: var(--primary); }
+  .reports-admin-page .report-queues[data-queue="history"] .report-history-day th time { width: auto; color: inherit; }
+  .reports-admin-page .report-history-day th::after {
+    content: "";
+    flex: 1;
+    border-block-start: 1px solid var(--border);
   }
-  .reports-admin-page .report-queues[data-queue="history"] .moderation-target-icon img { width: 100%; height: 100%; }
+  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(3) { grid-area: 2 / 1; }
+  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(4) { grid-area: 3 / 1; }
+  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(5) {
+    grid-area: 3 / 2;
+    align-self: stretch;
+    display: flex;
+    align-items: end;
+    justify-content: end;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--border);
+    text-align: end;
+  }
+  .reports-admin-page .report-queues[data-queue="history"] .moderation-table td:nth-child(6) { grid-area: 2 / 2; }
+  .reports-admin-page .report-queues[data-queue="history"] .report-outcomes .report-status {
+    width: auto;
+    max-width: 8rem;
+    font-size: .72rem;
+  }
   .reports-admin-page .report-queues[data-queue="history"] .report-date-full { display: none; }
   .reports-admin-page .report-queues[data-queue="history"] .report-history-time { display: inline; }
 
