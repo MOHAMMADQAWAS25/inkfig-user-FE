@@ -28,6 +28,18 @@ export function ExhibitionCard({
   const banner = exhibition.banner_url;
   const preview = usePreviewImage(banner ?? "", exhibition.banner_sizes, "(max-width: 760px) 95vw, min(44vw, 600px)");
   const dateFormat = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium", timeStyle: "short" });
+  const dateOnly = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium" });
+  const timeOnly = new Intl.DateTimeFormat(numberLocale(language), { timeStyle: "short" });
+  const showDate = (value: string) => {
+    const date = new Date(value);
+    return <time dateTime={value}>
+      <span className="exhibition-date-inline">{dateFormat.format(date)}</span>
+      <span className="exhibition-date-stacked">
+        <span>{dateOnly.format(date)}</span>
+        <span>{timeOnly.format(date)}</span>
+      </span>
+    </time>;
+  };
   const Heading = detail ? "h1" : "h3";
   const content = (
     <>
@@ -60,13 +72,13 @@ export function ExhibitionCard({
         {!detail && <dl className="exhibition-card-date-range">
           <div>
             <dt>{t("exhibitions.cardStarts")}</dt>
-            <dd><time dateTime={exhibition.event_at}>{dateFormat.format(new Date(exhibition.event_at))}</time></dd>
+            <dd>{showDate(exhibition.event_at)}</dd>
           </div>
           <div>
             <dt>{t("exhibitions.ends")}</dt>
             <dd>
               <ArrowRight size={18} aria-hidden="true"/>
-              <time dateTime={exhibitionEnd(exhibition)}>{dateFormat.format(new Date(exhibitionEnd(exhibition)))}</time>
+              {showDate(exhibitionEnd(exhibition))}
             </dd>
           </div>
         </dl>}

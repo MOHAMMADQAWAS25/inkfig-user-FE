@@ -23050,3 +23050,53 @@ Production build and related profile, layout, and guest browsing checks passed. 
 
 ### Deployment and Git
 Local branch fix/mobile-profile-masonry. Preserved the account recovery and status styles when resolving the CSS conflict. Direct push to main authorized after local preview. Deployment follows the frontend workflow.
+
+## 2026-12-18 - Refine the mobile exhibitions layout
+
+### Request
+
+Apply the approved phone preview to the live exhibition list and public exhibition galleries.
+
+### Changes
+
+Shorten list banners, group start and end dates into equal columns with a centered directional arrow, and tighten the card spacing. Use equal-height toolbar controls in normal page flow and a single-column artwork layout with a dedicated rating row.
+
+### Repositories
+
+inkfig-user-FE.
+
+### Files
+
+ExhibitionCard.tsx and styles.css.
+
+### API
+
+No changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing actions and permissions are preserved. Layout rules use the existing 720px mobile breakpoint.
+
+### Frontend
+
+Use existing artwork, theme tokens, locale formatting, and rating controls. Mirror the date arrow in Arabic.
+
+### Verification
+
+Production build, 130 Node checks, and 777 Vitest tests passed. Three admin-menu tests that failed in the initial concurrent run passed in the full Vitest rerun with four workers. Chrome layout checks covered six widths in both directions.
+
+### Deployment
+
+Frontend workflow triggered by the direct main push.
+
+### Git
+
+fix/mobile-exhibition-layout to main.
+
+### Notes
+
+The standalone mockup and its sample data are local preview files.
