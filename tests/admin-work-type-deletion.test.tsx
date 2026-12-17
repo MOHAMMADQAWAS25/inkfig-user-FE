@@ -39,6 +39,22 @@ it("hides delete for create-only access", async () => {
   expect(screen.queryByRole("button", { name: "admin.editCategory" })).toBeNull();
 });
 
+it("keeps a category action available when a touch moves focus away", async () => {
+  permissions.current = ["work_types.edit"];
+  const { container } = mount();
+  const dialog = container.querySelector("dialog")!;
+  dialog.showModal = () => dialog.setAttribute("open", "");
+  const trigger = await screen.findByLabelText(/admin.categoryActions.*Old category/);
+  fireEvent.click(trigger);
+  const edit = screen.getByRole("button", { name: "admin.editCategory" });
+  fireEvent.pointerDown(edit, { pointerType: "touch" });
+  fireEvent.blur(trigger, { relatedTarget: null });
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(edit);
+  expect(dialog.open).toBe(true);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});
+
 it("prefills and saves both names with edit-only access", async () => {
   permissions.current = ["work_types.edit"];
   const updated = { type_id: "old", code: "old", name_en: "New category", name_ar: "تصنيف جديد" };

@@ -22617,3 +22617,17 @@ Add fast autocomplete for artwork searches and check the associated database ind
 ### Notes
 
 Ranking weights are initial heuristics. Rate limits are process-local. Only existing catalog phrases collect shared stats. A suggestion cannot guarantee semantic results. Browser trials use guest sessions, simulated mobile viewports and real public data.
+
+## 2026-12-17 - Fix mobile artwork category action taps
+
+### Request and changes
+Keep the category menu open through touch-related focus changes. Dismiss it on outside press, Escape, trigger toggle, or selection. Preserve Edit, Move, and Delete confirmations and permissions.
+
+### Repositories and files
+inkfig-user-FE. AdminWorkTypesPage.tsx and admin-work-type-deletion.test.tsx.
+
+### Verification
+Production build and eight category tests passed, including touch-style focus loss and the Edit, Move, and Delete flows.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.

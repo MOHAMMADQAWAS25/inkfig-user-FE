@@ -3,7 +3,7 @@ import { LoadError } from "../layout/LoadError";
 import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { describeFormError } from "../../api/describeActionError";
 import { ArrowRightLeft, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
@@ -26,6 +26,22 @@ export function AdminWorkTypesPage() {
   const client = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const saving = useRef(false);
+  const openMenu = useRef<HTMLDetailsElement>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (openMenuId === null) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !openMenu.current?.contains(event.target)) setOpenMenuId(null);
+    }
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => document.removeEventListener("pointerdown", closeOutside, true);
+  }, [openMenuId]);
+
+  function closeMenu() {
+    openMenu.current?.querySelector("summary")?.focus({ preventScroll: true });
+    setOpenMenuId(null);
+  }
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -192,24 +208,30 @@ export function AdminWorkTypesPage() {
             </span></td>)}
             <td data-label={type.group ? t("admin.categoryGroup") : undefined}><WorkTypeLabel nameEn={type.group?.name_en} label={language === "ar" ? type.group?.name_ar : type.group?.name_en} /></td>
             {(canEdit || canDelete) && <td className="admin-category-delete-cell">
-              <details className="admin-row-actions" onBlur={event => {
-                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-              }} onKeyDown={event => {
-                if (event.key === "Escape" && event.currentTarget.open) {
-                  event.currentTarget.open = false;
-                  event.currentTarget.querySelector("summary")?.focus();
-                }
-              }}>
-              <summary aria-label={`${t("admin.categoryActions")} · ${language === "ar" ? type.name_ar : type.name_en}`}><Ellipsis size={18} aria-hidden="true" /></summary>
+              <details className="admin-row-actions" open={openMenuId === type.type_id}
+                ref={openMenuId === type.type_id ? openMenu : undefined}
+                onKeyDown={event => {
+                  if (event.key === "Escape" && openMenuId === type.type_id) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeMenu();
+                  }
+                }}>
+              <summary aria-expanded={openMenuId === type.type_id}
+                onClick={event => {
+                  event.preventDefault();
+                  setOpenMenuId(current => current === type.type_id ? null : type.type_id);
+                }}
+                aria-label={`${t("admin.categoryActions")} · ${language === "ar" ? type.name_ar : type.name_en}`}><Ellipsis size={18} aria-hidden="true" /></summary>
               <div className="admin-row-action-panel">
               {canEdit && <button type="button"
                 disabled={canManageGroups && !groups.data?.length}
-                onClick={event => { event.currentTarget.closest("details")!.open = false; openForm(type); }}><Pencil size={15} aria-hidden="true" />{t("admin.editCategory")}</button>}
+                onClick={() => { closeMenu(); openForm(type); }}><Pencil size={15} aria-hidden="true" />{t("admin.editCategory")}</button>}
               {canEdit && canManageGroups && <button type="button" disabled={!groups.data?.length}
-                onClick={event => { event.currentTarget.closest("details")!.open = false; openForm(type, null, true); }}><ArrowRightLeft size={15} aria-hidden="true" />{t("admin.moveCategory")}</button>}
+                onClick={() => { closeMenu(); openForm(type, null, true); }}><ArrowRightLeft size={15} aria-hidden="true" />{t("admin.moveCategory")}</button>}
               {canDelete && <button type="button" className="admin-row-delete"
                 aria-label={t("admin.deleteCategoryNamed").replace("{name}", language === "ar" ? type.name_ar : type.name_en)}
-                onClick={event => { event.currentTarget.closest("details")!.open = false; setError(""); setDeleting(type); }}><Trash2 size={15} aria-hidden="true" />{t("admin.deleteCategory")}</button>}
+                onClick={() => { closeMenu(); setError(""); setDeleting(type); }}><Trash2 size={15} aria-hidden="true" />{t("admin.deleteCategory")}</button>}
               </div>
               </details>
             </td>}
