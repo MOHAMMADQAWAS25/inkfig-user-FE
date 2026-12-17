@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-17 - [INKFIG-SEARCH-111](../collaboration/tasks/INKFIG-SEARCH-111.md). GET /api/v1/works/suggestions?query=mo returns up to eight visible matches scoped by type_id, type_code, group_id or owner_user_id. GET /api/v1/works/search may supply search_receipt for POST /api/v1/works/suggestions/engagement?receipt=UUID once per search. Errors must leave ordinary search usable.
+
 2026-12-16 - [INKFIG-GUEST-106](../collaboration/tasks/INKFIG-GUEST-106.md). Guest galleries use GET /works/users/{userId} with before pagination. Guest artist mentions use GET /profiles/search and skip protected header requests.
 
 2026-12-16 - [INKFIG-EXHIBITION-LENS-087](../collaboration/tasks/INKFIG-EXHIBITION-LENS-087.md). GET /api/v1/exhibitions/{id}/submissions?scope=manage retains the optional web_check contract. The image worker uses SerpApi Lens exact matches for new exhibition photo uploads only.

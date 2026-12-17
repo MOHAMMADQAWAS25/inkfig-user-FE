@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-17 - [INKFIG-SEARCH-111](../collaboration/tasks/INKFIG-SEARCH-111.md). Home and artwork details share bilingual autocomplete after two characters. The @ picker and selected artist, category or group remain separate from semantic search. Reachable via keyboard and touch.
+
 2026-12-17 - [INKFIG-SAVER-110](../collaboration/tasks/INKFIG-SAVER-110.md). Data Saver defaults to Off. Only Automatic responds to network signals. Earlier manual choices persist.
 
 2026-12-17 - [INKFIG-SAVER-109](../collaboration/tasks/INKFIG-SAVER-109.md). The frontend announces automatic Data Saver activation via a five-second local notice. No new requests or media policy changes.
