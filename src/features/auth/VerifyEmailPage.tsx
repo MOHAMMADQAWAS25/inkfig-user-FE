@@ -136,9 +136,9 @@ export function VerifyEmailPage() {
             <button className="primary-button" type="submit" disabled={busy || waiting || !address}>
               {waiting ? t("auth.resendIn") + " " + formatWait(cooldown) : t(isResending ? "auth.sendingResetCode" : "auth.sendVerification")}
             </button>
-            {!unavailable && <button type="button" className="text-button" disabled={busy || !address}
+            {!unavailable && <button type="button" className="secondary-button existing-code-button" disabled={busy}
               onClick={event => {
-                if (event.currentTarget.form?.reportValidity()) { setError(""); setEnterCode(true); }
+                if (event.currentTarget.form?.reportValidity() && address) { setError(""); setEnterCode(true); }
               }}>{t("auth.haveCode")}</button>}
           </form>
         ) : (

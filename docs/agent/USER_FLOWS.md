@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-18 - [INKFIG-CODE-BUTTON-1218](../collaboration/tasks/INKFIG-CODE-BUTTON-1218.md). Verify Email now offers a full-width outlined existing-code button. It validates the email locally and opens code entry without sending a new code.
+
 2026-12-18 - [INKFIG-RECOVERY-1218](../collaboration/tasks/INKFIG-RECOVERY-1218.md). After Send, correct the address or use Verify email or Sign up from reset, and Sign in or Sign up from verification. No code step or new timer on 409/404. An existing code can still be entered during a cooldown. Sign in still checks the password first.
 
 2026-12-18 - [INKFIG-VERIFY-1218](../collaboration/tasks/INKFIG-VERIFY-1218.md). Sign in or reset password → Verify now → request verification or enter an existing code → confirm → return to the original page. Verification never signs in or starts a reset automatically.

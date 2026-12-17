@@ -3224,6 +3224,18 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   text-align: center;
 }
 .auth-photo-background .verification-link + .auth-switch { margin-top: 8px; }
+.auth-photo-background .existing-code-button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 8px;
+  border-color: var(--primary);
+  color: var(--text);
+  font-weight: 600;
+}
+.existing-code-button:enabled { cursor: pointer; }
+.existing-code-button:disabled { cursor: not-allowed; opacity: 0.55; }
+.existing-code-button:enabled:hover { background: color-mix(in srgb, var(--primary) 15%, var(--surface-raised)); }
+.existing-code-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .verification-notice { padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; }
 .verification-notice p { margin: 0; text-align: center; }
 .auth-photo-background .verification-notice .verification-link { margin-top: 10px; }

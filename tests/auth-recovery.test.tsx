@@ -173,3 +173,16 @@ it.each(["reset-password", "verify-email"])("shows a wait message for %s throttl
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByText(/38s/)).toBeNull();
 });
+
+it("checks the email before entering an existing code without sending email", () => {
+  mount("/en/verify-email");
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "I already have a code" });
+  expect(button.disabled).toBe(false);
+  expect(button.type).toBe("button");
+  fireEvent.click(button);
+  expect(document.querySelector("[autocomplete=one-time-code]")).toBeNull();
+  fill("input[type=email]", email);
+  fireEvent.click(button);
+  expect(document.querySelector("[autocomplete=one-time-code]")).toBeTruthy();
+  expect(resendVerification).not.toHaveBeenCalled();
+});
