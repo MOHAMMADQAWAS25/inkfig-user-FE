@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-17 - [INKFIG-REJECTION-1217](../collaboration/tasks/INKFIG-REJECTION-1217.md). The feature branch adds a mandatory Yes/No choice to exhibition rejection. Release pending. Apply main migration 059 before either API and release web last.
+
 2026-12-17 - [INKFIG-SEARCH-111](../collaboration/tasks/INKFIG-SEARCH-111.md). Home and artwork details share bilingual autocomplete after two characters. The @ picker and selected artist, category or group remain separate from semantic search. Reachable via keyboard and touch.
 
 2026-12-17 - [INKFIG-SAVER-110](../collaboration/tasks/INKFIG-SAVER-110.md). Data Saver defaults to Off. Only Automatic responds to network signals. Earlier manual choices persist.

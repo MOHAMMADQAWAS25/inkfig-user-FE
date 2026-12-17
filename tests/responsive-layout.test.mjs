@@ -28,7 +28,9 @@ test("tablet settings stack navigation and content across the whole intermediate
 
 test("narrow admin lists keep localized identity labels and release the desktop action width", () => {
   const categories = source("features/admin/administrationTabs.css");
-  assert.match(categories, /\.admin-categories tbody \.admin-category-delete-cell\s*\{[^}]*width:\s*100%/);
+  assert.match(categories, /\.admin-categories tbody tr\s*\{[^}]*grid-template-columns:\s*fit-content\(46%\) minmax\(0, 1fr\) auto/);
+  assert.match(categories, /\.admin-categories tbody \.admin-category-delete-cell\s*\{[^}]*grid-column:\s*3;[^}]*width:\s*auto/);
+  assert.match(categories, /\.admin-categories \.admin-row-actions summary\s*\{[^}]*width:\s*44px; height:\s*44px/);
   assert.match(styles, /@container report-panel [^{]*\{\s*\.reports-admin-page \.moderation-table\s*\{[^}]*min-width: 0/);
   for (const path of ["admin/AdminReportsPage", "reports/ContentReviewQueue"]) {
     assert.match(source("features/" + path + ".tsx"), /<td data-label=\{t\("/);

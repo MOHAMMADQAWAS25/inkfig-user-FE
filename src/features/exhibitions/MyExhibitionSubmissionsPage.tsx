@@ -8,7 +8,7 @@ import { describeActionError } from "../../api/describeActionError";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
-import { Upload, Check, X, Trash2, Ban, Clock3, Copy, History, RotateCcw, ArrowRight } from "lucide-react";
+import { Upload, Check, X, Trash2, Ban, Clock3, Copy, History, RotateCcw, ArrowRight, LockKeyhole } from "lucide-react";
 import { ThemedSelect } from "../../components/ThemedSelect";
 import { useAuth } from "../auth/AuthContext";
 import { getPublicProfile } from "../profile/profileApi";
@@ -107,6 +107,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [changingBlock,setChangingBlock] = useState<Block>();
   const [level, setLevel] = useState<BlockChoice>("full");
   const [reason, setReason] = useState("");
+  const [allowResubmission, setAllowResubmission] = useState<boolean | null>(null);
   const [deleteMedia, setDeleteMedia] = useState(false);
   const canDeleteMedia = manage && action?.kind === "reject" && action.item.status === "pending"
     && action.item.exhibition_upload && action.item.possible_explicit_content;
@@ -264,7 +265,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     } catch (cause) { if (current === generation.current) setPageError(message(cause)); }
     finally { setBusy(false); }
   }
-  function ask(item: Submission, kind: Action["kind"]) { setDuration(undefined); setLevel(kind === "unblock" ? "none" : "full"); setDeleteMedia(false); setReason(""); setError(""); setAction({ item, kind }); }
+  function ask(item: Submission, kind: Action["kind"]) { setDuration(undefined); setLevel(kind === "unblock" ? "none" : "full"); setDeleteMedia(false); setAllowResubmission(null); setReason(""); setError(""); setAction({ item, kind }); }
   async function moreBlocks() {
     if (blockCursor === null || busy) return;
     setBusy(true); setBlockPageError("");
@@ -275,6 +276,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   async function perform() {
     if (!action) return;
     const { item, kind } = action;
+    if (kind === "reject" && allowResubmission === null) return;
     const success = kind === "block" || kind === "unblock"
       ? t(`blocks.single.${level}`)
       : kind === "reject"
@@ -283,8 +285,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     await run(success, async () => {
       if (kind === "withdraw" || kind === "pendingWithdraw") await withdrawSubmission(exhibitionId, item.submission_id, reason.trim() || undefined);
       else if (kind === "reject") {
-        if (deletingFiles) await reviewSubmission(exhibitionId, item.submission_id, "rejected", reason, true);
-        else await reviewSubmission(exhibitionId, item.submission_id, "rejected", reason);
+        await reviewSubmission(exhibitionId, item.submission_id, "rejected", reason.trim(), {
+          allow_resubmission: allowResubmission === true, delete_media: deletingFiles,
+        });
       }
       else if (kind === "block" || kind === "unblock") {
         if (level === "none") await unblockParticipant(exhibitionId, item.user_id);
@@ -304,7 +307,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     if (!content) return null;
     const caption = item.removal_reason ? "exhibitions.removalReason" : item.rejection_reason ? "exhibitions.rejectionReason"
       : item.withdrawal_review_reason ? "exhibitions.withdrawalDecisionReason" : "exhibitions.deletionReason";
-    return <div className="submission-record-reason"><strong>{t(caption)}</strong><p dir="auto">{content}</p></div>;
+    return <div className="submission-record-reason"><strong>{t(caption)}</strong><p dir="auto">{content}</p>{reviewerDecision(item)}</div>;
   }
   function attemptBadge(item: Submission) {
     if (!item.resubmitted_from_id || (item.artwork_available === false && !item.media_removed)) return null;
@@ -313,10 +316,17 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       <History size={14} aria-hidden="true"/>{t("attempts.retryTag")} #{item.attempt_number}
     </button>;
   }
+  function reviewerDecision(item: Submission) {
+    if (!manage || item.action !== "submission_rejected" || typeof item.allow_resubmission !== "boolean") return null;
+    return <small className="attempt-decision">{t(item.allow_resubmission ? "attempts.allowed" : "attempts.notAllowed")}</small>;
+  }
   function retryAction(item: Submission, inPopup = false) {
     if (!personalHistory || item.action !== "submission_rejected" || item.status !== "rejected" || (item.artwork_available === false && !item.media_removed)) return null;
     if (item.next_submission_id) return <button type="button" className={inPopup ? "attempt-newer" : undefined} aria-haspopup="dialog"
       onClick={()=>setCompare(item.next_submission_id)}>{t("attempts.later")}{inPopup && <ArrowRight size={17} aria-hidden="true"/>}</button>;
+    if (item.allow_resubmission !== true) return <span className="attempt-locked">
+      <LockKeyhole size={16} aria-hidden="true"/>{t("attempts.notAllowed")}
+    </span>;
     if (!checkParticipation || eligibility !== "eligible" || !session || !hasPermission(session.permissions,"works.upload")) return null;
     return <Link className="primary-button attempt-resubmit" to={`/${language}/upload?exhibition=${exhibitionId}&resubmit=${item.submission_id}`}>
       <RotateCcw size={16} aria-hidden="true"/>{t("attempts.resubmit")}
@@ -517,6 +527,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           <h3>{t(selected.removal_reason ? "exhibitions.removalReason" : selected.rejection_reason ? "exhibitions.rejectionReason" : "exhibitions.withdrawalDecisionReason")}</h3>
           <p dir="auto">{selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}</p>
         </div>}
+        {reviewerDecision(selected)}
         {selected.media_removed && retryAction(selected, true)}
       </section>
         </div>
@@ -550,6 +561,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               {attemptBadge(selected)}
             </div> : (!hasWithdrawal || personalHistory) && personalStatus(selected)}
             {selectedCheck && !work.video_url && <WebMatchDetails check={selectedCheck}/>}
+            {reviewerDecision(selected)}
             {!manage && <>{attemptBadge(selected)}{retryAction(selected, true)}</>}
             {manage && selected.action && <div className="submission-popup-date">
               <strong>{t("exhibitions.decidedBy")}</strong> <bdi>{selected.actor_name ?? "—"}</bdi>{submittedAt(selected)}
@@ -616,15 +628,15 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       </>}
     </ConfirmationDialog>}
     {action && <ConfirmationDialog
-      title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "unblock" ? "blocks.unblockOne" : action.kind === "block" ? "exhibitions.block" : "exhibitions.reject")}
+      title={t(action.kind === "withdraw" ? "exhibitions.requestDeletion" : action.kind === "pendingWithdraw" ? "exhibitions.removeSubmission" : action.kind === "approveWithdrawal" ? "exhibitions.approveDeletion" : action.kind === "rejectWithdrawal" ? "exhibitions.rejectDeletion" : action.kind === "unblock" ? "blocks.unblockOne" : action.kind === "block" ? "exhibitions.block" : "attempts.reject")}
       subject={action.kind === "unblock" ? action.item.artist_name || action.item.title : action.item.title} description={
         action.kind === "pendingWithdraw" ? t("confirmation.withdrawPendingDescription")
           : action.kind === "withdraw" || action.kind === "approveWithdrawal"
             ? t(action.item.exhibition_upload ? "exhibitions.exhibitionUploadRemoval" : "exhibitions.membershipOnly")
             : undefined
       }
-      danger={restricting ? level !== "none" : action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t(restricting && level === "none" ? "blocks.restore" : deletingFiles ? "exhibitions.rejectAndDelete" : "exhibitions.confirm")}
-      confirmDisabled={Boolean(requiredReason && (reason.trim().length < 3 || reason.trim().length > 255))} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
+      danger={restricting ? level !== "none" : action.kind !== "rejectWithdrawal"} busy={busy} error={error} confirmLabel={t(restricting && level === "none" ? "blocks.restore" : deletingFiles ? "exhibitions.rejectAndDelete" : action.kind === "reject" ? "attempts.reject" : "exhibitions.confirm")}
+      confirmDisabled={(action.kind === "reject" && allowResubmission === null) || Boolean(requiredReason && (reason.trim().length < 3 || reason.trim().length > 255))} onConfirm={() => void perform()} onCancel={() => { setAction(null); setError(""); }}>
       {restricting && <BlockLevelPicker current={action.item.blocked_in_exhibition
         ? action.item.restrictions?.find(item => item.scope === "single")?.level ?? "full" : undefined}
         value={level} onChange={next => { setLevel(next); setReason(""); }}/>}
@@ -635,6 +647,18 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required minLength={3} maxLength={255} value={reason}
         disabled={busy} onChange={event => setReason(event.target.value)} /></label>}
       {restricting && requiredReason && <small>{t("blocks.shared")}</small>}
+      {action.kind === "reject" && <fieldset className="retry-choice" aria-describedby="retry-hint" disabled={busy}>
+        <legend>{t("attempts.allowQuestion")} <span>{t("attempts.required")}</span></legend>
+        <div className="retry-options">
+          {[true, false].map(value => <label key={String(value)}>
+            <input type="radio" name="allow_resubmission" value={String(value)} required
+              checked={allowResubmission === value} onChange={() => setAllowResubmission(value)}/>
+            {t(value ? "attempts.yes" : "attempts.no")}
+          </label>)}
+        </div>
+        <p id="retry-hint">{t(allowResubmission === null ? "attempts.choose" : !allowResubmission
+          ? "attempts.denyHint" : deletingFiles ? "attempts.replaceHint" : "attempts.allowHint")}</p>
+      </fieldset>}
       {canDeleteMedia && <div className="rejection-delete-media">
         <label>
           <input type="checkbox" checked={deleteMedia} disabled={busy} aria-describedby="delete-media-warning"

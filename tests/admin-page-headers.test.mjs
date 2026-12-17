@@ -20,7 +20,7 @@ test("users and reports omit the hero/refresh sections while preserving their ma
     assert.match(page, /<AppSidebar\//);
   }
   assert.match(users, /className="admin-stats"/);
-  assert.match(users, /className="admin-directory"/);
+  assert.match(users, /className="admin-directory admin-user-directory"/);
   assert.match(users, /admin.tryAgain/);
   assert.match(reports, /className="moderation-toolbar"/);
   assert.match(reports, /<ReportDetailsDialog /);

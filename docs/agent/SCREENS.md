@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-17 - [INKFIG-REJECTION-1217](../collaboration/tasks/INKFIG-REJECTION-1217.md). Review submissions resets the required choice on each rejection. Personal History, details and notifications explain the decision. A locked entry has no retry link.
+
 2026-12-17 - [INKFIG-SEARCH-111](../collaboration/tasks/INKFIG-SEARCH-111.md). Home and artwork details share bilingual autocomplete after two characters. The @ picker and selected artist, category or group remain separate from semantic search. Reachable via keyboard and touch.
 
 2026-12-17 - [INKFIG-SAVER-110](../collaboration/tasks/INKFIG-SAVER-110.md). The automatic notice links to `/:language/settings#data-saver` with Off, On and Automatic. Guest access is limited to the browser preference.

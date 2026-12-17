@@ -60,7 +60,8 @@ function VersionCard({version,previous}:{version:Version;previous?:FeedWork}){
         <dd>{work.links.length?work.links.map(link=><p key={link.url}>{link.label} <bdi>{link.url}</bdi></p>):"—"}</dd>
       </div>
     </dl>
-    {attempt.rejection_reason && <aside><strong>{t("exhibitions.rejectionReason")}</strong><p dir="auto">{attempt.rejection_reason}</p></aside>}
+    {attempt.rejection_reason && <aside><strong>{t("exhibitions.rejectionReason")}</strong><p dir="auto">{attempt.rejection_reason}</p>
+      <small>{t(attempt.allow_resubmission ? "attempts.allowed" : "attempts.notAllowed")}</small></aside>}
     <footer>{attempt.reviewer_name && <bdi>{attempt.reviewer_name} · </bdi>}
       {new Date(attempt.reviewed_at ?? attempt.created_at).toLocaleString(language)}</footer>
   </article>;

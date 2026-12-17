@@ -275,6 +275,7 @@ function UploadForm() {
  const [accessRetry, setAccessRetry] = useState(0);
  const [accessError, setAccessError] = useState("");
  useEffect(()=>{
+   setPrevious(undefined);
    if(!sourceId || !exhibitionId || !session?.userId) return;
    const controller=new AbortController();
    const {signal}=controller;
@@ -287,6 +288,9 @@ function UploadForm() {
      const attempt=attempts.find(entry=>entry.submission_id===sourceId);
      if(!attempt || attempt.status!=="rejected" || attempt.next_submission_id){
        setError(t("attempts.retryUnavailable")); return;
+     }
+     if(attempt.allow_resubmission !== true){
+       setError(t("attempts.notAllowed")); return;
      }
      setPrevious({work,attempt});
      if(recovered.current)return;

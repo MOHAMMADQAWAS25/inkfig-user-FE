@@ -306,6 +306,8 @@ describe("home and panel interactions",()=>{
       expect(slide.getAttribute("data-active")).toBe("true");
       for(const y of [220,22]){
         fireEvent.touchStart(hero,{touches:[{clientX:140,clientY:20}]});
+        const scrollAllowed = fireEvent.touchMove(hero,{cancelable:true,touches:[{clientX:60,clientY:y}]});
+        expect(scrollAllowed).toBe(y === 220);
         fireEvent.touchEnd(hero,{touches:[],changedTouches:[{clientX:60,clientY:y}]});
         expect(slide.getAttribute("data-active")).toBe(String(y===220));
       }

@@ -239,6 +239,10 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           recovery = "dismiss";
           message = describeActionError(error, t, message);
         }
+        if (error instanceof ApiError && error.status === 409 &&
+            error.message === "Resubmission is not allowed for this entry.") {
+          message = t("attempts.notAllowed");
+        }
         show({ phase: "error", recovery, error: recovery === "retry" && !navigator.onLine
           ? t("works.backgroundOffline") : message });
         if (recovery !== "retry") current.current = null;

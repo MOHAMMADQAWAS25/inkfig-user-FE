@@ -91,3 +91,65 @@ a.attempt-resubmit:is(:hover, :focus-visible) { text-decoration: none; }
   .attempt-overlay { padding:6px; }
   .attempt-panel { max-block-size:96dvh; }
 }
+
+.attempt-locked, .attempt-decision {
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.attempt-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  max-inline-size: 13rem;
+  overflow-wrap: anywhere;
+}
+.attempt-locked svg { flex-shrink: 0; }
+.exhibition-record-actions .attempt-locked { margin-inline-start: auto; }
+.confirmation-content .retry-choice { margin-block-start: 4px; font-size: .94rem; }
+.retry-choice legend { padding: 0; font-weight: 650; }
+.retry-choice legend span { font-size: .875rem; font-weight: 400; color: var(--muted); }
+.retry-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-block-start: 10px;
+}
+.confirmation-content .retry-options label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-block-size: 46px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  font-weight: 600;
+  cursor: pointer;
+}
+.confirmation-content .retry-options input[type="radio"] {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.confirmation-content .retry-options label:has(:checked),
+.confirmation-content .retry-options label:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+}
+.retry-options label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.retry-choice #retry-hint {
+  margin-block-start: 9px;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.confirmation-content .retry-choice + .rejection-delete-media { margin-block-start: 4px; }
+.confirmation-content .retry-choice + .rejection-delete-media label { color: var(--danger, #b83636); }
+@media (max-width: 470px) {
+  .retry-choice #retry-hint { min-block-size: 2.9em; }
+}

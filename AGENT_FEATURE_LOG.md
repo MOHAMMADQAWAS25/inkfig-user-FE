@@ -22785,3 +22785,54 @@ Production build and 23 related tests passed. Chrome checked mixed-height card o
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+
+## 2026-12-17 - INKFIG-REJECTION-1217
+
+### Request
+
+Require an explicit resubmission decision on exhibition rejection.
+
+### Changes
+
+Keep the decision per attempt. Check the stored choice for reuse and replacement, including final publication. Replayed decisions cannot flip the choice.
+
+### Repositories
+
+inkfig-main-system, inkfig-user-system, inkfig-user-FE
+
+### Files
+
+src/features/exhibitions/MyExhibitionSubmissionsPage.tsx, src/features/exhibitions/SubmissionAttempts.tsx, src/features/exhibitions/exhibitionApi.ts, src/features/exhibitions/submissionAttempts.css, src/features/navigation/AppSidebar.tsx, src/features/notifications/notificationApi.ts, src/features/works/UploadWorkPage.tsx, src/features/works/VideoUploadProvider.tsx, src/i18n/resources.ts, tests/admin-page-headers.test.mjs, tests/exhibitions.test.tsx, tests/gallery-interactions.test.tsx, tests/responsive-layout.test.mjs, tests/submission-attempts.test.tsx, docs/agent, docs/collaboration/tasks/INKFIG-REJECTION-1217.md
+
+### API
+
+PATCH /api/v1/exhibitions/{id}/submissions/{sid} requires boolean allow_resubmission for rejection, alongside the reason. Private history, attempts and rejection notifications carry the decision.
+
+### Database
+
+No migration required in this repository. Main migration 059 adds exhibition_submissions.allow_resubmission, default false. Previously rejected entries retain permission. Only a rejected attempt can be retried.
+
+### Permissions and scope
+
+Existing exhibitions.manage and participation checks. A decision applies to one attempt. No new permission.
+
+### Frontend
+
+Review submissions resets the required choice on each rejection. Personal History, details and notifications explain the decision. A locked entry has no retry link.
+
+### Verification
+
+130 Node checks and 765 Vitest tests passed after final sync. Production build passed with a chunk-size warning. Updated stale checks for admin selectors and actual touchmove gestures. No production moderation actions tested.
+
+### Deployment
+
+Pending explicit release approval. No production migration or release.
+
+### Git
+
+feat/rejection-choice-1217
+
+### Notes
+
+The live preflight found nine rejected submissions. Migration 058 is independent. See the task handoff for release order and rollback.

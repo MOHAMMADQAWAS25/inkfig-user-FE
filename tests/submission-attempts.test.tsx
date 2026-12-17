@@ -18,7 +18,7 @@ vi.mock("../src/features/works/worksApi",async imp=>({
 const original={title:"My picture",description:"My description",type_id:"art",links:[{url:"https://example.com/",label:"Site"}]};
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({
   getEligibleExhibitions:async()=>({items:[{name:"Winter",exhibition_id:"show"}]}),
-  getAttempts:vi.fn(async()=>[{submission_id:"a",attempt_number:1,status:"rejected",rejection_reason:"Fix the title",reviewer_name:"Reviewer",created_at:"2026-12-13"}]),
+  getAttempts:vi.fn(async()=>[{submission_id:"a",attempt_number:1,status:"rejected",allow_resubmission:true,rejection_reason:"Fix the title",reviewer_name:"Reviewer",created_at:"2026-12-13"}]),
   getSubmissionArtwork:vi.fn(async (_:string,id:string)=>({...original,title:id==="a"?original.title:"Updated",image_url:"/test.jpg",work_id:id})),
   resubmitOriginal:vi.fn(async()=>({submission_id:"b"}))
 }));
@@ -33,7 +33,7 @@ it("requires more than whitespace and recognizes category and link edits",()=>{
 
 it("keeps text after deletion but requires replacement media",async()=>{
   vi.mocked(api.getAttempts).mockResolvedValueOnce([{
-    submission_id:"a", attempt_number:1, status:"rejected", rejection_reason:"Policy",
+    submission_id:"a", attempt_number:1, status:"rejected",allow_resubmission:true, rejection_reason:"Policy",
     reviewer_name:null, reviewed_at:null, created_at:"2026-12-13", media_replaced:false,
     resubmitted_from_id:null, next_submission_id:null, media_removed:true
   }]);
@@ -88,8 +88,8 @@ it("shows both attempts, decision and changed fields with reviewer scope",async(
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open",""); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   vi.mocked(api.getAttempts).mockResolvedValueOnce([
-    {submission_id:"a",attempt_number:1,status:"rejected",rejection_reason:"Fix the title",reviewer_name:"Reviewer",created_at:"2026-12-13"},
-    {submission_id:"b",attempt_number:2,status:"pending",created_at:"2026-12-14"},
+    {submission_id:"a",attempt_number:1,status:"rejected",allow_resubmission:true,rejection_reason:"Fix the title",reviewer_name:"Reviewer",created_at:"2026-12-13"},
+    {submission_id:"b",attempt_number:2,status:"pending",allow_resubmission:false,created_at:"2026-12-14"},
   ] as api.SubmissionAttempt[]);
   render(<MemoryRouter initialEntries={["/en/"]}><I18nProvider><SubmissionAttempts id="show" source="b" scope="manage" onClose={()=>{}}/></I18nProvider></MemoryRouter>);
   expect((await screen.findByText("Updated")).closest("[data-changed=true]")).toBeTruthy();
@@ -97,4 +97,16 @@ it("shows both attempts, decision and changed fields with reviewer scope",async(
   expect(api.getSubmissionArtwork).toHaveBeenCalledWith("show","a","manage",expect.any(AbortSignal));
   fireEvent.click(screen.getByRole("button",{name:/#1/}));
   await waitFor(()=>expect(screen.queryByText("Updated")).toBeNull());
+});
+
+it("does not open the retry form from a direct link when denied",async()=>{
+  vi.mocked(api.getAttempts).mockResolvedValueOnce([{
+    submission_id:"a",attempt_number:1,status:"rejected",allow_resubmission:false,
+    rejection_reason:"Final",reviewer_name:null,reviewed_at:null,created_at:"2026-12-13",
+    media_replaced:false,resubmitted_from_id:null,next_submission_id:null
+  }]);
+  render(<MemoryRouter initialEntries={["/en/upload?exhibition=show&resubmit=a"]}><I18nProvider><UploadWorkPage/></I18nProvider></MemoryRouter>);
+  await screen.findByText("Resubmission not allowed");
+  expect(screen.queryByRole("button",{name:"Resubmit"})).toBeNull();
+  expect(api.resubmitOriginal).not.toHaveBeenCalled();
 });

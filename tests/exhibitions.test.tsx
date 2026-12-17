@@ -558,7 +558,7 @@ it("keeps the review row actions separate from the artwork preview", async () =>
   vi.mocked(api.getSubmissions).mockResolvedValue({ items: [record], next_cursor: null });
   view("/en/exhibition/event/review");
   fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
-  expect(screen.getByRole("dialog", { name: "Reject" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Reject submission" })).toBeTruthy();
   expect(getWork).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog", { name: "Painting" })).toBeNull();
 });
@@ -704,7 +704,7 @@ it("does not allow blocked or full exhibitions to offer an upload link", async (
   expect((screen.getByRole("button", { name: "Participate" }) as HTMLButtonElement).disabled).toBe(true);
 });
 it("keeps decisions separate for the same work and only offers a new attempt on the latest rejection", async () => {
-  const rejected = { ...record, status: "rejected", rejection_reason: "Fix the title", action: "submission_rejected" as const };
+  const rejected = { ...record, allow_resubmission: true, status: "rejected", rejection_reason: "Fix the title", action: "submission_rejected" as const };
   vi.mocked(api.getSubmissions).mockImplementation(async (_, scope, cursor) => ({
     counts: { current: 1, history: 4 },
     items: scope === "current" ? [record] : cursor ? [
@@ -732,10 +732,25 @@ it("keeps decisions separate for the same work and only offers a new attempt on 
   await screen.findByText("Decision date");
 });
 
+it("locks retries in history and details for a final rejection", async () => {
+  vi.mocked(api.getSubmissions).mockImplementation(async (_, scope) => ({
+    items: scope === "current" ? [] : [{ ...record, history_id: 1, action: "submission_rejected" as const,
+      allow_resubmission: false, status: "rejected", rejection_reason: "Theme" }],
+    next_cursor: null,
+  }));
+  personalView();
+  fireEvent.click(screen.getByRole("button", {name: /History/}));
+  await screen.findByText("Resubmission not allowed");
+  fireEvent.click(screen.getByText("Painting"));
+  await screen.findByText("Decision date");
+  expect(screen.getAllByText("Resubmission not allowed")).toHaveLength(2);
+  expect(screen.queryByRole("link", {name: "Resubmit"})).toBeNull();
+});
+
 it("keeps a rejection visible without a retry link when participation is blocked", async () => {
   vi.mocked(api.getEligibleExhibitions).mockResolvedValue({ items: [], next_cursor: null });
   vi.mocked(api.getSubmissions).mockImplementation(async (_, scope) => ({
-    items: scope === "current" ? [] : [{ ...record, history_id: 1, action: "submission_rejected" as const, status: "rejected" }],
+    items: scope === "current" ? [] : [{ ...record, history_id: 1, action: "submission_rejected" as const, allow_resubmission: true, status: "rejected" }],
     next_cursor: null,
   }));
   personalView();
@@ -1134,14 +1149,19 @@ it("offers irreversible deletion only for a flagged exhibition rejection and res
   await reopen();
   expect(box().checked).toBe(false);
   fireEvent.click(box());
+  fireEvent.click(screen.getByRole("radio", {name:"No"}));
   expect((screen.getByRole("button", {name: "Reject and delete files"}) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", {name: "Cancel"}));
   await reopen();
   expect(box().checked).toBe(false);
   fireEvent.click(box());
   fireEvent.change(screen.getByRole("textbox", {name: "Reason (required)"}), {target: {value: "Content policy"}});
+  expect(screen.getByRole<HTMLInputElement>("radio", {name:"No"}).checked).toBe(false);
+  expect(screen.getByRole<HTMLButtonElement>("button", {name:"Reject and delete files"}).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("radio", {name:"Yes"}));
+  expect(screen.getByText("The artist must upload a new file to resubmit.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", {name: "Reject and delete files"}));
-  await waitFor(() => expect(api.reviewSubmission).toHaveBeenCalledWith("event", "flag", "rejected", "Content policy", true));
+  await waitFor(() => expect(api.reviewSubmission).toHaveBeenCalledWith("event", "flag", "rejected", "Content policy", {allow_resubmission: true, delete_media: true}));
 });
 
 it("requires a reason in the supervisor rejection dialog and sends the decision", async () => {
@@ -1169,20 +1189,24 @@ it("requires a reason in the supervisor rejection dialog and sends the decision"
   );
   fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
   expect(
-    (screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement)
+    (screen.getByRole("button", { name: "Reject submission" }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
   expect(screen.queryByRole("checkbox", { name: "Permanently delete the artwork files" })).toBeNull();
   fireEvent.change(screen.getByRole("textbox", { name: "Reason (required)" }), {
     target: { value: "Please follow the exhibition theme." },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reject submission" }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("radio", { name: "No" }));
+  expect(screen.getByText("The artist cannot resubmit this entry.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Reject submission" }));
   await waitFor(() =>
     expect(api.reviewSubmission).toHaveBeenCalledWith(
       "event",
       "submission",
       "rejected",
       "Please follow the exhibition theme.",
+      { allow_resubmission: false, delete_media: false },
     ),
   );
 });
