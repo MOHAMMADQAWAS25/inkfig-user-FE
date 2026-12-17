@@ -22771,3 +22771,17 @@ Production build and three report layout checks passed. Chrome confirmed that ca
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Use row order in mobile profile galleries
+
+### Request and changes
+Lay out profile cards across each row before starting the next row. Preserve natural media heights, RTL reading order, and the single-column narrow layout. The shared profile grid covers Posts, Saved, and Likes.
+
+### Repositories and files
+inkfig-user-FE. src/styles.css.
+
+### Verification
+Production build and 23 related tests passed. Chrome checked mixed-height card order in the three sections at 360 px and 390 px RTL, plus the 320 px single-column view and 1440 px desktop layout.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.
