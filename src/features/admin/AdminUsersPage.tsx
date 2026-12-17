@@ -72,7 +72,10 @@ export function AdminUsersPage(){
      const ownerOnly = user.account_state === "self_deactivated" || user.account_state === "unverified";
      const statusLabel = user.account_state === "self_deactivated" ? "admin.selfDeactivated"
        : user.account_state === "unverified" ? "admin.unverified" : user.is_active ? "admin.active" : "admin.suspended";
-     return <article className="admin-user-row" key={user.user_id}><div className="admin-user-identity"><span className="admin-user-avatar"><ProfileAvatar className="admin-user-avatar-content" name={user.full_name} url={user.avatar_url} language={language}/></span><div><strong>{user.full_name}{ownAccount&&<small>{t("admin.you")}</small>}</strong><span>{user.email}</span></div>
+     return <article className="admin-user-row" key={user.user_id}><div className="admin-user-identity"><span className="admin-user-avatar"><ProfileAvatar className="admin-user-avatar-content" name={user.full_name} url={user.avatar_url} language={language}/></span><div><strong>{user.full_name.includes("_") ? <>
+       <bdi className="admin-user-name-original">{user.full_name}</bdi>
+       <bdi className="admin-user-name-mobile">{user.full_name.replace(/_+/g, " ").trim() || user.full_name}</bdi>
+     </> : user.full_name}{ownAccount&&<small>{t("admin.you")}</small>}</strong><span>{user.email}</span></div>
      <div className="admin-user-tools">
      {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger view-proof" disabled={changing}
        title={t("admin.verification.title")} aria-label={`${t("admin.verification.title")}: ${user.full_name}`}

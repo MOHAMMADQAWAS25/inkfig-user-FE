@@ -22715,3 +22715,17 @@ Production build and eight mobile checks passed. Chrome mobile emulation with br
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Polish mobile User Management controls
+
+### Request and changes
+Match the role and status filters and account role selector to the approved mobile design. Keep native selection and keyboard focus. Remove hover styling from verification, edit, and restriction buttons on phones. Present underscores between name parts as spaces in the mobile list.
+
+### Repositories and files
+inkfig-user-FE. AdminUsersPage.tsx and styles.css.
+
+### Verification
+Production build and all 31 related tests passed. Chrome checked mobile dropdown styling, name display, and hover behavior in both themes.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.

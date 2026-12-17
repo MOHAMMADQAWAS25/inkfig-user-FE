@@ -3144,3 +3144,46 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
     grid-area: 4 / 1 / auto / -1;
   }
 }
+
+.admin-user-name-mobile { display: none; }
+
+@media (max-width: 680px) {
+  .admin-user-directory .admin-user-name-original { display: none; }
+  .admin-user-directory .admin-user-name-mobile { display: inline; }
+  .admin-user-directory .admin-user-identity strong { text-decoration: none; }
+
+  .admin-user-directory :is(.admin-filters > label:not(.admin-search), .admin-role-control) {
+    position: relative;
+    min-width: 0;
+  }
+  :root .admin-user-directory :is(.admin-filters, .admin-role-control) select {
+    appearance: none;
+    min-height: 48px;
+    padding-inline: 12px 34px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--input-background);
+    color: var(--text);
+    font: inherit;
+    font-size: .95rem;
+  }
+  .admin-user-directory :is(.admin-filters > label:not(.admin-search), .admin-role-control)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 15px;
+    inset-block-end: 22px;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+
+  .admin-user-directory .admin-user-tools .admin-profile-trigger:hover:not(:focus-visible) {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .admin-user-directory .admin-user-tools .view-proof:hover:not(:focus-visible) { color: var(--primary); }
+}
