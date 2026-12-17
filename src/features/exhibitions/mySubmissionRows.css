@@ -228,6 +228,12 @@
   padding: 4px 8px;
   line-height: 1.15;
 }
+.exhibition-submission-record[data-personal="true"][data-queue="current"] .submission-row-status > .exhibition-status {
+  inline-size: 11.75rem;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .exhibition-submission-context > .submission-decision-reason {
   border-block-start: 1px solid var(--border);
