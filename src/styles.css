@@ -3191,7 +3191,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .admin-user-directory .admin-user-tools .view-proof:hover:not(:focus-visible) { color: var(--primary); }
 }
 
-/* Profile cards follow reading order on phones while keeping their natural heights. */
+/* Responsive tracks size the mobile masonry cards before their heights are measured. */
 @media (max-width: 720px) {
   .profile-artwork-grid {
     display: grid;
@@ -3242,3 +3242,16 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .verification-link .button-link { width: 100%; }
 .verification-address bdi { overflow-wrap: anywhere; font-weight: 600; min-width: 0; }
 .login-card .form-stack .text-button { margin-top: 0; min-height: 40px; }
+
+@media (360px <= width <= 720px) {
+  .profile-artwork-grid[data-packed] {
+    position: relative;
+    height: var(--profile-masonry-height);
+  }
+  .profile-artwork-grid[data-packed] > .artwork-card {
+    position: absolute;
+    inset-block-start: var(--profile-card-top, 0);
+    inset-inline-start: var(--profile-card-inline-start, 0);
+    inline-size: var(--profile-card-width);
+  }
+}

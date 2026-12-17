@@ -51,6 +51,31 @@ import { isValidProfileAvatarSource, PROFILE_AVATAR_ACCEPT, PROFILE_AVATAR_SOURC
 type Section = "posts" | "likes" | "saved";
 type PageCursors = Record<Section,string|null>;
 
+function packProfileCards(grid: HTMLDivElement, cards: HTMLElement[]) {
+  const style = getComputedStyle(grid);
+  const tracks = style.gridTemplateColumns.split(" ").filter(track => track.endsWith("px"));
+  if (tracks.length < 2 || !grid.clientWidth) {
+    grid.removeAttribute("data-packed");
+    return;
+  }
+
+  const width = parseFloat(tracks[0]);
+  const gap = parseFloat(style.columnGap) || 0;
+  grid.style.setProperty("--profile-card-width", width + "px");
+  grid.setAttribute("data-packed", "");
+
+  // Measure the real card at its column width, including media without stored dimensions.
+  const cardHeights = cards.map(card => card.getBoundingClientRect().height);
+  const heights = tracks.map(() => 0);
+  cards.forEach((card, index) => {
+    const column = heights.indexOf(Math.min(...heights));
+    card.style.setProperty("--profile-card-inline-start", column * (width + gap) + "px");
+    card.style.setProperty("--profile-card-top", heights[column] + "px");
+    heights[column] += cardHeights[index] + gap;
+  });
+  grid.style.setProperty("--profile-masonry-height", Math.max(0, Math.max(...heights) - gap) + "px");
+}
+
 function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, empty, language, loadMedia, onDelete, onEdit, onLike, onSave, onSelect, t, works }: {
   canEdit:(work:Work)=>boolean; canLike:boolean; canManage:boolean; canSave:boolean; empty:string; language:string;
   downloadOwnerId?: string;
@@ -66,11 +91,11 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
   useLayoutEffect(() => {
     const element = grid.current;
     if (!element || !loadMedia || !works.length) return;
-    // CSS columns fill vertically. The first tile in each column can have
-    // a nonconsecutive index, especially with mixed portrait/landscape media.
+    // Measure actual positions so the visible cards receive media priority.
     const measure = () => {
       if (!element.isConnected || !element.childElementCount) return;
-      const cards = Array.from(element.children);
+      const cards = Array.from(element.children) as HTMLElement[];
+      if (mobile) packProfileCards(element, cards);
       const first = new Set<number>();
       const { top, width } = cards[0].getBoundingClientRect();
       if (!width) { setReleased(true); return; }
@@ -88,8 +113,9 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    if (mobile) Array.from(element.children).forEach(card => observer.observe(card));
     return () => observer.disconnect();
-  }, [loadMedia, works]);
+  }, [loadMedia, mobile, works]);
 
   // The largest visible tile can be below the first row in a short masonry column.
   // Keep offscreen sources and video metadata out of its initial download window.

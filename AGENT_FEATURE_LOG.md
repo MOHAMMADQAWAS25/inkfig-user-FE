@@ -23037,3 +23037,16 @@ feat/verification-code-button-1218 to main, direct release.
 ### Notes
 
 No production emails sent during testing.
+## 2026-12-18 - Pack mobile profile galleries into shortest columns
+
+### Request and changes
+Use shortest-column masonry for mobile Posts, Saved, and Likes. Measure natural card heights and react to size changes, keeping DOM order and supporting right-to-left alignment. Keep the narrow single-column layout.
+
+### Repositories and files
+inkfig-user-FE. ProfilePage.tsx and styles.css. No API or database changes.
+
+### Verification
+Production build and related profile, layout, and guest browsing checks passed. Chrome verified mixed heights, column placement after a height change, right-to-left layout, and the narrow single-column layout.
+
+### Deployment and Git
+Local branch fix/mobile-profile-masonry. Preserved the account recovery and status styles when resolving the CSS conflict. Direct push to main authorized after local preview. Deployment follows the frontend workflow.
