@@ -32,6 +32,8 @@ import "./mySubmissionRows.css";
 import { SubmissionAttempts } from "./SubmissionAttempts";
 import { useExhibitionArtworkNavigation } from "./useExhibitionArtworkNavigation";
 import { SubmissionArtist, SubmissionThumbnail } from "./SubmissionIdentity";
+import { ProfileAvatar } from "../profile/ProfileAvatar";
+import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import "./mySubmissionPopup.css";
 import { getEligibleExhibitions, getExhibition, getSubmissionArtwork, getSubmissions, reviewSubmission, withdrawSubmission, reviewWithdrawal, blockParticipant, getBlocks, unblockParticipant, type Block, type Exhibition, type Submission } from "./exhibitionApi";
 
@@ -490,14 +492,31 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           <p>{t(selected.media_removed ? "exhibitions.mediaRemovedByAdmin" : "artwork.unavailable")}</p>
         </div>
         <div className="artwork-modal-content">
-        <h2>{selected.title}</h2>
+        <div className="artwork-page-creator">
+          <div className="artwork-creator-static">
+            <ProfileAvatar name={selected.artist_name} url={selected.artist_avatar_url} language={language} className="artwork-creator-initial"/>
+            <span className="artwork-creator-identity"><strong>{selected.artist_name}</strong></span>
+          </div>
+        </div>
+        <h2 className="opened-artwork-title" dir="auto">{selected.title}</h2>
+        {selected.type_name_en && <div className="artwork-page-tags artwork-opened-tags">
+          <span className="artwork-page-category"><WorkTypeLabel nameEn={selected.type_name_en}
+            label={language === "ar" ? selected.type_name_ar ?? selected.type_name_en : selected.type_name_en}/></span>
+        </div>}
       <section className="exhibition-submission-context">
         <span className={`exhibition-status ${selected.status}`}>{decisionLabel(selected)}</span>
-        {selected.actor_name && <p>{selected.actor_name}</p>}{submittedAt(selected)}
-        {selected.withdrawal_reason && <p>{t("exhibitions.deletionReason")} · {selected.withdrawal_reason}</p>}
-        {(selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason) && <p>
-          {t(selected.removal_reason ? "exhibitions.removalReason" : selected.rejection_reason ? "exhibitions.rejectionReason" : "exhibitions.withdrawalDecisionReason")} · {selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}
-        </p>}
+        <div className="submission-popup-date">
+          <strong>{t(selected.actor_name ? "exhibitions.decidedBy" : "exhibitions.decisionDate")}</strong>
+          {selected.actor_name && <bdi>{selected.actor_name}</bdi>}
+          {submittedAt(selected)}
+        </div>
+        {selected.withdrawal_reason && <div className="submission-decision-reason">
+          <h3>{t("exhibitions.deletionReason")}</h3><p dir="auto">{selected.withdrawal_reason}</p>
+        </div>}
+        {(selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason) && <div className="submission-decision-reason">
+          <h3>{t(selected.removal_reason ? "exhibitions.removalReason" : selected.rejection_reason ? "exhibitions.rejectionReason" : "exhibitions.withdrawalDecisionReason")}</h3>
+          <p dir="auto">{selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}</p>
+        </div>}
         {selected.media_removed && retryAction(selected, true)}
       </section>
         </div>
