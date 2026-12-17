@@ -279,9 +279,18 @@
   box-sizing: border-box;
   inline-size: 11.75rem;
   max-inline-size: 100%;
+  min-block-size: 1.625rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .85rem;
+  line-height: 1.15;
   white-space: normal;
   text-align: center;
   overflow-wrap: anywhere;
+}
+.exhibition-submission-record[data-queue="my_history"] .submission-row-status > .attempt-badge {
+  padding: 3px 8px;
 }
 @media (max-width: 480px) {
   .personal-queues { inline-size: 100%; }
