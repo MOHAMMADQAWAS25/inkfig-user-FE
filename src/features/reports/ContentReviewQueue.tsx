@@ -170,17 +170,32 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
           <img {...artworkImageProtection} className="moderation-preview" src={selected.image_url} alt={selected.title}
             onError={renewPreview}/>: <FileImage size={30}/>}</div>
         <div className="moderation-detail-content" dir={language === "ar" ? "rtl" : "ltr"}>
-          <h2>{selected.title}</h2>
+          <h2 dir="auto">{selected.title}</h2>
           <ContentReviewUploader item={selected} language={language}/>
-          {selected.status === "pending" ? <>
-            <section className="moderation-detail-box"><ContentReviewHint/>{selected.video_url ? <ContentReviewTimestamp timestampMs={selected.video_timestamp_ms}/> : null}<p className="moderation-message">{t("contentReview.visibility")}</p></section>
+          <section className="moderation-detail-box content-review-summary">
+            <div className="content-review-row-status">
+              <span className="report-status content-review-decision" data-decision={selected.status}>
+                {t(`contentReview.status.${selected.status}`)}
+              </span>
+              {selected.status === "pending" && <ContentReviewHint/>}
+            </div>
+            <dl>
+              <div><dt>{t("reports.typeLabel")}</dt><dd>{t(selected.is_video ? "contentReview.video" : "contentReview.photo")}</dd></div>
+              <div><dt>{t("reports.date")}</dt><dd><ReportDate value={selected.created_at} language={language} dateOnly /></dd></div>
+            </dl>
+            {selected.status === "pending" && <>
+              {selected.video_url && <ContentReviewTimestamp timestampMs={selected.video_timestamp_ms}/>}
+              <p className="moderation-message">{t("contentReview.visibility")}</p>
+            </>}
+          </section>
+          {selected.status === "pending" &&
             <div className="moderation-actions">
               <button className="danger" type="button" disabled={confirmation.busy} onClick={() => decide(selected, "rejected")}><X size={17}/>{t("exhibitions.reject")}</button>
               <button className="content-review-approve" type="button" disabled={confirmation.busy} onClick={() => decide(selected, "approved")}><Check size={17}/>{t("exhibitions.approve")}</button>
             </div>
-          </> : <span>{t(`contentReview.status.${selected.status}`)}</span>}
+          }
           {canManagePublishing && ownerId && ownerId !== reviewerId && restrictions.isSuccess &&
-            <div className="moderation-actions">
+            <div className="moderation-actions content-review-restriction">
               <button className="danger" type="button" disabled={confirmation.busy || restrictions.data.publishing_blocked}
                 onClick={() => blockPublishing(selected, ownerId)}>
                 <ShieldAlert size={17} aria-hidden="true"/>

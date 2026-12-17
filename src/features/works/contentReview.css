@@ -106,3 +106,16 @@ a.content-review-uploader:focus-visible { outline: 2px solid var(--primary); out
   background: #502624;
   color: #ffc0b9;
 }
+.content-review-summary .content-review-decision {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.content-review-summary .content-review-decision[data-decision="pending"] { background:#fff0bf; color:#765b00; }
+.content-review-summary .content-review-decision[data-decision="approved"] { background:#e3edce; color:#394f1c; }
+.content-review-summary .content-review-decision[data-decision="rejected"] { background:#f7dedc; color:#8b2929; }
+:root[data-theme="dark"] .content-review-summary .content-review-decision[data-decision="pending"] { background:#3f301c; color:#ffda94; }
+:root[data-theme="dark"] .content-review-summary .content-review-decision[data-decision="approved"] { background:#294225; color:#cbeca9; }
+:root[data-theme="dark"] .content-review-summary .content-review-decision[data-decision="rejected"] { background:#502624; color:#ffc0b9; }
+.content-review-summary dl { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.content-review-summary dd { overflow-wrap:anywhere; }
+.content-review-details .content-review-restriction { grid-template-columns:minmax(0,1fr); }
