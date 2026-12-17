@@ -17,7 +17,7 @@ import { artworkImageProtection } from "../works/artworkImageProtection";
 import { usePreviewImage, type PreviewSizes } from "../works/usePreviewImage";
 import { VideoCardPreview } from "../works/VideoCardPreview";
 import { Flag, ShieldBan, Trash2, UserRound, FileImage, ExternalLink, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 
 import { useI18n } from "../../i18n/I18nProvider";
@@ -225,9 +225,9 @@ export function AdminReportsPage(){
   <button type="button" className={section==="reports"?"active":""} aria-pressed={section==="reports"} onClick={()=>setSection("reports")}>{t("nav.reports")}{pending!==undefined&&<span>{pending}</span>}</button>
   <button type="button" className={section==="content"?"active":""} aria-pressed={section==="content"} onClick={()=>setSection("content")}>{t("contentReview.title")}{pendingContent !== undefined && <span>{pendingContent}</span>}</button>
  </div>
- {section==="content" ? <ContentReviewQueue reviewerId={session.userId} counts={reviewCounts}/> : <section className="moderation-dashboard" aria-label={t("reports.queue")}>
+ {section==="content" ? <ContentReviewQueue reviewerId={session.userId} counts={reviewCounts}/> : <section className="moderation-dashboard report-queues" data-queue={queue} aria-label={t("reports.queue")}>
  <div className="moderation-toolbar">
-  <div className="moderation-tabs" role="group" aria-label={t("reports.filterType")}>
+  <div className="moderation-tabs report-queue-tabs" role="group" aria-label={t("reports.filterType")}>
    {(["user","work","history"] as const).map(value=>{
     const count=value==="history"?counts?.history:summary?.[value]??counts?.[value];
     return <button key={value} type="button" className={queue===value?"active":""}
@@ -256,7 +256,18 @@ export function AdminReportsPage(){
  {loadFailure&&<LoadError message={t("reports.loadFailed")} retry={()=>void load(loadFailure==="more")}/>}
  {!selected&&error&&!busy&&<DialogActionError message={error}/>}
  <div className="moderation-layout"><div className="moderation-table-panel">
- {loading?<p className="reports-state" role="status">{t("reports.loading")}</p>:loadFailure&&visible.length===0?null:visible.length===0?<div className="admin-empty"><Flag size={34}/><h3>{t("reports.empty")}</h3><p>{t("reports.emptyDescription")}</p></div>:<div className="moderation-table-scroll"><table className="moderation-table"><thead><tr><th>{t("reports.report")}</th><th>{t("reports.typeLabel")}</th><th>{t("reports.reason")}</th><th>{t("reports.reporter")}</th><th>{t(queue==="history"?"reports.decisionDate":"reports.date")}</th><th>{t("reports.statusLabel")}</th></tr></thead><tbody>{visible.map(item=><tr key={item.report_id} className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td data-label={t("reports.reporter")}><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><ProfileAvatar className="moderation-reporter-avatar" name={item.reporter_name} url={item.reporter_avatar_url} language={language} />{item.reporter_name}</Link></td><td><ReportDate value={queue==="history"?item.reviewed_at??item.created_at:item.created_at} language={language} /></td><td><ReportBadges item={item}/></td></tr>)}</tbody></table></div>}
+ {loading?<p className="reports-state" role="status">{t("reports.loading")}</p>:loadFailure&&visible.length===0?null:visible.length===0?<div className="admin-empty"><Flag size={34}/><h3>{t("reports.empty")}</h3><p>{t("reports.emptyDescription")}</p></div>:<div className="moderation-table-scroll"><table className="moderation-table"><thead><tr><th>{t("reports.report")}</th><th>{t("reports.typeLabel")}</th><th>{t("reports.reason")}</th><th>{t("reports.reporter")}</th><th>{t(queue==="history"?"reports.decisionDate":"reports.date")}</th><th>{t("reports.statusLabel")}</th></tr></thead><tbody>{visible.map((item, index) => {
+  const decisionDate = item.reviewed_at ?? item.created_at;
+  const previous = visible[index - 1];
+  const startsDay = queue === "history" && (!previous || new Date(decisionDate).toDateString()
+    !== new Date(previous.reviewed_at ?? previous.created_at).toDateString());
+  return <Fragment key={item.report_id}>
+    {startsDay && <tr className="report-history-day"><th colSpan={6}><ReportDate value={decisionDate} language={language} dateOnly /></th></tr>}
+    <tr className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td data-label={t("reports.reporter")}><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><ProfileAvatar className="moderation-reporter-avatar" name={item.reporter_name} url={item.reporter_avatar_url} language={language} />{item.reporter_name}</Link></td><td><span className="report-date-full"><ReportDate value={queue === "history" ? decisionDate : item.created_at} language={language} /></span>
+      {queue === "history" && <span className="report-history-time"><ReportDate value={decisionDate} language={language} timeOnly /></span>}
+    </td><td><ReportBadges item={item}/></td></tr>
+  </Fragment>;
+ })}</tbody></table></div>}
  <footer className="moderation-table-footer"><small>{t("reports.loadedCount").replace("{count}",String(visible.length)).replace("{total}",String(total))}</small>{!loadFailure&&cursor!==null&&<button className="pagination-load-more" type="button" disabled={loadingMore||loading} onClick={()=>void load(true)}>{t(loadingMore?"reports.loading":"reports.loadMore")}</button>}</footer></div>
  {selected&&<ReportDetailsDialog title={t("reports.detailsTitle")} closeLabel={t("reports.closeDetails")} busy={!!busy || confirmation.busy} onClose={()=>setSelectedId(null)}>
  <div className="moderation-detail-columns"><div className="moderation-detail-media" dir={language==="ar"?"rtl":"ltr"}>

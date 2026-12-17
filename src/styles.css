@@ -1692,8 +1692,10 @@ img { max-width: 100%; image-rendering: auto; }
 .reports-admin-page .moderation-detail .moderation-reason { white-space:normal; line-height:1.4; }
 .reports-admin-page .moderation-actions button,.reports-admin-page .moderation-view-links a { min-height:42px; padding:9px; }
 .moderation-detail-dialog :is(.moderation-actions button,.moderation-view-links a,.moderation-detail-close) { transition:background-color 160ms ease,border-color 160ms ease,box-shadow 160ms ease; }
-.moderation-detail-dialog :is(.moderation-actions button,.moderation-view-links a,.moderation-detail-close):is(:hover,:focus-visible):not(:disabled) { background-color:color-mix(in srgb,var(--text) 8%,var(--surface)); box-shadow:0 2px 8px rgb(0 0 0 / .1); }
-.moderation-detail-dialog .moderation-actions button.danger:is(:hover,:focus-visible):not(:disabled) { background-color:color-mix(in srgb,currentColor 12%,var(--surface)); border-color:currentColor; }
+.moderation-detail-dialog :is(.moderation-actions button,.moderation-view-links a,.moderation-detail-close):focus-visible:not(:disabled) { background-color:color-mix(in srgb,var(--text) 8%,var(--surface)); box-shadow:0 2px 8px rgb(0 0 0 / .1); }
+@media (min-width: 721px) { .moderation-detail-dialog :is(.moderation-actions button,.moderation-view-links a,.moderation-detail-close):hover:not(:disabled) { background-color:color-mix(in srgb,var(--text) 8%,var(--surface)); box-shadow:0 2px 8px rgb(0 0 0 / .1); } }
+.moderation-detail-dialog .moderation-actions button.danger:focus-visible:not(:disabled) { background-color:color-mix(in srgb,currentColor 12%,var(--surface)); border-color:currentColor; }
+@media (min-width: 721px) { .moderation-detail-dialog .moderation-actions button.danger:hover:not(:disabled) { background-color:color-mix(in srgb,currentColor 12%,var(--surface)); border-color:currentColor; } }
 .moderation-detail-dialog :is(.moderation-actions button,.moderation-view-links a,.moderation-detail-close):focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 @media(prefers-reduced-motion:reduce){.moderation-detail-dialog :is(.moderation-actions button,.moderation-view-links a,.moderation-detail-close) { transition:none; }}
 .reports-admin-page .moderation-scope-note { margin:12px 0 0; }

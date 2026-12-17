@@ -22729,3 +22729,17 @@ Production build and all 31 related tests passed. Chrome checked mobile dropdown
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Refine mobile Reports and History
+
+### Request and changes
+Align report queue tabs with Review Content, use rectangular buttons and filters, and present History in date groups with prominent outcomes and a compact reporter and time footer. Disable mobile hover styling for report action buttons while preserving focus and desktop behavior.
+
+### Repositories and files
+inkfig-user-FE. AdminReportsPage.tsx, reportHistory.css, ReportDate.tsx, styles.css and report-details-layout.test.mjs.
+
+### Verification
+Production build, 59 reports and permissions tests, and three popup layout checks passed. Chrome checked the mobile tabs, filter grid, and History card layout at 320, 390 RTL, and 720 px, plus hidden History headings at 1440 px.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.
