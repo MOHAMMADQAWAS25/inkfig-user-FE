@@ -275,7 +275,10 @@
 }
 .review-queues button:hover { background: var(--surface-raised); }
 .personal-queues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.exhibition-submission-record[data-queue="my_history"] .exhibition-status {
+.exhibition-submission-record[data-queue="my_history"] .submission-row-status > :is(.exhibition-status, .attempt-badge) {
+  box-sizing: border-box;
+  inline-size: 11.75rem;
+  max-inline-size: 100%;
   white-space: normal;
   text-align: center;
   overflow-wrap: anywhere;
