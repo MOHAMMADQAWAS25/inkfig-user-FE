@@ -3088,3 +3088,12 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   }
   .profile-visitor-actions > .profile-follow-button { min-width: 0; }
 }
+
+.gallery-search .work-suggestions { touch-action: pan-y; padding: 6px; max-height: min(410px, 52dvh); overflow-y: auto; overscroll-behavior: contain; }
+.work-suggestions .recent-search-row { align-items: center; }
+.work-suggestions .recent-search-row > button:first-child { min-height: 46px; }
+.work-suggestions .recent-search-row svg { flex: none; }
+.work-suggestions mark { background: transparent; color: inherit; font-weight: 750; }
+.work-suggestions .suggestion-fill, .work-suggestions .recent-search-remove { display: grid; place-items: center; height: 44px; width: 44px; border-radius: 10px; color: var(--muted); }
+.work-suggestions .suggestion-fill:hover, .work-suggestions .recent-search-remove:hover { background: var(--surface-raised); color: var(--text); }
+[dir="rtl"] .suggestion-fill svg { transform: scaleX(-1); }

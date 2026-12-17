@@ -19,7 +19,7 @@ export type WorkType = {
 
 const categoryIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-function setCategoryFilter(query: URLSearchParams, category?: string) {
+export function setCategoryFilter(query: URLSearchParams, category?: string) {
   if (category?.startsWith("group:")) {
     query.set("group_id", category.slice(6));
     return;
@@ -30,8 +30,8 @@ export type WorkLink = { url: string; label: string | null };
 export type ImageMedia = { url: string; width: number; height: number; dominantColor: string; sizes: { w: number; url: string }[] };
 export type Work = { exhibition_rating?: WorkRatingSummary | null; has_exhibition?: boolean; exhibitions?: WorkExhibition[]; work_id: string; owner_user_id: string; artist_name: string; artist_avatar_url?: string | null; type_id: string; secondary_type_id?: string | null; secondary_type_name_en?: string | null; secondary_type_name_ar?: string | null; type_name_en: string; type_name_ar: string; title: string; description: string; links: WorkLink[]; image_url: string; video_url?: string; video_duration_ms?: number | null; mime_type: string; like_count: number; liked_by_me: boolean; saved_by_me: boolean; created_at: string; search_rank?: number | null; similarity_score?: number | null };
 export type FeedWork = Work & { mediaRef?: import("./useMediaRenewal").MediaRef; media?: ImageMedia | null };
-export type WorkPage = { items: FeedWork[]; next_cursor: string | number | null };
-export type InfiniteFeedPage = { items: FeedWork[]; nextCursor: string | number | null; hasNextPage: boolean };
+export type WorkPage = { search_receipt?: string | null; items: FeedWork[]; next_cursor: string | number | null };
+export type InfiniteFeedPage = { searchReceipt?: string | null; items: FeedWork[]; nextCursor: string | number | null; hasNextPage: boolean };
 
 export async function getFeed(typeCode?: string, cursor?: string, ownerUserId?: string, signal?: AbortSignal): Promise<InfiniteFeedPage> {
   const query = new URLSearchParams({ limit: "20" });

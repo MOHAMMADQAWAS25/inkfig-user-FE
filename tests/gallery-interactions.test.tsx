@@ -580,7 +580,7 @@ describe("home and panel interactions",()=>{
     const submitted=vi.mocked(requestJson).mock.calls.find(call=>call[1]==="POST");
     expect(submitted?.[3]?.body).toEqual({query:"@Ahmad Ishaq black",artist_user_id:"ahmad-id"});
   });
-  it("shows exact history only while typing and executes a selected search once",async()=>{
+  it("shows prefix history while typing and executes a selected search once",async()=>{
     const items=["Anime Art","Flowers","Sketch","Painting","Older"].map(query=>({query,normalized_query:query.toLowerCase(),search_history_id:query,last_searched_at:new Date().toISOString()}));
     vi.mocked(requestJson).mockResolvedValue({data:items,status:200});
     render(<MemoryRouter><HomePage/><RouteProbe/></MemoryRouter>,{wrapper:GalleryQueryProvider});
@@ -588,7 +588,7 @@ describe("home and panel interactions",()=>{
     await screen.findByRole("option",{name:"Anime Art"});
     expect(screen.getAllByRole("option")).toHaveLength(4);
     fireEvent.change(input,{target:{value:"Anime"}});
-    expect(screen.queryByRole("option",{name:"Anime Art"})).toBeNull();
+    expect(screen.getByRole("option",{name:"Anime Art"})).toBeTruthy();
     fireEvent.change(input,{target:{value:" ANIME ART "}});
     expect(screen.getAllByRole("option")).toHaveLength(1);
     fireEvent.click(screen.getByRole("option",{name:"Anime Art"}));

@@ -43,7 +43,7 @@ export function useInfiniteFeed(scope: FeedScope) {
     queryFn: async ({ pageParam, signal }): Promise<InfiniteFeedPage> => {
       if (scope.search && scope.search.length >= 2) {
         const page = await searchWorks(scope.search, scope.category, pageParam === null ? undefined : Number(pageParam), scope.ownerId, signal);
-        return { items: page.items, nextCursor: page.next_cursor, hasNextPage: page.next_cursor !== null };
+        return { items: page.items, searchReceipt: page.search_receipt, nextCursor: page.next_cursor, hasNextPage: page.next_cursor !== null };
       }
       return getFeed(scope.category, pageParam === null ? undefined : String(pageParam), scope.ownerId, signal);
     },
@@ -93,6 +93,6 @@ export function useInfiniteFeed(scope: FeedScope) {
       })) };
     });
   }, [client, queryKey]);
-  return { items, setItems, loading: query.isPending, loadingMore: query.isFetchingNextPage,
+  return { items, setItems, searchReceipt: query.data?.pages[0]?.searchReceipt, loading: query.isPending, loadingMore: query.isFetchingNextPage,
     error: query.error, hasNextPage: query.hasNextPage, loadMore, retry, cacheKey: JSON.stringify(queryKey) };
 }

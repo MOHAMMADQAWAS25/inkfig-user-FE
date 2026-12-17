@@ -15,7 +15,7 @@ export function useSearchHistory(userId:string|undefined, t?: (key: TranslationK
  const owner=useRef(userId);owner.current=userId;const revision=useRef(0);const queue=useRef<Promise<unknown>>(Promise.resolve());
  useEffect(()=>{revision.current+=1;setItems([]);setError(false);setLoading(false);},[userId]);
  async function refresh(){const currentOwner=userId;const version=++revision.current;setLoading(true);setError(false);try{await queue.current;const next=currentOwner?(await requestJson<SearchEntry[]>(userApiBaseUrl,"GET","/search-history")).data:guestHistory();if(owner.current===currentOwner&&revision.current===version)setItems(next);}catch{if(owner.current===currentOwner&&revision.current===version)setError(true);}finally{if(owner.current===currentOwner&&revision.current===version)setLoading(false);}}
- function mutate(action:"record"|"remove"|"clear",value?:string,artist?:{user_id:string;full_name:string}|null){const currentOwner=userId;const version=++revision.current;setError(false);
+ function mutate(action:"record"|"remove"|"clear",value?:string,artist?:{user_id:string;full_name:string}|null){const currentOwner=userId;const version=++revision.current;setLoading(false);setError(false);
   // Hide deleted rows immediately; refresh restores canonical state on failure.
   if(action==="clear")setItems([]);else if(action==="remove")setItems(current=>current.filter(item=>item.search_history_id!==value));
   const operation=queue.current.catch(()=>undefined).then(async()=>{

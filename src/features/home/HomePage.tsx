@@ -1,3 +1,4 @@
+import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
 import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LayoutGrid, LogIn, LogOut, UserRound } from "lucide-react";
@@ -74,7 +75,14 @@ export function HomePage() {
     ownerId: artistId ?? undefined,
     viewer: feedViewer(session),
   });
-  const { items: works, setItems: setWorks } = feed;
+  const { items: works, setItems: setWorks, searchReceipt } = feed;
+  const sentReceipt = useRef<string | null>(null);
+  const recordEngagement = useCallback(() => {
+    if (!searchReceipt || sentReceipt.current === searchReceipt) return;
+    sentReceipt.current = searchReceipt;
+    void requestJson(mainApiBaseUrl, "POST", `/works/suggestions/engagement?receipt=${encodeURIComponent(searchReceipt)}`)
+      .catch(() => { /* Optional analytics never interrupt interaction. */ });
+  }, [searchReceipt]);
   function selectCategory(category:string){
     prepareHomeFeedScroll();
     const next=new URLSearchParams(searchParams);
@@ -90,8 +98,9 @@ export function HomePage() {
     navigate(artworkPath(language, legacy), { replace: true, state: { returnTo: `/${language}${previous.size ? `?${previous}` : ""}` } });
   }, [searchParams, navigate, language]);
   const openWork = useCallback((work: Work) => {
+    recordEngagement();
     navigate(artworkPath(language, work.work_id), { state: artworkNavigationState(location) });
-  }, [language, navigate, location]);
+  }, [language, navigate, location, recordEngagement]);
   const toggleLike = useCallback(async (work:Work)=>{
     const key=`like:${work.work_id}`;
     if(!session || !hasPermission(session.permissions,"works.like") || interactionRequests.current.has(key))return;
@@ -99,21 +108,21 @@ export function HomePage() {
     const next=!work.liked_by_me;
     const patch={liked_by_me:next,like_count:work.like_count+(next?1:-1)};
     setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,...patch}:item));
-    try{await withInteractionFeedback(t, "like", next, setWorkLike(work.work_id,next));}catch{
+    try{await withInteractionFeedback(t, "like", next, setWorkLike(work.work_id,next));if(next)recordEngagement();}catch{
       const previous={liked_by_me:work.liked_by_me,like_count:work.like_count};
       setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,...previous}:item));
     }finally{interactionRequests.current.delete(key);}
-  }, [session, setWorks, t]);
+  }, [session, setWorks, t, recordEngagement]);
   const toggleSave = useCallback(async (work:Work)=>{
     const key=`save:${work.work_id}`;
     if(!session || !hasPermission(session.permissions,"works.save") || interactionRequests.current.has(key))return;
     interactionRequests.current.add(key);
     const next=!work.saved_by_me;
     setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,saved_by_me:next}:item));
-    try{await withInteractionFeedback(t, "save", next, setWorkSave(work.work_id,next));}catch{
+    try{await withInteractionFeedback(t, "save", next, setWorkSave(work.work_id,next));if(next)recordEngagement();}catch{
       setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,saved_by_me:work.saved_by_me}:item));
     }finally{interactionRequests.current.delete(key);}
-  }, [session, setWorks, t]);
+  }, [session, setWorks, t, recordEngagement]);
   const renderCard = useCallback((work:FeedWork,width:number,priority:boolean,deferMedia:boolean)=><PostCard deferMedia={deferMedia} work={work} width={width} priority={priority} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave]);
 
   return (

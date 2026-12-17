@@ -10,6 +10,8 @@ import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { useDismissOnly } from "../layout/useDismissOnly";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { getPublicProfile, searchProfiles, type ProfileSearchResult } from "../profile/profileApi";
+import { SearchSuggestions } from "./SearchSuggestions";
+import { mergeSuggestions, normalizePhrase, useSuggestions } from "./useSuggestions";
 import { RecentSearches } from "./RecentSearches";
 import { SearchHints } from "./SearchHints";
 import { prepareHomeFeedScroll } from "./homeFeedScroll";
@@ -52,10 +54,36 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   const suggestionsId = `${inputId}-artists`;
   const history = useSearchHistory(session?.userId, t);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyIndex, setHistoryIndex] = useState(-1);
-  const historyItems = visibleSearchHistory(history.items, searchQuery);
-  const showHistory = historyOpen && mentionQuery === null && !history.loading && historyItems.length > 0;
+  const [recentIndex, setRecentIndex] = useState(-1);
+  const [highlightedPhrase, setHighlightedPhrase] = useState("");
   const displayedSearch = selectedAccount ? searchQuery.replace(`@${selectedAccount.full_name}`, "").replace(/^\s+/, "") : searchQuery;
+
+  const [composing, setComposing] = useState(false);
+  const prefix = normalizePhrase(displayedSearch);
+  const open = historyOpen && mentionQuery === null && !composing;
+  const historyItems = visibleSearchHistory(history.items, searchQuery);
+  const showHistory = open && !prefix && !history.loading && historyItems.length > 0;
+  const remote = useSuggestions(open ? displayedSearch : "", session?.userId, initialParams.get("category"), selectedAccount?.user_id);
+  const completions = open && prefix ? mergeSuggestions(prefix, history.loading ? [] : history.items, remote, selectedAccount?.user_id) : [];
+  const showCompletions = completions.length > 0;
+  // A late server response can reorder the history matches during keyboard navigation.
+  const historyIndex = showCompletions
+    ? completions.findIndex(item => normalizePhrase(item.phrase) === highlightedPhrase)
+    : showHistory ? recentIndex : -1;
+  function setHistoryIndex(index: number) {
+    setRecentIndex(index);
+    setHighlightedPhrase(index < 0 ? "" : normalizePhrase(completions[index]?.phrase ?? ""));
+  }
+  const completionId = inputId + "-phrases";
+  const activeList = showCompletions ? completionId : showHistory ? recentId : undefined;
+
+  function complete(phrase: string, submit: boolean) {
+    const query = selectedAccount ? `@${selectedAccount.full_name} ${phrase}` : phrase;
+    if (submit) { executeSearch(query, selectedAccount); return; }
+    setSearchQuery(query);
+    setHistoryIndex(-1);
+    inputRef.current?.focus();
+  }
 
   function openHistory() {
     if (historyOpen) return;
@@ -68,7 +96,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
     if (window.matchMedia?.("(max-width: 720px)").matches) inputRef.current?.blur();
   }
 
-  useEffect(() => { setHistoryIndex(-1); }, [searchQuery]);
+  useEffect(() => { setRecentIndex(-1); setHighlightedPhrase(""); }, [searchQuery]);
   useEffect(() => { setHistoryOpen(false); }, [session?.userId]);
   useEffect(() => {
     setSearchQuery(initialQuery);
@@ -136,6 +164,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   }
   function updateSearch(event: ChangeEvent<HTMLInputElement>) {
     const typed = event.target.value;
+    if (!historyOpen) openHistory();
     if (selectedAccount) {
       setSearchQuery(typed ? `@${selectedAccount.full_name} ${typed}` : `@${selectedAccount.full_name}`);
       setMentionQuery(null);
@@ -158,6 +187,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || composing) return;
     if (event.key === "Escape") {
       event.preventDefault();
       setHistoryOpen(false);
@@ -167,10 +197,13 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
     }
 
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (showHistory && step) {
+    if (activeList && step) {
       event.preventDefault();
-      const length = historyItems.length;
-      setHistoryIndex(index => (index < 0 && step === -1) ? length - 1 : (index + step + length) % length);
+      const length = showCompletions ? completions.length : historyItems.length;
+      setHistoryIndex(historyIndex < 0 && step === -1 ? length - 1 : (historyIndex + step + length) % length);
+    } else if (showCompletions && completions[historyIndex] && (event.key === "Enter" || event.key === "Tab")) {
+      event.preventDefault();
+      complete(completions[historyIndex].phrase, event.key === "Enter");
     } else if (showHistory && event.key === "Enter" && historyItems[historyIndex]) {
       event.preventDefault();
       void selectRecent(historyItems[historyIndex]);
@@ -191,10 +224,12 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
       <label className="sr-only" htmlFor={inputId}>{t("home.searchPlaceholder")}</label>
       {selectedAccount&&<span className="search-user-badge"><Link className="search-user-profile" state={session ? undefined : { artist: { id: selectedAccount.user_id, name: selectedAccount.full_name } }} to={`/${language}/profile/${encodeURIComponent(selectedAccount.user_id)}`} aria-label={selectedAccount.full_name}><ProfileAvatar name={selectedAccount.full_name} url={selectedAccount.avatar_url} language={language} className="search-user-initial"/><strong>{selectedAccount.full_name}</strong></Link><button className="search-user-remove" type="button" aria-label={t("home.removeSelectedUser")} title={t("home.removeSelectedUser")} onClick={() => resetSearch(displayedSearch)}><X size={14} aria-hidden="true"/></button></span>}
       <span className="gallery-search-field">
-        <input id={inputId} ref={inputRef} type="search" maxLength={!selectedAccount && searchQuery.startsWith("@") ? 61 : 60} role="combobox" aria-autocomplete="list" aria-expanded={mentionQuery!==null||showHistory} aria-controls={showHistory?recentId:mentionQuery!==null?suggestionsId:undefined} aria-activedescendant={showHistory&&historyIndex>=0?`${recentId}-${historyIndex}`:mentionQuery!==null&&accountSuggestions[activeSuggestion]?`${suggestionsId}-${activeSuggestion}`:undefined} value={displayedSearch} placeholder={t("home.searchPlaceholder")} onFocus={openHistory} onClick={()=>{if(!historyOpen)openHistory();}} onBlur={event=>{if(!event.currentTarget.form?.contains(event.relatedTarget as Node|null)){setHistoryOpen(false);if(window.matchMedia?.("(max-width: 720px)").matches)setMentionQuery(null);}}} onChange={updateSearch} onKeyDown={handleSearchKeyDown} />
+        <input id={inputId} ref={inputRef} type="search" maxLength={!selectedAccount && searchQuery.startsWith("@") ? 61 : 60} role="combobox" aria-autocomplete="list" autoComplete="off" onCompositionStart={()=>setComposing(true)} onCompositionEnd={()=>setComposing(false)} aria-expanded={mentionQuery!==null||!!activeList} aria-controls={activeList ?? (mentionQuery!==null?suggestionsId:undefined)} aria-activedescendant={activeList&&historyIndex>=0?`${activeList}-${historyIndex}`:mentionQuery!==null&&accountSuggestions[activeSuggestion]?`${suggestionsId}-${activeSuggestion}`:undefined} value={displayedSearch} placeholder={t("home.searchPlaceholder")} onFocus={openHistory} onClick={()=>{if(!historyOpen)openHistory();}} onBlur={event=>{if(!event.currentTarget.form?.contains(event.relatedTarget as Node|null)){setHistoryOpen(false);if(window.matchMedia?.("(max-width: 720px)").matches)setMentionQuery(null);}}} onChange={updateSearch} onKeyDown={handleSearchKeyDown} />
         <SearchHints visible={!displayedSearch} artistSelected={selectedAccount!==null}/>
       </span>
       {(selectedAccount||searchQuery)&&<button className="search-clear-selection" type="button" aria-label={t("home.clearSearch")} title={t("home.clearSearch")} onClick={() => resetSearch()}><X size={19} aria-hidden="true"/></button>}
+      {showCompletions && <SearchSuggestions id={completionId} prefix={prefix} items={completions}
+        active={historyIndex} select={phrase => complete(phrase, true)} fill={phrase => complete(phrase, false)} remove={history.remove} />}
       <AnimatedPresence open={showHistory}><RecentSearches retry={history.refresh} id={recentId} items={historyItems} loading={history.loading} error={history.error} activeIndex={historyIndex} onSelect={selectRecent} onRemove={history.remove} onClear={history.clear} t={t}/></AnimatedPresence>
       <AnimatedPresence open={mentionQuery!==null}>{mentionQuery!==null&&<div className="account-search-suggestions" id={suggestionsId} role="listbox">{mentionQuery.length===0?<p>{t("home.accountSearchHint")}</p>:accountSearchLoading?<p>{t("home.searchingAccounts")}</p>:suggestionsFailed?<LoadError message={t("accounts.searchFailed")} retry={()=>setSearchRetry(value=>value+1)}/>:accountSuggestions.length===0?<p>{t("home.noAccountsFound")}</p>:accountSuggestions.map((account,index)=><button id={`${suggestionsId}-${index}`} className={index===activeSuggestion?"active":""} type="button" role="option" aria-selected={index===activeSuggestion} key={account.user_id} onPointerDown={event=>event.preventDefault()} onClick={()=>selectAccount(account)}><span><ProfileAvatar name={account.full_name} url={account.avatar_url} language={language} className=""/></span><strong>{account.full_name}</strong></button>)}</div>}</AnimatedPresence>
     </form>
