@@ -484,7 +484,7 @@ test("builds a searchable icon-first homepage header", () => {
   assert.doesNotMatch(homePage, /gallery-nav|gallery-language/);
   assert.match(homePage, /<LanguageToggle\/>/);
   assert.match(gallerySearch, /className="gallery-search"/);
-  assert.match(gallerySearch, /searchProfiles\(mentionQuery\.trim\(\)\)/);
+  assert.match(gallerySearch, /searchProfiles\(mentionQuery\.trim\(\),controller\.signal\)/);
   assert.match(gallerySearch, /role="combobox"/);
   assert.match(homePage, /ownerId: artistId/);
   assert.match(styles, /\.account-search-suggestions/);
@@ -545,7 +545,7 @@ test("automatically loads the next gallery page near the scroll boundary", () =>
 test("opens a paginated live account search panel from the navigation rail", () => {
   assert.match(appSidebar, /app-sidebar-people-search/);
   assert.match(appSidebar, /account-discovery-panel/);
-  assert.match(appSidebar, /searchProfilesPage\(normalizedQuery\)/);
+  assert.match(appSidebar, /searchProfilesPage\(normalizedQuery,undefined,20,controller\.signal\)/);
   assert.match(appSidebar, /searchProfilesPage\(normalizedQuery,nextCursor\)/);
   assert.match(appSidebar, /setTimeout\(\(\)=>\{searchProfilesPage/);
   assert.match(profileApi, /next_cursor: number \| null/);

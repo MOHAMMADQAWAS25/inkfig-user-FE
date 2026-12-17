@@ -438,8 +438,9 @@ describe("home and panel interactions",()=>{
       await act(async()=>{await vi.advanceTimersByTimeAsync(499);});
       expect(searchProfiles).not.toHaveBeenCalled();
       await act(async()=>{await vi.advanceTimersByTimeAsync(1);});
-      expect(searchProfiles).toHaveBeenCalledExactlyOnceWith("ahmad");
+      expect(searchProfiles).toHaveBeenCalledExactlyOnceWith("ahmad",expect.any(AbortSignal));
       fireEvent.change(input,{target:{value:"@other"}});
+      expect(vi.mocked(searchProfiles).mock.calls[0][1]?.aborted).toBe(true);
       fireEvent.change(input,{target:{value:""}});
       await act(async()=>{await vi.advanceTimersByTimeAsync(500);});
       expect(searchProfiles).toHaveBeenCalledTimes(1);
@@ -457,14 +458,18 @@ describe("home and panel interactions",()=>{
       await act(async()=>{await vi.advanceTimersByTimeAsync(499);});
       expect(searchProfilesPage).not.toHaveBeenCalled();
       await act(async()=>{await vi.advanceTimersByTimeAsync(1);});
-      expect(searchProfilesPage).toHaveBeenCalledExactlyOnceWith("ahmad");
+      expect(searchProfilesPage).toHaveBeenCalledExactlyOnceWith("ahmad",undefined,20,expect.any(AbortSignal));
       fireEvent.change(input,{target:{value:"ahmad "}});
       await act(async()=>{await vi.advanceTimersByTimeAsync(500);});
-      expect(searchProfilesPage).toHaveBeenCalledExactlyOnceWith("ahmad");
-      fireEvent.change(input,{target:{value:"another"}});
-      unmount();
+      expect(searchProfilesPage).toHaveBeenCalledExactlyOnceWith("ahmad",undefined,20,expect.any(AbortSignal));
+      fireEvent.change(input,{target:{value:"م"}});
+      expect(vi.mocked(searchProfilesPage).mock.calls[0][3]?.aborted).toBe(true);
       await act(async()=>{await vi.advanceTimersByTimeAsync(500);});
-      expect(searchProfilesPage).toHaveBeenCalledTimes(1);
+      expect(searchProfilesPage).toHaveBeenLastCalledWith("م",undefined,20,expect.any(AbortSignal));
+      unmount();
+      expect(vi.mocked(searchProfilesPage).mock.calls[1][3]?.aborted).toBe(true);
+      await act(async()=>{await vi.advanceTimersByTimeAsync(500);});
+      expect(searchProfilesPage).toHaveBeenCalledTimes(2);
     } finally {cleanup();vi.useRealTimers();}
   });
   it("dismisses search without activating the underlying card on the same tap",async()=>{
