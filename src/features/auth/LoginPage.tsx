@@ -1,7 +1,8 @@
 import { describeFormError } from "../../api/describeActionError";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { VerificationLink } from "./VerificationLink";
+import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { AuthLogo } from "./AuthLogo";
 import { useAuth } from "./AuthContext";
@@ -15,7 +16,9 @@ import { PasswordField } from "./PasswordField";
 export function LoginPage() {
   const { session, setSession } = useAuth();
   const { language, t } = useI18n();
-  const [email, setEmail] = useState("");
+  const { state } = useLocation();
+  const [email, setEmail] = useState<string>(() => typeof state?.email === "string" ? state.email : "");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,6 +30,8 @@ export function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
+    setNeedsVerification(false);
     setError("");
     setIsSubmitting(true);
     try {
@@ -41,7 +46,7 @@ export function LoginPage() {
       });
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
-      else if (requestError instanceof ApiError && requestError.status === 403) setError(t("auth.verifyBeforeLogin"));
+      else if (requestError instanceof ApiError && requestError.status === 403) setNeedsVerification(true);
       else setError(describeFormError(requestError, t, t("auth.invalidCredentials")));
     } finally {
       setIsSubmitting(false);
@@ -59,14 +64,19 @@ export function LoginPage() {
         <form className="form-stack" onSubmit={submit}>
           <label>
             <span>{t("auth.email")}</span>
-            <input required autoComplete="email" dir="ltr" name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <input required autoComplete="email" dir="ltr" name="email" type="email" value={email} readOnly={isSubmitting} onChange={(event) => { setEmail(event.target.value); setNeedsVerification(false); setError(""); }} />
           </label>
-          <PasswordField autoComplete="current-password" label={t("auth.password")} name="password" value={password} onChange={setPassword} />
-          <Link className="forgot-password-link" to={`/${language}/reset-password`}>{t("auth.forgotPassword")}</Link>
+          <PasswordField autoComplete="current-password" label={t("auth.password")} name="password" value={password} onChange={value => { setPassword(value); setNeedsVerification(false); setError(""); }} />
+          <Link className="forgot-password-link" state={{ email: email.trim() }} to={`/${language}/reset-password`}>{t("auth.forgotPassword")}</Link>
+          {needsVerification && <div className="verification-notice" role="alert">
+            <p>{t("auth.verifyBeforeLogin")}</p>
+            <VerificationLink email={email} from="login" prominent />
+          </div>}
           {error && <p className="form-message error-message" role="alert">{error}</p>}
           <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? t("auth.signingIn") : t("auth.signIn")}</button>
           <Link className="auth-guest-link" to={`/${language}`}>{t("auth.continueAsGuest")}</Link>
         </form>
+        {!needsVerification && <VerificationLink email={email} from="login" />}
         <p className="auth-switch">{t("auth.noAccount")} <Link to={`/${language}/signup`}>{t("auth.signUp")}</Link></p>
         </section>
       </div>

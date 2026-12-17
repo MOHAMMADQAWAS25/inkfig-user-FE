@@ -1,7 +1,8 @@
 import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { VerificationLink } from "./VerificationLink";
+import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
 import { AuthLogo } from "./AuthLogo";
@@ -24,7 +25,8 @@ export function PasswordResetPage() {
   const { session } = useAuth();
   const { language, t } = useI18n();
   const [stage, setStage] = useState<Stage>("email");
-  const [email, setEmail] = useState("");
+  const { state } = useLocation();
+  const [email, setEmail] = useState<string>(() => typeof state?.email === "string" ? state.email : "");
   const [destination, setDestination] = useState<ResetDestination>();
   const [code, setCode] = useState("");
   const [resetToken, setResetToken] = useState("");
@@ -48,6 +50,7 @@ export function PasswordResetPage() {
 
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
     setDestination(undefined);
     setError("");
     setIsSubmitting(true);
@@ -61,7 +64,9 @@ export function PasswordResetPage() {
       setHourlyLimitReached(response.hourly_limit_reached);
       setStage("code");
     } catch (requestError) {
-      setError(requestError instanceof ApiError && requestError.status === 423 ? t("auth.adminSuspended") : describeFormError(requestError, t, t("auth.resetRequestFailed")));
+      if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
+      else if (requestError instanceof ApiError && requestError.status === 422) setError(t("auth.emailHint"));
+      else setError(describeFormError(requestError, t, t("auth.resetRequestFailed")));
     } finally {
       setIsSubmitting(false);
     }
@@ -82,7 +87,9 @@ export function PasswordResetPage() {
       setCode("");
       setStage("code");
     } catch (requestError) {
-      setError(requestError instanceof ApiError && requestError.status === 423 ? t("auth.adminSuspended") : describeFormError(requestError, t, t("auth.resetRequestFailed")));
+      if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
+      else if (requestError instanceof ApiError && requestError.status === 422) setError(t("auth.emailHint"));
+      else setError(describeFormError(requestError, t, t("auth.resetRequestFailed")));
     } finally {
       setIsSubmitting(false);
     }
@@ -138,7 +145,7 @@ export function PasswordResetPage() {
         ) : stage === "email" ? (
           <form className="form-stack" onSubmit={submitEmail}>
             <p className="muted-text">{t("auth.resetInstructions")}</p>
-            <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+            <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" readOnly={isSubmitting} value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
             <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? t("auth.sendingResetCode") : t("auth.sendResetCode")}</button>
           </form>
@@ -168,6 +175,7 @@ export function PasswordResetPage() {
             <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? t("auth.resettingPassword") : t("auth.resetPassword")}</button>
           </form>
         )}
+        {(stage === "email" || stage === "code") && <VerificationLink email={email} from="reset-password" />}
         {stage !== "complete" && <p className="auth-switch"><Link to={`/${language}/login`}>{t("auth.backToLogin")}</Link></p>}
       </section>
     </main>

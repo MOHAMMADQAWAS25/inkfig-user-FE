@@ -3211,3 +3211,22 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   justify-content: center;
   text-align: center;
 }
+
+/* Account recovery */
+.auth-photo-background .verification-link,
+.auth-photo-background .verification-address {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  line-height: 1.5;
+  text-align: center;
+}
+.auth-photo-background .verification-link + .auth-switch { margin-top: 8px; }
+.verification-notice { padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; }
+.verification-notice p { margin: 0; text-align: center; }
+.auth-photo-background .verification-notice .verification-link { margin-top: 10px; }
+.verification-link .button-link { width: 100%; }
+.verification-address bdi { overflow-wrap: anywhere; font-weight: 600; min-width: 0; }
+.login-card .form-stack .text-button { margin-top: 0; min-height: 40px; }

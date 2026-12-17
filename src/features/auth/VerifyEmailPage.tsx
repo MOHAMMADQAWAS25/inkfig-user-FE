@@ -13,6 +13,7 @@ import { resendVerification, verifyEmail } from "./registrationApi";
 
 interface VerificationLocationState {
   email?: string;
+  from?: "login" | "reset-password";
   resendAfterSeconds?: number;
   hourlyLimitReached?: boolean;
   avatarObjectPath?: string;
@@ -22,7 +23,12 @@ export function VerifyEmailPage() {
   const { session } = useAuth();
   const { language, t } = useI18n();
   const location = useLocation();
-  const state = location.state as VerificationLocationState | null;
+  const [state] = useState(() => location.state as VerificationLocationState | null);
+  const recovery = state?.from === "reset-password";
+  const returnPath = "/" + language + (recovery ? "/reset-password" : "/login");
+  // Signup already sent a code. Standalone and recovery visits require an explicit request.
+  const [enterCode, setEnterCode] = useState(Boolean(state?.email && !state.from));
+  const [fromSignup, setFromSignup] = useState(enterCode);
   const [email, setEmail] = useState(state?.email ?? "");
   const [code, setCode] = useState("");
   const [cooldown, setCooldown] = useState(state?.resendAfterSeconds ?? 0);
@@ -33,6 +39,11 @@ export function VerifyEmailPage() {
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const busy = isSubmitting || isResending;
+  const [lastAddress, setLastAddress] = useState(state?.email?.trim().toLowerCase() ?? "");
+  const address = email.trim().toLowerCase();
+
+  const waiting = cooldown > 0 && lastAddress === address;
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -44,14 +55,19 @@ export function VerifyEmailPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || code.length !== 6) return;
     setError("");
     setIsSubmitting(true);
     try {
-      await verifyEmail(email.trim().toLowerCase(), code, state?.avatarObjectPath);
+      await verifyEmail(address, code, fromSignup ? state?.avatarObjectPath : undefined);
+      setCode("");
+      setCooldown(0);
       setSuccess(true);
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 410) setError(t("auth.codeExpired"));
       else if (requestError instanceof ApiError && requestError.status === 429) setError(t("auth.tooManyAttempts"));
+      else if (requestError instanceof ApiError && requestError.status === 422) setError(t("auth.emailHint"));
+      else if (requestError instanceof ApiError && requestError.status === 404) setError(t("auth.invalidCode"));
       else setError(describeFormError(requestError, t, t("auth.invalidCode")));
     } finally {
       setIsSubmitting(false);
@@ -59,17 +75,25 @@ export function VerifyEmailPage() {
   }
 
   async function resend() {
+    if (busy || waiting || !address) return;
     setError("");
     setIsResending(true);
     try {
-      const response = await resendVerification(email.trim().toLowerCase());
+      const response = await resendVerification(address);
+      setEnterCode(true);
+      setLastAddress(address);
       setCooldown(response.resend_after_seconds);
       setHourlyLimitReached(response.hourly_limit_reached);
       setCode("");
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 429) {
+        setLastAddress(address);
         setCooldown(requestError.retryAfterSeconds ?? 60);
-        setHourlyLimitReached(false);
+        setHourlyLimitReached((requestError.retryAfterSeconds ?? 60) > 60);
+        setEnterCode(true);
+        setError(t("auth.waitForCode"));
+      } else if (requestError instanceof ApiError && requestError.status === 422) {
+        setError(t("auth.emailHint"));
       } else setError(describeFormError(requestError, t, t("auth.resendFailed")));
     } finally {
       setIsResending(false);
@@ -82,24 +106,53 @@ export function VerifyEmailPage() {
       <section className="auth-card login-card auth-enter-from-end" aria-labelledby="verify-title">
         <AuthLogo />
         <h1 id="verify-title">{t("auth.verifyEmail")}</h1>
-        <p className="muted-text">{t("auth.codeSent")}</p>
         {success ? (
           <div className="success-panel" role="status">
             <p>{t("auth.verificationSuccess")}</p>
-            <Link className="primary-button button-link" to={`/${language}/login`}>{t("auth.continueToLogin")}</Link>
+            <Link replace className="primary-button button-link" to={returnPath} state={{ email: address }}>
+              {t(recovery ? "auth.continueReset" : "auth.continueToLogin")}
+            </Link>
           </div>
+        ) : !enterCode ? (
+          <form className="form-stack" onSubmit={event => { event.preventDefault(); void resend(); }}>
+            <p className="muted-text">{t("auth.verificationInstructions")}</p>
+            <label><span>{t("auth.email")}</span>
+              <input required autoComplete="email" dir="ltr" type="email" maxLength={254}
+                readOnly={busy} value={email} onChange={event => { setEmail(event.target.value); setError(""); }} />
+            </label>
+            {error && <p className="form-message error-message" role="alert">{error}</p>}
+            <button className="primary-button" type="submit" disabled={busy || waiting || !address}>
+              {waiting ? t("auth.resendIn") + " " + formatWait(cooldown) : t(isResending ? "auth.sendingResetCode" : "auth.sendVerification")}
+            </button>
+            <button type="button" className="text-button" disabled={busy || !address}
+              onClick={event => {
+                if (event.currentTarget.form?.reportValidity()) { setError(""); setEnterCode(true); }
+              }}>{t("auth.haveCode")}</button>
+          </form>
         ) : (
           <form className="form-stack" onSubmit={submit}>
-            <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+            <p role="status" className="muted-text">{t(fromSignup ? "auth.codeSent" : "auth.verificationSent")}</p>
+            <div className="verification-address">
+              <bdi dir="ltr">{address}</bdi>
+              <button className="text-button" type="button" disabled={busy} onClick={() => {
+                setEnterCode(false);
+                setFromSignup(false);
+                setCode("");
+                setError("");
+              }}>{t("auth.changeEmail")}</button>
+            </div>
             <label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
-            {hourlyLimitReached && cooldown > 0 && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
-            <button className="primary-button" disabled={isSubmitting || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verify")}</button>
-            <button className="secondary-button" disabled={isResending || cooldown > 0 || !email} type="button" onClick={resend}>
-              {cooldown > 0 ? `${t("auth.resendIn")} ${formatWait(cooldown)}` : t("auth.resendCode")}
+            {hourlyLimitReached && waiting && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
+            <button className="primary-button" disabled={busy || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verify")}</button>
+            <button className="secondary-button" disabled={busy || waiting || !email} type="button" onClick={resend}>
+              {waiting ? `${t("auth.resendIn")} ${formatWait(cooldown)}` : t("auth.resendCode")}
             </button>
           </form>
         )}
+        {!success && <p className="auth-switch">
+          <Link to={returnPath} state={{ email: address }}>{t(recovery ? "auth.backToReset" : "auth.backToLogin")}</Link>
+        </p>}
       </section>
     </main>
   );
