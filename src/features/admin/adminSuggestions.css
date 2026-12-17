@@ -1,0 +1,33 @@
+.suggestion-panel form, .suggestion-panel article, .suggestion-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.suggestion-panel form { margin: 18px 0; }
+.suggestion-panel input, .suggestion-panel select {
+  flex: 1 1 210px;
+  min-width: 0;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.suggestion-panel article {
+  padding-block: 16px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.suggestion-panel article span { color: var(--primary); margin-inline-start: 6px; }
+.suggestion-panel small { display: block; color: var(--muted); margin-top: 6px; }
+.suggestion-panel button { padding-inline: 14px; cursor: pointer; }
+.suggestion-panel button:disabled { opacity: .55; cursor: not-allowed; }
+.suggestion-panel > button { margin-top: 16px; }
+@media (max-width: 560px) {
+  .suggestion-controls { width: 100%; }
+  .suggestion-panel button { flex: 1; padding-inline: 8px; }
+  .suggestion-panel form > :is(input,select) { flex-basis: 100%; }
+}

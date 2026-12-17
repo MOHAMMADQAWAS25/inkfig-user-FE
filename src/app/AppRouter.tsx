@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { usePageScroll } from "./usePageScroll";
 import { useMobileViewport } from "../lib/useMobileViewport";
 import { mobileArtworkBackground } from "../features/works/artworkNavigation";
@@ -23,6 +24,8 @@ import { ArtworkVisibilityRefresh } from "../features/exhibitions/ArtworkVisibil
 import { ExhibitionsPage } from "../features/exhibitions/ExhibitionsPage";
 import { ExhibitionLeaderboardPage } from "../features/exhibitions/ExhibitionLeaderboardPage";
 import { MyExhibitionSubmissionsPage, ReviewExhibitionSubmissionsPage } from "../features/exhibitions/MyExhibitionSubmissionsPage";
+
+const AdminSuggestions = lazy(() => import("../features/admin/AdminSuggestions"));
 
 export function AppRouter() {
   const location = useLocation();
@@ -51,6 +54,7 @@ export function AppRouter() {
       <Route path="/:language/exhibition/:exhibitionId/review" element={<ReviewExhibitionSubmissionsPage />} />
       <Route path="/:language/notifications" element={<FeaturePlaceholderPage feature="notifications" />} />
       <Route path="/:language/settings" element={<SettingsPage />} />
+      <Route path="/:language/admin/suggestions" element={<Suspense fallback={<div role="progressbar" />}><AdminSuggestions /></Suspense>} />
       <Route path="/:language/admin/users" element={<AdminUsersPage />} />
       <Route path="/:language/admin/artwork-categories" element={<AdminWorkTypesPage />} />
       <Route path="/:language/admin/reports" element={<AdminReportsPage />} />

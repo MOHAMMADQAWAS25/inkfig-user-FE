@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-18 - [INKFIG-SHARED-1218](../collaboration/tasks/INKFIG-SHARED-1218.md). Shared autocomplete now uses eligible public tags, curated aliases and phrases learned from successful authenticated general searches. Work titles are excluded. Personal history remains separate.
+
 2026-12-18 - [INKFIG-CODE-BUTTON-1218](../collaboration/tasks/INKFIG-CODE-BUTTON-1218.md). Verify Email now offers a full-width outlined existing-code button. It validates the email locally and opens code entry without sending a new code.
 
 2026-12-18 - [INKFIG-RECOVERY-1218](../collaboration/tasks/INKFIG-RECOVERY-1218.md). Forgot Password and Verify Email now return to an editable email field with combined guidance if the requested code is unavailable. This supersedes the previous neutral request behavior.

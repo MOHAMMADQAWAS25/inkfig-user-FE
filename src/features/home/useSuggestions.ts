@@ -23,7 +23,7 @@ export function mergeSuggestions(prefix: string, history: SearchEntry[], remote:
     const key = normalizePhrase(phrase);
     if (!key.startsWith(prefix) || phrase.length < 3 || phrase.length > 60 || rows.get(key)?.history) continue;
     const existing = rows.get(key);
-    const textScore = .4 * (.8 + .2 * prefix.length / key.length);
+    const textScore = .35 * (.8 + .2 * prefix.length / key.length);
     rows.set(key, { phrase, trending: false, history: entry, score: .2 + (existing?.score ?? textScore) });
   }
   return Array.from(rows.values()).sort((a,b) => b.score - a.score).slice(0,8);
@@ -49,7 +49,7 @@ export function useSuggestions(value: string, viewer: string | undefined, catego
       const { data } = await requestJson<Suggestion[]>(mainApiBaseUrl,"GET",`/works/suggestions?${params}`,{signal});
       return data;
     },
-    staleTime: 30_000, gcTime: 60_000, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    staleTime: 5_000, gcTime: 60_000, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   useEffect(() => {
     if (!valid) return;

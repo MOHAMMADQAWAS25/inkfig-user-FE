@@ -1,0 +1,48 @@
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import AdminSuggestions from "../src/features/admin/AdminSuggestions";
+import { I18nProvider } from "../src/i18n/I18nProvider";
+import { requestJson } from "../src/api/httpClient";
+
+const session = vi.hoisted(() => ({userId: "a", role: "admin", permissions: ["work_types.edit"]}));
+vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({session}) }));
+vi.mock("../src/api/httpClient", () => ({mainApiBaseUrl: "api", requestJson: vi.fn(), ApiError: Error}));
+vi.mock("../src/features/navigation/AppSidebar", () => ({AppSidebar: () => null}));
+afterEach(() => { cleanup(); vi.resetAllMocks(); });
+
+function mount(role: string) {
+  session.role = role;
+  const client = new QueryClient();
+  render(<MemoryRouter initialEntries={["/en/admin/suggestions"]}>
+    <QueryClientProvider client={client}><I18nProvider><AdminSuggestions /></I18nProvider></QueryClientProvider>
+  </MemoryRouter>);
+}
+
+it("does not fetch private management statistics for a supervisor", () => {
+  mount("supervisor");
+  expect(requestJson).not.toHaveBeenCalled();
+});
+
+it("shows suggestions, sends a moderation action and links seeds to a tag", async () => {
+  const api = vi.mocked(requestJson);
+  api.mockResolvedValue({status:200,data:[
+    {phrase:"Moon",tag_key:"moon",state:"tag",searches:5,engagements:2},
+    {phrase:"Moon with a black cat",tag_key:null,state:"active",searches:1,engagements:0}
+  ]});
+  mount("admin");
+  await screen.findByText("Moon with a black cat");
+  fireEvent.change(screen.getByRole("searchbox"), {target:{value:"black"}});
+  fireEvent.click(screen.getByRole("button",{name:"Hide"}));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("api","POST","/works/suggestions/manage",
+    {body:{phrase:"Moon with a black cat",action:"hide"}}));
+  fireEvent.change(screen.getByLabelText("New phrase"),{target:{value:"Night sky"}});
+  fireEvent.change(screen.getByLabelText("Choose a related tag"),{target:{value:"moon"}});
+  const add = screen.getByRole<HTMLButtonElement>("button",{name:"Add suggestion"});
+  await waitFor(()=>expect(add.disabled).toBe(false));
+  fireEvent.click(add);
+  await waitFor(() => expect(api).toHaveBeenCalledWith("api","POST","/works/suggestions/manage",
+    {body:{phrase:"Night sky",action:"seed",tag_key:"moon"}}));
+});

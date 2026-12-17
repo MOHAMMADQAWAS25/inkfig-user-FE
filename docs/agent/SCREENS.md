@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-18 - [INKFIG-SHARED-1218](../collaboration/tasks/INKFIG-SHARED-1218.md). System administration → Search suggestions, in English and Arabic. Filter, load more, review counts, approve, hide, block or link an alias to a tag. Existing autocomplete keeps a 200 ms debounce, 5 second cache and 8 results including private history.
+
 2026-12-18 - [INKFIG-CODE-BUTTON-1218](../collaboration/tasks/INKFIG-CODE-BUTTON-1218.md). Verify Email now offers a full-width outlined existing-code button. It validates the email locally and opens code entry without sending a new code.
 
 2026-12-18 - [INKFIG-RECOVERY-1218](../collaboration/tasks/INKFIG-RECOVERY-1218.md). Localized inline alert below the email field with two recovery links. Editing the email clears the notice. Settings respects reset retry timing when the API provides it.

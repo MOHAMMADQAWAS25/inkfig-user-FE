@@ -14,6 +14,8 @@ export function AdministrationTabs() {
     <nav className="administration-tabs" aria-label={t("nav.administration")}>
       {hasPermission(session.permissions, "users.read") && <NavLink to={`/${language}/admin/users`}>{t("admin.directory")}</NavLink>}
       <NavLink to={`/${language}/admin/artwork-categories`}>{t("admin.artworkCategories")}</NavLink>
+      {(session.role === "admin" || session.role === "system_administrator") &&
+        <NavLink to={"/" + language + "/admin/suggestions"}>{t("suggest.admin")}</NavLink>}
     </nav>
   </header>;
 }
