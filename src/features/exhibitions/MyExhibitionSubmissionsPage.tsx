@@ -453,9 +453,9 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           </> : <>
             {reasonPreview(item)}
             {retryAction(item)}
-            {pendingEditor(item)}
             {!history && !item.suspended && item.status === "pending" && <button className="danger" disabled={busy} onClick={() => ask(item,"pendingWithdraw")}><Trash2 size={16}/>{t("exhibitions.removeSubmission")}</button>}
             {!history && !item.suspended && item.status === "approved" && item.withdrawal_status !== "pending" && <button disabled={busy} onClick={() => ask(item,"withdraw")}><Trash2 size={16}/>{t("exhibitions.requestDeletion")}</button>}
+            {pendingEditor(item)}
           </>}
         </div>
       </article>)}

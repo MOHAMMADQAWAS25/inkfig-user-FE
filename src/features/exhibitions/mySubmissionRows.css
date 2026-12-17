@@ -321,6 +321,25 @@
 .exhibition-submission-record[data-personal="true"] .exhibition-record-actions:has(button) .submission-record-reason {
   flex: 1 1 auto;
 }
+.exhibition-submission-record[data-personal="true"][data-queue="current"] .exhibition-record-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 10rem) 44px;
+}
+.exhibition-submission-record[data-personal="true"][data-queue="current"] .exhibition-record-actions > button {
+  grid-area: 1 / 2;
+  inline-size: 100%;
+}
+.exhibition-submission-record[data-personal="true"][data-queue="current"] .exhibition-work-options {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+.exhibition-submission-record[data-personal="true"][data-queue="current"] .submission-record-reason {
+  grid-area: 1 / 1 / auto / -1;
+}
+.exhibition-submission-record[data-personal="true"][data-queue="current"] .exhibition-record-actions:has(> button, > .exhibition-work-options) .submission-record-reason {
+  grid-column: 1;
+  max-inline-size: 100%;
+}
 @container review-list (min-width: 60.01rem) {
   .exhibition-submission-record[data-queue="history"] {
     grid-template-columns: 5.5rem minmax(0,1fr) minmax(0,1fr) minmax(24rem,2.2fr) 44px;
