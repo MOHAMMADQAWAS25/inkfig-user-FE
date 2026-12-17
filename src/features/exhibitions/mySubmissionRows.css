@@ -290,6 +290,13 @@
   inline-size: auto; max-inline-size: 100%; line-height: 1.15; padding: 4px 9px;
 }
 .exhibition-submission-record[data-queue="history"] .review-statuses { gap: .25rem; }
+.exhibition-submission-record[data-queue="history"] .review-statuses > .exhibition-status {
+  box-sizing: border-box;
+  inline-size: 11.75rem;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .exhibition-submission-record .submission-record-reason { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
 .exhibition-submission-record[data-review="true"] .exhibition-record-actions:has(.exhibition-work-options) {
   flex-wrap: nowrap;
