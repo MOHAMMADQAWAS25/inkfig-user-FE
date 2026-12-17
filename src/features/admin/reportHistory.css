@@ -79,6 +79,15 @@
   text-wrap: balance;
 }
 
+.reports-admin-page .moderation-table td > .moderation-reason {
+  box-sizing: border-box;
+  inline-size: 11.75rem;
+  max-inline-size: 100%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Give the badges room before the table switches to stacked cards. */
 @container report-panel (820px <= width < 970px) {
   .reports-admin-page .moderation-table:has(.report-outcomes) :is(th, td) {
