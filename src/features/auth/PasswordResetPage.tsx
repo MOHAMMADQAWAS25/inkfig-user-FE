@@ -5,6 +5,7 @@ import { VerificationLink } from "./VerificationLink";
 import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
+import { RecoveryNotice } from "./RecoveryNotice";
 import { AuthLogo } from "./AuthLogo";
 import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
@@ -32,10 +33,16 @@ export function PasswordResetPage() {
   const [resetToken, setResetToken] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [throttled, setThrottled] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const address = email.trim().toLowerCase();
+  const [lastAddress, setLastAddress] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [hourlyLimitReached, setHourlyLimitReached] = useState(false);
+
+  const waiting = cooldown > 0 && address === lastAddress;
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -48,46 +55,37 @@ export function PasswordResetPage() {
 
   if (session !== null) return <Navigate replace to={`/${language}`} />;
 
-  async function submitEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isSubmitting) return;
-    setDestination(undefined);
+  async function sendCode(target?: ResetDestination) {
+    if (isSubmitting || waiting) return;
+    setUnavailable(false);
+    setThrottled(false);
     setError("");
     setIsSubmitting(true);
     try {
-      const response = await requestPasswordReset(email.trim().toLowerCase());
-      if (response.destination_required) {
-        setStage("destination");
-        return;
-      }
-      setCooldown(response.resend_after_seconds);
-      setHourlyLimitReached(response.hourly_limit_reached);
-      setStage("code");
-    } catch (requestError) {
-      if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
-      else if (requestError instanceof ApiError && requestError.status === 422) setError(t("auth.emailHint"));
-      else setError(describeFormError(requestError, t, t("auth.resetRequestFailed")));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function resendCode() {
-    setError("");
-    setIsSubmitting(true);
-    try {
-      const response = await requestPasswordReset(email.trim().toLowerCase(), destination);
+      const response = target ? await requestPasswordReset(address, target) : await requestPasswordReset(address);
       if (response.destination_required) {
         setDestination(undefined);
         setStage("destination");
         return;
       }
+      setLastAddress(address);
       setCooldown(response.resend_after_seconds);
       setHourlyLimitReached(response.hourly_limit_reached);
       setCode("");
       setStage("code");
     } catch (requestError) {
-      if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
+      if (requestError instanceof ApiError && requestError.status === 409) {
+        setStage("email");
+        setDestination(undefined);
+        setCode("");
+        setCooldown(0);
+        setUnavailable(true);
+      } else if (requestError instanceof ApiError && requestError.status === 429) {
+        setLastAddress(address);
+        setCooldown(requestError.retryAfterSeconds ?? 60);
+        setHourlyLimitReached((requestError.retryAfterSeconds ?? 60) > 60);
+        setThrottled(true);
+      } else if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
       else if (requestError instanceof ApiError && requestError.status === 422) setError(t("auth.emailHint"));
       else setError(describeFormError(requestError, t, t("auth.resetRequestFailed")));
     } finally {
@@ -143,26 +141,34 @@ export function PasswordResetPage() {
             <Link className="primary-button button-link" to={`/${language}/login`}>{t("auth.continueToLogin")}</Link>
           </div>
         ) : stage === "email" ? (
-          <form className="form-stack" onSubmit={submitEmail}>
+          <form className="form-stack" onSubmit={event => { event.preventDefault(); void sendCode(); }}>
             <p className="muted-text">{t("auth.resetInstructions")}</p>
-            <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" readOnly={isSubmitting} value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} /></label>
+            <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" readOnly={isSubmitting} value={email} onChange={(event) => { setEmail(event.target.value); setUnavailable(false); setError(""); }} /></label>
+            {unavailable && <RecoveryNotice flow="reset" email={address} />}
             {error && <p className="form-message error-message" role="alert">{error}</p>}
-            <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? t("auth.sendingResetCode") : t("auth.sendResetCode")}</button>
+            {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}
+            <button className="primary-button" disabled={isSubmitting || waiting} type="submit">
+              {waiting ? t("auth.resendIn") + " " + formatWait(cooldown) : t(isSubmitting ? "auth.sendingResetCode" : "auth.sendResetCode")}
+            </button>
+            {waiting && <button type="button" className="secondary-button" onClick={() => setStage("code")}>{t("auth.haveCode")}</button>}
           </form>
         ) : stage === "destination" ? (
-          <form className="form-stack" onSubmit={event => { event.preventDefault(); if (destination) void resendCode(); }}>
+          <form className="form-stack" onSubmit={event => { event.preventDefault(); if (destination) void sendCode(destination); }}>
             <ResetDestinationFields value={destination} onChange={setDestination} disabled={isSubmitting} />
             {error && <p className="form-message error-message" role="alert">{error}</p>}
-            <button className="primary-button" disabled={isSubmitting || !destination} type="submit">{isSubmitting ? t("auth.sendingResetCode") : t("auth.sendResetCode")}</button>
+            {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}
+            <button className="primary-button" disabled={isSubmitting || waiting || !destination} type="submit">{waiting ? t("auth.resendIn") + " " + formatWait(cooldown) : t(isSubmitting ? "auth.sendingResetCode" : "auth.sendResetCode")}</button>
+            {waiting && <button type="button" className="secondary-button" onClick={() => setStage("code")}>{t("auth.haveCode")}</button>}
           </form>
         ) : stage === "code" ? (
           <form className="form-stack" onSubmit={submitCode}>
             <p className="muted-text">{t("auth.resetCodeSent")}</p>
             <label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
-            {hourlyLimitReached && cooldown > 0 && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
+            {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}
+            {!throttled && hourlyLimitReached && cooldown > 0 && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
             <button className="primary-button" disabled={isSubmitting || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verify")}</button>
-            <button className="secondary-button" disabled={isSubmitting || cooldown > 0} type="button" onClick={resendCode}>
+            <button className="secondary-button" disabled={isSubmitting || cooldown > 0} type="button" onClick={() => void sendCode(destination)}>
               {cooldown > 0 ? `${t("auth.resendIn")} ${formatWait(cooldown)}` : t("auth.requestNewCode")}
             </button>
           </form>
@@ -175,7 +181,7 @@ export function PasswordResetPage() {
             <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? t("auth.resettingPassword") : t("auth.resetPassword")}</button>
           </form>
         )}
-        {(stage === "email" || stage === "code") && <VerificationLink email={email} from="reset-password" />}
+        {!unavailable && (stage === "email" || stage === "code") && <VerificationLink email={email} from="reset-password" />}
         {stage !== "complete" && <p className="auth-switch"><Link to={`/${language}/login`}>{t("auth.backToLogin")}</Link></p>}
       </section>
     </main>

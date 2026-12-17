@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
+import { RecoveryNotice } from "./RecoveryNotice";
 import { AuthLogo } from "./AuthLogo";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -35,6 +36,8 @@ export function VerifyEmailPage() {
   const [hourlyLimitReached, setHourlyLimitReached] = useState(
     state?.hourlyLimitReached ?? false,
   );
+  const [throttled, setThrottled] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,6 +80,8 @@ export function VerifyEmailPage() {
   async function resend() {
     if (busy || waiting || !address) return;
     setError("");
+    setUnavailable(false);
+    setThrottled(false);
     setIsResending(true);
     try {
       const response = await resendVerification(address);
@@ -90,8 +95,13 @@ export function VerifyEmailPage() {
         setLastAddress(address);
         setCooldown(requestError.retryAfterSeconds ?? 60);
         setHourlyLimitReached((requestError.retryAfterSeconds ?? 60) > 60);
-        setEnterCode(true);
-        setError(t("auth.waitForCode"));
+        setThrottled(true);
+      } else if (requestError instanceof ApiError && requestError.status === 404) {
+        setEnterCode(false);
+        setFromSignup(false);
+        setCode("");
+        setCooldown(0);
+        setUnavailable(true);
       } else if (requestError instanceof ApiError && requestError.status === 422) {
         setError(t("auth.emailHint"));
       } else setError(describeFormError(requestError, t, t("auth.resendFailed")));
@@ -118,16 +128,18 @@ export function VerifyEmailPage() {
             <p className="muted-text">{t("auth.verificationInstructions")}</p>
             <label><span>{t("auth.email")}</span>
               <input required autoComplete="email" dir="ltr" type="email" maxLength={254}
-                readOnly={busy} value={email} onChange={event => { setEmail(event.target.value); setError(""); }} />
+                readOnly={busy} value={email} onChange={event => { setEmail(event.target.value); setUnavailable(false); setError(""); }} />
             </label>
+            {unavailable && <RecoveryNotice flow="verify" email={address} />}
             {error && <p className="form-message error-message" role="alert">{error}</p>}
+            {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}
             <button className="primary-button" type="submit" disabled={busy || waiting || !address}>
               {waiting ? t("auth.resendIn") + " " + formatWait(cooldown) : t(isResending ? "auth.sendingResetCode" : "auth.sendVerification")}
             </button>
-            <button type="button" className="text-button" disabled={busy || !address}
+            {!unavailable && <button type="button" className="text-button" disabled={busy || !address}
               onClick={event => {
                 if (event.currentTarget.form?.reportValidity()) { setError(""); setEnterCode(true); }
-              }}>{t("auth.haveCode")}</button>
+              }}>{t("auth.haveCode")}</button>}
           </form>
         ) : (
           <form className="form-stack" onSubmit={submit}>
@@ -143,14 +155,15 @@ export function VerifyEmailPage() {
             </div>
             <label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
-            {hourlyLimitReached && waiting && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
+            {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}
+            {!throttled && hourlyLimitReached && waiting && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
             <button className="primary-button" disabled={busy || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verify")}</button>
             <button className="secondary-button" disabled={busy || waiting || !email} type="button" onClick={resend}>
               {waiting ? `${t("auth.resendIn")} ${formatWait(cooldown)}` : t("auth.resendCode")}
             </button>
           </form>
         )}
-        {!success && <p className="auth-switch">
+        {!success && (!unavailable || recovery) && <p className="auth-switch">
           <Link to={returnPath} state={{ email: address }}>{t(recovery ? "auth.backToReset" : "auth.backToLogin")}</Link>
         </p>}
       </section>

@@ -50,11 +50,11 @@ it("returns to password reset without sending another email or creating a sessio
   mount("/en/reset-password");
   fill("input[type=email]", email);
   click("Send reset code");
-  await screen.findByText(/If an eligible account exists/);
+  await screen.findByText(/Enter the latest 6-digit reset code/);
   link("Verify now");
   expect(resendVerification).not.toHaveBeenCalled();
   click("Send verification code");
-  await screen.findByText(/If your registration is pending/);
+  await screen.findByText(/Enter the latest 6-digit verification code/);
   expect(resendVerification).toHaveBeenCalledExactlyOnceWith(email);
   fill("input[autocomplete=one-time-code]", "123456");
   click("Verify email");
@@ -112,4 +112,64 @@ it("keeps the cooldown on the same address and returns verified users to sign in
   expect(screen.getByDisplayValue(email)).toBeTruthy();
   expect(loginUser).not.toHaveBeenCalled();
   expect(resendVerification).toHaveBeenCalledTimes(1);
+});
+
+it("recovers from an unavailable reset without assuming delivery or sending verification automatically", async () => {
+  vi.mocked(requestPasswordReset).mockRejectedValueOnce(new ApiError(409, ""));
+  mount("/en/reset-password");
+  fill("input[type=email]", email);
+  click("Send reset code");
+  const notice = await screen.findByRole("alert");
+  expect(notice.textContent).toContain("We couldn’t send a reset code. Check your email address or verify your account first.");
+  expect(screen.getByRole("link", {name: "Sign up"}).getAttribute("href")).toBe("/en/signup");
+  expect(document.querySelector("[autocomplete=one-time-code]")).toBeNull();
+  expect(screen.queryByText(/Resend available/i)).toBeNull();
+  link("Verify email");
+  expect(screen.getByDisplayValue(email)).toBeTruthy();
+  expect(resendVerification).not.toHaveBeenCalled();
+  expect(screen.getByRole("link", {name: "Back to password reset"})).toBeTruthy();
+});
+
+it("shows the combined verification hint, translates it and clears it when editing", async () => {
+  vi.mocked(resendVerification).mockRejectedValueOnce(new ApiError(404, ""));
+  mount("/en/verify-email");
+  fill("input[type=email]", email);
+  click("Send verification code");
+  expect((await screen.findByRole("alert")).textContent).toContain("No pending verification was found. Check your email address or try signing in.");
+  expect(screen.getByRole("link", {name: "Sign in"}).getAttribute("href")).toBe("/en/login");
+  expect(screen.getByRole("link", {name: "Sign up"}).getAttribute("href")).toBe("/en/signup");
+  expect(document.querySelector("[autocomplete=one-time-code]")).toBeNull();
+  expect(screen.queryByText(/Resend available/i)).toBeNull();
+  click("Switch to Arabic");
+  expect(screen.getByRole("alert").textContent).toContain("لا يوجد طلب تأكيد معلّق");
+  fill("input[type=email]", "other@hebron.edu");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("returns from code entry when a verification is no longer pending", async () => {
+  vi.mocked(resendVerification).mockRejectedValueOnce(new ApiError(404, ""));
+  mount("/en/verify-email");
+  fill("input[type=email]", email);
+  click("I already have a code");
+  fill("input[autocomplete=one-time-code]", "123456");
+  click("Resend code");
+  await screen.findByText(/No pending verification/);
+  expect(screen.queryByDisplayValue("123456")).toBeNull();
+  link("Sign in");
+  expect(screen.getByDisplayValue(email)).toBeTruthy();
+});
+
+it.each(["reset-password", "verify-email"])("shows a wait message for %s throttling and allows a different address", async path => {
+  const failure = new ApiError(429, "", 38);
+  vi.mocked(requestPasswordReset).mockRejectedValueOnce(failure);
+  vi.mocked(resendVerification).mockRejectedValueOnce(failure);
+  mount("/en/" + path);
+  fill("input[type=email]", email);
+  click(path === "reset-password" ? "Send reset code" : "Send verification code");
+  expect((await screen.findByRole("alert")).textContent).toContain("Please wait");
+  expect(screen.getByRole<HTMLButtonElement>("button", {name: /38s/}).disabled).toBe(true);
+  expect(document.querySelector("[autocomplete=one-time-code]")).toBeNull();
+  fill("input[type=email]", "other@hebron.edu");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText(/38s/)).toBeNull();
 });

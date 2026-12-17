@@ -132,9 +132,10 @@ export function SettingsPage() {
       if (requestError instanceof ApiError && requestError.status === 423) {
         fail(t("auth.adminSuspended"));
       } else if (requestError instanceof ApiError && requestError.status === 429) {
-        setHourlyLimitReached(true);
-        setCooldown(3600);
-        fail(t("auth.hourlyEmailLimit"));
+        const wait = requestError.retryAfterSeconds ?? 60;
+        setHourlyLimitReached(wait > 60);
+        setCooldown(wait);
+        fail(t(wait > 60 ? "auth.hourlyEmailLimit" : "auth.waitForCode"));
       } else {
         fail(describeFormError(requestError, t, t("auth.resetRequestFailed")));
       }
