@@ -74,11 +74,11 @@ body:has(.artwork-categories-page) .confirmation-actions button:hover:not(:disab
 .artwork-categories-page .admin-category-dialog::backdrop,
 body:has(.artwork-categories-page) .confirmation-dialog::backdrop { touch-action: none; }
 
-.admin-category-actions.admin-group-edit-actions {
+.admin-category-actions.admin-group-form-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.admin-group-edit-actions button { min-height: 44px; overflow-wrap: anywhere; }
+.admin-group-form-actions button { min-height: 44px; overflow-wrap: anywhere; }
 .admin-group-delete-section {
   display: flex;
   justify-content: center;

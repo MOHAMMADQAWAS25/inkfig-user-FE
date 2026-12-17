@@ -22673,3 +22673,17 @@ Production build and all eight category tests passed.
 
 ### Deployment and Git
 Target main via Deploy frontend. GitHub records the push and deployment.
+
+## 2026-12-17 - Dismiss category group dialogs from the backdrop
+
+### Request and changes
+Close group dialogs when the backdrop is tapped while idle. Give Add group the same two-column Cancel and Save layout as Edit group.
+
+### Repositories and files
+inkfig-user-FE. AdminWorkTypesPage.tsx, administrationTabs.css, and admin-work-type-deletion.test.tsx.
+
+### Verification
+Production build and all nine category tests passed, including inside and outside clicks on the group editor.
+
+### Deployment and Git
+Target main via Deploy frontend. GitHub records the push and deployment.

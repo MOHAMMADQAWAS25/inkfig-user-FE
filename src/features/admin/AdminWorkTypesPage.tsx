@@ -246,6 +246,13 @@ export function AdminWorkTypesPage() {
     </section>
     <dialog ref={dialog} className="admin-category-dialog" aria-labelledby="add-category-title"
       onCancel={event => { if (saving.current) event.preventDefault(); }}
+      onClick={event => {
+        if (!groupForm || saving.current || event.target !== event.currentTarget) return;
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+          event.currentTarget.close();
+        }
+      }}
       onClose={() => { setEditorOpen(false); setEditing(null); setGroupForm(null); }}>
       <form key={groupForm ? groupForm.group?.group_id ?? "new-group" : editing?.type_id ?? "new"} onSubmit={submit}>
         <h2 id="add-category-title">{t(moving ? "admin.moveCategory" : groupForm ? groupForm.group ? "admin.editCategoryGroup" : "admin.addCategoryGroup" : editing ? "admin.editCategory" : "admin.addCategory")}</h2>
@@ -263,7 +270,7 @@ export function AdminWorkTypesPage() {
           </select>
         </label>}
         {error && !deletingGroup && !deleting && <p role="alert" className="form-message error-message">{error}</p>}
-        <div className={groupForm?.group ? "admin-category-actions admin-group-edit-actions" : "admin-category-actions"}>
+        <div className={groupForm ? "admin-category-actions admin-group-form-actions" : "admin-category-actions"}>
           <button type="button" disabled={pending} onClick={() => dialog.current?.close()}>{t("exhibitions.cancel")}</button>
           <button type="submit" className="primary-button" disabled={pending || (!groupForm && !groups.data?.length && !(editing && !canManageGroups && editing.group))}>{t(pending ? "admin.applying" : groupForm?.group ? "works.saveChanges" : groupForm ? "admin.saveCategoryGroup" : editing ? "admin.saveCategory" : "admin.addCategory")}</button>
         </div>

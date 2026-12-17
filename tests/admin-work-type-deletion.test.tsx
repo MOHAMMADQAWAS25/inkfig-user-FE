@@ -118,6 +118,20 @@ it("requires confirmation before deleting a category with delete-only access", a
   expect(screen.queryByText("Old category")).toBeNull();
 });
 
+it("closes the group editor only when the backdrop is clicked", async () => {
+  permissions.current = ["work_type_groups.manage"];
+  const { container } = mount();
+  const dialog = container.querySelector("dialog")!;
+  dialog.showModal = () => dialog.setAttribute("open", "");
+  dialog.close = () => dialog.removeAttribute("open");
+  vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(new DOMRect(30, 100, 300, 400));
+  fireEvent.click(await screen.findByRole("button", { name: "New group" }));
+  fireEvent.click(dialog, { clientX: 45, clientY: 120 });
+  expect(dialog.open).toBe(true);
+  fireEvent.click(dialog, { clientX: 10, clientY: 120 });
+  expect(dialog.open).toBe(false);
+});
+
 async function openGroupDeletion() {
   permissions.current = ["work_type_groups.manage"];
   const { container } = mount();
