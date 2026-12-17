@@ -29,8 +29,6 @@ export function OpenedArtworkMedia({ work, t, variant, readOnly }: {
       retryVideo: t("feed.retry"),
       expand: t("artwork.viewOriginal"),
       close: t("artwork.closeOriginal"),
-      fit: t("artwork.fitImage"),
-      actual: t("artwork.actualSize"),
       failed: t("feed.imageFailed"),
     }}
   />;

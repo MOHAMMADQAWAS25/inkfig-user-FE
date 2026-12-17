@@ -79,15 +79,15 @@ it("browser Back closes only the original image and Forward restores it at the s
   expect(screen.getByTestId("path").textContent).toBe("/en/artwork/art");
 });
 
-it("offers actual size only for large desktop art without requesting a different image", () => {
+it("keeps large desktop artwork fitted even when clicked", () => {
   mount(<ArtworkImageExpand url="/exhibition-media/marked.webp" title="Artwork" labels={labels}/>);
   fireEvent.click(screen.getByRole("button", {name:labels.expand}));
   const image = screen.getByRole("img");
   Object.defineProperty(image, "naturalWidth", {value: 2000});
   fireEvent.load(image);
-  fireEvent.click(screen.getByRole("button", {name:labels.actual}));
-  expect(image.parentElement?.dataset.actual).toBe("true");
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getAllByRole("button")).toHaveLength(1);
+  fireEvent.click(image);
   expect(image.getAttribute("src")).toBe("/exhibition-media/marked.webp");
-  fireEvent.click(screen.getByRole("button", {name:labels.fit}));
   expect(image.parentElement?.dataset.actual).toBeUndefined();
 });
