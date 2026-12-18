@@ -155,7 +155,7 @@ export async function getEligibleExhibitions(cursor = 0, exhibitionId?: string, 
   return (await (signal ? requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path, { signal })
     : requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path))).data;
 }
-export const reviewActions = ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed","expired"] as const;
+export const reviewActions = ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed","expired","withdrawn"] as const;
 export type ReviewAction = typeof reviewActions[number];
 export type ReviewCounts = { pending?: number; withdrawals?: number; current?: number; history: number };
 export async function removeExhibitionWork(id: string, workId: string, reason: string) {

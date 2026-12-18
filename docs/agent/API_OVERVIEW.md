@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). Send explicit primary or backup destination. Accept withdrawn in review history. No new API calls for grouping.
+
 2026-12-18 - [INKFIG-SHARED-1218](../collaboration/tasks/INKFIG-SHARED-1218.md). Existing GET /works/suggestions and POST /works/suggestions/engagement remain compatible. GET and POST /works/suggestions/manage allow admins and system administrators to list statistics, seed from a tag, hide, approve or block. No extra Voyage calls.
 
 2026-12-18 - [INKFIG-RECOVERY-1218](../collaboration/tasks/INKFIG-RECOVERY-1218.md). POST /auth/password-reset/request returns 409 if there is no eligible destination. POST /auth/resend-verification returns 404 when no pending challenge exists. Both endpoints report throttling with 429 and Retry-After. No new response fields.

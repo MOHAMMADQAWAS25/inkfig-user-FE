@@ -1,0 +1,18 @@
+.route-loading {
+  margin: 18vh auto;
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  opacity: .65;
+  animation: route-loading-spin .85s linear infinite;
+}
+
+@keyframes route-loading-spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-loading { animation: none; }
+}

@@ -32,9 +32,9 @@ afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks();});
 function BrowserBack(){const navigate=useNavigate();return <button onClick={()=>navigate(-1)}>History back</button>;}
 it.each(["/en","/en/profile","/en/profile/other"])("retains %s and restores its scroll for browser Back and in-app Back",async path=>{
   render(<MemoryRouter initialEntries={[path]}><AppRouter/><BrowserBack/></MemoryRouter>);
-  const gallery=screen.getByTestId("gallery");
+  const gallery=await screen.findByTestId("gallery");
   fireEvent.click(screen.getByRole("button",{name:"Open artwork"}));
-  expect(screen.getByRole("heading",{name:"one"})).toBeTruthy();
+  expect(await screen.findByRole("heading",{name:"one"})).toBeTruthy();
   expect(screen.getByTestId("gallery")).toBe(gallery);
   expect(gallery.closest("[inert]")).toBeTruthy();
   expect(gallery.getAttribute("data-active")).toBe("false");

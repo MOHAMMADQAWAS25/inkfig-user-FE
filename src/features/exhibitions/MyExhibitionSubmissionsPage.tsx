@@ -188,7 +188,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     if (!item.action && item.suspended && (item.status === "pending" || item.withdrawal_status === "pending"))
       return <span className="exhibition-status pending">{t("blocks.suspended")}</span>;
     if (item.action) {
-      const tone = item.action === "expired" || item.action === "work_removed" || item.action === "withdrawal_approved" ? "deleted"
+      const tone = item.action === "withdrawn" || item.action === "expired" || item.action === "work_removed" || item.action === "withdrawal_approved" ? "deleted"
         : item.action.endsWith("rejected") ? "rejected" : "approved";
       return <span className={`exhibition-status ${tone}`}>{t(`exhibitions.${item.action}`)}</span>;
     }
@@ -415,7 +415,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
             </div>
             <div className="content-review-row-status">
               <div className="review-statuses">
-                <span className={`exhibition-status ${item.action?.endsWith("rejected") ? "rejected" : item.action?.endsWith("approved") ? "approved" : item.status}`}>{decisionLabel(item)}</span>
+                <span className={`exhibition-status ${item.action === "withdrawn" || item.action === "expired" ? "deleted" : item.action?.endsWith("rejected") ? "rejected" : item.action?.endsWith("approved") ? "approved" : item.status}`}>{decisionLabel(item)}</span>
                 {queue === "manage" && attemptBadge(item)}
                 {item.action && <div className="review-byline"><span><span className="review-byline-label">{t("exhibitions.decidedBy")} </span><bdi>{item.actor_name}</bdi></span>{submittedAt(item)}</div>}
                 {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.status.deletionPending")}</small>}

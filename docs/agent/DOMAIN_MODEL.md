@@ -1,5 +1,7 @@
 # Frontend domain vocabulary
 
+2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). No migration required.
+
 2026-12-18 - [INKFIG-SHARED-1218](../collaboration/tasks/INKFIG-SHARED-1218.md). 061 adds inkfig_internal.search_policy (one eligible account, 24 hours minimum age, ten new phrases per rolling 24 hour quota window), search_candidates, search_votes and search_limits. No historical searches imported. Candidate links reference evidence through public work IDs. No raw account identifiers in shared tables.
 
 2026-12-18 - [INKFIG-RECOVERY-1218](../collaboration/tasks/INKFIG-RECOVERY-1218.md). No migration. Existing separate hashed quotas continue to prevent an ineligible attempt from delaying the first eligible code. Verification and reset challenges retain their existing lifetimes.

@@ -1,3 +1,4 @@
+import { VerificationAddress } from "./VerificationAddress";
 import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -28,7 +29,7 @@ export function PasswordResetPage() {
   const [stage, setStage] = useState<Stage>("email");
   const { state } = useLocation();
   const [email, setEmail] = useState<string>(() => typeof state?.email === "string" ? state.email : "");
-  const [destination, setDestination] = useState<ResetDestination>();
+  const [destination, setDestination] = useState<ResetDestination | undefined>("primary");
   const [code, setCode] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [password, setPassword] = useState("");
@@ -141,9 +142,10 @@ export function PasswordResetPage() {
             <Link className="primary-button button-link" to={`/${language}/login`}>{t("auth.continueToLogin")}</Link>
           </div>
         ) : stage === "email" ? (
-          <form className="form-stack" onSubmit={event => { event.preventDefault(); void sendCode(); }}>
+          <form className="form-stack" onSubmit={event => { event.preventDefault(); void sendCode(destination); }}>
             <p className="muted-text">{t("auth.resetInstructions")}</p>
             <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" readOnly={isSubmitting} value={email} onChange={(event) => { setEmail(event.target.value); setUnavailable(false); setError(""); }} /></label>
+            <ResetDestinationFields value={destination} onChange={setDestination} disabled={isSubmitting} />
             {unavailable && <RecoveryNotice flow="reset" email={address} />}
             {error && <p className="form-message error-message" role="alert">{error}</p>}
             {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}
@@ -162,12 +164,17 @@ export function PasswordResetPage() {
           </form>
         ) : stage === "code" ? (
           <form className="form-stack" onSubmit={submitCode}>
-            <p className="muted-text">{t("auth.resetCodeSent")}</p>
+            <p role="status" className="muted-text">{t("auth.resetCodeSent")}</p>
+            <VerificationAddress address={address} busy={isSubmitting} onChange={() => {
+                setCode("");
+                setError("");
+                setStage("email");
+              }} />
             <label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
             {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}
             {!throttled && hourlyLimitReached && cooldown > 0 && !error && <p className="form-message error-message" role="status">{t("auth.hourlyEmailLimit")}</p>}
-            <button className="primary-button" disabled={isSubmitting || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verify")}</button>
+            <button className="primary-button" disabled={isSubmitting || code.length !== 6} type="submit">{isSubmitting ? t("auth.verifying") : t("auth.verifyResetCode")}</button>
             <button className="secondary-button" disabled={isSubmitting || cooldown > 0} type="button" onClick={() => void sendCode(destination)}>
               {cooldown > 0 ? `${t("auth.resendIn")} ${formatWait(cooldown)}` : t("auth.requestNewCode")}
             </button>

@@ -1,3 +1,4 @@
+import "./route-loading.css";
 import { lazy, Suspense } from "react";
 import { usePageScroll } from "./usePageScroll";
 import { useMobileViewport } from "../lib/useMobileViewport";
@@ -10,21 +11,26 @@ import { SignupPage } from "../features/auth/SignupPage";
 import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
 import { PasswordResetPage } from "../features/auth/PasswordResetPage";
 import { HomePage } from "../features/home/HomePage";
-import { ArtworkPage } from "../features/works/ArtworkPage";
-import { ProfilePage } from "../features/profile/ProfilePage";
-import { UploadWorkPage } from "../features/works/UploadWorkPage";
-import { AdminUsersPage } from "../features/admin/AdminUsersPage";
-import { AdminWorkTypesPage } from "../features/admin/AdminWorkTypesPage";
-import { AdminReportsPage } from "../features/admin/AdminReportsPage";
-import { FeaturePlaceholderPage } from "../features/navigation/FeaturePlaceholderPage";
-import { SettingsPage } from "../features/settings/SettingsPage";
 import { SiteFooter } from "../features/layout/SiteFooter";
 import { PageMetadata } from "../seo/PageMetadata";
 import { ArtworkVisibilityRefresh } from "../features/exhibitions/ArtworkVisibilityRefresh";
-import { ExhibitionsPage } from "../features/exhibitions/ExhibitionsPage";
-import { ExhibitionLeaderboardPage } from "../features/exhibitions/ExhibitionLeaderboardPage";
-import { MyExhibitionSubmissionsPage, ReviewExhibitionSubmissionsPage } from "../features/exhibitions/MyExhibitionSubmissionsPage";
 
+function RouteLoading() {
+  return <div role="progressbar" aria-busy="true" className="route-loading" />;
+}
+
+const ArtworkPage = lazy(() => import("../features/works/ArtworkPage").then(module => ({ default: module.ArtworkPage })));
+const ProfilePage = lazy(() => import("../features/profile/ProfilePage").then(module => ({ default: module.ProfilePage })));
+const UploadWorkPage = lazy(() => import("../features/works/UploadWorkPage").then(module => ({ default: module.UploadWorkPage })));
+const AdminUsersPage = lazy(() => import("../features/admin/AdminUsersPage").then(module => ({ default: module.AdminUsersPage })));
+const AdminWorkTypesPage = lazy(() => import("../features/admin/AdminWorkTypesPage").then(module => ({ default: module.AdminWorkTypesPage })));
+const AdminReportsPage = lazy(() => import("../features/admin/AdminReportsPage").then(module => ({ default: module.AdminReportsPage })));
+const FeaturePlaceholderPage = lazy(() => import("../features/navigation/FeaturePlaceholderPage").then(module => ({ default: module.FeaturePlaceholderPage })));
+const SettingsPage = lazy(() => import("../features/settings/SettingsPage").then(module => ({ default: module.SettingsPage })));
+const ExhibitionsPage = lazy(() => import("../features/exhibitions/ExhibitionsPage").then(module => ({ default: module.ExhibitionsPage })));
+const ExhibitionLeaderboardPage = lazy(() => import("../features/exhibitions/ExhibitionLeaderboardPage").then(module => ({ default: module.ExhibitionLeaderboardPage })));
+const MyExhibitionSubmissionsPage = lazy(() => import("../features/exhibitions/MyExhibitionSubmissionsPage").then(module => ({ default: module.MyExhibitionSubmissionsPage })));
+const ReviewExhibitionSubmissionsPage = lazy(() => import("../features/exhibitions/MyExhibitionSubmissionsPage").then(module => ({ default: module.ReviewExhibitionSubmissionsPage })));
 const AdminSuggestions = lazy(() => import("../features/admin/AdminSuggestions"));
 
 export function AppRouter() {
@@ -36,7 +42,7 @@ export function AppRouter() {
   const pageKey = authForm ? `auth-form:${authForm}` : pagePath;
   usePageScroll(background);
   return (
-    <><PageMetadata />{/^\/(?:en|ar)(?:\/?$|\/(?:profile|artwork|exhibition)(?:\/|$))/.test(location.pathname) && <ArtworkVisibilityRefresh />}<RouteActivity.Provider value={!background}><div key={pageKey} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}><Routes location={background?.location ?? location}>
+    <><PageMetadata />{/^\/(?:en|ar)(?:\/?$|\/(?:profile|artwork|exhibition)(?:\/|$))/.test(location.pathname) && <ArtworkVisibilityRefresh />}<RouteActivity.Provider value={!background}><div key={pageKey} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}><Suspense fallback={<RouteLoading />}><Routes location={background?.location ?? location}>
       <Route path="/:language" element={<HomePage />} />
       <Route path="/:language/artwork/:workId" element={<ArtworkPage />} />
       <Route path="/:language/login" element={<LoginPage />} />
@@ -54,11 +60,11 @@ export function AppRouter() {
       <Route path="/:language/exhibition/:exhibitionId/review" element={<ReviewExhibitionSubmissionsPage />} />
       <Route path="/:language/notifications" element={<FeaturePlaceholderPage feature="notifications" />} />
       <Route path="/:language/settings" element={<SettingsPage />} />
-      <Route path="/:language/admin/suggestions" element={<Suspense fallback={<div role="progressbar" />}><AdminSuggestions /></Suspense>} />
+      <Route path="/:language/admin/suggestions" element={<AdminSuggestions />} />
       <Route path="/:language/admin/users" element={<AdminUsersPage />} />
       <Route path="/:language/admin/artwork-categories" element={<AdminWorkTypesPage />} />
       <Route path="/:language/admin/reports" element={<AdminReportsPage />} />
       <Route path="*" element={<Navigate replace to="/en" />} />
-    </Routes></div></RouteActivity.Provider>{background && <div className="site-content mobile-artwork-foreground"><Routes><Route path="/:language/artwork/:workId" element={<ArtworkPage />} /></Routes></div>}<SiteFooter/></>
+    </Routes></Suspense></div></RouteActivity.Provider>{background && <div className="site-content mobile-artwork-foreground"><Suspense fallback={<RouteLoading />}><Routes><Route path="/:language/artwork/:workId" element={<ArtworkPage />} /></Routes></Suspense></div>}<SiteFooter/></>
   );
 }

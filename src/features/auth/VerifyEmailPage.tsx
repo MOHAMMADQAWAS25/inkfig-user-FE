@@ -1,3 +1,4 @@
+import { VerificationAddress } from "./VerificationAddress";
 import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -144,15 +145,12 @@ export function VerifyEmailPage() {
         ) : (
           <form className="form-stack" onSubmit={submit}>
             <p role="status" className="muted-text">{t(fromSignup ? "auth.codeSent" : "auth.verificationSent")}</p>
-            <div className="verification-address">
-              <bdi dir="ltr">{address}</bdi>
-              <button className="text-button" type="button" disabled={busy} onClick={() => {
+            <VerificationAddress address={address} busy={busy} onChange={() => {
                 setEnterCode(false);
                 setFromSignup(false);
                 setCode("");
                 setError("");
-              }}>{t("auth.changeEmail")}</button>
-            </div>
+              }} />
             <label><span>{t("auth.verificationCode")}</span><input className="verification-code-input" required autoComplete="one-time-code" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} minLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></label>
             {error && <p className="form-message error-message" role="alert">{error}</p>}
             {throttled && waiting && !error && <p className="form-message error-message" role="alert">{t("auth.waitForCode")}</p>}

@@ -51,6 +51,11 @@ import { isValidProfileAvatarSource, PROFILE_AVATAR_ACCEPT, PROFILE_AVATAR_SOURC
 type Section = "posts" | "likes" | "saved";
 type PageCursors = Record<Section,string|null>;
 
+function setPixel(element: HTMLElement, name: string, value: number) {
+  const next = value + "px";
+  if (element.style.getPropertyValue(name) !== next) element.style.setProperty(name, next);
+}
+
 function packProfileCards(grid: HTMLDivElement, cards: HTMLElement[]) {
   const style = getComputedStyle(grid);
   const tracks = style.gridTemplateColumns.split(" ").filter(track => track.endsWith("px"));
@@ -61,19 +66,19 @@ function packProfileCards(grid: HTMLDivElement, cards: HTMLElement[]) {
 
   const width = parseFloat(tracks[0]);
   const gap = parseFloat(style.columnGap) || 0;
-  grid.style.setProperty("--profile-card-width", width + "px");
-  grid.setAttribute("data-packed", "");
+  setPixel(grid, "--profile-card-width", width);
+  if (!grid.hasAttribute("data-packed")) grid.setAttribute("data-packed", "");
 
   // Measure the real card at its column width, including media without stored dimensions.
   const cardHeights = cards.map(card => card.getBoundingClientRect().height);
   const heights = tracks.map(() => 0);
   cards.forEach((card, index) => {
     const column = heights.indexOf(Math.min(...heights));
-    card.style.setProperty("--profile-card-inline-start", column * (width + gap) + "px");
-    card.style.setProperty("--profile-card-top", heights[column] + "px");
+    setPixel(card, "--profile-card-inline-start", column * (width + gap));
+    setPixel(card, "--profile-card-top", heights[column]);
     heights[column] += cardHeights[index] + gap;
   });
-  grid.style.setProperty("--profile-masonry-height", Math.max(0, Math.max(...heights) - gap) + "px");
+  setPixel(grid, "--profile-masonry-height", Math.max(0, Math.max(...heights) - gap));
 }
 
 function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, empty, language, loadMedia, onDelete, onEdit, onLike, onSave, onSelect, t, works }: {
@@ -111,10 +116,21 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
+    // Keep the initial pre-paint layout. Coalesce later card and container changes.
+    let frame: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        measure();
+      });
+    });
     observer.observe(element);
     if (mobile) Array.from(element.children).forEach(card => observer.observe(card));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
   }, [loadMedia, mobile, works]);
 
   // The largest visible tile can be below the first row in a short masonry column.

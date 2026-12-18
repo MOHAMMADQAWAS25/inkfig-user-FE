@@ -50,11 +50,11 @@ it("returns to password reset without sending another email or creating a sessio
   mount("/en/reset-password");
   fill("input[type=email]", email);
   click("Send reset code");
-  await screen.findByText(/Enter the latest 6-digit reset code/);
+  await screen.findByText(/If the selected address is linked/);
   link("Verify now");
   expect(resendVerification).not.toHaveBeenCalled();
   click("Send verification code");
-  await screen.findByText(/Enter the latest 6-digit verification code/);
+  await screen.findByText(/If this address is awaiting verification/);
   expect(resendVerification).toHaveBeenCalledExactlyOnceWith(email);
   fill("input[autocomplete=one-time-code]", "123456");
   click("Verify email");

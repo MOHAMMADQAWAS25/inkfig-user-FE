@@ -22,20 +22,18 @@ function wrap(node: React.ReactNode, language = "en") { return render(<MemoryRou
 beforeEach(() => { vi.resetAllMocks(); auth.session = null; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it("waits for an explicit destination, and resends to the selected backup", async () => {
-  vi.mocked(requestPasswordReset).mockResolvedValueOnce({ ...sent, destination_required: true }).mockResolvedValue(sent);
+it("offers the same delivery options before lookup and resends to the selected backup", async () => {
+  vi.mocked(requestPasswordReset).mockResolvedValue(sent);
   const view = wrap(<PasswordResetPage />);
+  const radio = screen.getByRole("radio", { name: /Backup email/ });
+  expect(screen.getAllByRole("radio")).toHaveLength(2);
+  expect(requestPasswordReset).not.toHaveBeenCalled();
   fireEvent.change(view.container.querySelector('input[type="email"]')!, { target: { value: profile.email } });
-  fireEvent.submit(view.container.querySelector("form")!);
-  const radio = await screen.findByRole("radio", { name: /Backup email/ });
-  expect(screen.getAllByRole("radio").every(input => !(input as HTMLInputElement).checked)).toBe(true);
-  expect((screen.getByRole("button", { name: "Send reset code" }) as HTMLButtonElement).disabled).toBe(true);
-  expect(requestPasswordReset).toHaveBeenCalledTimes(1);
   fireEvent.click(radio); fireEvent.submit(view.container.querySelector("form")!);
   await waitFor(() => expect(view.container.querySelector('input[autocomplete="one-time-code"]')).not.toBeNull());
-  await waitFor(() => expect(requestPasswordReset).toHaveBeenLastCalledWith(profile.email, "backup"));
+  expect(requestPasswordReset).toHaveBeenCalledExactlyOnceWith(profile.email, "backup");
   fireEvent.click(screen.getByRole("button", { name: /new code/i }));
-  await waitFor(() => expect(requestPasswordReset).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(requestPasswordReset).toHaveBeenCalledTimes(2));
   expect(requestPasswordReset).toHaveBeenLastCalledWith(profile.email, "backup");
 });
 
