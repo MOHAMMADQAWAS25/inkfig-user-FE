@@ -140,7 +140,7 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
         items.length === 0 ? <div className="admin-empty"><ShieldAlert size={30}/><h3>{t("contentReview.empty")}</h3></div> :
         <div className="moderation-table-scroll"><table className="moderation-table"><thead><tr>
           <th>{t("reports.type.work")}</th><th>{t("reports.typeLabel")}</th><th>{t("contentReview.flag")}</th>
-          <th>{t("contentReview.uploader")}</th><th>{t("reports.date")}</th><th>{t("reports.statusLabel")}</th>
+          <th>{t("contentReview.uploader")}</th><th>{t(status === "pending" ? "reports.date" : "reports.decisionDate")}</th><th>{t("reports.statusLabel")}</th>
         </tr></thead><tbody>{items.map(item => <tr key={item.work_id} onClick={() => setActiveId(item.work_id)}>
           <td><button type="button" className="moderation-target" aria-haspopup="dialog" onClick={() => setActiveId(item.work_id)}>
             <span className="moderation-target-icon work">{item.image_url ?
@@ -151,7 +151,11 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
           <td><span className="moderation-type work">{item.is_video ? <Video size={18}/> : <FileImage size={18}/>}<small>{t(item.is_video ? "contentReview.video" : "contentReview.photo")}</small></span></td>
           <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
           <td data-label={t("contentReview.uploader")}><ContentReviewUploader item={item} language={language}/></td>
-          <td><ReportDate value={item.created_at} language={language} dateOnly /></td>
+          <td>{item.status === "pending"
+            ? <ReportDate value={item.created_at} language={language} dateOnly />
+            : item.reviewed_at
+              ? <ReportDate value={item.reviewed_at} language={language} dateOnly />
+              : t("contentReview.decisionUnavailable")}</td>
           <td><span className={`report-status ${item.status === "rejected" ? "content-review-rejected-status" : item.status === "pending" ? "pending" : "reviewed"}`}>{t(`contentReview.status.${item.status}`)}</span></td>
         </tr>)}</tbody></table></div>}
       {query.isError && items.length > 0 && <LoadError message={t("reports.loadFailed")} busy={query.isFetching}
@@ -181,7 +185,14 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
             </div>
             <dl>
               <div><dt>{t("reports.typeLabel")}</dt><dd>{t(selected.is_video ? "contentReview.video" : "contentReview.photo")}</dd></div>
-              <div><dt>{t("reports.date")}</dt><dd><ReportDate value={selected.created_at} language={language} dateOnly /></dd></div>
+              {selected.status === "pending" ? <div>
+                <dt>{t("reports.date")}</dt><dd><ReportDate value={selected.created_at} language={language} dateOnly /></dd>
+              </div> : <>
+                <div><dt>{t("exhibitions.decidedBy")}</dt><dd><bdi>{selected.reviewer_name ?? t("contentReview.decisionUnavailable")}</bdi></dd></div>
+                <div><dt>{t("reports.decisionDate")}</dt><dd>{selected.reviewed_at
+                  ? <ReportDate value={selected.reviewed_at} language={language} />
+                  : t("contentReview.decisionUnavailable")}</dd></div>
+              </>}
             </dl>
             {selected.status === "pending" && <>
               {selected.video_url && <ContentReviewTimestamp timestampMs={selected.video_timestamp_ms}/>}

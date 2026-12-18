@@ -18,6 +18,8 @@ export type ContentReviewItem = {
   video_timestamp_ms?: number | null;
   status: ContentReviewStatus;
   created_at: string;
+  reviewed_at?: string | null;
+  reviewer_name?: string | null;
 };
 export function reviewThumbnailUrl(item: ContentReviewItem) {
   if (item.status !== "pending" || !item.has_private_thumbnail) return item.image_url;
