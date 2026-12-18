@@ -1,13 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { FeedWork, GalleryWallWork } from "./worksApi";
+import type { FeedWork } from "./worksApi";
 
 export function updateArtworkCache(client: QueryClient, work: FeedWork, action: "like" | "save" | "remove") {
   const remove = action === "remove";
-  if (remove) {
-    client.setQueriesData<GalleryWallWork[]>({ queryKey: ["home-wall-most-liked"] },
-      entries => entries?.filter(entry => entry.work_id !== work.work_id));
-    void client.invalidateQueries({ queryKey: ["home-wall-most-liked"] });
-  }
   const patch = action === "like" ? { liked_by_me: work.liked_by_me, like_count: work.like_count }
     : { saved_by_me: work.saved_by_me };
   for (const [key, value] of client.getQueriesData<unknown>({})) {

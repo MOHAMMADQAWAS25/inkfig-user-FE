@@ -16,7 +16,7 @@ import { usePageScroll } from "../src/app/usePageScroll";
 import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
-import { getGalleryWallWorks, getFeedWorkTypes, getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
+import { getFeedWorkTypes, getWorkTypes, uploadWork, type FeedWork, publishUploadedWork } from "../src/features/works/worksApi";
 import { getEligibleExhibitions, listExhibitions, type Exhibition } from "../src/features/exhibitions/exhibitionApi";
 import { useInfiniteFeed } from "../src/features/feed/useInfiniteFeed";
 import { requestJson } from "../src/api/httpClient";
@@ -34,7 +34,7 @@ vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCou
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[],unread_count:0,next_cursor:null}),getUnreadNotificationCount:vi.fn().mockResolvedValue({unread_count:0}),notificationTarget:()=>"/en/exhibition",getWebSocketTicket:vi.fn().mockRejectedValue(new Error("offline")),markNotificationsRead:vi.fn()}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfiles:vi.fn().mockResolvedValue([]),searchProfilesPage:vi.fn().mockResolvedValue({items:[],next_cursor:null})}));
-vi.mock("../src/features/works/worksApi",async importOriginal=>({...await importOriginal<typeof import("../src/features/works/worksApi")>(),getGalleryWallWorks:vi.fn().mockResolvedValue([]),getWorkTypes:vi.fn(),getFeedWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
+vi.mock("../src/features/works/worksApi",async importOriginal=>({...await importOriginal<typeof import("../src/features/works/worksApi")>(),getWorkTypes:vi.fn(),getFeedWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
 vi.mock(import("../src/features/feed/useInfiniteFeed"), async original => ({...await original(), useInfiniteFeed: vi.fn()}));
 vi.mock("../src/features/feed/Feed",()=>({Feed:()=>null}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({listExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getEligibleExhibitions:vi.fn().mockResolvedValue({items:[{name:"Spring exhibition"}],next_cursor:null})}));
@@ -118,24 +118,6 @@ describe("home and panel interactions",()=>{
     expect(input.value).toBe("landscape");
     fireEvent.change(input,{target:{value:""}});
     expect(container.querySelector(".search-hints")?.getAttribute("data-visible")).toBe("true");
-  });
-  it("renews a failed signed thumbnail and updates its caption without changing frame order", async () => {
-    const client = new QueryClient();
-    const first = { work_id: "one", title: "Original", artist_name: "Artist", width: 400, height: 600,
-      sizes: [{ w: 236, url: "/old.webp" }], like_count: 4 };
-    const other = { ...first, work_id: "two", title: "Second", sizes: [{ w: 236, url: "/second.webp" }] };
-    client.setQueryData(["home-wall-most-liked"], [first, other]);
-    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter></QueryClientProvider>);
-    fireEvent.error(await screen.findByRole("img", { name: "Original, artwork by Artist" }));
-    act(() => {
-      client.setQueryData(["home-wall-most-liked"], [other, { ...first, title: "Updated", sizes: [{ w: 236, url: "/new.webp" }] }]);
-    });
-    const updated = await screen.findByRole("img", { name: "Updated, artwork by Artist" });
-    expect(updated.getAttribute("src")).toBe("/new.webp");
-    expect(updated.closest("figure")?.previousElementSibling).toBeNull();
-    act(() => { client.setQueryData(["home-wall-most-liked"], [other]); });
-    await waitFor(() => expect(updated.isConnected).toBe(false));
-    expect(screen.getByRole("img", {name:"Second, artwork by Artist"})).toBeTruthy();
   });
   it("shows only All works for an empty catalog and clears stale filters without losing search", async () => {
     vi.mocked(getFeedWorkTypes).mockResolvedValue([]);
@@ -251,37 +233,19 @@ describe("home and panel interactions",()=>{
     expect(getEligibleExhibitions).not.toHaveBeenCalled();
     expect(document.querySelector(".home-exhibition-logo")?.getAttribute("srcset")).toContain("/preview.webp");
   });
-  it("keeps public gallery-wall thumbnails mounted through search and clearing", async () => {
-    vi.mocked(getGalleryWallWorks).mockResolvedValueOnce([
-      { work_id: "featured", title: "Moonlight", artist_name: "Student", width: 400, height: 600,
-        sizes: [{ w: 236, url: "/moonlight.webp" }], like_count: 10 },
+  it("keeps the three fixed banner photos in their assigned frames during search", () => {
+    const { container } = render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
+    const photos = Array.from(container.querySelectorAll<HTMLImageElement>(".home-gallery-wall figure img"));
+    expect(photos.map(photo => [photo.closest("figure")?.dataset.rank, photo.getAttribute("src")])).toEqual([
+      ["1", expect.stringContaining("home-banner-center.webp")],
+      ["2", expect.stringContaining("home-banner-left.jpg")],
+      ["3", expect.stringContaining("home-banner-right.jpg")],
     ]);
-    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
-    const picture = await screen.findByRole("img", { name: "Moonlight, artwork by Student" });
-    expect(picture.getAttribute("src")).toBe("/moonlight.webp");
-    expect(picture.closest("a")?.getAttribute("href")).toBe("/en/artwork/featured");
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "moonlight" } });
     fireEvent.submit(screen.getByRole("search"));
-    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(picture.isConnected).toBe(true);
+    expect(photos.every(photo => photo.isConnected)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: translations.en["home.clearSearch"] }));
-    expect(picture.isConnected).toBe(true);
-    expect(getGalleryWallWorks).toHaveBeenCalledOnce();
-  });
-  it("links only the top three thumbnails and updates ranks after a change in likes", async () => {
-    const client = new QueryClient();
-    const entries = [9, 7, 3, 2].map((like_count, index) => ({
-      work_id: String(index), title: "Photo " + index, artist_name: "Artist", width: 400, height: 500,
-      sizes: [{ w: 236, url: "/photo" + index + ".webp" }], like_count,
-    }));
-    client.setQueryData(["home-wall-most-liked"], entries);
-    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/en"]}><HomePage/><RouteProbe/></MemoryRouter></QueryClientProvider>);
-    const links = () => Array.from(document.querySelectorAll(".home-gallery-wall a"),a=>a.getAttribute("href"));
-    await waitFor(() => expect(links()).toEqual(["/en/artwork/0", "/en/artwork/1", "/en/artwork/2"]));
-    act(() => { client.setQueryData(["home-wall-most-liked"], [{...entries[3],like_count:12},...entries.slice(0,3)]); });
-    await waitFor(() => expect(links()).toEqual(["/en/artwork/3", "/en/artwork/0", "/en/artwork/1"]));
-    fireEvent.click(screen.getByRole("img",{name:"Photo 3, artwork by Artist"}));
-    expect(screen.getByTestId("route").textContent).toBe("/en/artwork/3");
+    expect(photos.every(photo => photo.isConnected)).toBe(true);
   });
   it("keeps automatic rotation and touch scrolling without a play or pause button",async()=>{
     const date = (offset: number) => new Date(Date.now() + offset).toISOString();
