@@ -1,6 +1,6 @@
 import { memo } from "react";
 import leftImage from "../../assets/home-banner-left.jpg";
-import centerImage from "../../assets/home-banner-center.webp";
+import centerImage from "../../assets/home-banner-center.jpg";
 import rightImage from "../../assets/home-banner-right.jpg";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import "./homeGalleryWall.css";

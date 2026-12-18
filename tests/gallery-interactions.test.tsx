@@ -237,7 +237,7 @@ describe("home and panel interactions",()=>{
     const { container } = render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
     const photos = Array.from(container.querySelectorAll<HTMLImageElement>(".home-gallery-wall figure img"));
     expect(photos.map(photo => [photo.closest("figure")?.dataset.rank, photo.getAttribute("src")])).toEqual([
-      ["1", expect.stringContaining("home-banner-center.webp")],
+      ["1", expect.stringContaining("home-banner-center.jpg")],
       ["2", expect.stringContaining("home-banner-left.jpg")],
       ["3", expect.stringContaining("home-banner-right.jpg")],
     ]);
