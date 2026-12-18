@@ -4,8 +4,10 @@ import { useMobileViewport } from "../../lib/useMobileViewport";
 type Section = "posts" | "saved" | "likes";
 const sections: Section[] = ["posts", "saved", "likes"];
 
-export function useProfileSwipe(enabled: boolean, section: Section, select: (section: Section) => void) {
+export function useProfileSwipe(enabled: boolean, section: Section, select: (section: Section) => void, rtl: boolean) {
   const mobile = useMobileViewport();
+  const direction = rtl ? -1 : 1;
+  const index = sections.indexOf(section);
   const start = useRef<{ x: number; y: number; scrollY: number; width: number; axis: "pending" | "horizontal" | "vertical" } | null>(null);
   const suppressUntil = useRef(0);
   const area = useRef<HTMLDivElement>(null);
@@ -17,7 +19,7 @@ export function useProfileSwipe(enabled: boolean, section: Section, select: (sec
     else delete element.dataset.dragging;
     element.style.setProperty("--profile-drag", `${pixels}px`);
     tabs?.toggleAttribute("data-dragging", pixels !== 0);
-    tabs?.style.setProperty("--profile-tab-drag", `${-pixels / width * 100}%`);
+    tabs?.style.setProperty("--profile-tab-drag", `${-pixels * direction / width * 100}%`);
   };
   useLayoutEffect(() => {
     const element = area.current;
@@ -33,17 +35,18 @@ export function useProfileSwipe(enabled: boolean, section: Section, select: (sec
       if (!event.cancelable) { origin.axis = "vertical"; setDrag(0); return; }
       event.preventDefault();
       if (window.scrollY !== origin.scrollY) window.scrollTo({ top: origin.scrollY, behavior: "instant" });
-      const edge = (section === "posts" && dx > 0) || (section === "likes" && dx < 0);
+      const logicalDx = dx * direction;
+      const edge = (section === "posts" && logicalDx > 0) || (section === "likes" && logicalDx < 0);
       setDrag(Math.max(-origin.width, Math.min(origin.width, dx * (edge ? .2 : 1))), origin.width);
     };
     // React's delegated touchmove listener is passive; a native non-passive
     // listener is required to stop vertical panning during a horizontal swipe.
     element.addEventListener("touchmove", move, { passive: false });
     return () => element.removeEventListener("touchmove", move);
-  }, [enabled, mobile, section]);
+  }, [enabled, mobile, section, direction]);
   return {
     ref: area,
-    style: { "--profile-index": sections.indexOf(section) } as CSSProperties,
+    style: { "--profile-index": rtl ? sections.length - 1 - index : index } as CSSProperties,
     onTouchStart(event: TouchEvent) {
       suppressUntil.current = 0;
       const control = (event.target as Element).closest?.('input, textarea, select, [contenteditable="true"], video[controls]');
@@ -60,7 +63,7 @@ export function useProfileSwipe(enabled: boolean, section: Section, select: (sec
       const dy = event.changedTouches[0].clientY - origin.y;
       if (origin.axis === "vertical" || Math.abs(dx) < Math.max(28, Math.min(56, origin.width * .11)) || Math.abs(dx) < Math.abs(dy) * 1.3) return;
       suppressUntil.current = Date.now() + 450;
-      const next = sections[sections.indexOf(section) + (dx < 0 ? 1 : -1)];
+      const next = sections[index + (dx * direction < 0 ? 1 : -1)];
       if (next) select(next);
     },
     onClickCapture(event: MouseEvent) {

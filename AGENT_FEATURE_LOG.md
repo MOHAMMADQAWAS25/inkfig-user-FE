@@ -23363,3 +23363,29 @@ Chrome checked English and Arabic at 320, 390, 430, and 1280px. Production build
 ### Deployment and Git
 
 fix/mobile-my-submissions-heading to main. Frontend deployment follows the push.
+
+## 2026-12-18 - Align Arabic mobile profile swipes
+
+### Request
+
+Mirror the profile swipe and tab indicator in Arabic.
+
+### Changes
+
+Mirror the physical carousel positions and map horizontal gestures to the reading direction. Keep the underline moving toward the destination tab during the drag.
+
+### Repositories and files
+
+inkfig-user-FE. ProfilePager.tsx and useProfileSwipe.ts.
+
+### API and database
+
+No API changes. No migration required.
+
+### Verification
+
+Chrome phone-width checks cover forward and backward swipes from artwork cards, the underline, short drags, and vertical scrolling in English and Arabic. Production build and frontend suites run before push.
+
+### Deployment and Git
+
+fix/mobile-profile-rtl-swipe to main. Frontend deployment follows the push.
