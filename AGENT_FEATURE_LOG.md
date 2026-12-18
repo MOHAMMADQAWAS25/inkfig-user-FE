@@ -23389,3 +23389,29 @@ Chrome phone-width checks cover forward and backward swipes from artwork cards, 
 ### Deployment and Git
 
 fix/mobile-profile-rtl-swipe to main. Frontend deployment follows the push.
+
+## 2026-12-18 - Mirror phone home header controls in Arabic
+
+### Request
+
+Swap the phone menu and notification buttons when the language changes.
+
+### Changes
+
+Let the mobile header grid inherit the locale direction, keeping search in the center.
+
+### Repositories and files
+
+inkfig-user-FE. styles.css.
+
+### API and database
+
+No API changes. No migration required.
+
+### Verification
+
+Chrome verified switching from English to Arabic and opening both panels at 320, 390, and 430px. Production build and frontend suites run before publication.
+
+### Deployment and Git
+
+fix/mobile-header-rtl-controls. Branch publication, with main deployment pending.
