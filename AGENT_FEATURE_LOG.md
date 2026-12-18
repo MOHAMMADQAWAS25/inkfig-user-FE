@@ -23585,3 +23585,16 @@ Chrome verified arrow placement and navigation across four viewport sizes in Eng
 ### Deployment and Git
 
 fix/banner-side-arrows. Branch publication, with main deployment pending.
+
+## Restore labeled exhibition back button
+Request: Restore the toolbar back button.
+Changes: Fit the label and prevent arrow shrinkage.
+Repositories: inkfig-user-FE.
+Files: src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Existing navigation.
+Frontend: Shared labeled-button styling with mobile overrides.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Routine main fix.
+Notes: Restores the previous labeled width.

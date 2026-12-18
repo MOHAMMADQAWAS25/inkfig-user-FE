@@ -2446,6 +2446,8 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 @media(max-width:720px) { .exhibition-toolbar>a,.exhibition-toolbar>button { flex:1 1 auto; font-size:.85rem; }.exhibition-personal-grid { columns:2 140px; gap:12px; } }
 .exhibition-detail-card .exhibition-card-content h1 { margin:0 0 18px; font-size:clamp(1.6rem,3vw,2.5rem); font-weight:800; line-height:1.2; letter-spacing:-.02em; overflow-wrap:anywhere; text-wrap:balance; }
 .exhibition-toolbar>.exhibition-back-button { flex:0 0 44px; inline-size:44px; block-size:44px; padding:0; border:1px solid rgb(97 125 43 / .3); background:rgb(97 125 43 / .08); transition:background-color 180ms ease,border-color 180ms ease; }
+.exhibition-toolbar > .exhibition-back-button.exhibition-back-button-labeled { flex:0 0 auto; inline-size:auto; padding-inline:14px; gap:8px; white-space:nowrap; }
+.exhibition-back-button > svg { flex-shrink:0; }
 .exhibition-back-button:hover,.exhibition-back-button:focus-visible { background:rgb(97 125 43 / .2); border-color:var(--primary); }
 .exhibition-back-button:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .exhibition-back-button:dir(rtl) svg { transform:scaleX(-1); }
