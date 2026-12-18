@@ -1,3 +1,4 @@
+import type { AccountType } from "../../shared/types";
 import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 import type { AvatarUpload } from "../profile/profileAvatarUpload";
 
@@ -17,6 +18,7 @@ export interface RegistrationRequest {
 }
 
 export interface RegistrationResponse {
+  account_type?: AccountType | null;
   email: string;
   verification_required: boolean;
   expires_in_seconds: number;

@@ -1,3 +1,4 @@
+import { universityAccountType } from "./universityEmail";
 import { VerificationAddress } from "./VerificationAddress";
 import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useState } from "react";
@@ -80,6 +81,7 @@ export function VerifyEmailPage() {
 
   async function resend() {
     if (busy || waiting || !address) return;
+    if (!universityAccountType(email)) { setError(t("auth.emailHint")); return; }
     setError("");
     setUnavailable(false);
     setThrottled(false);
@@ -139,7 +141,10 @@ export function VerifyEmailPage() {
             </button>
             {!unavailable && <button type="button" className="secondary-button existing-code-button" disabled={busy}
               onClick={event => {
-                if (event.currentTarget.form?.reportValidity() && address) { setError(""); setEnterCode(true); }
+                if (!event.currentTarget.form?.reportValidity()) return;
+                if (!universityAccountType(email)) { setError(t("auth.emailHint")); return; }
+                setError("");
+                setEnterCode(true);
               }}>{t("auth.haveCode")}</button>}
           </form>
         ) : (

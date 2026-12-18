@@ -98,3 +98,5 @@ Updated: 2026-11-15. Read current source before relying on historical UI descrip
 2026-12-18 · [INKFIG-ERASURE-1218](../collaboration/tasks/INKFIG-ERASURE-1218.md) Reserve moderation wording for actual moderation. Missing submission media can also mean end-of-event cleanup.
 
 2026-12-18 · [INKFIG-SHORT-SEARCH-1218](../collaboration/tasks/INKFIG-SHORT-SEARCH-1218.md) Use the backend’s short-query support without changing the 200 ms autocomplete delay or three-character history minimum. User Management keeps its 500 ms debounce.
+
+2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Derive account type from the existing primary address to avoid drift and classify current accounts without rewriting records. Teacher is a domain label, not a verified job title.

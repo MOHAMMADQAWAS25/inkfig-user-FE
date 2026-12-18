@@ -144,7 +144,7 @@ export function PasswordResetPage() {
         ) : stage === "email" ? (
           <form className="form-stack" onSubmit={event => { event.preventDefault(); void sendCode(destination); }}>
             <p className="muted-text">{t("auth.resetInstructions")}</p>
-            <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" readOnly={isSubmitting} value={email} onChange={(event) => { setEmail(event.target.value); setUnavailable(false); setError(""); }} /></label>
+            <label><span>{t("auth.email")}</span><input required autoComplete="email" dir="ltr" type="email" maxLength={254} readOnly={isSubmitting} value={email} onChange={(event) => { setEmail(event.target.value); setUnavailable(false); setError(""); }} /></label>
             <ResetDestinationFields value={destination} onChange={setDestination} disabled={isSubmitting} />
             {unavailable && <RecoveryNotice flow="reset" email={address} />}
             {error && <p className="form-message error-message" role="alert">{error}</p>}

@@ -1,9 +1,10 @@
+import { isStudent } from "../auth/universityEmail";
 import { LoadError } from "../layout/LoadError";
 import { IMAGE_PICKER_ACCEPT, isConvertibleImage, normalizeUploadImage } from "../../lib/normalizeUploadImage";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import type { ChangeEvent, FormEvent } from "react";
-import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CloudUpload, FileText, Image, ImagePlus, Link2, Plus, Trash2, Type, Video, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -27,6 +28,15 @@ import type { VideoEditFrameMessage } from "./videoEditFrames.worker";
 export function UploadWorkPage() {
  const location = useLocation();
  const {session} = useAuth();
+ const {language,t} = useI18n();
+ const exhibition = new URLSearchParams(location.search).get("exhibition");
+ if (session && exhibition && !isStudent(session)) {
+   return <main className="upload-page app-page-with-sidebar"><AppSidebar/>
+     <section className="form-stack"><h1>{t("exhibitions.studentsOnly")}</h1>
+       <Link to={`/${language}/exhibition/${encodeURIComponent(exhibition)}`}>{t("exhibitions.backToExhibition")}</Link>
+     </section>
+   </main>;
+ }
  return <UploadForm key={JSON.stringify([session?.userId, location.search])}/>;
 }
 

@@ -29,7 +29,7 @@ vi.mock("../src/api/httpClient", async importOriginal => ({
 const locale = vi.hoisted(() => ({ current: "en" }));
 const viewer = vi.hoisted(() => ({ canParticipate: false }));
 vi.mock("../src/i18n/I18nProvider",()=>({useI18n:()=>({language:locale.current,t:(key:keyof typeof translations.en)=>translations.en[key]})}));
-vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"student",permissions:["works.upload","works.like","works.save", ...(viewer.canParticipate ? ["exhibitions.participate"] : [])],fullName:"Viewer",email:"viewer@example.com"},signOut:vi.fn()})}));
+vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",role:"student",permissions:["works.upload","works.like","works.save", ...(viewer.canParticipate ? ["exhibitions.participate"] : [])],fullName:"Viewer",email:"12345678@students.hebron.edu"},signOut:vi.fn()})}));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>undefined}));
 vi.mock("../src/features/reports/useReportCount",()=>({useReportCount:()=>undefined}));
 vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:vi.fn().mockResolvedValue({items:[],unread_count:0,next_cursor:null}),getUnreadNotificationCount:vi.fn().mockResolvedValue({unread_count:0}),notificationTarget:()=>"/en/exhibition",getWebSocketTicket:vi.fn().mockRejectedValue(new Error("offline")),markNotificationsRead:vi.fn()}));

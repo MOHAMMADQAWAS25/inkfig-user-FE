@@ -13,10 +13,9 @@ import { DateOfBirthField, latestBirthDate } from "./DateOfBirthField";
 import { PasswordField } from "./PasswordField";
 import { registerUser } from "./registrationApi";
 import type { Gender, RegistrationRequest } from "./registrationApi";
+import { universityAccountType } from "./universityEmail";
 import { ThemedSelect } from "../../components/ThemedSelect";
 
-const STUDENT_EMAIL = /^\d{8}@students\.hebron\.edu$/i;
-const STAFF_EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@hebron\.edu$/i;
 const PHONE_NUMBER = /^[0-9]{10}$/;
 
 const initialForm: RegistrationRequest = {
@@ -53,12 +52,14 @@ export function SignupPage() {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
+  const accountType = universityAccountType(form.email);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setInvalidField(null);
     const email = form.email.trim().toLowerCase();
-    if (!STUDENT_EMAIL.test(email) && !STAFF_EMAIL.test(email)) {
+    if (!accountType) {
       fieldError("email", t("auth.invalidHebronEmail"));
       return;
     }
@@ -123,8 +124,8 @@ export function SignupPage() {
               <div className="signup-section-fields">
                 <label className="signup-email-field">
                   <span>{t("auth.email")}</span>
-                  <input required autoComplete="email" aria-invalid={!!error && invalidField === "email"} aria-describedby="signup-email-hint" aria-errormessage={error && invalidField === "email" ? "signup-field-error" : undefined} dir="ltr" name="email" type="email" value={form.email} onChange={(event) => updateField("email", event.target.value)} />
-                  <small id="signup-email-hint">{t("auth.emailHint")}</small>
+                  <input required autoComplete="email" aria-invalid={!!error && invalidField === "email"} aria-describedby="signup-email-hint" aria-errormessage={error && invalidField === "email" ? "signup-field-error" : undefined} dir="ltr" name="email" type="email" maxLength={254} value={form.email} onChange={(event) => updateField("email", event.target.value)} />
+                  <small id="signup-email-hint">{accountType ? t(accountType === "student" ? "auth.studentAccount" : "auth.teacherSignup") : t("auth.emailHint")}</small>
                   {hint("email")}
                 </label>
                 <PasswordField autoComplete="new-password" label={t("auth.password")} name="password" value={form.password} onChange={(value) => updateField("password", value)} />

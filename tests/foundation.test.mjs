@@ -161,7 +161,9 @@ test("provides localized signup with every required field", () => {
   for (const field of ["email", "full_name", "phone_number", "gender", "date_of_birth", "password", "password_confirmation"]) {
     assert.match(`${signup}\n${passwordField}\n${dateOfBirthField}`, new RegExp(`name=["']?${field}["']?`));
   }
-  assert.match(signup, /students\\\.hebron\\\.edu/);
+  assert.match(signup, /universityAccountType\(form\.email\)/);
+  const universityEmail = readFileSync(new URL("../src/features/auth/universityEmail.ts", import.meta.url), "utf8");
+  assert.match(universityEmail, /students\\\.hebron\\\.edu/);
   assert.match(signup, /PHONE_NUMBER = \/\^\[0-9\]\{10\}\$\//);
   assert.match(registrationApi, /\/auth\/signup/);
 });

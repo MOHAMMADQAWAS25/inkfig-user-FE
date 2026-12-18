@@ -9,8 +9,8 @@ import { ExhibitionBackButton } from "./ExhibitionBackButton";
 import { ExhibitionNavbar } from "./ExhibitionNavbar";
 import { useExhibitionCounts } from "./useExhibitionCounts";
 
-export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, registrationOpen, available, started, busy, onEdit, onDelete, pendingDetails, mobileHeading, backToGallery = false }: {
-  id: string; manage: boolean; signedIn: boolean; canParticipate?: boolean; registrationOpen?: boolean; available?: boolean;
+export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, showSubmissions = canParticipate, registrationOpen, available, started, busy, onEdit, onDelete, pendingDetails, mobileHeading, backToGallery = false }: {
+  id: string; manage: boolean; signedIn: boolean; canParticipate?: boolean; showSubmissions?: boolean; registrationOpen?: boolean; available?: boolean;
   started: boolean; busy?: boolean; onEdit?: () => void; onDelete?: () => void; backToGallery?: boolean; pendingDetails?: boolean; mobileHeading?: ReactNode;
 }) {
   const { language, t } = useI18n();
@@ -52,14 +52,16 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, regist
     </a>}
     {!backToGallery && <>
     {manage && <Link to={`/${language}/exhibition/${id}/review`}>{mobileHeading && <ListChecks size={17} aria-hidden="true"/>}{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
-    {(!signedIn || canParticipate) && <>
+    {(!signedIn || showSubmissions) && <>
     <Link onClick={signedIn ? undefined : guestLink("submissions")} to={signedIn ? `/${language}/exhibition/${id}/submissions` : `/${language}/login`}><Images size={17} aria-hidden="true"/>{t("exhibitions.mySubmissions")}</Link>
     </>}
     {!pendingDetails && (!registrationOpen
       ? <span className="exhibition-participation-status" role="status">{mobileHeading && <Lock size={15} aria-hidden="true"/>}{t("exhibitions.closed")}</span>
       : !signedIn
         ? <button className="primary-button" type="button" onClick={()=>askGuest("participate")}>{participateLabel}</button>
-        : canParticipate && (available
+        : showSubmissions && !canParticipate
+          ? <span className="exhibition-participation-status" role="status">{t("exhibitions.studentsOnly")}</span>
+          : canParticipate && (available
           ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}>{participateLabel}</Link>
           : <button type="button" disabled>{participateLabel}</button>))}
     {!onDelete && manage && onEdit && <button className="primary-button" disabled={busy} onClick={onEdit}><Pencil size={17} aria-hidden="true"/>{t("exhibitions.edit")}</button>}

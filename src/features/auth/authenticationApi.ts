@@ -1,6 +1,8 @@
+import type { AccountType } from "../../shared/types";
 import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 
 export interface AuthenticationResponse {
+  account_type?: AccountType | null;
   show_backup_email_prompt?: boolean;
   expires_in: number;
   user_id: string;

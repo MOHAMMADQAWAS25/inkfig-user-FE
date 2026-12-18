@@ -1,3 +1,4 @@
+import { isStudent } from "../auth/universityEmail";
 import { guestLink } from "../auth/GuestSignInDialog";
 import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -201,7 +202,7 @@ export function HomeTypographyHero() {
   const date = useMemo(() => new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "long", timeZone: "Asia/Hebron" }), [language]);
   const open = Boolean(exhibit && isParticipationOpen(exhibit, now));
   const userId = session?.userId;
-  const checkEligibility = Boolean(userId && open && session?.permissions.includes("exhibitions.participate"));
+  const checkEligibility = Boolean(userId && open && isStudent(session) && session?.permissions.includes("exhibitions.participate"));
   const restrictionRevision = useRestrictionRevision("participation", exhibit?.exhibition_id);
   const { data: eligible } = useQuery({
     queryKey: ["home-banner-eligibility", userId, exhibit?.exhibition_id, restrictionRevision],

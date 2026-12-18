@@ -1,3 +1,4 @@
+import { isStudent } from "../auth/universityEmail";
 import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { BlockDuration, Deadline, type Duration } from "../admin/BlockDuration";
 import { WebMatchBadge, WebMatchDetails } from "./WebMatch";
@@ -139,7 +140,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const personalRevision = manage ? 0 : restrictionRevision;
   const lastList = useRef("");
   const listKey = JSON.stringify([exhibitionId, session?.userId, queue, filter, language]);
-  const checkParticipation = authorized && !manage && exhibition?.exhibition_id === exhibitionId
+  const student = isStudent(session);
+  const checkParticipation = authorized && student && !manage && exhibition?.exhibition_id === exhibitionId
     && exhibition.participation_open;
   useEffect(() => {
     setEligibility("unavailable");
@@ -358,7 +360,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   if (!authorized) return <Navigate replace to={`/${language}/exhibition/${exhibitionId}`}/>;
   return <main ref={submissionsSurface} className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? " exhibition-review-page" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
     <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong>
-      {!manage && (checkParticipation && eligibility === "eligible"
+      {!manage && student && (checkParticipation && eligibility === "eligible"
         ? <Link className="primary-button" to={`/${language}/upload?exhibition=${exhibitionId}`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link>
         : <button type="button" disabled><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</button>)}
     </ExhibitionNavbar>

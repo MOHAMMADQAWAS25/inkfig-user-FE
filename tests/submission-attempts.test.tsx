@@ -7,8 +7,9 @@ import { UploadWorkPage } from "../src/features/works/UploadWorkPage";
 import { SubmissionAttempts, changedMetadata } from "../src/features/exhibitions/SubmissionAttempts";
 import * as api from "../src/features/exhibitions/exhibitionApi";
 
+const account = vi.hoisted(() => ({email:"12345678@students.hebron.edu"}));
 vi.mock("../src/features/auth/AuthContext", () => ({
-  useAuth:()=>({session:{userId:"me",permissions:["works.upload","exhibitions.participate"]}})
+  useAuth:()=>({session:{userId:"me",email:account.email,permissions:["works.upload","exhibitions.participate"]}})
 }));
 vi.mock("../src/features/navigation/AppSidebar",()=>({AppSidebar:()=>null}));
 vi.mock("../src/features/works/worksApi",async imp=>({
@@ -17,13 +18,13 @@ vi.mock("../src/features/works/worksApi",async imp=>({
 }));
 const original={title:"My picture",description:"My description",type_id:"art",links:[{url:"https://example.com/",label:"Site"}]};
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({
-  getEligibleExhibitions:async()=>({items:[{name:"Winter",exhibition_id:"show"}]}),
+  getEligibleExhibitions:vi.fn(async()=>({items:[{name:"Winter",exhibition_id:"show"}]})),
   getAttempts:vi.fn(async()=>[{submission_id:"a",attempt_number:1,status:"rejected",allow_resubmission:true,rejection_reason:"Fix the title",reviewer_name:"Reviewer",created_at:"2026-12-13"}]),
   getSubmissionArtwork:vi.fn(async (_:string,id:string)=>({...original,title:id==="a"?original.title:"Updated",image_url:"/test.jpg",work_id:id})),
   resubmitOriginal:vi.fn(async()=>({submission_id:"b"}))
 }));
 vi.mock("../src/features/layout/ActionSuccessFeedback",()=>({showActionSuccess:vi.fn()}));
-afterEach(()=>{cleanup();vi.clearAllMocks();sessionStorage.clear();});
+afterEach(()=>{account.email="12345678@students.hebron.edu";cleanup();vi.clearAllMocks();sessionStorage.clear();});
 
 it("requires more than whitespace and recognizes category and link edits",()=>{
   expect(changedMetadata(original,{...original,title:" My picture "})).toBe(false);
@@ -108,5 +109,14 @@ it("does not open the retry form from a direct link when denied",async()=>{
   render(<MemoryRouter initialEntries={["/en/upload?exhibition=show&resubmit=a"]}><I18nProvider><UploadWorkPage/></I18nProvider></MemoryRouter>);
   await screen.findByText("Resubmission not allowed");
   expect(screen.queryByRole("button",{name:"Resubmit"})).toBeNull();
+  expect(api.resubmitOriginal).not.toHaveBeenCalled();
+});
+
+it.each(["", "&resubmit=a"])("stops teacher entry on direct upload links %s", suffix => {
+  account.email="teacher@hebron.edu";
+  render(<MemoryRouter initialEntries={["/en/upload?exhibition=show"+suffix]}><I18nProvider><UploadWorkPage/></I18nProvider></MemoryRouter>);
+  expect(screen.getByRole("heading").textContent).toContain("Only students");
+  expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
+  expect(api.getAttempts).not.toHaveBeenCalled();
   expect(api.resubmitOriginal).not.toHaveBeenCalled();
 });

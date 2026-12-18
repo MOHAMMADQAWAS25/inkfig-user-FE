@@ -39,13 +39,15 @@ export function LoginPage() {
       setShowBackupPrompt(response.show_backup_email_prompt === true);
       setSession({
         email: response.email,
+        accountType: response.account_type,
         fullName: response.full_name,
         permissions: response.permissions,
         role: response.role,
         userId: response.user_id,
       });
     } catch (requestError) {
-      if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
+      if (requestError instanceof ApiError && requestError.status === 422 && password.length >= 8 && password.length <= 128) setError(t("auth.emailHint"));
+      else if (requestError instanceof ApiError && requestError.status === 423) setError(t("auth.adminSuspended"));
       else if (requestError instanceof ApiError && requestError.status === 403) setNeedsVerification(true);
       else setError(describeFormError(requestError, t, t("auth.invalidCredentials")));
     } finally {
@@ -64,7 +66,7 @@ export function LoginPage() {
         <form className="form-stack" onSubmit={submit}>
           <label>
             <span>{t("auth.email")}</span>
-            <input required autoComplete="email" dir="ltr" name="email" type="email" value={email} readOnly={isSubmitting} onChange={(event) => { setEmail(event.target.value); setNeedsVerification(false); setError(""); }} />
+            <input required autoComplete="email" dir="ltr" name="email" type="email" maxLength={254} value={email} readOnly={isSubmitting} onChange={(event) => { setEmail(event.target.value); setNeedsVerification(false); setError(""); }} />
           </label>
           <PasswordField autoComplete="current-password" label={t("auth.password")} name="password" value={password} onChange={value => { setPassword(value); setNeedsVerification(false); setError(""); }} />
           <Link className="forgot-password-link" state={{ email: email.trim() }} to={`/${language}/reset-password`}>{t("auth.forgotPassword")}</Link>

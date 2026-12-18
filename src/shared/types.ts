@@ -9,7 +9,10 @@ export interface ApiErrorBody {
   detail?: unknown;
 }
 
+export type AccountType = "student" | "teacher";
+
 export interface AuthSession {
+  accountType?: AccountType | null;
   email: string;
   fullName: string;
   permissions: string[];

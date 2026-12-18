@@ -25,11 +25,11 @@ vi.mock("../src/features/admin/administrationApi", () => ({
   getRestrictions:vi.fn(), setRestriction:vi.fn(), setManagedUserStatus:vi.fn(),
 }));
 
-const state = vi.hoisted(() => ({ role: "user" as string, language: "en" as "en" | "ar", pending:0, withdrawals:0 }));
+const state = vi.hoisted(() => ({ role: "user" as string, email: "12345678@students.hebron.edu", language: "en" as "en" | "ar", pending:0, withdrawals:0 }));
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
-    session: state.role === "guest" ? null : { userId: "me", role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload","works.edit_own"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage"] : [])] },
+    session: state.role === "guest" ? null : { userId: "me", email: state.email, role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload","works.edit_own"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage"] : [])] },
   }),
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({
@@ -99,6 +99,7 @@ function view(path = "/en/exhibition/event") {
 beforeEach(() => {
   vi.clearAllMocks();
   state.role = "user";
+  state.email = "12345678@students.hebron.edu";
   state.language = "en";
   state.pending = 0;
   state.withdrawals = 0;
@@ -1317,4 +1318,13 @@ it("closes a stale editor in submission details when a reviewer approves before 
   expect(screen.queryByRole("button",{name:/Artwork actions/})).toBeNull();
   expect(screen.queryByText("Late edit")).toBeNull();
   expect(api.getSubmissionArtwork).toHaveBeenCalledTimes(1);
+});
+
+it("keeps history accessible to teachers but hides participation and skips eligibility", async () => {
+  state.email = "faculty@hebron.edu";
+  view();
+  await screen.findByText(translations.en["exhibitions.studentsOnly"]);
+  expect(screen.getByRole("link", { name: "My submissions" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Participate" })).toBeNull();
+  expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
 });

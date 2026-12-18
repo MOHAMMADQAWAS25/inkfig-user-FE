@@ -1,3 +1,4 @@
+import { isBackupEmail } from "../auth/universityEmail";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { describeActionError } from "../../api/describeActionError";
 import { useConfirmAction } from "../layout/useConfirmAction";
@@ -43,7 +44,7 @@ export function BackupEmailSettings({ profile, onSaved }: { profile: ProfileSett
     setError("");
     if (!password) { setError(t("backup.passwordRequired")); return; }
     if (address !== repeated) { setError(t("backup.mismatch")); return; }
-    if (address && !/^[a-z0-9][a-z0-9.]{0,63}@gmail\.com$/.test(address)) { setError(t("backup.invalid")); return; }
+    if (address && (!isBackupEmail(email) || !isBackupEmail(confirmation))) { setError(t("backup.invalid")); return; }
     if (!address && profile.backup_email) { requestRemoval(); return; }
     setBusy(true);
     try {

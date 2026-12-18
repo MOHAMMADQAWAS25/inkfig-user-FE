@@ -1,8 +1,10 @@
+import type { AccountType } from "../../shared/types";
 import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 
 export type Gender = "female" | "male";
 
 export interface ProfileSettings {
+  account_type?: AccountType | null;
   email: string;
   backup_email?: string | null;
   full_name: string;
@@ -16,7 +18,7 @@ export async function loadProfileSettings(): Promise<ProfileSettings> {
   return (await requestJson<ProfileSettings>(userApiBaseUrl, "GET", "/settings/profile")).data;
 }
 
-export async function saveProfileSettings(profile: Omit<ProfileSettings, "email" | "is_active" | "backup_email">): Promise<ProfileSettings> {
+export async function saveProfileSettings(profile: Omit<ProfileSettings, "account_type" | "email" | "is_active" | "backup_email">): Promise<ProfileSettings> {
   return (await requestJson<ProfileSettings>(userApiBaseUrl, "PUT", "/settings/profile", { body: profile })).data;
 }
 

@@ -1,3 +1,4 @@
+import { universityAccountType } from "../auth/universityEmail";
 import { LoadError } from "../layout/LoadError";
 import { describeFormError } from "../../api/describeActionError";
 import { describeActionError } from "../../api/describeActionError";
@@ -37,6 +38,7 @@ export function SettingsPage() {
   const { session, setSession, signOut } = useAuth();
   const [section, setSection] = useState<Section>(() => searchParams.get("section") === "security" ? "security" : "profile");
   const [profile, setProfile] = useState(blankProfile);
+  const accountType = profile.account_type === undefined ? universityAccountType(profile.email) : profile.account_type;
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [resetDestination, setResetDestination] = useState<ResetDestination>();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -237,7 +239,8 @@ export function SettingsPage() {
       {error && !resetOpen && <p className="settings-alert error" role="alert">{error}</p>}
       {section==="security"&&!loadFailed&&(profileLoaded?<BackupEmailSettings profile={profile} onSaved={setProfile}/>:<p role="status">{t("backup.loading")}</p>)}
       {section==="profile"&&profileLoaded&&<form onSubmit={submitProfile}><h2>{t("settings.editProfile")}</h2><p>{t("settings.profileDescription")}</p>
-        <label><span>{t("auth.email")}</span><input disabled dir="ltr" value={profile.email}/><small>{t("settings.emailLocked")}</small></label>
+        <label><span>{t("auth.email")}</span><input disabled dir="ltr" value={profile.email}/><small>{t("settings.emailLocked")}</small>
+          {accountType && <small>{t(accountType === "student" ? "auth.studentAccount" : "auth.teacherAccount")}</small>}</label>
         <label><span>{t("auth.fullName")}</span><input required minLength={3} maxLength={60} value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label>
         <label><span>{t("auth.phoneNumber")}</span><input required dir="ltr" inputMode="numeric" maxLength={10} minLength={10} pattern="[0-9]{10}" value={profile.phone_number} onChange={e=>setProfile({...profile,phone_number:e.target.value.replace(/\D/g,"")})}/></label>
         <label><span>{t("auth.gender")}</span><select value={profile.gender} onChange={e=>setProfile({...profile,gender:e.target.value as ProfileSettings["gender"]})}><option value="female">{t("auth.genderFemale")}</option><option value="male">{t("auth.genderMale")}</option></select></label>

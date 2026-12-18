@@ -112,7 +112,7 @@ function loadSession(): AuthSession | null {
       permissions.push("works.edit_own", "works.delete_own");
     }
     const session = sessionWithCurrentAccess({
-      email: stored.email, fullName: stored.fullName, permissions,
+      email: stored.email, accountType: stored.accountType, fullName: stored.fullName, permissions,
       role: stored.role, userId: stored.userId,
     });
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
