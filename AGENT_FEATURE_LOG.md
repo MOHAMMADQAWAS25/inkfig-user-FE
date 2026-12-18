@@ -23598,3 +23598,16 @@ Verification: Full tests and build before push.
 Deployment: Existing main workflow.
 Git: Routine main fix.
 Notes: Restores the previous labeled width.
+
+## Arabic banner label readability
+Request: Enlarge Arabic labels across all banner slides.
+Changes: Shared RTL eyebrow typography with responsive sizes, stronger weight and spacing.
+Repositories: inkfig-user-FE.
+Files: homeTypographyHero.css.
+API/Database: No migration required.
+Permissions and scope: Arabic homepage banners.
+Frontend: Both main and exhibition slides share the selector.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Routine main fix.
+Notes: Responsive mobile type sizing.

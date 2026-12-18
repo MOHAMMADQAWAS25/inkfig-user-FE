@@ -500,3 +500,16 @@
   .home-hero-slides[data-layout] .home-typography-cta { font-size: 12px; padding-inline: 6px; }
   .home-hero-slides[data-layout] .home-exhibition-copy p { font-size: 12px; gap: 4px; }
 }
+
+/* Arabic labels need more visual weight at the same banner scale. */
+.home-hero-slides:dir(rtl) .hero-eyebrow {
+  font-family: 'Noto Sans Arabic', Tahoma, system-ui, sans-serif;
+  font-size: clamp(18px, 1.3vw, 22px);
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: normal;
+  gap: clamp(12px, 1vw, 18px);
+}
+@media (max-width: 767px) {
+  .home-hero-slides:dir(rtl) .hero-eyebrow { font-size: clamp(12px, 3vw, 15px); gap: 10px; }
+}
