@@ -23377,6 +23377,19 @@ Mirror the physical carousel positions and map horizontal gestures to the readin
 ### Repositories and files
 
 inkfig-user-FE. ProfilePager.tsx and useProfileSwipe.ts.
+## 2026-12-18 - Move home banner arrows to the sides
+
+### Request
+
+Remove the play and pause control. Place bare arrows on both sides with a subtle hover enlargement outside phone layouts.
+
+### Changes
+
+Previous and Next align to the logical edges of the banner. The dots retain their bottom positions. Automatic rotation, keyboard navigation, swiping, and reduced-motion behavior remain available.
+
+### Repositories and files
+
+inkfig-user-FE. HomeTypographyHero.tsx, homeTypographyHero.css, and gallery-interactions.test.tsx.
 
 ### API and database
 
@@ -23567,3 +23580,8 @@ Independent checkout with main as the integration target. Skip the duplicate CI 
 
 ### Notes
 Use the backend’s short-query support without changing the 200 ms autocomplete delay or three-character history minimum. User Management keeps its 500 ms debounce.
+Chrome verified arrow placement and navigation across four viewport sizes in English and Arabic. Production build and frontend suites run before publication.
+
+### Deployment and Git
+
+fix/banner-side-arrows. Branch publication, with main deployment pending.

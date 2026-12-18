@@ -283,7 +283,7 @@ describe("home and panel interactions",()=>{
     fireEvent.click(screen.getByRole("img",{name:"Photo 3, artwork by Artist"}));
     expect(screen.getByTestId("route").textContent).toBe("/en/artwork/3");
   });
-  it("pauses, resumes at six seconds, and ignores vertical touch scrolling",async()=>{
+  it("keeps automatic rotation and touch scrolling without a play or pause button",async()=>{
     const date = (offset: number) => new Date(Date.now() + offset).toISOString();
     vi.mocked(listExhibitions).mockResolvedValueOnce({items: [{
       exhibition_id: "test", name: "Spring", description: "", creator_user_id: "artist",
@@ -291,15 +291,17 @@ describe("home and panel interactions",()=>{
       participation_closes_at: date(60000), participation_open: true, banner_url: null,
     }], next_cursor: null});
     render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>, { wrapper: GalleryQueryProvider });
-    const pause = await screen.findByRole("button", {name:"Pause automatic rotation"});
+    await screen.findByRole("button", {name:"Next banner"});
+    expect(screen.queryByRole("button", {name:/automatic rotation/})).toBeNull();
     const hero = document.querySelector(".home-hero-slides")!;
     const slide = hero.querySelector(".home-exhibition-slide")!;
     vi.useFakeTimers({toFake:["setInterval","clearInterval"]});
     try {
-      fireEvent.click(pause);
+      const explore = screen.getByRole("button", {name:/explore artwork/i});
+      fireEvent.focus(explore);
       act(()=>vi.advanceTimersByTime(12000));
       expect(slide.getAttribute("data-active")).toBe("false");
-      fireEvent.click(screen.getByRole("button",{name:"Resume automatic rotation"}));
+      fireEvent.blur(explore);
       act(()=>vi.advanceTimersByTime(5999));
       expect(slide.getAttribute("data-active")).toBe("false");
       act(()=>vi.advanceTimersByTime(1));
