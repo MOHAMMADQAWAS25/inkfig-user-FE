@@ -23491,3 +23491,41 @@ Chrome verified the scoped CSS and clear action at phone and desktop widths in E
 ### Deployment and Git
 
 fix/admin-search-clear. Deployment pending main integration.
+
+## INKFIG-ERASURE-1218 · 2026-12-18
+
+### Request
+Complete permanent deletion of artwork files and clean up old R2 copies.
+
+### Changes
+Explain permanent loss of exhibition-only artwork, logo and banner, including approved submissions, in both locales. Show a neutral message for unavailable artwork.
+
+### Repositories
+inkfig-main-system and inkfig-user-FE.
+
+### Files
+src/i18n/resources.ts and tests/exhibitions.test.tsx
+
+### API
+Existing deletion endpoints and unavailable-media marker are unchanged. No client storage operations.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Existing permissions remain in force. Preserve active references, legacy independent posts and approved works hidden by blocks.
+
+### Frontend
+English and Arabic exhibition deletion warnings and missing-media messages.
+
+### Verification
+131 Node and 782 Vitest tests passed. Production build passed with bundle-size warning.
+
+### Deployment
+Direct Cloudflare release after push. Check live asset against dist.
+
+### Git
+Independent checkout based on main. Direct release with CI skipped to avoid a duplicate deployment.
+
+### Notes
+Verified encrypted local backup before cleanup. No Supabase Storage deletions.

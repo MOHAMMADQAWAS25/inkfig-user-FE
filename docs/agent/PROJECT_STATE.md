@@ -278,3 +278,5 @@ Do not run manual migrations/deployments or production fixtures without explicit
 - The [shared gallery search](../collaboration/tasks/INKFIG-SHARED-GALLERY-SEARCH-001.md) is live on Cloudflare.
 
 2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). Account verification is available in System Administration. User migration 033 precedes the API and web release.
+
+2026-12-18 · [INKFIG-ERASURE-1218](../collaboration/tasks/INKFIG-ERASURE-1218.md) Explain permanent loss of exhibition-only artwork, logo and banner, including approved submissions, in both locales. Show a neutral message for unavailable artwork.

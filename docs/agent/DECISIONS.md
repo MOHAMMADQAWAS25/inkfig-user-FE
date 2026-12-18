@@ -92,3 +92,5 @@ Updated: 2026-11-15. Read current source before relying on historical UI descrip
   current files supersede whole historical-log rereads. Existing log remains append-only.
 
 2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). Manual verification is an exception for independently confirmed email ownership. The current users.verify grant and system_administrator role are both required. Signup codes remain the default.
+
+2026-12-18 · [INKFIG-ERASURE-1218](../collaboration/tasks/INKFIG-ERASURE-1218.md) Reserve moderation wording for actual moderation. Missing submission media can also mean end-of-event cleanup.

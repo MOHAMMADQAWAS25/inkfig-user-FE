@@ -119,3 +119,5 @@ No prototype/fixture is live integration. Search Console and physical-device gap
 explicit in PROJECT_STATE; never claim universal deployment correctness from a build.
 
 2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). Open the user row shield for details. Resend uses normal code limits. A manual confirmation activates only a pending signup and invalidates outstanding codes. Failed notice delivery is reported separately.
+
+2026-12-18 · [INKFIG-ERASURE-1218](../collaboration/tasks/INKFIG-ERASURE-1218.md) A withdrawal request protects approved media. A completed removal becomes eligible after the exhibition ends. Deleting the exhibition also removes its exclusive approved media.
