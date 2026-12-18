@@ -417,7 +417,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               <div className="review-statuses">
                 <span className={`exhibition-status ${item.action?.endsWith("rejected") ? "rejected" : item.action?.endsWith("approved") ? "approved" : item.status}`}>{decisionLabel(item)}</span>
                 {queue === "manage" && attemptBadge(item)}
-                {item.action && <div className="review-byline"><bdi>{item.actor_name}</bdi>{submittedAt(item)}</div>}
+                {item.action && <div className="review-byline"><span><span className="review-byline-label">{t("exhibitions.decidedBy")} </span><bdi>{item.actor_name}</bdi></span>{submittedAt(item)}</div>}
                 {item.withdrawal_status === "pending" && <small className="exhibition-withdrawal-badge"><Clock3 size={14}/>{t("exhibitions.status.deletionPending")}</small>}
               </div>
               <div className="review-warnings">

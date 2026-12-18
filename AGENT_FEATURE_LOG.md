@@ -23241,3 +23241,49 @@ Frontend deployment follows the main branch push.
 ### Git
 
 fix/mobile-exhibition-review to main.
+
+## 2026-12-18 - Align mobile cards across exhibition review queues
+
+### Request
+
+Use the approved History card layout throughout phone-sized exhibition review queues.
+
+### Changes
+
+Keep the artwork identity at the top, allow status and warning badges to wrap, and place reasons and the localized reviewer/date footer on separate lines. Group blocked participant identity and reason using the same spacing.
+
+### Repositories
+
+inkfig-user-FE.
+
+### Files
+
+MyExhibitionSubmissionsPage.tsx and mySubmissionRows.css.
+
+### API
+
+No changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Existing moderation decisions, menus, and permissions are preserved. Layout applies to the admin review page at widths through 720px.
+
+### Frontend
+
+Uses existing status colors, theme tokens, and the Reviewed by translation. Pending and deletion request actions remain available where applicable.
+
+### Verification
+
+Chrome checked all three queues at 320, 390, 720, and 1440px in light and dark with both reading directions. Production build and frontend suites run before push.
+
+### Deployment
+
+Frontend deployment follows the main branch push.
+
+### Git
+
+fix/mobile-review-card-style to main.
