@@ -134,7 +134,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   }
   function executeSearch(value:string,account:ProfileSearchResult|null){
     const keywords = artworkQuery(value, account);
-    if (keywords && (keywords.length < 3 || keywords.length > 60)) return;
+    if (keywords.length > 60) return;
     blurMobileSearch();
     const query=value.trim();const next=new URLSearchParams(initialParams);
     history.record(query,account);setHistoryOpen(false);setHistoryIndex(-1);setSearchQuery(query);

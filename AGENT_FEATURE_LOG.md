@@ -23465,3 +23465,21 @@ Follow-up to 6dd794b on main.
 
 ### Notes
 A future build with more than 81 fingerprinted assets will need additional rule consolidation.
+
+## 2026-12-18 - Search InkFig from one character
+
+### Request
+
+Allow InkFig search fields to respond from one non-space character.
+
+### Changes
+
+Home artwork search accepts one character. User Management starts filtering after the existing typing delay. Find people already accepts one character. Search history and shared suggestion eligibility retain their existing thresholds.
+
+### Verification
+
+Production build and all 913 tests passed. Chrome verified one-, two-, and three-character requests for artwork and users in English and Arabic.
+
+### Deployment and Git
+
+fix/single-character-search. No migration required. Deploy inkfig-main-system and inkfig-user-system before inkfig-user-FE.

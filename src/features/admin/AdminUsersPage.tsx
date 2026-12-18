@@ -51,7 +51,7 @@ export function AdminUsersPage(){
  const assignableRoles: readonly AuthSession["role"][] = manageableRoles.filter(role => role !== "viewer");
  const canManageUser = (user: ManagedUser) => Boolean(session && user.user_id !== session.userId &&
    (session.role === "system_administrator" || (session.role === "admin" && lowerRoles.includes(user.role))));
- const directory=useQuery<ManagedUserPage>({queryKey:["admin-users",scope,page],enabled:canRead && (settledQuery.length === 0 || settledQuery.length >= 3),placeholderData:previous=>previous,
+ const directory=useQuery<ManagedUserPage>({queryKey:["admin-users",scope,page],enabled:canRead,placeholderData:previous=>previous,
    queryFn:({signal})=>getManagedUsersPage((page-1)*PAGE_SIZE,{limit:PAGE_SIZE,query:settledQuery,role:roleFilter==="all"?undefined:roleFilter,isActive:statusFilter==="all"?undefined:statusFilter==="active"},signal),retry:false});
  const users=directory.data?.items??[];const visibleUsers=users;
  const total=directory.data?.total??0;const summary=directory.data?.summary??{total:0,active:0,administrators:0};

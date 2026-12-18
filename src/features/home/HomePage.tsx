@@ -68,10 +68,10 @@ export function HomePage() {
   const galleryFeedRef = useRef<HTMLElement>(null);
   const interactionRequests = useRef(new Set<string>());
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
-  useWheelGlide(galleryFeedRef, { enabled: !artistId && normalizedArtworkSearch.length < 3 });
+  useWheelGlide(galleryFeedRef, { enabled: !artistId && normalizedArtworkSearch.length === 0 });
   const feed = useInfiniteFeed({
     category: activeCategory === "all" ? undefined : activeCategory,
-    search: normalizedArtworkSearch.length >= 3 && normalizedArtworkSearch.length <= 60 ? normalizedArtworkSearch : undefined,
+    search: normalizedArtworkSearch.length >= 1 && normalizedArtworkSearch.length <= 60 ? normalizedArtworkSearch : undefined,
     ownerId: artistId ?? undefined,
     viewer: feedViewer(session),
   });
@@ -181,7 +181,7 @@ export function HomePage() {
         <div className="home-feed-results">
           <Feed key={feed.cacheKey} restoreScroll={false} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
             error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
-            emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
+            emptyMessage={normalizedArtworkSearch.length>=1 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
             prioritizeFirstRow stableViewportHeight={mobile} renderItem={renderCard} />
         </div>
 
