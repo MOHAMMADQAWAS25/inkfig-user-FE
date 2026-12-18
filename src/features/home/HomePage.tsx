@@ -63,15 +63,16 @@ export function HomePage() {
   }, [missingCategory, searchParams, setSearchParams]);
   const artistId = searchParams.get("artist");
   const submittedAccount = artistId ? { full_name: searchParams.get("artistName") ?? "" } : null;
-  const normalizedArtworkSearch = artworkQuery(searchParams.get("q") ?? "", submittedAccount);
+  const keywords = artworkQuery(searchParams.get("q") ?? "", submittedAccount);
+  const search = keywords && keywords.length <= 60 ? keywords : undefined;
   const profileMenuRef = useRef<HTMLDetailsElement>(null);
   const galleryFeedRef = useRef<HTMLElement>(null);
   const interactionRequests = useRef(new Set<string>());
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
-  useWheelGlide(galleryFeedRef, { enabled: !artistId && normalizedArtworkSearch.length < 3 });
+  useWheelGlide(galleryFeedRef, { enabled: !artistId && !search });
   const feed = useInfiniteFeed({
     category: activeCategory === "all" ? undefined : activeCategory,
-    search: normalizedArtworkSearch.length >= 3 && normalizedArtworkSearch.length <= 60 ? normalizedArtworkSearch : undefined,
+    search,
     ownerId: artistId ?? undefined,
     viewer: feedViewer(session),
   });
@@ -181,7 +182,7 @@ export function HomePage() {
         <div className="home-feed-results">
           <Feed key={feed.cacheKey} restoreScroll={false} cacheKey={feed.cacheKey} items={works} loading={feed.loading} loadingMore={feed.loadingMore}
             error={feed.error} hasNextPage={feed.hasNextPage} loadMore={feed.loadMore} retry={feed.retry}
-            emptyMessage={normalizedArtworkSearch.length>=3 && normalizedArtworkSearch.length<=60||submittedAccount?t("home.noSearchResults"):t("works.empty")}
+            emptyMessage={search || submittedAccount ? t("home.noSearchResults") : t("works.empty")}
             prioritizeFirstRow stableViewportHeight={mobile} renderItem={renderCard} />
         </div>
 

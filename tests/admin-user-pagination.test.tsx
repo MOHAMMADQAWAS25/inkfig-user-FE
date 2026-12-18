@@ -171,6 +171,17 @@ it("requests only the selected server page and uses server totals for page numbe
   await screen.findByText("Page 1 of 4");
 });
 
+it.each(["a","\u0641\u0646"])("debounces short user search %s and resets pagination",async term=>{
+  mount();await screen.findByText("Remote match");
+  fireEvent.click(screen.getByRole("button",{name:translations.en["admin.next"]}));
+  await screen.findByText("Page 2 of 4");
+  vi.mocked(getManagedUsersPage).mockClear();
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:" "+term+" "}});
+  expect(getManagedUsersPage).not.toHaveBeenCalled();
+  await waitFor(()=>expect(getManagedUsersPage).toHaveBeenCalledWith(0,expect.objectContaining({query:term}),expect.any(AbortSignal)));
+  expect(getManagedUsersPage).toHaveBeenCalledTimes(1);
+});
+
 it("sends filters and debounced search to the server, always resetting changed scopes to page one",async()=>{
   mount();await screen.findByText("Remote match");
   fireEvent.click(screen.getByRole("button",{name:translations.en["admin.next"]}));await screen.findByText("Page 2 of 4");

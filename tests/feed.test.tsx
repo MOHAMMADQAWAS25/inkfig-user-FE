@@ -278,6 +278,13 @@ describe("infinite feed query", () => {
     const pending = renderHook(() => useInfiniteFeed({ viewer: "other" }), { wrapper: Wrapper });
     await waitFor(() => expect(signal).toBeDefined()); pending.unmount(); expect(signal.aborted).toBe(true);
   });
+  it("routes a single character to artwork search with its artist and category", async () => {
+    vi.mocked(searchWorks).mockResolvedValue({items: [], next_cursor: null});
+    const { Wrapper } = wrapper();
+    renderHook(() => useInfiniteFeed({viewer: "guest", search: "a", category: "hand-art", ownerId: "artist"}), {wrapper: Wrapper});
+    await waitFor(() => expect(searchWorks).toHaveBeenCalledWith("a", "hand-art", undefined, "artist", expect.any(AbortSignal)));
+    expect(getFeed).not.toHaveBeenCalled();
+  });
   it("uses separate viewer scopes, preserves ranked search and stops repeated cursors", async () => {
     vi.mocked(searchWorks).mockResolvedValue({ items: [work(1)], next_cursor: 20 });
     const { Wrapper } = wrapper();

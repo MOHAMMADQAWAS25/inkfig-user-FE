@@ -94,3 +94,5 @@ Updated: 2026-11-15. Read current source before relying on historical UI descrip
 2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). Manual verification is an exception for independently confirmed email ownership. The current users.verify grant and system_administrator role are both required. Signup codes remain the default.
 
 2026-12-18 · [INKFIG-ERASURE-1218](../collaboration/tasks/INKFIG-ERASURE-1218.md) Reserve moderation wording for actual moderation. Missing submission media can also mean end-of-event cleanup.
+
+2026-12-18 · [INKFIG-SHORT-SEARCH-1218](../collaboration/tasks/INKFIG-SHORT-SEARCH-1218.md) Use the backend’s short-query support without changing the 200 ms autocomplete delay or three-character history minimum. User Management keeps its 500 ms debounce.

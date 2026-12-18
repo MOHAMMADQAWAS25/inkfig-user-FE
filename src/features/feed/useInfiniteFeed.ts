@@ -41,7 +41,7 @@ export function useInfiniteFeed(scope: FeedScope) {
     retryOnMount: false,
     initialPageParam: null as string | number | null,
     queryFn: async ({ pageParam, signal }): Promise<InfiniteFeedPage> => {
-      if (scope.search && scope.search.length >= 2) {
+      if (scope.search) {
         const page = await searchWorks(scope.search, scope.category, pageParam === null ? undefined : Number(pageParam), scope.ownerId, signal);
         return { items: page.items, searchReceipt: page.search_receipt, nextCursor: page.next_cursor, hasNextPage: page.next_cursor !== null };
       }

@@ -75,3 +75,5 @@ Updated: 2026-11-15. Backend DTOs/schema own persistence/invariants;
 2026-12-16 - [INKFIG-VERIFY-099](../collaboration/tasks/INKFIG-VERIFY-099.md). Manual verification records the account, reviewer, timestamp and private reason in inkfig_internal.manual_email_verifications. An existing timestamp without an audit row or matching consumed code has an unknown method.
 
 2026-12-18 · [INKFIG-ERASURE-1218](../collaboration/tasks/INKFIG-ERASURE-1218.md) A submission can retain its decision after media deletion. An unavailable preview alone does not imply inappropriate content.
+
+2026-12-18 · [INKFIG-SHORT-SEARCH-1218](../collaboration/tasks/INKFIG-SHORT-SEARCH-1218.md) A nonempty artwork search remains distinct from the default feed even for one letter. Artist and category stay in the query key.

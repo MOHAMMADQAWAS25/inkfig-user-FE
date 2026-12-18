@@ -23529,3 +23529,41 @@ Independent checkout based on main. Direct release with CI skipped to avoid a du
 
 ### Notes
 Verified encrypted local backup before cleanup. No Supabase Storage deletions.
+
+## INKFIG-SHORT-SEARCH-1218 · 2026-12-18
+
+### Request
+Support short searches in the web UI.
+
+### Changes
+Artwork and User Management searches now accept one or two characters in addition to longer queries.
+
+### Repositories
+inkfig-user-FE. Uses inkfig-main-system 086670f and inkfig-user-system 05297b9.
+
+### Files
+GallerySearch.tsx, HomePage.tsx, useInfiniteFeed.ts, AdminUsersPage.tsx and tests for gallery interactions, feed and admin pagination.
+
+### API
+GET /works/search accepts 1–60 characters. Short literal results have null similarity and no search receipt. GET /admin/users accepts one-character queries for authorized readers.
+
+### Database
+No migration required.
+
+### Permissions and scope
+User Management requires users.read. Unchanged authentication and history limits.
+
+### Frontend
+Submit a short title or description fragment with Enter. Blank input restores browsing. A changed directory query returns to page one.
+
+### Verification
+All seven new regression cases failed before the fix. The production build, 131 Node tests and 789 Vitest tests passed after it.
+
+### Deployment
+Direct Cloudflare release after push. Verify both language routes with browser searches.
+
+### Git
+Independent checkout with main as the integration target. Skip the duplicate CI deployment.
+
+### Notes
+Use the backend’s short-query support without changing the 200 ms autocomplete delay or three-character history minimum. User Management keeps its 500 ms debounce.

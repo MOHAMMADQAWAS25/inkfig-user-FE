@@ -574,6 +574,18 @@ describe("home and panel interactions",()=>{
     expect(container.querySelector(".search-user-badge")).toBeNull();
     expect((input as HTMLInputElement).value).toBe("");
   });
+  it.each(["a","mo","\u0645","\u0641\u0646"])("submits short artwork search %s and clears back to the feed",async term=>{
+    vi.mocked(requestJson).mockResolvedValue({data:[],status:200});
+    render(<MemoryRouter initialEntries={["/en"]}><HomePage/></MemoryRouter>,{wrapper:GalleryQueryProvider});
+    const input=screen.getByRole("combobox");
+    fireEvent.change(input,{target:{value:" "+term+" "}});
+    fireEvent.submit(screen.getByRole("search"));
+    await waitFor(()=>expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0].search).toBe(term));
+    expect(vi.mocked(requestJson).mock.calls.some(call=>call[1]==="POST" && call[2]==="/search-history")).toBe(false);
+    fireEvent.change(input,{target:{value:"  "}});
+    fireEvent.submit(screen.getByRole("search"));
+    await waitFor(()=>expect(vi.mocked(useInfiniteFeed).mock.lastCall?.[0].search).toBeUndefined());
+  });
   it("restores the saved artist after clearing the input and selecting history",async()=>{
     const item={query:"@Ahmad Ishaq black",normalized_query:"@ahmad ishaq black",search_history_id:"entry",last_searched_at:new Date().toISOString(),artist_user_id:"ahmad-id",artist_name:"Ahmad Ishaq"};
     vi.mocked(requestJson).mockResolvedValue({data:[item],status:200});
