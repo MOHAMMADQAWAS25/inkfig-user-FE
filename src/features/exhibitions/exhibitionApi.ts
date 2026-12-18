@@ -161,12 +161,12 @@ export type ReviewCounts = { pending?: number; withdrawals?: number; current?: n
 export async function removeExhibitionWork(id: string, workId: string, reason: string) {
   await requestJson(mainApiBaseUrl, "POST", `/exhibitions/${id}/works/${workId}/remove`, { body: { reason } });
 }
-export async function getSubmissions(id: string, scope: string, cursor = 0, status?: "approved" | "pending" | "rejected" | "removed" | "withdrawal_pending" | ReviewAction) {
+export async function getSubmissions(id: string, scope: string, cursor = 0, status?: "approved" | "pending" | "rejected" | "removed" | "withdrawal_pending" | ReviewAction, limit?: number) {
   return (
     await requestJson<Page<Submission> & {counts?: ReviewCounts}>(
       mainApiBaseUrl,
       "GET",
-      `/exhibitions/${id}/submissions?scope=${scope}&cursor=${cursor}${status ? `&status=${status}` : ""}`,
+      `/exhibitions/${id}/submissions?scope=${scope}&cursor=${cursor}${limit ? `&limit=${limit}` : ""}${status ? `&status=${status}` : ""}`,
     )
   ).data;
 }

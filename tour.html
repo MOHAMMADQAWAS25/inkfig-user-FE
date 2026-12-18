@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>InkFig · Virtual Gallery</title>
+    <link rel="stylesheet" href="/src/features/exhibitions/tour/tour.css" />
+    <link rel="icon" href="/src/assets/inkfig-logo.svg" />
+  </head>
+  <body>
+    <canvas
+      id="museum"
+      aria-label="3D gallery. Scroll to walk, drag to look around, select artwork to inspect."
+    ></canvas>
+    <div id="hud">
+      <header>
+        <div id="brand">
+          <a
+            class="exit"
+            id="exit"
+            href="/en/exhibition"
+            title="Back to exhibition"
+            aria-label="Back to exhibition"
+            ><svg data-i="left"></svg></a
+          ><img src="/src/assets/inkfig-logo.svg" alt="InkFig" /><i></i>
+          <div id="collection"><small>VIRTUAL TOUR</small><b id="name" dir="auto"></b></div>
+        </div>
+        <div class="tools">
+          <button id="power" title="Battery saver" aria-label="Battery saver" aria-pressed="false">
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="6" width="18" height="12" rx="3" />
+              <path d="M22 10v4M6 10v4m4-4v4" />
+            </svg>
+          </button>
+          <button id="full" class="circle" title="Fullscreen" aria-label="Fullscreen">
+            <svg data-i="full"></svg>
+          </button>
+          <button id="vr" title="Virtual reality"><svg data-i="vr"></svg><span>Enter VR</span></button>
+        </div>
+      </header>
+      <nav id="rooms" hidden><a id="earlier" hidden>Previous room</a><a id="later" hidden>Next room</a></nav>
+      <footer>
+        <div class="help">
+          <span><svg data-i="scroll"></svg><span id="scrollText">Scroll to walk</span></span
+          ><i></i><span><svg data-i="look"></svg>Drag to look</span>
+        </div>
+        <div id="travel">
+          <button class="circle" id="prev" aria-label="Previous row"><svg data-i="left"></svg></button>
+          <div class="range">
+            <span id="row">01</span
+            ><input
+              aria-label="Walk through the gallery"
+              id="track"
+              type="range"
+              min="0"
+              step=".005"
+              value="0"
+              max="4"
+            /><span id="last"></span>
+          </div>
+          <button class="circle" id="next" aria-label="Next row"><svg data-i="right"></svg></button>
+        </div>
+        <div class="right">
+          <button id="center" title="Face forward" aria-label="Face forward">
+            <svg data-i="center"></svg></button
+          ><button id="auto" title="Guided tour" aria-label="Start guided tour">
+            <svg data-i="play"></svg><span>Guided tour</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+    <div id="loading" role="status">
+      <img src="/src/assets/inkfig-logo.svg" alt="InkFig" /><span>Opening the gallery…</span
+      ><progress value="0" max="1"></progress><a href="/en/exhibition" hidden>Back to exhibitions</a>
+    </div>
+    <dialog id="how" aria-labelledby="vrTitle">
+      <div class="top">
+        <h2 id="vrTitle">Choose your viewer</h2>
+        <button class="close" aria-label="Close"><svg data-i="close"></svg></button>
+      </div>
+      <div id="vrChoices">
+        <button id="phoneMode" class="viewer">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="3" />
+            <path d="M12 5v14" />
+            <circle cx="7" cy="12" r="2" />
+            <circle cx="17" cy="12" r="2" /></svg
+          ><span>Mobile VR glasses<small>Split screen · Look to select</small></span
+          ><svg data-i="right"></svg>
+        </button>
+        <button id="headsetMode" class="viewer">
+          <svg data-i="vr"></svg><span>VR headset<small>WebXR · Point and press the trigger</small></span
+          ><svg data-i="right"></svg>
+        </button>
+        <p id="reason" hidden role="status"></p>
+        <button class="close" id="stay">Continue in 3D</button>
+      </div>
+      <div id="phoneSetup" hidden>
+        <p>
+          Turn your phone sideways, hold it upright and allow motion access. Place it in your viewer and face
+          forward.
+        </p>
+        <p>
+          Hold the dot on a work or button for <strong>1.5 seconds</strong>. Look away to cancel. Look down
+          for controls. Tap the screen to recenter.
+        </p>
+        <label for="lenses"
+          >Lens correction
+          <select id="lenses">
+            <option value="0">Off</option>
+            <option value="0.14" selected>Light</option>
+            <option value="0.28">Strong</option>
+          </select></label
+        >
+        <p id="phoneNotice" hidden role="status"></p>
+        <button id="startPhone" class="solid">Start mobile VR</button>
+        <div class="setupLinks">
+          <button id="chooseAgain"><svg data-i="left"></svg>Back</button
+          ><button id="trySplit">Preview with drag</button>
+        </div>
+      </div>
+    </dialog>
+    <button id="stopPhone" aria-label="Exit mobile VR" hidden><svg data-i="close"></svg></button>
+    <div id="vrStatus" class="sr-vr" role="status"></div>
+    <dialog id="fallback">
+      <h2>Switch to the exhibition?</h2>
+      <p>
+        This device is having trouble rendering the tour smoothly. You can browse the same works in the
+        regular gallery.
+      </p>
+      <a class="solid" id="normal">Open exhibition</a><button id="low">Use battery saver</button
+      ><button class="close">Keep touring</button>
+    </dialog>
+    <dialog id="loginPrompt">
+      <h2>Sign in to continue</h2>
+      <p>Sign in to like or rate this work.</p>
+      <a class="solid" id="loginLink">Sign in</a><button class="close">Cancel</button>
+    </dialog>
+    <div id="feedback" role="status" hidden></div>
+    <div id="focus" hidden>
+      <button id="back"><svg data-i="left"></svg>Back to gallery</button>
+      <div id="edition"><small>EXHIBITION</small><b dir="auto" id="source"></b></div>
+      <span id="count"></span>
+      <button id="prior" class="circle" aria-label="Previous artwork"><svg data-i="left"></svg></button>
+      <button id="after" class="circle" aria-label="Next artwork"><svg data-i="right"></svg></button>
+      <section id="plaque" aria-label="Artwork">
+        <div class="details">
+          <div id="identity">
+            <div class="credit">
+              <h2 id="title" dir="auto"></h2>
+              <div class="by"><span id="artist" dir="auto"></span></div>
+              <div id="score"></div>
+            </div>
+          </div>
+          <button id="heart" aria-label="Like artwork">
+            <svg data-i="heart"></svg><span id="likes"></span>
+          </button>
+        </div>
+        <div id="voting">
+          <div class="ratingLine">
+            <span id="ratingLabel" aria-live="polite">Rate this work</span
+            ><button id="clear" hidden>Clear</button>
+          </div>
+          <div id="stars" role="group" aria-label="Your rating"></div>
+        </div>
+      </section>
+      <div id="media" hidden>
+        <button id="screen" aria-label="Play video">
+          <span><svg data-i="play"></svg></span>
+        </button>
+        <div id="bar" hidden>
+          <button id="pause" aria-label="Pause video"><svg data-i="pause"></svg></button
+          ><span id="elapsed"></span
+          ><input type="range" id="seek" min="0" max="1" step=".01" value="0" aria-label="Seek video" /><span
+            id="length"
+          ></span
+          ><button id="sound" aria-label="Unmute"><svg data-i="muted"></svg></button>
+        </div>
+        <span id="videoStatus" role="status" hidden></span>
+      </div>
+    </div>
+    <video crossorigin="anonymous" id="film" playsinline muted preload="none" hidden></video>
+    <script type="module" src="/src/features/exhibitions/tour/tour.js"></script>
+  </body>
+</html>

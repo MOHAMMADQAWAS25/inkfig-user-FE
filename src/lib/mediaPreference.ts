@@ -48,7 +48,7 @@ function networkSavesData() {
   const connection = network();
   return !!connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType ?? "");
 }
-function constrained() {
+export function constrained() {
   return mode === "on" || (mode === "automatic" && networkSavesData());
 }
 export function useDataSaverMode() {

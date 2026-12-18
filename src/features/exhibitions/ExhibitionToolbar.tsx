@@ -1,6 +1,6 @@
 import { askGuest, guestLink } from "../auth/GuestSignInDialog";
 import { Link } from "react-router-dom";
-import { Pencil, Upload, Images, Trash2, Trophy, MoreHorizontal, Lock, ListChecks } from "lucide-react";
+import { Box, Pencil, Upload, Images, Trash2, Trophy, MoreHorizontal, Lock, ListChecks } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDismissOnly } from "../layout/useDismissOnly";
 import "./exhibitionToolbarMenu.css";
@@ -47,6 +47,9 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, regist
     {started
       ? <Link className="exhibition-leaderboard-link" to={`/${language}/exhibition/${id}/leaderboard`}>{leaderboardLabel}</Link>
       : <button type="button" className="exhibition-leaderboard-link" disabled>{leaderboardLabel}</button>}
+    {started && !backToGallery && <a href={`/tour.html?event=${id}&lang=${language}`}>
+      <Box size={17} aria-hidden="true"/>{language === "ar" ? "جولة افتراضية" : "Virtual tour"}
+    </a>}
     {!backToGallery && <>
     {manage && <Link to={`/${language}/exhibition/${id}/review`}>{mobileHeading && <ListChecks size={17} aria-hidden="true"/>}{t("exhibitions.reviewQueue")}{pending>0&&<span className="exhibition-count">{pending>99?"99+":pending}</span>}</Link>}
     {(!signedIn || canParticipate) && <>

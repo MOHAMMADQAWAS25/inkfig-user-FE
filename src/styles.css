@@ -3292,3 +3292,13 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
     inline-size: var(--profile-card-width);
   }
 }
+
+ article.exhibition-overview-card{position:relative;cursor:pointer;color:inherit}
+ .visit-actions{display:flex;align-items:stretch;gap:10px;margin-top:16px;flex-wrap:wrap}
+ .visit-actions a{text-decoration:none}
+ .visit-actions .exhibition-card-link{flex:auto;gap:8px;margin:0!important}
+ .visit-actions .exhibition-card-link:after{content:"";position:absolute;inset:0;border-radius:20px}
+ a.visit-tour{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--primary);border:1px solid currentColor;padding:10px 15px;min-height:42px;line-height:1.2;font-size:.9rem;font-weight:650;border-radius:12px;text-decoration:none;position:relative;white-space:nowrap;z-index:1;background:color-mix(in srgb,var(--primary) 9%,transparent)}
+ .visit-actions a.visit-tour{flex:1}
+ .visit-tour:hover{background:color-mix(in srgb,var(--primary) 18%,transparent)}
+ @media(max-width:480px){.visit-actions a{padding:10px 9px;font-size:.8rem;gap:5px}}
