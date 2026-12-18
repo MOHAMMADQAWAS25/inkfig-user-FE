@@ -76,3 +76,13 @@
   .artwork-modal .exhibition-options-button > svg { transition: none; }
   .artwork-modal .exhibition-options-button:hover > svg { transform: none; }
 }
+
+.exhibition-work-menu-dismiss { display: none; }
+@media (max-width: 720px) {
+  .exhibition-work-menu-dismiss {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1299;
+  }
+}

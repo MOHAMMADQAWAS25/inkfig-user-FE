@@ -23195,3 +23195,49 @@ Frontend deployment follows the main branch push.
 ### Git
 
 fix/mobile-exhibition-toolbar to main.
+
+## 2026-12-18 - Refine mobile exhibition menus and review submissions
+
+### Request
+
+Dismiss artwork menus on an outside tap, restore the outlined Exhibitions back link, and refine the mobile review layout.
+
+### Changes
+
+A transparent phone-only dismiss surface intercepts taps while the artwork menu is open. The gallery back link uses the existing bordered arrow-and-label control. Review submissions uses evenly sized queue tabs, content-sized cards, and wrapping decision controls.
+
+### Repositories
+
+inkfig-user-FE.
+
+### Files
+
+ExhibitionWorkMenu.tsx, MyExhibitionSubmissionsPage.tsx, exhibitionToolbarMenu.css, exhibitionWorkMenu.css, and mySubmissionRows.css.
+
+### API
+
+No changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+Mobile styles use the established 720px breakpoint. Existing moderation actions, dialogs, and authorization are preserved.
+
+### Frontend
+
+The review layout is scoped to the admin review page. Existing desktop and personal submissions layouts retain their styles.
+
+### Verification
+
+Chrome touch layout checks covered 320, 390, and 720px in both directions. The first outside tap reached only the menu dismiss surface. The next tap reached the card. Frontend build and suites run before push.
+
+### Deployment
+
+Frontend deployment follows the main branch push.
+
+### Git
+
+fix/mobile-exhibition-review to main.

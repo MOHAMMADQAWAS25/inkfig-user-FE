@@ -76,6 +76,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
   const [editing, setEditing] = useState<FeedWork>();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const dismissSurface = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [restrict, setRestrict] = useState<Restrictions>();
@@ -88,7 +89,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
     if (!anchor) return;
     const close = () => setAnchor(null);
     const outside = (event: Event) => {
-      if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) close();
+      if (event.target instanceof Node && event.target !== dismissSurface.current && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) close();
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -153,7 +154,13 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       onClick={event => setAnchor(anchor ? null : event.currentTarget.getBoundingClientRect())}>
       <Ellipsis size={21} aria-hidden="true"/>
     </button>
-    {anchor && createPortal(<div className="exhibition-options-panel" ref={panel} dir={language === "ar" ? "rtl" : "ltr"}
+    {anchor && createPortal(<>
+      <div className="exhibition-work-menu-dismiss" ref={dismissSurface} aria-hidden="true"
+        onPointerDown={event => event.preventDefault()} onClick={() => {
+          setAnchor(null);
+          trigger.current?.focus({ preventScroll: true });
+        }}/>
+      <div className="exhibition-options-panel" ref={panel} dir={language === "ar" ? "rtl" : "ltr"}
       style={{left:Math.max(8, Math.min(window.innerWidth - 264, language === "ar" ? anchor.left : anchor.right - 256)),
               ...(anchor.bottom + (manageAll ? 192 : 128) + (canEdit ? 52 : 0) <= window.innerHeight ? {top:anchor.bottom + 4} : {bottom:window.innerHeight - anchor.top + 4})}}>
       {canEdit && <button type="button" onClick={() => void edit()}>
@@ -168,7 +175,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       {canRemove && <button type="button" className="remove-entry" onClick={() => {
         setAnchor(null); trigger.current?.focus(); setError(""); setReason(""); setConfirm(true);
       }}><Trash2 size={17}/>{t("exhibitions.removeWork")}</button>}
-    </div>, trigger.current?.closest("dialog") ?? document.body)}
+    </div></>, trigger.current?.closest("dialog") ?? document.body)}
     {canEdit && editing?.work_id === item.work_id && createPortal(
       <WorkEditDialog editing={editing} exhibition pendingSubmissionId={pendingSubmissionId} onEditClosed={onEditClosed} onClose={() => setEditing(undefined)} onSaved={onEdited}/>,
       document.body)}

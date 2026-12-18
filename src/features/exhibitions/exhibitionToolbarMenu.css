@@ -33,9 +33,8 @@
   .exhibition-detail-page .exhibition-toolbar:has(> .exhibition-gallery-heading) > .exhibition-back-button {
     justify-self: start;
     inline-size: fit-content;
-    padding-inline: 0 8px;
-    border: 0;
-    background: transparent;
+    padding-inline: 12px;
+    border-radius: 10px;
   }
   .exhibition-toolbar:has(> .exhibition-gallery-heading) > .exhibition-toolbar-options {
     justify-self: end;

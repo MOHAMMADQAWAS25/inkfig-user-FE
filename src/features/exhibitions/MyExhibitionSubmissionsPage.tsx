@@ -356,7 +356,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   }
   if (!session) return <Navigate replace to={`/${language}/login`}/>;
   if (!authorized) return <Navigate replace to={`/${language}/exhibition/${exhibitionId}`}/>;
-  return <main ref={submissionsSurface} className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? "" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
+  return <main ref={submissionsSurface} className={`exhibitions-page app-page-with-sidebar exhibition-records-page${manage ? " exhibition-review-page" : " exhibition-my-submissions-page"}`}><AppSidebar/><div className="exhibitions-shell">
     <ExhibitionNavbar label={t("exhibitions.actions")}><ExhibitionBackButton to={`/${language}/exhibition/${exhibitionId}`} label={t("exhibitions.backToExhibition")} mobileLabel={language === "ar" ? "المعرض" : "Exhibition"}/><strong>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</strong>
       {!manage && (checkParticipation && eligibility === "eligible"
         ? <Link className="primary-button" to={`/${language}/upload?exhibition=${exhibitionId}`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link>

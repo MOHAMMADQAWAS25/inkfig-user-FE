@@ -488,3 +488,83 @@
   }
   [data-queue="manage"] .exhibition-record-thumbnail { border-radius: 15px; }
 }
+
+@media (max-width: 720px) {
+  .exhibition-review-page .exhibition-toolbar {
+    display: flex;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .exhibition-review-page .exhibition-toolbar > strong { display: none; }
+  .exhibition-review-page .exhibition-toolbar > .exhibition-back-button {
+    flex: 0 1 auto;
+    inline-size: fit-content;
+    padding-inline: 12px;
+    border-radius: 10px;
+  }
+  .exhibition-review-page .exhibition-toolbar-slot { margin-block-end: 12px; }
+  .exhibition-review-page .exhibition-records-heading {
+    margin-block: 12px;
+    gap: 10px;
+  }
+  .exhibition-review-page .exhibition-records-heading h1 { margin-block-end: 4px; }
+  .exhibition-review-page .exhibition-records-heading > .themed-select {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .exhibition-review-page .review-queues {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    inline-size: 100%;
+    margin-block-end: 12px;
+  }
+  .exhibition-review-page .review-queues button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 4px;
+    border-radius: 9px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .exhibition-review-page .review-queues button[aria-pressed="false"]:hover { background: transparent; }
+  .exhibition-review-page .exhibition-submission-record[data-review="true"] {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    grid-template-areas: "media title" "media artist" "flags flags" "actions actions";
+    grid-template-rows: minmax(1.75rem, auto) minmax(2rem, auto) auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+  }
+  .exhibition-review-page .exhibition-submission-record[data-review="true"] .exhibition-record-thumbnail {
+    inline-size: 4.25rem;
+    block-size: 4.25rem;
+  }
+  .exhibition-review-page .exhibition-record-info .content-review-row-status {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    padding-block: 8px;
+    align-items: start;
+    border-block-start: 1px solid var(--border);
+  }
+  .exhibition-review-page .review-warnings > *, .exhibition-review-page .review-byline {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .exhibition-review-page .exhibition-submission-record[data-review="true"] .exhibition-record-actions:empty {
+    display: none;
+  }
+  .exhibition-review-page .exhibition-submission-record[data-review="true"] .exhibition-record-actions {
+    flex-wrap: wrap;
+  }
+  .exhibition-review-page .exhibition-submission-record[data-review="true"] .exhibition-record-actions > button {
+    flex: 1 1 0;
+    min-block-size: 44px;
+    block-size: auto;
+    padding-inline: 6px;
+    overflow-wrap: anywhere;
+  }
+  .exhibition-review-page .exhibition-submission-record[data-review="true"] .exhibition-record-actions:has(.review-approve-deletion) > button {
+    flex-basis: min(7rem, 100%);
+  }
+}
