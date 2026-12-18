@@ -23611,3 +23611,16 @@ Verification: Full tests and build before push.
 Deployment: Existing main workflow.
 Git: Routine main fix.
 Notes: Responsive mobile type sizing.
+
+## Match English banner label sizes
+Request: Match English labels to Arabic across slides.
+Changes: Share responsive label sizes, weight and spacing while keeping the Arabic font.
+Repositories: inkfig-user-FE.
+Files: homeTypographyHero.css.
+API/Database: No migration required.
+Permissions and scope: Homepage banner labels.
+Frontend: Website and exhibition slides, both languages.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Routine main fix.
+Notes: Desktop and phone sizing match.
