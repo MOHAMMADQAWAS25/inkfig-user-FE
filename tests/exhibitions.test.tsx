@@ -1061,7 +1061,7 @@ it.each(["admin", "system_administrator"])("requires %s confirmation before dele
   fireEvent.click(deleteAction);
   const dialog = screen.getByRole("dialog", { name: "Delete exhibition" });
   expect(api.deleteExhibition).not.toHaveBeenCalled();
-  expect(within(dialog).getByText(/Artists’ original posts are kept/)).toBeTruthy();
+  expect(within(dialog).getByText(/all artwork files uploaded only for it, including approved works/)).toBeTruthy();
   expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete exhibition" }));
   await waitFor(() => expect(api.deleteExhibition).toHaveBeenCalledWith("event"));
