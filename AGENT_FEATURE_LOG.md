@@ -23465,3 +23465,29 @@ Follow-up to 6dd794b on main.
 
 ### Notes
 A future build with more than 81 fingerprinted assets will need additional rule consolidation.
+
+## 2026-12-18 - Keep one clear button in User Management search
+
+### Request
+
+Remove the duplicate clear control from the User Management search field.
+
+### Changes
+
+Hide the browser-provided search cancel button in User Management. The existing InkFig button still clears the query.
+
+### Repositories and files
+
+inkfig-user-FE. styles.css.
+
+### API and database
+
+No API changes. No migration required.
+
+### Verification
+
+Chrome verified the scoped CSS and clear action at phone and desktop widths in English and Arabic. Production build and frontend suites run before branch publication.
+
+### Deployment and Git
+
+fix/admin-search-clear. Deployment pending main integration.
