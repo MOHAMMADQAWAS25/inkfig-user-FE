@@ -611,3 +611,12 @@
     flex-basis: min(7rem, 100%);
   }
 }
+
+@media (max-width: 720px) {
+  .exhibition-my-submissions-page .exhibition-toolbar > strong { display: none; }
+  .exhibition-my-submissions-page .exhibition-toolbar > :is(.exhibition-back-button, .primary-button, button:disabled) {
+    inline-size: fit-content;
+    padding-inline: 12px;
+  }
+  .exhibition-my-submissions-page .exhibition-toolbar > :is(.primary-button, button:disabled) { justify-self: end; }
+}

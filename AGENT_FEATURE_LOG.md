@@ -23333,3 +23333,33 @@ Frontend deployment follows the main branch push.
 ### Git
 
 fix/mobile-open-participation-header to main.
+
+## 2026-12-18 - Remove the repeated mobile My submissions heading
+
+### Request
+
+Apply the approved My submissions phone preview.
+
+### Changes
+
+Show the page heading once above the filters. Keep the exhibition back link and Participate action at opposite ends of the phone toolbar, mirrored in Arabic.
+
+### Repositories and files
+
+inkfig-user-FE. mySubmissionRows.css.
+
+### API and database
+
+No API changes. No migration required.
+
+### Permissions and scope
+
+Phone styling only for My submissions. Existing participation eligibility and admin routes are preserved.
+
+### Verification
+
+Chrome checked English and Arabic at 320, 390, 430, and 1280px. Production build and frontend suites run before push.
+
+### Deployment and Git
+
+fix/mobile-my-submissions-heading to main. Frontend deployment follows the push.
