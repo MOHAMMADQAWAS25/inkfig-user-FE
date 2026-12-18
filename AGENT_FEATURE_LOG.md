@@ -23427,3 +23427,41 @@ Synchronize with main before publishing. Direct release replaces the automatic C
 
 ### Notes
 Review the unlinked records separately before any cleanup. Response contents are neutral, delivery timing is not guaranteed constant.
+
+## INKFIG-AUDIT-1218 web release follow-up
+
+### Request
+Publish the audit fixes and preserve caching for fingerprinted files.
+
+### Changes
+Cloudflare rejected 102 rules after route splitting. Combine localized noindex patterns using a language placeholder. Fail the build before deployment if the rules exceed 100.
+
+### Repositories
+inkfig-user-FE
+
+### Files
+scripts/build-seo.mjs and tests/seo-build.test.mjs
+
+### API
+No API change.
+
+### Database
+No migration required.
+
+### Permissions and scope
+No permission changes.
+
+### Frontend
+Same JavaScript and CSS. Keep exact asset paths for immutable caching.
+
+### Verification
+83 rules in dist. Build and 131 Node tests passed including boundary cases at 100 and 101. 782 Vitest tests passed.
+
+### Deployment
+Direct Cloudflare retry after verifying both API releases. Check noindex and cache headers live.
+
+### Git
+Follow-up to 6dd794b on main.
+
+### Notes
+A future build with more than 81 fingerprinted assets will need additional rule consolidation.

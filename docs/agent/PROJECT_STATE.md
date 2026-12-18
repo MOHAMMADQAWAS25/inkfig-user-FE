@@ -1,6 +1,6 @@
 # Project state - inkfig-user-FE
 
-2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). Show neutral recovery guidance and delivery choice before lookup. Reuse the address switcher, show withdrawn and expired history in both languages, coalesce mobile profile layout writes and split routes.
+2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). Show neutral recovery guidance and delivery choice before lookup. Reuse the address switcher, show withdrawn and expired history in both languages, coalesce mobile profile layout writes and split routes. The build shares localized noindex rules and enforces the Cloudflare header limit.
 
 2026-12-18 - [INKFIG-SHARED-1218](../collaboration/tasks/INKFIG-SHARED-1218.md). Shared autocomplete now uses eligible public tags, curated aliases and phrases learned from successful authenticated general searches. Work titles are excluded. Personal history remains separate.
 

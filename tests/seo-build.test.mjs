@@ -57,13 +57,29 @@ test("generates localized initial HTML, real crawl assets and private-route head
     assert.deepEqual(cacheRules, ["gallery-1080-BkhTFl1Z.webp", "index-B-dRd8or.js"].map(
       name => "/assets/" + name + "\n  Cache-Control: public, max-age=31536000, immutable"
     ));
-    for (const language of ["en", "ar"]) {
-      for (const path of ["login", "signup", "verify-email", "reset-password", "settings", "profile", "upload", "notifications", "admin/*", "exhibition/*/review", "exhibition/*/submissions"]) {
-        assert.ok(headers.includes(`/${language}/${path}\n  X-Robots-Tag: noindex, follow`));
+    const routes = headers.trim().split("\n\n").filter(rule => rule.includes("X-Robots-Tag"));
+    assert.equal(routes.length, 19);
+    for (const path of ["login", "signup", "verify-email", "reset-password", "settings", "profile", "upload", "notifications", "admin/*", "exhibition/*/review", "exhibition/*/submissions"]) {
+      for (const suffix of path.includes("*") ? [""] : ["", "/"]) {
+        assert.ok(routes.includes(`/:lang/${path}${suffix}\n  X-Robots-Tag: noindex, follow`));
       }
-      assert.ok(!headers.includes(`/${language}/\n`));
-      assert.ok(!headers.includes(`/${language}/exhibition/\n`));
     }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("Cloudflare accepts up to 100 rules and the build catches overflow before publishing", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "inkfig-rule-limit-"));
+  const output = pathToFileURL(directory + "/");
+  try {
+    await writeFile(new URL("index.html", output), "<html><!-- seo:start --><!-- seo:end --></html>");
+    await mkdir(new URL("assets/", output));
+    for (let i = 0; i < 81; i++) await writeFile(new URL(`assets/file${i}-abcdefgh.js`, output), "");
+    await buildSeo(output);
+    assert.equal((await readFile(new URL("_headers", output), "utf8")).trim().split("\n\n").length, 100);
+    await writeFile(new URL("assets/extra-abcdefgh.js", output), "");
+    await assert.rejects(buildSeo(output), /Cloudflare _headers limit exceeded \(101\/100 rules\)/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

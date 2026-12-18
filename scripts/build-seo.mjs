@@ -47,7 +47,9 @@ export async function buildSeo(output = new URL("dist/", root)) {
   await writeFile(new URL("robots.txt", output), `User-agent: *\nAllow: /\n\nSitemap: ${pages.origin}/sitemap.xml\n`);
   // Let crawlers read noindex; robots.txt blocking would hide this instruction.
   const privatePaths = ["login", "signup", "verify-email", "reset-password", "upload", "profile", "notifications", "settings", "admin/*", "exhibition/*/submissions", "exhibition/*/review"];
-  const headers = languages.flatMap(language => privatePaths.flatMap(path => [`/${language}/${path}\n  X-Robots-Tag: noindex, follow`, ...(!path.includes("*") ? [`/${language}/${path}/\n  X-Robots-Tag: noindex, follow`] : [])]));
+  // One Cloudflare placeholder covers both languages without duplicating every private route.
+  const headers = privatePaths.flatMap(path => path.includes("*") ? [path] : [path, path + "/"])
+    .map(path => `/:lang/${path}\n  X-Robots-Tag: noindex, follow`);
   // Use exact Vite output paths so SPA fallbacks and unversioned files stay revalidatable.
   const assets = await readdir(new URL("assets/", output)).catch(error => {
     if (error.code === "ENOENT") return [];
@@ -58,6 +60,7 @@ export async function buildSeo(output = new URL("dist/", root)) {
       headers.push(`/assets/${name}\n  Cache-Control: public, max-age=31536000, immutable`);
     }
   }
+  if (headers.length > 100) throw new Error(`Cloudflare _headers limit exceeded (${headers.length}/100 rules)`);
   await writeFile(new URL("_headers", output), headers.join("\n\n") + "\n");
 }
 
