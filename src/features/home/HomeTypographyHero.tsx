@@ -5,7 +5,7 @@ import { useRouteActivity } from "../../app/RouteActivity";
 import { usePageScrollLocked } from "../layout/usePageScrollLock";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CalendarDays, Pause, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
 import inkfigLogo from "../../assets/inkfig-logo.svg";
 import { getEligibleExhibitions, listExhibitions, type Exhibition } from "../exhibitions/exhibitionApi";
 import { ExhibitionCountdown } from "../exhibitions/ExhibitionCountdown";
@@ -105,7 +105,6 @@ export function HomeTypographyHero() {
   const [slideId, setSlideId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   const [focusWithin, setFocusWithin] = useState(false);
-  const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [reverse, setReverse] = useState(false);
   const touch = useRef<{ x: number; y: number; scrollY: number; axis: "pending" | "horizontal" | "vertical" } | null>(null);
@@ -178,7 +177,7 @@ export function HomeTypographyHero() {
 
   useEffect(() => {
     const ids: (string | null)[] = JSON.parse(slideOrder);
-    if (ids.length < 2 || reducedMotion || focusWithin || paused || stopped || hovered) return;
+    if (ids.length < 2 || reducedMotion || focusWithin || paused || hovered) return;
     const timer = window.setInterval(() => {
       // Native dialogs such as Edit post can be open without locking the page.
       if (!document.hidden && !document.querySelector('dialog[open], [aria-modal="true"]')) {
@@ -188,7 +187,7 @@ export function HomeTypographyHero() {
       }
     }, 6_000);
     return () => window.clearInterval(timer);
-  }, [slideOrder, slideId, reducedMotion, focusWithin, paused, stopped, hovered]);
+  }, [slideOrder, slideId, reducedMotion, focusWithin, paused, hovered]);
 
   function move(direction: number) {
     if (!direction || !events.length) return;
@@ -317,10 +316,6 @@ export function HomeTypographyHero() {
         <button type="button" aria-label={t("home.hero.next")} onClick={() => move(1)}>
           <ArrowRight aria-hidden="true" size={19}/>
         </button>
-        {!reducedMotion && <button type="button" aria-label={t(stopped ? "home.hero.play" : "home.hero.pause")}
-          onClick={() => setStopped(value => !value)}>
-          {stopped ? <Play aria-hidden="true" size={15}/> : <Pause aria-hidden="true" size={15}/>}
-        </button>}
       </div>}
     </div>
   );

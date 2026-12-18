@@ -23363,3 +23363,29 @@ Chrome checked English and Arabic at 320, 390, 430, and 1280px. Production build
 ### Deployment and Git
 
 fix/mobile-my-submissions-heading to main. Frontend deployment follows the push.
+
+## 2026-12-18 - Move home banner arrows to the sides
+
+### Request
+
+Remove the play and pause control. Place bare arrows on both sides with a subtle hover enlargement outside phone layouts.
+
+### Changes
+
+Previous and Next align to the logical edges of the banner. The dots retain their bottom positions. Automatic rotation, keyboard navigation, swiping, and reduced-motion behavior remain available.
+
+### Repositories and files
+
+inkfig-user-FE. HomeTypographyHero.tsx, homeTypographyHero.css, and gallery-interactions.test.tsx.
+
+### API and database
+
+No API changes. No migration required.
+
+### Verification
+
+Chrome verified arrow placement and navigation across four viewport sizes in English and Arabic. Production build and frontend suites run before publication.
+
+### Deployment and Git
+
+fix/banner-side-arrows. Branch publication, with main deployment pending.

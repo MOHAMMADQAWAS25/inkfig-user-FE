@@ -306,27 +306,40 @@
 .home-hero-arrows {
   position: absolute;
   z-index: 2;
-  inset-block-end: 18px;
-  inset-inline-start: var(--inset);
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  inset: 0;
+  pointer-events: none;
 }
 .home-hero-arrows button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
-  border-radius: 50%;
-  border: 1px solid var(--rule);
   cursor: pointer;
   color: var(--heading);
+  pointer-events: auto;
 }
-.home-hero-arrows button:hover { border-color: currentColor; }
-.hero-dots { display: flex; }
-.hero-dots button { border: 0; width: 24px; border-radius: 8px; }
+.home-hero-arrows > button {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+.home-hero-arrows > button:first-child { inset-inline-start: 0; }
+.home-hero-arrows > button:last-child { inset-inline-end: 0; }
+@media (min-width: 721px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-hero-arrows > button svg { transition: scale 160ms ease; }
+  .home-hero-arrows > button:hover svg { scale: 1.2; }
+}
+.hero-dots {
+  position: absolute;
+  inset-block-end: 18px;
+  inset-inline-start: var(--inset);
+  display: flex;
+}
+.hero-dots button { width: 24px; }
 .hero-dots button::after {
   content: "";
   width: 6px;
@@ -423,10 +436,9 @@
   .home-exhibition-copy .exhibition-countdown-units > span { width: min(15vw,64px); min-height: 53px; gap: 4px; border-radius: 10px; }
   .home-exhibition-copy .exhibition-countdown-units strong { font-size: 20px; }
   .home-exhibition-copy .exhibition-countdown-units small { font-size: 10px; }
-  .home-hero-arrows { inset: auto 0 14px; justify-content: center; gap: 6px; }
+  .hero-dots { inset-inline: 0; inset-block-end: 14px; width: max-content; margin-inline: auto; }
 }
 @media (max-width:360px) {
-  .home-hero-arrows { gap: 3px; }
   .home-hero-slides .home-typography-cta { padding-inline: 9px; gap: 4px; }
 }
 
@@ -442,8 +454,7 @@
   .home-hero-slides:where([data-layout]) :is(.home-typography-copy, .home-exhibition-copy) p { font-size: 12px; line-height: 1.4; }
   .home-hero-slides[data-layout] .home-wall-actions,
   .home-hero-slides[data-layout] .home-exhibition-copy :is(.home-typography-cta, .exhibition-countdown[role="timer"]) { margin-top: 10px; }
-  .home-hero-slides:where([data-layout]) .home-hero-arrows { bottom: 7px; }
-  .home-hero-slides:where([data-layout]) .home-hero-arrows > button { width: 42px; height: 42px; }
+  .home-hero-slides:where([data-layout]) .hero-dots { inset-block-end: 7px; }
 }
 
 @media (min-width: 540px) and (max-width: 1060px) {
@@ -464,8 +475,8 @@
     height: calc(100% - 56px);
     width: min(90%, 330px, (100cqh - 56px) * 1.5);
   }
-  .home-hero-slides[data-layout="landscape"] .home-hero-arrows {
-    inset: auto; inset-block-end: 10px; inset-inline-end: 0; width: 45%; justify-content: center; gap: 3px;
+  .home-hero-slides[data-layout="landscape"] .hero-dots {
+    inset-inline: auto 0; inset-block-end: 10px; width: 45%; justify-content: center;
   }
   .home-hero-slides[data-layout="landscape"] .hero-dots button { width: 19px; }
   .home-hero-slides[data-layout="landscape"] .home-exhibition-copy .exhibition-countdown-units > span { width: min(11vw, 60px); min-height: 52px; }
