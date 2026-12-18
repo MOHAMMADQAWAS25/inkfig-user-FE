@@ -185,9 +185,10 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
             </div>
             <dl>
               <div><dt>{t("reports.typeLabel")}</dt><dd>{t(selected.is_video ? "contentReview.video" : "contentReview.photo")}</dd></div>
-              {selected.status === "pending" ? <div>
-                <dt>{t("reports.date")}</dt><dd><ReportDate value={selected.created_at} language={language} dateOnly /></dd>
-              </div> : <>
+              <div>
+                <dt>{t("contentReview.uploadedAt")}</dt><dd><ReportDate value={selected.created_at} language={language} /></dd>
+              </div>
+              {selected.status !== "pending" && <>
                 <div><dt>{t("exhibitions.decidedBy")}</dt><dd><bdi>{selected.reviewer_name ?? t("contentReview.decisionUnavailable")}</bdi></dd></div>
                 <div><dt>{t("reports.decisionDate")}</dt><dd>{selected.reviewed_at
                   ? <ReportDate value={selected.reviewed_at} language={language} />
