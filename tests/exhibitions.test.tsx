@@ -152,6 +152,30 @@ it.each(["supervisor", "admin", "system_administrator"])("retains review without
   expect(screen.queryByText("Participate")).toBeNull();
   expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
 });
+it.each(["user", "admin", "system_administrator"])("keeps the phone participation header appropriate for %s", async role => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+  try {
+    state.role = role;
+    vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
+    const { container } = view();
+    const heading = await screen.findByRole("heading", { name: exhibition.name, level: 1 });
+    const toolbar = screen.getByRole("navigation", { name: translations.en["exhibitions.actions"] });
+    expect(toolbar.contains(heading)).toBe(true);
+    expect(within(toolbar).getByText(translations.en["exhibitions.open"])).toBeTruthy();
+    expect((within(toolbar).getByRole("button", { name: "Leaderboard" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(container.querySelector(".exhibition-detail-card h1")).toBeNull();
+    if (role === "user") {
+      expect(await within(toolbar).findByRole("link", { name: "Participate" })).toBeTruthy();
+      expect(within(toolbar).getByRole("link", { name: "My submissions" })).toBeTruthy();
+    } else {
+      expect(within(toolbar).getByRole("link", { name: "Review submissions" })).toBeTruthy();
+      expect(within(toolbar).queryByText("Participate")).toBeNull();
+      expect(within(toolbar).queryByRole("link", { name: "My submissions" })).toBeNull();
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 it("does not reload My Submissions on a badge update",async()=>{
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[record],next_cursor:null});
   const rendered=render(<MemoryRouter initialEntries={["/en/exhibition/event/submissions"]}><Routes><Route path="/:language/exhibition/:exhibitionId/submissions" element={<MyExhibitionSubmissionsPage/>}/></Routes></MemoryRouter>);await screen.findByText("Painting");

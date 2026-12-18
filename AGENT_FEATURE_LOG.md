@@ -23287,3 +23287,49 @@ Frontend deployment follows the main branch push.
 ### Git
 
 fix/mobile-review-card-style to main.
+
+## 2026-12-18 - Use the compact mobile header for open participation
+
+### Request
+
+Apply the approved past-exhibition header layout to upcoming exhibitions while participation is open. Keep admin uploads and My submissions unavailable.
+
+### Changes
+
+Move the exhibition title and open status into the existing phone toolbar while submissions are open. Keep the banner, countdown, and schedule in the exhibition details. Use the primary theme colors for the Participate action.
+
+### Repositories
+
+inkfig-user-FE.
+
+### Files
+
+ExhibitionCard.tsx, ExhibitionsPage.tsx, exhibitionToolbarMenu.css, and exhibitions.test.tsx.
+
+### API
+
+No changes.
+
+### Database
+
+No migration required.
+
+### Permissions and scope
+
+The existing participation permission governs Participate and My submissions. Review submissions retains its management permission. The new heading placement applies only at the existing phone breakpoint.
+
+### Frontend
+
+Reuses the approved gallery toolbar and existing translations.
+
+### Verification
+
+Added regression coverage for the phone header, disabled leaderboard, member submission links, and admin and system administrator actions. Production build and frontend tests run before push.
+
+### Deployment
+
+Frontend deployment follows the main branch push.
+
+### Git
+
+fix/mobile-open-participation-header to main.

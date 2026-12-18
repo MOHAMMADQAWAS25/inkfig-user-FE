@@ -12,6 +12,7 @@ export function ExhibitionCard({
   exhibition,
   past,
   detail = false,
+  showHeading = true,
   current = false,
   pendingCount = 0,
   children,
@@ -19,6 +20,7 @@ export function ExhibitionCard({
   exhibition: Exhibition;
   past: boolean;
   detail?: boolean;
+  showHeading?: boolean;
   current?: boolean;
   pendingCount?: number;
   children?: ReactNode;
@@ -56,18 +58,20 @@ export function ExhibitionCard({
         )}
       </div>
       <div className="exhibition-card-content">
-        <span
-          className={`exhibition-status ${!past && exhibition.participation_open ? "open" : ""}`}
-        >
-          {t(
-            current ? "exhibitions.currentBadge" : past
-              ? "exhibitions.pastBadge"
-              : exhibition.participation_open
-                ? "exhibitions.open"
-                : "exhibitions.closed",
-          )}
-        </span>
-        <Heading>{exhibition.name}</Heading>
+        {showHeading && <>
+          <span
+            className={`exhibition-status ${!past && exhibition.participation_open ? "open" : ""}`}
+          >
+            {t(
+              current ? "exhibitions.currentBadge" : past
+                ? "exhibitions.pastBadge"
+                : exhibition.participation_open
+                  ? "exhibitions.open"
+                  : "exhibitions.closed",
+            )}
+          </span>
+          <Heading>{exhibition.name}</Heading>
+        </>}
         <p className="exhibition-card-description">{exhibition.description}</p>
         {!detail && <dl className="exhibition-card-date-range">
           <div>

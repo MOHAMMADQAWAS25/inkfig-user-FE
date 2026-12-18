@@ -313,7 +313,15 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
       year: new Date(value).getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
       hour: "numeric", minute: "2-digit",
     }).format(new Date(value));
-  const galleryHeading = selected && started ? (<header className="exhibition-gallery-heading"><span className="exhibition-status">{t(exhibitionPeriod(selected, now) === "current" ? "exhibitions.currentBadge" : "exhibitions.past")}</span><h1>{selected.name}</h1></header>) : undefined;
+  const participationHeading = mobile && !started && Boolean(selected?.participation_open);
+  const galleryHeading = selected && (started || participationHeading) ? (
+    <header className="exhibition-gallery-heading">
+      <span className={participationHeading ? "exhibition-status open" : "exhibition-status"}>
+        {t(participationHeading ? "exhibitions.open" : exhibitionPeriod(selected, now) === "current" ? "exhibitions.currentBadge" : "exhibitions.past")}
+      </span>
+      <h1>{selected.name}</h1>
+    </header>
+  ) : undefined;
 
   if (creating && !canAdminister) return <Navigate replace to={`/${language}/exhibition`}/>;
   const EditorTitle = creating ? "h1" : "h2";
@@ -414,7 +422,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
         ) : (
           selected && (
             <>
-              {started ? (!mobile && galleryHeading) : <ExhibitionCard exhibition={selected} past={false} detail>
+              {started ? (!mobile && galleryHeading) : <ExhibitionCard exhibition={selected} past={false} detail showHeading={!participationHeading}>
               <section className="exhibition-summary">
                 <div className="exhibition-date-rows">
                   {([
