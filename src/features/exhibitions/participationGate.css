@@ -1,0 +1,35 @@
+.participation-screen {
+  min-height: 100dvh; display: grid; place-items: center; padding: 18px;
+  background: radial-gradient(ellipse at 50% 8%, color-mix(in srgb,var(--primary) 20%,transparent), transparent 72%);
+}
+.participation-modal, .participation-note {
+  box-sizing: border-box; width: min(440px, calc(100vw - 32px));
+  color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 24px; padding: clamp(20px, 5vw, 34px); text-align: center;
+  box-shadow: 0 24px 88px #070b0640; overflow-wrap: anywhere;
+}
+.participation-modal { margin: auto; max-height: calc(100dvh - 32px); }
+.participation-modal::backdrop { background: #090f055e; backdrop-filter: blur(5px); }
+.participation-modal button { cursor: pointer; min-height: 44px; }
+.participation-modal button:disabled { opacity: .62; cursor: default; }
+.participation-modal button:not(.primary-button) { color: var(--muted); border: none; background: none; font: inherit; font-size: .9rem; }
+.participation-modal .participation-close { position: absolute; inset-inline-end: 10px; top: 10px; display: grid; place-items: center; width: 44px; }
+.participation-symbol { margin: 0 auto 16px; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb,var(--primary) 15%,transparent); color: var(--primary); }
+.participation-modal h1 { font-size: clamp(1.3rem,5vw,1.65rem); margin: 6px 0 12px; line-height: 1.3; }
+.participation-modal p { color: var(--muted); margin: 0 0 8px; line-height: 1.55; font-size: .94rem; }
+.participation-modal .participation-event { color: var(--primary); font-weight: 700; font-size: .85rem; }
+.participation-modal strong { display: block; }
+.participation-modal form { margin: 22px 0 -10px; display: grid; gap: 6px; }
+.participation-modal input { width: 100%; box-sizing: border-box; font: 700 1.6rem monospace; background: var(--surface); color: var(--text); padding: 13px 0 13px .45em; letter-spacing: .45em; text-align: center; border: 1px solid var(--border); border-radius: 12px; }
+.participation-modal input:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+.participation-modal small { color: var(--muted); margin: 5px 0 12px; }
+.participation-modal p[role=alert] { color: var(--text); font-weight: bold; }
+.participation-modal .primary-button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.participation-modal .participation-resend:enabled { color: var(--primary); }
+.participation-modal button:enabled:not(.primary-button):hover { color: var(--text); }
+.participation-modal h1:focus { outline: none; }
+.participation-modal .participation-close { border-radius: 50%; }
+.participation-note a { color: var(--primary); font-weight: 600; text-underline-offset: 4px; }
+.participation-note p { line-height: 1.6; margin: 0 0 18px; }
+.participation-note div { display: grid; gap: 16px; }
+[dir=rtl] .participation-modal .lucide-arrow-right { transform: scaleX(-1); }

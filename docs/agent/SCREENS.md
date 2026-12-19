@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-19 - [INKFIG-PARTICIPATION-OTP-1219](../collaboration/tasks/INKFIG-PARTICIPATION-OTP-1219.md). On exhibition upload URLs, wait for the private status response before rendering the form. Show eligible students a masked email and code prompt, or show the reason for denial without the prompt.
+
 2026-12-19 - [INKFIG-EXHIBITION-COLLEGES-1219](../collaboration/tasks/INKFIG-EXHIBITION-COLLEGES-1219.md). Create and Edit share a bilingual college picker with rounded checkboxes, keyboard focus and native forced-color controls. Upcoming exhibition details display eligible colleges. My submissions and upload pages explain college mismatch.
 
 2026-12-19 - [INKFIG-COLLEGE-1219](../collaboration/tasks/INKFIG-COLLEGE-1219.md). Signup has a bilingual college picker with no default. Settings displays a read-only label. The managed profile dialog edits college.

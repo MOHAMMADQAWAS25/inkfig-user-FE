@@ -1,3 +1,4 @@
+import { ParticipationGate } from "../exhibitions/ParticipationGate";
 import { isStudent } from "../auth/universityEmail";
 import { LoadError } from "../layout/LoadError";
 import { IMAGE_PICKER_ACCEPT, isConvertibleImage, normalizeUploadImage } from "../../lib/normalizeUploadImage";
@@ -16,7 +17,7 @@ import { AttemptMedia, changedMetadata } from "../exhibitions/SubmissionAttempts
 import type { FeedWork, WorkType } from "./worksApi";
 import { hasPermission } from "../../lib/permissions";
 import { AppSidebar } from "../navigation/AppSidebar";
-import { getEligibleExhibitions, getAttempts, getSubmissionArtwork, resubmitOriginal, type SubmissionAttempt } from "../exhibitions/exhibitionApi";
+import { getAttempts, getSubmissionArtwork, resubmitOriginal, type SubmissionAttempt } from "../exhibitions/exhibitionApi";
 import { WorkTypePicker, WorkTypePickerSkeleton } from "./WorkTypePicker";
 import { readCachedWorkTypes } from "./workTypesCache";
 import { VideoTrimEditor } from "./VideoTrimEditor";
@@ -30,17 +31,25 @@ export function UploadWorkPage() {
  const {session} = useAuth();
  const {language,t} = useI18n();
  const exhibition = new URLSearchParams(location.search).get("exhibition");
- if (session && exhibition && !isStudent(session)) {
+ if (!session) return <Navigate replace to={`/${language}/login`} />;
+ if (exhibition && !isStudent(session)) {
    return <main className="upload-page app-page-with-sidebar"><AppSidebar/>
      <section className="form-stack"><h1>{t("exhibitions.studentsOnly")}</h1>
        <Link to={`/${language}/exhibition/${encodeURIComponent(exhibition)}`}>{t("exhibitions.backToExhibition")}</Link>
      </section>
    </main>;
  }
- return <UploadForm key={JSON.stringify([session?.userId, location.search])}/>;
+ const key = JSON.stringify([session?.userId, location.search]);
+ if (exhibition) {
+   const source = new URLSearchParams(location.search).get("resubmit") || undefined;
+   return <ParticipationGate key={key} exhibition={exhibition} source={source}>
+     {name => <UploadForm exhibitionName={name}/>}
+   </ParticipationGate>;
+ }
+ return <UploadForm key={key}/>;
 }
 
-function UploadForm() {
+function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
  const mobile = useMobileViewport();
  const {session}=useAuth(); const {language,t}=useI18n(); const navigate=useNavigate();
  const [searchParams]=useSearchParams();const exhibitionId=searchParams.get('exhibition');
@@ -268,7 +277,7 @@ function UploadForm() {
  },[file,isVideo]);
  const takePhotoDraft = videoUpload?.takePhotoDraft;
  const { key: locationKey } = useLocation();
- useEffect(() => {
+ useLayoutEffect(() => {
    const draft = takePhotoDraft?.(exhibitionId ?? undefined, sourceId);
    if (!draft || draft.resubmittedFromId !== sourceId) return;
    recovered.current=true;
@@ -282,8 +291,6 @@ function UploadForm() {
    setLinks(draft.links.length ? draft.links : [{label:"",url:""}]);
  }, [exhibitionId, locationKey, takePhotoDraft, sourceId]);
  const [sourceRetry, setSourceRetry] = useState(0);
- const [accessRetry, setAccessRetry] = useState(0);
- const [accessError, setAccessError] = useState("");
  useEffect(()=>{
    setPrevious(undefined);
    if(!sourceId || !exhibitionId || !session?.userId) return;
@@ -325,10 +332,6 @@ function UploadForm() {
      .catch(()=>{if(active)setTypesStatus("error");});
    return()=>{active=false;};
  },[typesRequest,sourceId]);
- const [exhibitionName,setExhibitionName]=useState("");
- const [exhibitionReady,setExhibitionReady]=useState(false);
- const [excludedFrom,setExcludedFrom]=useState<string | null>(null);
- useEffect(()=>{setAccessError("");setExhibitionName("");setExhibitionReady(false);setExcludedFrom(null);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else if(page.college_mismatch)setExcludedFrom(exhibitionId);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setAccessError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language,accessRetry]);
  if(!session) return <Navigate replace to={`/${language}/login`} />;
  if(!hasPermission(session.permissions,"works.upload")) return <Navigate replace to={`/${language}`} />;
  function fileErrorMessage(selectedFile:File){const issue=validateWorkFile(selectedFile);if(issue==="empty")return t("works.emptyFile");if(issue==="too-large")return t("works.fileTooLarge");if(issue==="unsupported")return t("works.unsupportedFile");return null;}
@@ -369,7 +372,7 @@ function UploadForm() {
  async function submit(event: FormEvent) {
    event.preventDefault();
    setLinkError("");
-   if (sendingRef.current || typesStatus !== "ready" || (sourceId && (!previous || !exhibitionId)) || convertingAvi || convertingImage || !typeIds.length || (exhibitionId && !exhibitionReady)) return;
+   if (sendingRef.current || typesStatus !== "ready" || (sourceId && (!previous || !exhibitionId)) || convertingAvi || convertingImage || !typeIds.length || (exhibitionId && !exhibitionName)) return;
    if (title.trim().length < 3 || title.trim().length > 60 || description.length > 1000) { setError(t("validation.artworkText")); return; }
    const used = links.filter(link => link.url.trim() || link.label.trim());
    const linkIssue = validateWorkLinks(used);
@@ -435,17 +438,12 @@ function UploadForm() {
          {links.length >= MAX_WEB_WORK_LINKS && <small role="status">{t("works.linkLimit")}</small>}
          {links.length<MAX_WEB_WORK_LINKS&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
        </fieldset>);
- if(exhibitionId && excludedFrom===exhibitionId)return <main className="upload-page app-page-with-sidebar"><AppSidebar/>
-   <section className="upload-card"><p role="status">{t("exhibitions.collegeMismatch")}</p>
-     <Link to={`/${language}/exhibition/${exhibitionId}`}>{t("exhibitions.backToExhibition")}</Link></section>
- </main>;
  if(sourceId && !exhibitionId)return <Navigate replace to={`/${language}/exhibition`}/>;
  if(sourceId && !previous)return <main className="upload-page app-page-with-sidebar"><AppSidebar/>{error ? <LoadError message={error} retry={()=>setSourceRetry(value=>value+1)}/> : <p role="status">{t("exhibitions.loading")}</p>}</main>;
  return <main className="upload-page app-page-with-sidebar"><AppSidebar/>
    <form className="upload-workspace form-stack" onSubmit={submit} aria-labelledby="upload-title">
      <div className="upload-details-column"><section className="upload-card upload-details">
        <header className="upload-heading"><span className="upload-heading-icon"><ImagePlus size={34} aria-hidden="true"/></span><div><h1 id="upload-title">{t(sourceId?"attempts.resubmit":"works.uploadTitle")}</h1><p>{t("works.uploadDescription")}</p></div></header>
-       {accessError && <LoadError message={accessError} retry={()=>setAccessRetry(value=>value+1)}/>}
        {previous && <section className="attempt-notice">
          <strong>{t("attempts.attempt")} #{previous.attempt.attempt_number+1} · {exhibitionName}</strong>
          <p>{t("exhibitions.rejectionReason")} · <bdi>{previous.attempt.rejection_reason}</bdi></p>
@@ -461,7 +459,7 @@ function UploadForm() {
        {mobile&&relatedLinks}
        {videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
-       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||sending||(!file&&(!previous||needsReplacement))||(isVideo&&!validVideoSelection)||!typeIds.length||Boolean(exhibitionId&&!exhibitionReady)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(sourceId?"attempts.resubmit":exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
+       <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||sending||(!file&&(!previous||needsReplacement))||(isVideo&&!validVideoSelection)||!typeIds.length||Boolean(exhibitionId&&!exhibitionName)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(sourceId?"attempts.resubmit":exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
      </section>
        {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.limitHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
      </div>

@@ -1,3 +1,7 @@
+import { participation } from "../src/features/exhibitions/participationApi";
+vi.mock("../src/features/exhibitions/participationApi", () => ({
+  participation: vi.fn(async () => ({ verified: true, exhibition_name: "Spring exhibition" })),
+}));
 vi.mock("../src/features/reports/useContentReviewCount", () => ({ useContentReviewCount: () => undefined }));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VideoUploadProvider } from "../src/features/works/VideoUploadProvider";
@@ -737,7 +741,7 @@ describe("upload preview and card reset",()=>{
     await waitFor(()=>expect(publishUploadedWork).toHaveBeenCalledWith("new-work", expect.any(AbortSignal), true, undefined, expect.any(Function)));
     await screen.findByText(translations.en["exhibitions.submitted"]);
     expect(uploadWork).toHaveBeenCalledTimes(1);
-    expect(getEligibleExhibitions).toHaveBeenCalledExactlyOnceWith(0,"event");
+    expect(participation).toHaveBeenCalledExactlyOnceWith("event",undefined,"status",undefined,expect.any(AbortSignal));
   });
   it.each(["/en/upload", "/en/upload?exhibition=event"])("shows the minimum-resolution error without submitting a work in %s", async route => {
     vi.mocked(uploadWork).mockRejectedValueOnce(new WorkImageDimensionsError("too-small"));
@@ -754,7 +758,7 @@ describe("upload preview and card reset",()=>{
     expect(publishUploadedWork).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", {name:translations.en["feed.retry"]})).toBeNull();
     fireEvent.click(screen.getByRole("button", {name:translations.en["works.chooseAnotherFile"]}));
-    expect(screen.getByRole<HTMLInputElement>("textbox", {name:translations.en["works.title"]}).value).toBe("Small artwork");
+    expect((await screen.findByRole<HTMLInputElement>("textbox", {name:translations.en["works.title"]})).value).toBe("Small artwork");
     expect(screen.queryByRole("img", {name:"small.png"})).toBeNull();
   });
   it("previews an image and revokes its object URL on unmount",async()=>{

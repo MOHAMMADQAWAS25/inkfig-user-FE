@@ -1,3 +1,7 @@
+import { participation } from "../src/features/exhibitions/participationApi";
+vi.mock("../src/features/exhibitions/participationApi", () => ({
+  participation: vi.fn(async () => ({ verified: true, exhibition_name: "Winter" })),
+}));
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -117,6 +121,7 @@ it.each(["", "&resubmit=a"])("stops teacher entry on direct upload links %s", su
   render(<MemoryRouter initialEntries={["/en/upload?exhibition=show"+suffix]}><I18nProvider><UploadWorkPage/></I18nProvider></MemoryRouter>);
   expect(screen.getByRole("heading").textContent).toContain("Only students");
   expect(api.getEligibleExhibitions).not.toHaveBeenCalled();
+  expect(participation).not.toHaveBeenCalled();
   expect(api.getAttempts).not.toHaveBeenCalled();
   expect(api.resubmitOriginal).not.toHaveBeenCalled();
 });
