@@ -21,3 +21,10 @@ it("adds required grants and drops dependents without mutating the original list
   expect(toggleGrant(both, "users.read", deps)).toEqual(["works.like"]);
   expect(original).toEqual(["works.like"]);
 });
+
+it("shows all nested grants and revokes the bundle when a prerequisite is removed", () => {
+  const rules = {"system.manage":["users.verify","reports.manage"],"users.verify":["users.read"]};
+  const grants = toggleGrant([], "system.manage", rules);
+  expect(grants).toEqual(["system.manage","users.verify","users.read","reports.manage"]);
+  expect(toggleGrant(grants, "users.read", rules)).toEqual(["reports.manage"]);
+});

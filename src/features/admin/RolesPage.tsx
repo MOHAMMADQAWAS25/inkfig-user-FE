@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
-import { ChevronRight, Crown, Eye, Flag, History, Image, LockKeyhole, Plus, Search, Shapes, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
+import { ChevronRight, Crown, Eye, Flag, History, Image, Plus, Search, Shapes, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
 import { ApiError, requestJson, userApiBaseUrl } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useAuth } from "../auth/AuthContext";
@@ -21,7 +21,7 @@ export default function RolesPage() {
   const {session}=useAuth();
   const {language}=useI18n();
   if (!session) return <Navigate replace to={"/"+language+"/login"}/>;
-  if (session.role!=="system_administrator" || !session.permissions.includes("system.manage"))
+  if (session.role!=="system_administrator")
     return <Navigate replace to={"/"+language}/>;
   return <RoleEditor key={session.userId} actor={session.userId}/>;
 }
@@ -67,7 +67,6 @@ function RoleEditor({actor}:{actor:string}) {
   const grants=draft?.grants??role.grants;
   const added=grants.filter(c=>!role.grants.includes(c)), removed=role.grants.filter(c=>!grants.includes(c));
   const delta=added.length+removed.length;
-  const protectedRole=role.locked.length===data.permissions.length;
   const members=(n:number)=>say(n===1?"1 account":n+" accounts",n+" حساب");
   const needle=query.toLowerCase().trim();
   const permissions=groups.map(group=>({...group,rows:group.items.filter(([code,en,ar])=>
@@ -77,7 +76,7 @@ function RoleEditor({actor}:{actor:string}) {
     change(null);select(code);setFilter(0);setQuery("");showHistory(false);setError("");open(null);
   };
   function toggle(code:string) {
-    if(!role||!data||role.locked.includes(code))return;
+    if(!role||!data)return;
     const next=toggleGrant(grants,code,data.dependencies);
     const same=next.length===role.grants.length&&next.every(c=>role.grants.includes(c));
     change(same?null:{original:role,grants:next});
@@ -91,6 +90,9 @@ function RoleEditor({actor}:{actor:string}) {
         code=(await requestJson<{code:string}>(userApiBaseUrl,"POST",base,{body:{name:name.trim()}})).data.code;
       }else{
         await requestJson(userApiBaseUrl,"PUT",base+"/"+code+"/permissions",{body:{permissions:grants,expected:role.grants,affected:role.members}});
+      }
+      if (modal==="save" && role.code==="system_administrator") {
+        window.dispatchEvent(new Event("inkfig:access-changed"));
       }
       await Promise.all([catalog.refetch(),client.invalidateQueries({queryKey:["role-history"]}),client.invalidateQueries({queryKey:["admin-role-options"]})]);
       showActionSuccess(modal==="create"?say("Role created with no permissions.","تم إنشاء الدور دون صلاحيات."):say("Role permissions updated.","تم تحديث صلاحيات الدور."));
@@ -116,16 +118,16 @@ function RoleEditor({actor}:{actor:string}) {
           if(r.code===selected){showHistory(false);return;}
           if(draft){queueRole(r.code);open("discard");}else choose(r.code);
         }}><span className="roleicon"><Icon/></span><span><strong dir="auto">{title(r.code)}</strong><small>{members(r.members)}</small></span>
-          {r.locked.length===data.permissions.length?<LockKeyhole/>:<ChevronRight className="flip"/>}</button>;
+          <ChevronRight className="flip"/></button>;
       })}</div>
       <p className="rolefoot minor">{say("Assign roles in User Management.","عيّن الأدوار من إدارة المستخدمين.")}</p>
     </aside>
     <section className="roleeditor">
       <div className="summary rower"><div><div className="cluster"><h2 dir="auto">{title(selected)}</h2>
         <span className="counter"><bdi dir="ltr">{grants.length} / {data.permissions.length}</bdi> {say("granted","ممنوحة")}</span></div>
-        <p className="minor">{protectedRole?say("This role is protected.","هذا الدور محمي."):say("Changes apply to everyone with this role.","تسري التغييرات على كل من يحمل هذا الدور.")}</p></div>
+        <p className="minor">{say("Changes apply to everyone with this role.","تسري التغييرات على كل من يحمل هذا الدور.")}</p></div>
         <div className="cluster actions"><button className="tiny" aria-pressed={history} onClick={()=>showHistory(!history)}><History/>{history?say("Permissions","الصلاحيات"):historyTitle}</button>
-        {!protectedRole&&<button className="solid" disabled={!delta} onClick={()=>{setError("");open("save");}}>{review}{delta?" ("+delta+")":""}</button>}</div>
+        <button className="solid" disabled={!delta} onClick={()=>{setError("");open("save");}}>{review}{delta?" ("+delta+")":""}</button></div>
       </div>
       {history?<section className="rolepanel rolehistory"><h3>{say("All role changes","سجل تغييرات الأدوار")}</h3>
         {log.isPending&&<article>{say("Loading…","جارٍ التحميل…")}</article>}
@@ -146,11 +148,9 @@ function RoleEditor({actor}:{actor:string}) {
           const Icon=glyphs[group.icon];
           return <section key={group.icon} className="rolepanel"><h3><Icon/>{group.title[lang]}<small dir="ltr">{group.items.filter(r=>grants.includes(r[0])).length} / {group.items.length}</small></h3>
             {group.rows.map(([code])=>{
-              const locked=role.locked.includes(code);
-              return <label className="perm" key={code} title={locked?say("Protected for this role","محمية لهذا الدور"):code}>
+              return <label className="perm" key={code} title={code}>
                 <span>{label(code)}{grants.includes(code)!==role.grants.includes(code)&&<i className="changed"/>}</span>
-                {locked&&<span className="lock"><LockKeyhole/></span>}
-                <input type="checkbox" role="switch" checked={grants.includes(code)} disabled={locked} onChange={()=>toggle(code)}/><span className="switch" />
+                <input type="checkbox" role="switch" checked={grants.includes(code)} onChange={()=>toggle(code)}/><span className="switch" />
               </label>;
             })}
           </section>;
@@ -168,6 +168,7 @@ function RoleEditor({actor}:{actor:string}) {
           <p className="minor">{say("The role starts with no permissions. Select what it can do after you create it.","سيبدأ الدور دون صلاحيات. حدد صلاحياته بعد إنشائه.")}</p>
         </>:modal==="discard"?<p>{say("Your edits to this role will be lost.","ستفقد التعديلات على هذا الدور.")}</p>:<>
           <p className="minor"><bdi>{title(selected)}</bdi> · {members(role.members)}</p>
+          {selected==="user" && added.length>0 && <p className="minor">{say("New accounts also receive these permissions when they sign up.","\u062a\u0633\u0631\u064a \u0647\u0630\u0647 \u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0623\u064a\u0636\u0627.")}</p>}
           <div className="group">{added.map(c=><div className="good" key={c}>+ {label(c)}</div>)}{removed.map(c=><div className="bad" key={c}>− {label(c)}</div>)}</div>
           <p className="minor">{say("This includes any required permission changes. Access updates immediately.","تشمل القائمة الصلاحيات المرتبطة. يتغير الوصول فور الحفظ.")}</p>
         </>}

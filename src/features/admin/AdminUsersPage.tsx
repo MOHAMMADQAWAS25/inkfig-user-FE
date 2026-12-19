@@ -56,10 +56,13 @@ export function AdminUsersPage(){
  const roleLabel = (role:AuthSession["role"]) => role.startsWith("custom_")
    ? custom.find(item=>item.code===role)?.name ?? (language==="ar"?"\u062f\u0648\u0631 \u0645\u062e\u0635\u0635":"Custom role")
    : t(("admin.role."+role) as "admin.role.admin");
- const manageableRoles = session?.role === "system_administrator" ? roles : lowerRoles;
+ const canViewVerification=canChangeStatus||Boolean(session?.permissions.includes("users.verify"));
+ const manageableRoles: readonly AuthSession["role"][] = session?.role === "system_administrator" ? roles :
+   session?.role === "admin" || session?.role.startsWith("custom_") ? lowerRoles :
+   session?.role === "supervisor" ? ["viewer", "user"] : session?.role === "user" ? ["viewer"] : [];
  const assignableRoles: readonly AuthSession["role"][] = manageableRoles.filter(role => role !== "viewer");
  const canManageUser = (user: ManagedUser) => Boolean(session && user.user_id !== session.userId &&
-   (session.role === "system_administrator" || (session.role === "admin" && lowerRoles.includes(user.role) || session.role.startsWith("custom_") && user.role === "user")));
+   manageableRoles.includes(user.role));
  const directory=useQuery<ManagedUserPage>({queryKey:["admin-users",scope,page],enabled:canRead,placeholderData:previous=>previous,
    queryFn:({signal})=>getManagedUsersPage((page-1)*PAGE_SIZE,{limit:PAGE_SIZE,query:settledQuery,role:roleFilter==="all"?undefined:roleFilter,isActive:statusFilter==="all"?undefined:statusFilter==="active"},signal),retry:false});
  const users=directory.data?.items??[];const visibleUsers=users;
@@ -86,7 +89,7 @@ export function AdminUsersPage(){
        <bdi className="admin-user-name-mobile">{user.full_name.replace(/_+/g, " ").trim() || user.full_name}</bdi>
      </> : <bdi>{user.full_name}</bdi>}{ownAccount&&<small>{t("admin.you")}</small>}</strong><span dir="ltr">{user.email}</span></div>
      <div className="admin-user-tools">
-     {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger view-proof" disabled={changing}
+     {canManage && canViewVerification && <button type="button" className="admin-profile-trigger view-proof" disabled={changing}
        title={t("admin.verification.title")} aria-label={`${t("admin.verification.title")}: ${user.full_name}`}
        onClick={()=>setVerifying(user)}><ShieldCheck size={18}/></button>}
      {canManage && canEdit && <button type="button" className="admin-profile-trigger" disabled={changing}
@@ -106,7 +109,7 @@ export function AdminUsersPage(){
  {restricting && canChangeStatus && canManageUser(restricting) &&
    <RestrictionsDialog key={restricting.user_id} userId={restricting.user_id} name={restricting.full_name}
      onClose={()=>setRestricting(null)}/>}
- {verifying && canChangeStatus && canManageUser(verifying) &&
+ {verifying && canViewVerification && canManageUser(verifying) &&
    <VerificationDialog key={verifying.user_id} user={verifying} actorId={session.userId}
      onClose={()=>setVerifying(null)} onSaved={()=>void client.invalidateQueries({queryKey:["admin-users"]})}/>}
  {editing && canEdit && canManageUser(editing) && <ManagedProfileDialog key={editing.user_id}

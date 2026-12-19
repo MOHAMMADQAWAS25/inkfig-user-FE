@@ -23,12 +23,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 let expiredDuringStartup = false;
 function rememberExpiry() { expiredDuringStartup = true; }
 
-// Older saved sessions may still carry the former administrator grant.
-function sessionWithCurrentAccess(session: AuthSession): AuthSession {
-  if (session.role !== "admin" && session.role !== "system_administrator") return session;
-  return { ...session, permissions: session.permissions.filter(code => code !== "reports.create" && code !== "works.upload") };
-}
-
 export function loadStartupSession() {
   window.addEventListener("inkfig:auth-expired", rememberExpiry, { once: true });
   return loadSession();
@@ -82,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (signal.aborted || data.user_id !== userId || !session || !Array.isArray(data.permissions)) return;
         if (session.role === data.role && session.permissions.length === data.permissions.length &&
             data.permissions.every(code => session.permissions.includes(code))) return;
-        const next = sessionWithCurrentAccess({...session, role:data.role, permissions:data.permissions});
+        const next = {...session, role:data.role, permissions:data.permissions};
         queryClient.clear();
         localStorage.setItem(SESSION_KEY, JSON.stringify(next));
         setSessionState(next);
@@ -106,9 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       setSession: (nextSession) => {
         queryClient.clear();
-        const current = sessionWithCurrentAccess(nextSession);
-        localStorage.setItem(SESSION_KEY, JSON.stringify(current));
-        setSessionState(current);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+        setSessionState(nextSession);
       },
       signOut: () => {
         queryClient.clear();
@@ -144,10 +137,10 @@ function loadSession(): AuthSession | null {
     const stored = JSON.parse(value) as AuthSession;
     if (!stored.email || !stored.fullName || !stored.userId || !stored.role || !Array.isArray(stored.permissions)) throw new Error("Invalid session");
     const permissions = stored.permissions;
-    const session = sessionWithCurrentAccess({
+    const session = {
       email: stored.email, accountType: stored.accountType, fullName: stored.fullName, permissions,
       role: stored.role, userId: stored.userId,
-    });
+    };
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     return session;
   } catch {

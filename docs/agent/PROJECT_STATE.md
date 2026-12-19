@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-20 - [INKFIG-ROLE-UNLOCK-1220](../collaboration/tasks/INKFIG-ROLE-UNLOCK-1220.md). Unlock all role switches and display permission dependencies.
+
 2026-12-19 - [INKFIG-ROLE-EDITOR-1219](../collaboration/tasks/INKFIG-ROLE-EDITOR-1219.md). Add bilingual role management and live permission refresh.
 
 2026-12-19 - [INKFIG-PROFILE-GRID-1219](../collaboration/tasks/INKFIG-PROFILE-GRID-1219.md). Profile cards fill the shortest column in newest-first order across screen sizes.

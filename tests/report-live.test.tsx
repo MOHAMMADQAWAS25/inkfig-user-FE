@@ -38,7 +38,7 @@ function wrapper({children}:{children:React.ReactNode}){
   return <MemoryRouter><QueryClientProvider client={clients[clients.length-1]}>{children}</QueryClientProvider></MemoryRouter>;
 }
 beforeEach(()=>{
-  vi.clearAllMocks();state.permissions=["reports.manage"];state.language="en";Socket.instances=[];
+  vi.clearAllMocks();state.permissions=["reports.manage","profile.read_own"];state.language="en";Socket.instances=[];
   clients.push(new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}}));
   vi.stubGlobal("WebSocket",Socket);
   vi.stubGlobal("matchMedia",vi.fn(()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()})));

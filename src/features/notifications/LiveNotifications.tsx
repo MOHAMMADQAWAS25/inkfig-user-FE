@@ -7,7 +7,7 @@ import { LiveNotificationToasts, notificationReceived } from "./LiveNotification
 
 export function LiveNotifications() {
   const { session } = useAuth();
-  const userId = session?.userId;
+  const userId = session?.permissions.includes("profile.read_own") ? session.userId : undefined;
 
   useEffect(() => {
     if (!userId) return;
@@ -71,7 +71,11 @@ export function LiveNotifications() {
           }
         };
         socket.onclose = reconnect;
-      } catch {
+      } catch (error) {
+        if (active && error && typeof error === "object" && "status" in error && error.status===403) {
+          window.dispatchEvent(new Event("inkfig:access-changed"));
+          return;
+        }
         reconnect();
       }
     }

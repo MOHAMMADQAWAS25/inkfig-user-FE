@@ -55,11 +55,6 @@
 .roles-preview .perm input:checked+.switch{background:var(--primary);border-color:var(--primary);justify-content:flex-end}
 .roles-preview .perm input:checked+.switch:before{background:var(--primary-ink)}
 .roles-preview .perm input:focus-visible+.switch{outline:2px solid var(--primary);outline-offset:4px}
-.perm:has(input:disabled){cursor:default;color:var(--muted)}
-.perm:has(input:disabled) .switch{opacity:.6}
-.perm .lock{margin-inline-start:auto;display:flex;align-items:center;color:var(--muted)}
-.perm .lock svg{width:15px}
-.perm .lock+.switch{margin-inline-start:0}
 .perm .changed{display:inline-block;width:7px;height:7px;background:var(--primary);border-radius:5px;margin-inline-start:6px}
 .roles-preview .callout{display:flex;align-items:center;gap:9px;padding:13px 16px;border-top:1px solid var(--line);font-size:13px}
 .rolepanels .empty{grid-column:1/-1;padding:35px;text-align:center}
@@ -86,9 +81,6 @@
 
 .role-dialog .group{max-height:40vh;overflow:auto}
 .roles-preview .permission-list{min-width:0}
-.roles-preview .rolepanel .perm:has(input:disabled){cursor:default;color:var(--muted)}
-.roles-preview .rolepanel .perm:has(input:checked:disabled){color:var(--text)}
-.roles-preview .rolepanel .perm:has(input:disabled) .switch{margin-inline-start:0}
 .roles-preview .options{max-height:68vh;overflow:auto}
 .roles-preview .tools .tiny{min-height:44px}
 .roles-preview .tools .tiny.selected{border-color:var(--primary)}

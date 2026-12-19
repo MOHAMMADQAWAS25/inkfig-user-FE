@@ -189,25 +189,29 @@ export const groups = [
     "items": [
       [
         "system.manage",
-        "Full system administration",
-        "التحكم الكامل بالنظام"
+        "All administrative permissions (bundle)",
+        "جميع الصلاحيات الإدارية"
       ]
     ]
   }
 ] as const;
-export type RoleRow = {code:string;name:string;grants:string[];locked:string[];members:number};
+export type RoleRow = {code:string;name:string;grants:string[];members:number};
 export type Catalog = {permissions:string[];dependencies:Record<string,string[]>;roles:RoleRow[]};
 export type Change = {id:number;role_code:string;actor:string|null;target:string|null;previous_role:string|null;action:string;added:string[];removed:string[];affected_users:number;created_at:string};
 export type HistoryPage = {items:Change[];next_cursor:number|null};
 
 export function toggleGrant(current:string[],code:string,deps:Catalog["dependencies"]) {
   const selected=new Set(current);
-  if(selected.has(code)){
-    selected.delete(code);
-    for(const key of selected) if(deps[key]?.includes(code)) selected.delete(key);
-  }else{
-    selected.add(code);
-    for(const needed of deps[code]??[]) selected.add(needed);
+  function enable(key:string) {
+    if(selected.has(key))return;
+    selected.add(key);
+    for(const required of deps[key]??[])enable(required);
   }
+  function disable(key:string) {
+    if(!selected.delete(key))return;
+    for(const other of selected)if(deps[other]?.includes(key))disable(other);
+  }
+  if(selected.has(code))disable(code);
+  else enable(code);
   return [...selected];
 }
