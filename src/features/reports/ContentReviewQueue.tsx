@@ -7,6 +7,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { ReportDate } from "./ReportDate";
 import { useConfirmAction } from "../layout/useConfirmAction";
 import { getRestrictions, setRestriction } from "../admin/administrationApi";
+import { RestrictionsDialog } from "../admin/RestrictionsDialog";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { artworkImageProtection } from "../works/artworkImageProtection";
 import { ArtworkThumbnail } from "../works/ArtworkThumbnail";
@@ -39,6 +40,7 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
   const id = useId();
   const [status, setStatus] = useState<ContentReviewStatus>("pending");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [managingWorkId, setManagingWorkId] = useState<string | null>(null);
   const confirmation = useConfirmAction();
   const client = useQueryClient();
   const query = useInfiniteQuery({
@@ -208,15 +210,26 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
           }
           {canManagePublishing && ownerId && ownerId !== reviewerId && restrictions.isSuccess &&
             <div className="moderation-actions content-review-restriction">
-              <button className="danger" type="button" disabled={confirmation.busy || restrictions.data.publishing_blocked}
+              {restrictions.data.publishing_blocked ? <>
+                <p className="moderation-message">{t("blocks.publishingBlocked")}</p>
+                <button type="button" aria-haspopup="dialog" disabled={confirmation.busy}
+                  onClick={() => setManagingWorkId(selected.work_id)}>
+                  <ShieldAlert size={17} aria-hidden="true"/>
+                  {t("blocks.title")}
+                </button>
+              </> : <button className="danger" type="button" disabled={confirmation.busy}
                 onClick={() => blockPublishing(selected, ownerId)}>
                 <ShieldAlert size={17} aria-hidden="true"/>
-                {restrictions.data.publishing_blocked ? t("blocks.publishingBlocked") : blockLabel}
-              </button>
+                {blockLabel}
+              </button>}
             </div>}
         </div>
       </div>
     </ReportDetailsDialog> : null}
+    {canManagePublishing && selected && selected.work_id === managingWorkId && ownerId && ownerId !== reviewerId &&
+      <RestrictionsDialog key={selected.work_id} userId={ownerId} name={selected.artist_name} publishingOnly
+        onClose={() => setManagingWorkId(null)}
+        onSaved={() => void client.invalidateQueries({ queryKey: restrictionKey })}/>}
     {confirmation.dialog}
   </section>;
 }

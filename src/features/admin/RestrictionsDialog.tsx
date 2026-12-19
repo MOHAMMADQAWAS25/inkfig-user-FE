@@ -16,13 +16,13 @@ import { getRestrictions, setManagedUserStatus, setRestriction, type Restriction
 import "./restrictions.css";
 
 type Scope = "publishing" | "participation" | "reporting" | "single" | "account";
-type Props = { userId: string; name: string; participationOnly?: Restrictions; onSaved?: () => void; onClose: () => void };
+type Props = { userId: string; name: string; participationOnly?: Restrictions; publishingOnly?: boolean; onSaved?: () => void; onClose: () => void };
 
-export function RestrictionsDialog({userId, name, participationOnly, onSaved, onClose}: Props) {
+export function RestrictionsDialog({userId, name, participationOnly, publishingOnly, onSaved, onClose}: Props) {
   const { session } = useAuth();
   const { t, language } = useI18n();
   const client = useQueryClient();
-  const [selectedScope, setScope] = useState<Scope | null>(participationOnly ? "participation" : null);
+  const [selectedScope, setScope] = useState<Scope | null>(publishingOnly ? "publishing" : participationOnly ? "participation" : null);
   const [selected, setSelected] = useState("");
   const [choice, setChoice] = useState<BlockChoice>();
   const [duration,setDuration] = useState<Duration>();
@@ -44,8 +44,8 @@ export function RestrictionsDialog({userId, name, participationOnly, onSaved, on
   const canBlockOne = canBlockExhibitions && hasPermission(grants, "exhibitions.manage");
   const scopes: Scope[] = participationOnly ? [] : ["publishing"];
   // Promotions must not strand an existing restriction or allow it to be extended.
-  if (canBlockExhibitions || state?.participation_blocked) scopes.push("participation");
-  if (!participationOnly) {
+  if (!publishingOnly && (canBlockExhibitions || state?.participation_blocked)) scopes.push("participation");
+  if (!participationOnly && !publishingOnly) {
     if (canReport) scopes.push("reporting");
     if (canBlockOne) scopes.push("single");
     if (state?.account_state !== "unverified" && state?.account_state !== "self_deactivated") {
