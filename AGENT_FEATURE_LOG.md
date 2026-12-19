@@ -23817,3 +23817,16 @@ Verification: Full tests and production build.
 Deployment: Existing main workflow.
 Git: Approved main release.
 Notes: Extremely short viewports retain access to content through scrolling.
+
+## Stationary phone password recovery background
+Request: Prevent the recovery background moving during scroll.
+Changes: Keep the phone recovery viewport fixed, stabilize background height and contain any necessary scrolling inside the form.
+Repositories: inkfig-user-FE.
+Files: src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Phone recovery and verification form shell.
+Frontend: Existing light and dark background assets retained.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Routine main fix.
+Notes: Inner scrolling keeps short-screen content accessible.
