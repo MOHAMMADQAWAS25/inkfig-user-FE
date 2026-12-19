@@ -35,3 +35,6 @@ Independent checkout from ea9201c. Direct deployment with CI skipped to avoid a 
 
 ### Notes
 Existing profiles were initialized to Information Technology by user migration 035. Administrators should check individual affiliations before restricting a real event. Keep the API and constraint aligned if the college catalog changes.
+
+### College control follow-up
+Migration 066, both AWS targets and Cloudflare verified for the initial release. Updated the shared checkbox and radio styling after release. Build and 949 frontend tests passed. Tested English and Arabic sample previews from 320px through desktop.

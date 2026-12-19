@@ -23956,3 +23956,29 @@ Verification: Full tests and build before push.
 Deployment: Existing main workflow.
 Git: Approved main release.
 Notes: Both languages use the shared grid.
+
+## 2026-12-19 - Exhibition college controls
+### Request
+Modernize the checkboxes after releasing the college flow.
+### Changes
+Rounded checkboxes, clear checkmarks, matching circular radio controls and visible focus. Use native controls in forced colors.
+### Repositories
+inkfig-user-FE.
+### Files
+src/features/exhibitions/exhibitionColleges.css, docs/agent/SCREENS.md and the exhibition college handoff.
+### API
+Unchanged.
+### Database
+No migration required.
+### Permissions and scope
+Only the Create and Edit exhibition picker changes. Admission rules stay in the main API.
+### Frontend
+Keep native input elements and clickable labels. Use the theme colors in both directions.
+### Verification
+131 Node and 818 Vitest tests passed. Production build passed. Chrome sample previews checked English and Arabic, light and dark, phone, tablet and desktop.
+### Deployment
+Base college flow verified live on both locales after migration 066 and AWS release. Publish the updated stylesheet directly to Cloudflare after pushing.
+### Git
+Independent checkout based on 9f4fd2d. Skip duplicate CI deployment for the owner-requested direct release.
+### Notes
+Sample roles only in the previews. No test uploads to live storage.

@@ -39,14 +39,48 @@
   font-weight: 700;
 }
 .exhibition-editor .college-selector input:is([type=radio],[type=checkbox]) {
-  appearance: auto;
-  width: 17px;
-  height: 17px;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
   min-height: 0;
   flex: none;
-  accent-color: var(--primary);
+  cursor: inherit;
+  background: var(--surface);
+  border: 2px solid color-mix(in srgb, var(--muted) 85%, var(--surface));
+  border-radius: 6px;
   margin: 0;
   padding: 0;
+}
+.exhibition-editor .college-selector input[type=radio] { border-radius: 50%; }
+.exhibition-editor .college-selector label:hover input:enabled,
+.exhibition-editor .college-selector input:checked { border-color: var(--primary); }
+.exhibition-editor .college-selector input[type=checkbox]:checked { background: var(--primary); }
+.exhibition-editor .college-selector input[type=checkbox]:checked::before {
+  content: "";
+  width: 7px;
+  height: 12px;
+  box-sizing: border-box;
+  border: solid var(--primary-ink);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.exhibition-editor .college-selector input[type=radio]:checked::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.exhibition-editor .college-selector input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.college-selector:disabled :is(.college-scope,.college-list) label { opacity: .65; cursor: default; }
+@media (forced-colors: active) {
+  .exhibition-editor .college-selector input:is([type=radio],[type=checkbox]) { appearance: auto; }
+  .exhibition-editor .college-selector input:checked::before { display: none; }
 }
 .college-picker { margin-block-start: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
 .college-picker summary { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 12px; cursor: pointer; font-size: .9rem; }
