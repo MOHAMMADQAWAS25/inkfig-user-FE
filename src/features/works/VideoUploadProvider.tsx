@@ -12,6 +12,7 @@ import { getEligibleExhibitions } from "../exhibitions/exhibitionApi";
 import { encodeVideo, needsVideoEncoding, sendLocalVideo, VideoPreparationError, type VideoUploadInput } from "./backgroundVideoUpload";
 import { publishUploadedWork, uploadWork, waitForPublication } from "./worksApi";
 import { isMovSource, isMkvSource } from "./videoSource";
+import { INVALID_CLIP_DURATION } from "./videoTrim";
 import { WorkImageDimensionsError } from "./workImageDimensions";
 import { ContentReviewNotice } from "./ContentReviewNotice";
 import "./videoUploadToast.css";
@@ -118,6 +119,9 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
           try {
             job.prepared = await encodeVideo(videoInput, signal);
           } catch (error) {
+            if (error instanceof VideoPreparationError && error.message === INVALID_CLIP_DURATION) {
+              throw new VideoPreparationError(t(INVALID_CLIP_DURATION));
+            }
             if (isMkvSource(job.input.file) && !signal.aborted) throw new VideoPreparationError(t("works.mkvProcessingFailed"));
             if (isMovSource(job.input.file) && !signal.aborted) throw new VideoPreparationError(t("works.movProcessingFailed"));
             throw error;

@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { VideoUploadProvider, useVideoUpload } from "../src/features/works/VideoUploadProvider";
 import { getEligibleExhibitions } from "../src/features/exhibitions/exhibitionApi";
-import { encodeVideo } from "../src/features/works/backgroundVideoUpload";
+import { encodeVideo, VideoPreparationError } from "../src/features/works/backgroundVideoUpload";
 import { getWork, publishUploadedWork, uploadWork, waitForPublication } from "../src/features/works/worksApi";
 
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => ({ session: { userId: "owner" } }) }));
@@ -91,6 +91,20 @@ it("keeps the progress state during moderation and shows review instead of publi
   expect(await screen.findByRole("alertdialog", { name: "Your work is under review" })).toBeTruthy();
   expect(screen.queryByText("Checking video content…")).toBeNull();
   expect(invalidate).not.toHaveBeenCalled();
+  unmount();
+});
+
+it.each([
+  ["/en", "Choose or trim a video to 1–20 seconds."],
+  ["/ar", "اختر فيديو أو قصّه لتصبح مدته بين ثانية واحدة و20 ثانية."],
+])("shows the clip duration error before MOV codec advice in %s", async (path, message) => {
+  vi.mocked(encodeVideo).mockRejectedValueOnce(new VideoPreparationError("works.invalidClipDuration"));
+  const { unmount } = render(<MemoryRouter initialEntries={[path]}><QueryClientProvider client={new QueryClient()}>
+    <I18nProvider><VideoUploadProvider><Form /></VideoUploadProvider></I18nProvider>
+  </QueryClientProvider></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "Publish clip" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(message);
+  expect(uploadWork).not.toHaveBeenCalled();
   unmount();
 });
 

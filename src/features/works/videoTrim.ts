@@ -1,6 +1,7 @@
 export const MAX_VIDEO_SECONDS = 20;
 export const MAX_VIDEO_SOURCE_SECONDS = 120;
 export const MIN_TRIM_SECONDS = 1;
+export const INVALID_CLIP_DURATION = "works.invalidClipDuration";
 export type TrimRange = { start: number; end: number };
 export type TrimHandle = "start" | "end" | "window";
 

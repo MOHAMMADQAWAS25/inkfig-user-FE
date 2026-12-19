@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-19 - [INKFIG-LIMIT-COPY-1219](../collaboration/tasks/INKFIG-LIMIT-COPY-1219.md). Corrected the video duration and suggestion length errors in both locales. Existing limits are unchanged.
+
 2026-12-19 - [INKFIG-UNLIMITED-ENTRIES-1219](../collaboration/tasks/INKFIG-UNLIMITED-ENTRIES-1219.md). Eligible students may submit any number of works to an exhibition while submissions are open.
 
 2026-12-19 - [INKFIG-PARTICIPATION-OTP-1219](../collaboration/tasks/INKFIG-PARTICIPATION-OTP-1219.md). Eligible students confirm access to their primary university email once per exhibition before uploading or resubmitting.
