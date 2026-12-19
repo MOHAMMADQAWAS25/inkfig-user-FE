@@ -23893,3 +23893,16 @@ Verification: Full tests and build before push.
 Deployment: Existing main workflow.
 Git: Routine main fix.
 Notes: Native browser overscroll rendering varies by browser.
+
+## Roll back phone overscroll background appearance
+Request: Undo the background appearance change and retain stationary authentication backgrounds.
+Changes: Remove the global phone canvas texture and color overlay. Keep the fixed authentication background.
+Repositories: inkfig-user-FE.
+Files: src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Phone background appearance.
+Frontend: Authentication background stabilization retained.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Requested partial rollback.
+Notes: Original non-authentication canvas background restored.
