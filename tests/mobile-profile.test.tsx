@@ -81,6 +81,39 @@ describe("mobile profile controls",()=>{
     expect(getPublicProfile).toHaveBeenCalledOnce();
   });
 
+  it("fills six desktop columns newest first, then appends older works to the shortest column", async () => {
+    const items = Array.from({length:8}, (_,index) => ({
+      ...artwork, work_id:String(index), title:"Work "+index,
+      created_at:new Date(Date.UTC(2026, 11, 19 - index)).toISOString(),
+    }));
+    vi.mocked(getUserWorks)
+      .mockResolvedValueOnce({items:items.slice(0,6), next_cursor:items[5].created_at})
+      .mockResolvedValueOnce({items:items.slice(6), next_cursor:null});
+    const styles = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      if (!element.matches(".profile-artwork-grid")) return styles(element, pseudo);
+      return {gridTemplateColumns:Array(6).fill("280px").join(" "),columnGap:"20px"} as CSSStyleDeclaration;
+    });
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1780);
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function(this: HTMLElement) {
+      if (!this.matches(".profile-artwork-grid > article")) return rect.call(this);
+      const index = Array.from(this.parentElement!.children).indexOf(this);
+      const top = parseFloat(this.style.getPropertyValue("--profile-card-top")) || 0;
+      return {width:280, height:index === 4 ? 158 : 350, top, bottom:top + 350} as DOMRect;
+    });
+    const {container} = renderProfile();
+    const positions = () => Array.from(container.querySelectorAll<HTMLElement>(".profile-artwork-grid > article"),
+      card => [card.style.getPropertyValue("--profile-card-inline-start"),card.style.getPropertyValue("--profile-card-top")]);
+    const firstRow = items.slice(0,6).map((_,i) => [i * 300 + "px","0px"]);
+    await waitFor(() => expect(positions()).toEqual(firstRow));
+    fireEvent.click(container.querySelector(".pagination-load-more")!);
+    await waitFor(() => expect(positions()).toEqual([...firstRow,["1200px","178px"],["0px","370px"]]));
+    expect(getUserWorks).toHaveBeenLastCalledWith("viewer",items[5].created_at);
+    expect(screen.getAllByRole("link", {name:/View artwork details: Work/}).map(a => a.getAttribute("aria-label")))
+      .toEqual(items.map(item => "View artwork details: " + item.title));
+  });
+
   it("prioritizes just the top of each column when masonry indexes are nonconsecutive", async () => {
     vi.mocked(getUserWorks).mockResolvedValueOnce({items: Array.from({length:4}, (_,index) => ({
       ...artwork,work_id:String(index),media:{url:"/art.png",width:400,height:600,

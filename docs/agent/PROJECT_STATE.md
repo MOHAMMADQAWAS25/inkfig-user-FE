@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-19 - [INKFIG-PROFILE-GRID-1219](../collaboration/tasks/INKFIG-PROFILE-GRID-1219.md). Profile cards fill the shortest column in newest-first order across screen sizes.
+
 2026-12-19 - [INKFIG-SINGLE-HALL-1219](../collaboration/tasks/INKFIG-SINGLE-HALL-1219.md). Each exhibition tour now spans all public works in a single hall with nearby previews.
 
 2026-12-19 - [INKFIG-LIMIT-COPY-1219](../collaboration/tasks/INKFIG-LIMIT-COPY-1219.md). Corrected the video duration and suggestion length errors in both locales. Existing limits are unchanged.

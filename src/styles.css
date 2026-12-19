@@ -3228,15 +3228,23 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .admin-user-directory .admin-user-tools .view-proof:hover:not(:focus-visible) { color: var(--primary); }
 }
 
-/* Responsive tracks size the mobile masonry cards before their heights are measured. */
-@media (max-width: 720px) {
-  .profile-artwork-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--artwork-column-size)), 1fr));
-    align-items: start;
-    gap: var(--artwork-column-gap);
-  }
-  .profile-artwork-grid > .artwork-card { min-width: 0; margin-block-end: 0; }
+/* Keep the same responsive tracks when placing profile cards in chronological order. */
+.profile-artwork-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--artwork-column-size)), 1fr));
+  align-items: start;
+  gap: var(--artwork-column-gap);
+}
+.profile-artwork-grid > .artwork-card { min-width: 0; margin-block-end: 0; }
+.profile-artwork-grid[data-packed] {
+  position: relative;
+  height: var(--profile-masonry-height);
+}
+.profile-artwork-grid[data-packed] > .artwork-card {
+  position: absolute;
+  inset-block-start: var(--profile-card-top, 0);
+  inset-inline-start: var(--profile-card-inline-start, 0);
+  inline-size: var(--profile-card-width);
 }
 @media (max-width: 359px) {
   .profile-artwork-grid { grid-template-columns: minmax(0, 1fr); }
@@ -3279,20 +3287,6 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 .verification-link .button-link { width: 100%; }
 .verification-address bdi { overflow-wrap: anywhere; font-weight: 600; min-width: 0; }
 .login-card .form-stack .text-button { margin-top: 0; min-height: 40px; }
-
-@media (360px <= width <= 720px) {
-  .profile-artwork-grid[data-packed] {
-    position: relative;
-    height: var(--profile-masonry-height);
-  }
-  .profile-artwork-grid[data-packed] > .artwork-card {
-    position: absolute;
-    inset-block-start: var(--profile-card-top, 0);
-    inset-inline-start: var(--profile-card-inline-start, 0);
-    inline-size: var(--profile-card-width);
-  }
-}
-
  article.exhibition-overview-card{position:relative;cursor:pointer;color:inherit}
  .visit-actions{display:flex;align-items:stretch;gap:10px;margin-top:16px;flex-wrap:wrap}
  .visit-actions a{text-decoration:none}

@@ -72,6 +72,7 @@ function packProfileCards(grid: HTMLDivElement, cards: HTMLElement[]) {
 
   // Measure the real card at its column width, including media without stored dimensions.
   const cardHeights = cards.map(card => card.getBoundingClientRect().height);
+  // Keep the API order (newest first). Start each card at the earliest open position.
   const heights = tracks.map(() => 0);
   cards.forEach((card, index) => {
     const column = heights.indexOf(Math.min(...heights));
@@ -102,7 +103,7 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
     const measure = () => {
       if (!element.isConnected || !element.childElementCount) return;
       const cards = Array.from(element.children) as HTMLElement[];
-      if (mobile) packProfileCards(element, cards);
+      packProfileCards(element, cards);
       const first = new Set<number>();
       const { top, width } = cards[0].getBoundingClientRect();
       if (!width) { setReleased(true); return; }
@@ -128,7 +129,7 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
       });
     });
     observer.observe(element);
-    if (mobile) Array.from(element.children).forEach(card => observer.observe(card));
+    Array.from(element.children).forEach(card => observer.observe(card));
     return () => {
       observer.disconnect();
       if (frame !== undefined) cancelAnimationFrame(frame);
