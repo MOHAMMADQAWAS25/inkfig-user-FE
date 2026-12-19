@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Signed-in users can hide works by other artists via the home feed or detail menu and undo from the feedback message. Search results, profiles and exhibition listings retain the work.
+
 2026-12-19 - [INKFIG-TOUR-1219](../collaboration/tasks/INKFIG-TOUR-1219.md). Tour viewer picker, WebXR, phone stereo and battery saver are available through Virtual tour on started exhibitions.
 
 2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). My submissions and review history include withdrawn and expired labels. Reset offers both destinations. Verification and reset explain conditional delivery.

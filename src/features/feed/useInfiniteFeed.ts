@@ -1,3 +1,4 @@
+import { useHiddenWorks } from "./FeedFeedback";
 import { useCallback, useMemo, useRef } from "react";
 import { ApiError } from "../../api/httpClient";
 import { useInfiniteQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ export function primeHomeFeed(client: QueryClient, session: AuthSession | null, 
 }
 
 export function useInfiniteFeed(scope: FeedScope) {
+  const hidden = useHiddenWorks();
   const client = useQueryClient();
   const queryKey = useMemo(() => feedKey(scope),
     [scope.viewer, scope.category, scope.ownerId, scope.search]);
@@ -64,8 +66,9 @@ export function useInfiniteFeed(scope: FeedScope) {
     for (const page of query.data?.pages ?? []) {
       for (const item of page.items) if (!byId.has(item.work_id)) byId.set(item.work_id, item);
     }
-    return [...byId.values()];
-  }, [query.data]);
+    const works = [...byId.values()];
+    return scope.ownerId || scope.search || !hidden.size ? works : works.filter(w => !hidden.has(w.work_id));
+  }, [query.data, hidden, scope.ownerId, scope.search]);
   const loadMore = useCallback(() => {
     if (requestLock.current || query.isFetching || !query.hasNextPage) return;
     const request = query.fetchNextPage({ cancelRefetch: false });

@@ -1,3 +1,4 @@
+import { useFeedFeedback } from "../feed/FeedFeedback";
 import { askGuest } from "../auth/GuestSignInDialog";
 import { withInteractionFeedback } from "../layout/interactionFeedback";
 import { LoadError } from "../layout/LoadError";
@@ -32,6 +33,7 @@ import "./artworkPage.css";
 import { likeCountLabel } from "../../lib/likeCount";
 
 export function ArtworkPage() {
+  const hide = useFeedFeedback();
   const { workId = "" } = useParams();
   const { session } = useAuth(); const { language, t } = useI18n();
   const location = useLocation(); const navigate = useNavigate(); const client = useQueryClient();
@@ -122,13 +124,13 @@ export function ArtworkPage() {
   const back = () => location.state?.returnTo && returnTo === location.state.returnTo ? navigate(-1) : navigate(returnTo);
   const featuredContent = work ? <><article className="artwork-page-hero">
         <button className="artwork-page-back artwork-page-back-overlay" type="button" aria-label={t("artwork.back")} title={t("artwork.back")} onClick={back}><ArrowLeft size={21} /></button>
-        <OpenedArtworkMedia work={work} t={t} />
+        <OpenedArtworkMedia track work={work} t={t} />
         <section className="artwork-page-info" aria-labelledby="artwork-title">
           <OpenedArtworkDetails work={work} language={language} title={<h1 id="artwork-title">{work.title}</h1>}
             creatorAction={<>
               {!session && <button type="button" onClick={()=>askGuest("follow")}>{t("profile.follow")}</button>}
               {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
-              <OpenedArtworkOwnerMenu t={t} busy={deleting || deleteConfirmation.busy}
+              <OpenedArtworkOwnerMenu onHide={session && !own && hide ? () => hide(work.work_id) : undefined} t={t} busy={deleting || deleteConfirmation.busy}
               onEdit={canEditWork(work, session) ? () => own ? navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : setEditingId(work.work_id) : undefined}
               onDelete={own && can("works.delete_own") ? requestDelete : undefined}
               onModerate={!own && work.regular_work === true && can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />

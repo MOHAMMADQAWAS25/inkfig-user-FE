@@ -1,3 +1,4 @@
+import { useEngagement } from "../feed/EngagementProvider";
 import { useDataSaver } from "../../lib/mediaPreference";
 import { usePreviewImage, type PreviewSizes } from "./usePreviewImage";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -8,6 +9,7 @@ import "./artworkViewer.css";
 import inkfigLogo from "../../assets/inkfig-logo.svg";
 
 type ArtworkPageMediaProps = {
+  track?: { work_id: string; owner_user_id: string };
   mediaRef?: import("./useMediaRenewal").MediaRef;
   renew?: (failed: () => void) => void;
   poster?: string;
@@ -39,13 +41,20 @@ export function ArtworkPageMedia(props: ArtworkPageMediaProps) {
   return <ArtworkPageMediaSource key={props.url} {...props} />;
 }
 
-function ArtworkPageMediaSource({ mediaRef, renew = failed => failed(), url, title, mimeType, failureLabel, pendingLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels, poster, exhibitionWatermark }: ArtworkPageMediaProps) {
+function ArtworkPageMediaSource({ track, mediaRef, renew = failed => failed(), url, title, mimeType, failureLabel, pendingLabel, dimensions, onDimensions, variant = "page", readOnly = false, imageLabels, poster, exhibitionWatermark }: ArtworkPageMediaProps) {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [natural, setNatural] = useState(dimensions);
   const [fitting, setFitting] = useState<{ width: number; height: number; gaps: boolean }>();
   const mobile = useMobileViewport();
   const frame = useRef<HTMLDivElement>(null);
+  const tracker = useEngagement();
+  const trackedId = track && tracker && track.owner_user_id !== tracker.viewer ? track.work_id : undefined;
+  useLayoutEffect(() => {
+    if (!trackedId || failed || !ready || !tracker) return;
+    const media = frame.current?.querySelector<HTMLImageElement | HTMLVideoElement>(".artwork-page-media-original");
+    if (media) return tracker.detail(media, trackedId);
+  }, [trackedId, ready, tracker, failed]);
   useLayoutEffect(() => {
     const element = frame.current;
     const owner = element?.closest<HTMLElement>(".artwork-page-hero,.artwork-fixed-viewer");

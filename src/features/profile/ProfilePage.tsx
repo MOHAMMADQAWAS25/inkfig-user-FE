@@ -1,3 +1,4 @@
+import { useEngagement } from "../feed/EngagementProvider";
 import { askGuest } from "../auth/GuestSignInDialog";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { WorkTypeLabel } from "../works/WorkTypeLabel";
@@ -90,6 +91,7 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
   t:(key:TranslationKey)=>string; works:FeedWork[];
 }) {
   const mobile = useMobileViewport();
+  const tracker = useEngagement();
   const grid = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<{ width: number; first: Set<number>; visible: Set<number> }>();
   const [released, setReleased] = useState(false);
@@ -170,7 +172,7 @@ function ArtworkGrid({ canEdit, canLike, canManage, canSave, downloadOwnerId, em
       {canManage && <button className="danger" type="button" onClick={() => { dismiss?.(); onDelete(work); }}><Trash2 size={16}/>{t("works.deletePost")}</button>}
     </>;
     return <article className={`artwork-card ${canManage || canDownload || editable ? "artwork-card-manageable" : ""}`} key={work.work_id}><CardMedia>
-      <Link className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
+      <Link ref={node => { if(node && loadMedia) return tracker?.card(node, work.work_id, work.owner_user_id); }} className="artwork-image-button" to={artworkPath(language, work.work_id)} aria-label={`${t("works.viewDetails")}: ${work.title}`} onClick={event=>{if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onSelect(work);}}}>
         <ArtworkThumbnail className="artwork-image" mediaRef={{ workId: work.work_id }} src={work.image_url} title={work.title}
           failureLabel={t("feed.imageFailed")} retryLabel={t("media.retryImage")} enabled={loadMedia && (released || !!layout?.visible.has(index) || !aspectRatio)}
           fetchPriority={layout?.visible.has(index) ? "high" : "auto"} variants={work.media?.sizes}

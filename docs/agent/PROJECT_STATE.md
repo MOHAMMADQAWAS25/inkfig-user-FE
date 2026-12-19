@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Personalized home and type feeds combine visual neighbours, weighted tags, freshness, artist affinity, history and explicit dismissals. The identity backend is unchanged.
+
 2026-12-19 - [INKFIG-TOUR-1219](../collaboration/tasks/INKFIG-TOUR-1219.md). Public exhibition cards and toolbar open the separate Three.js tour. Verify hardware on a physical headset before claiming compatibility.
 
 2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). Show neutral recovery guidance and delivery choice before lookup. Reuse the address switcher, show withdrawn and expired history in both languages, coalesce mobile profile layout writes and split routes. The build shares localized noindex rules and enforces the Cloudflare header limit.

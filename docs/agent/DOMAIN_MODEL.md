@@ -1,5 +1,7 @@
 # Frontend domain vocabulary
 
+2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Migration 065 in the main backend adds private inkfig_internal.work_engagements per user/work. Retain best active duration and time of scoring separately from last seen. Passive signals expire after 30 days. Hide persists until undone.
+
 2026-12-19 - [INKFIG-TOUR-1219](../collaboration/tasks/INKFIG-TOUR-1219.md). Tour rooms are pages of public exhibition submissions. No additional stored entities.
 
 2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). No migration required.

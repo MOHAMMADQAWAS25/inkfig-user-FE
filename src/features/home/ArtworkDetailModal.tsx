@@ -121,7 +121,7 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canReport
     const destination = event.currentTarget.pathname;
     requestClose(() => navigate(destination, { replace: historyPreview }), !historyPreview);
   }
-  const media = <OpenedArtworkMedia work={work} t={t} variant="popup" readOnly={readOnly} />;
+  const media = <OpenedArtworkMedia track={showReactions} work={work} t={t} variant="popup" readOnly={readOnly} />;
 
   return (
     <div className={`artwork-modal-backdrop${closing?" artwork-modal-closing":""}`} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && requestClose()}>

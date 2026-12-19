@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { AnimatedPresence } from "../layout/AnimatedPresence";
 import { useDismissOnly } from "../layout/useDismissOnly";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { EyeOff, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { TranslationKey } from "../../i18n/resources";
 import { OriginalDownloadAction } from "./OriginalDownloadAction";
 import "./openedArtworkOwnerActions.css";
@@ -12,6 +12,7 @@ type ActionsProps = {
 };
 
 type MenuProps = {
+  onHide?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
   onModerate?: () => void;
@@ -25,14 +26,14 @@ export function OpenedArtworkOwnerActions({ workId, t }: ActionsProps) {
   </div>;
 }
 
-export function OpenedArtworkOwnerMenu({ onEdit, onDelete, onModerate, busy, t }: MenuProps) {
+export function OpenedArtworkOwnerMenu({ onHide, onEdit, onDelete, onModerate, busy, t }: MenuProps) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const optionsId = useId();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   useDismissOnly(open, target => Boolean(root.current?.contains(target)), close);
-  if (!onEdit && !onDelete && !onModerate) return null;
+  if (!onHide && !onEdit && !onDelete && !onModerate) return null;
 
   return <div ref={root} className="opened-artwork-owner-menu" onKeyDown={event => {
     if (event.key !== "Escape" || !open) return;
@@ -50,6 +51,9 @@ export function OpenedArtworkOwnerMenu({ onEdit, onDelete, onModerate, busy, t }
     </button>
     <AnimatedPresence open={open}>
       <div id={optionsId} className="opened-artwork-owner-options">
+        {onHide && <button type="button" onClick={() => { close(); onHide(); }}>
+          <EyeOff size={16} aria-hidden="true" />{t("feed.notInterested")}
+        </button>}
         {onEdit && <button type="button" onClick={() => { close(); onEdit(); }}>
           <Pencil size={16} aria-hidden="true" />{t("works.editPost")}
         </button>}

@@ -3,16 +3,18 @@ import type { TranslationKey } from "../../i18n/resources";
 import { ArtworkPageMedia } from "./ArtworkPageMedia";
 import type { FeedWork } from "./worksApi";
 
-export function OpenedArtworkMedia({ work, t, variant, readOnly }: {
+export function OpenedArtworkMedia({ work, t, variant, readOnly, track = false }: {
   work: FeedWork;
   t: (key: TranslationKey) => string;
   variant?: "page" | "popup";
   readOnly?: boolean;
+  track?: boolean;
 }) {
   const mediaRef = work.mediaRef ?? { workId: work.work_id };
   const { fresh, retry, stopped } = useMediaRenewal(work.image_url, mediaRef, "open");
   work = fresh ?? work;
   return <ArtworkPageMedia
+    track={track && !readOnly ? work : undefined}
     mediaRef={mediaRef} renew={retry}
     url={work.video_url ?? work.image_url}
     poster={work.video_url ? work.image_url : undefined}

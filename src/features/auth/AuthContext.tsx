@@ -1,3 +1,5 @@
+import { EngagementProvider } from "../feed/EngagementProvider";
+import { FeedbackProvider } from "../feed/FeedFeedback";
 import { createContext, useContext, useLayoutEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -86,7 +88,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session, queryClient, language, navigate],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>
+    <EngagementProvider viewer={session?.userId}>
+      <FeedbackProvider viewer={session?.userId}>{children}</FeedbackProvider>
+    </EngagementProvider>
+  </AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

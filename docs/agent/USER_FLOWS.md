@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Observe loaded cards in public browsing surfaces. Count intentional detail views and unique video playback only in focus. Skip previews, own work, guests and review surfaces. Batch telemetry without interrupting browsing.
+
 2026-12-19 - [INKFIG-TOUR-1219](../collaboration/tasks/INKFIG-TOUR-1219.md). Open a started exhibition, enter Virtual tour, choose a work and use the existing like and rating actions. Phone gaze actions require confirmation.
 
 2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). Pending withdrawal goes to history. At closing, pending reviews expire and existing approved removal requests remain actionable. Successful search evidence is rechecked against visible works.

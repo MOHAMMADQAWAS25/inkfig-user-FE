@@ -1,5 +1,7 @@
 # Frontend decisions
 
+2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Keep 13/4/3 and stable cursor snapshots. Blend available signals using stored vectors. Limit passive points to 20% of total input when explicit signals exist. Seeing a card never adds preference points.
+
 2026-12-19 - [INKFIG-TOUR-1219](../collaboration/tasks/INKFIG-TOUR-1219.md). Keep Three.js off the main entry. Use six-work rooms and opt-in low power rendering. Return to the regular gallery if WebGL fails.
 
 2026-12-18 - [INKFIG-AUDIT-1218](../collaboration/tasks/INKFIG-AUDIT-1218.md). Keep private submission lineage, neutral recovery replies and grouped autocomplete. Retain the one-user policy. No new provider calls.
