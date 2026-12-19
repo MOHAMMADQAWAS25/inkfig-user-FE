@@ -29,7 +29,7 @@ const state = vi.hoisted(() => ({ role: "user" as string, email: "12345678@stude
 vi.mock("../src/features/exhibitions/useExhibitionCounts",()=>({useExhibitionCounts:()=>state.pending?{total:state.pending+state.withdrawals,items:[{exhibition_id:"event",submissions:state.pending,withdrawals:state.withdrawals}]}:undefined}));
 vi.mock("../src/features/auth/AuthContext", () => ({
   useAuth: () => ({
-    session: state.role === "guest" ? null : { userId: "me", email: state.email, role: state.role, permissions: state.role === "user" ? ["exhibitions.participate","works.upload","works.edit_own"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage"] : [])] },
+    session: state.role === "guest" ? null : { userId: "me", email: state.email, role: state.role, permissions: state.role === "organizer" ? ["exhibitions.organize"] : state.role === "user" ? ["exhibitions.participate","works.upload","works.edit_own"] : ["exhibitions.manage", "exhibitions.remove_work", ...(["admin", "system_administrator"].includes(state.role) ? ["users.status.manage", "exhibitions.organize", "exhibitions.delete"] : [])] },
   }),
 }));
 vi.mock("../src/i18n/I18nProvider", () => ({
@@ -1033,6 +1033,15 @@ it("keeps exhibition details in the shared card and participation below it witho
   expect(card.querySelector(".exhibition-card-link")).toBeNull();
   expect(container.querySelector(".exhibition-hero-banner")).toBeNull();
 });
+it("lets an organizer edit without granting submission review or deletion", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
+  state.role = "organizer";
+  view();
+  expect(await screen.findByRole("button", { name: "Edit exhibition" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Review submissions/i })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Exhibition options" })).toBeNull();
+});
+
 it("keeps the administrator edit action without a plus in the blurred toolbar", async () => {
   vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
   state.role = "admin";

@@ -22,6 +22,7 @@ function RouteLoading() {
 const ArtworkPage = lazy(() => import("../features/works/ArtworkPage").then(module => ({ default: module.ArtworkPage })));
 const ProfilePage = lazy(() => import("../features/profile/ProfilePage").then(module => ({ default: module.ProfilePage })));
 const UploadWorkPage = lazy(() => import("../features/works/UploadWorkPage").then(module => ({ default: module.UploadWorkPage })));
+const RolesPage = lazy(() => import("../features/admin/RolesPage"));
 const AdminUsersPage = lazy(() => import("../features/admin/AdminUsersPage").then(module => ({ default: module.AdminUsersPage })));
 const AdminWorkTypesPage = lazy(() => import("../features/admin/AdminWorkTypesPage").then(module => ({ default: module.AdminWorkTypesPage })));
 const AdminReportsPage = lazy(() => import("../features/admin/AdminReportsPage").then(module => ({ default: module.AdminReportsPage })));
@@ -61,6 +62,7 @@ export function AppRouter() {
       <Route path="/:language/notifications" element={<FeaturePlaceholderPage feature="notifications" />} />
       <Route path="/:language/settings" element={<SettingsPage />} />
       <Route path="/:language/admin/suggestions" element={<AdminSuggestions />} />
+      <Route path="/:language/admin/roles" element={<RolesPage />} />
       <Route path="/:language/admin/users" element={<AdminUsersPage />} />
       <Route path="/:language/admin/artwork-categories" element={<AdminWorkTypesPage />} />
       <Route path="/:language/admin/reports" element={<AdminReportsPage />} />

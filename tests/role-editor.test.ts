@@ -1,0 +1,23 @@
+import { expect, it } from "vitest";
+import { groups, toggleGrant } from "../src/features/admin/roleCatalog";
+
+it("translates each current permission exactly once", () => {
+  const codes = new Set<string>();
+  for (const group of groups) for (const [code, en, ar] of group.items) {
+    expect(codes.has(code)).toBe(false);
+    codes.add(code);
+    expect(en.trim()).toBeTruthy();
+    expect(ar).toMatch(/[\u0600-\u06ff]/);
+  }
+  expect(codes.size).toBe(28);
+});
+
+it("adds required grants and drops dependents without mutating the original list", () => {
+  const deps = {"users.profile.edit":["users.read"], "users.status.manage":["users.read"]};
+  const original = ["works.like"];
+  const edit = toggleGrant(original, "users.profile.edit", deps);
+  expect(edit).toEqual(["works.like", "users.profile.edit", "users.read"]);
+  const both = toggleGrant(edit, "users.status.manage", deps);
+  expect(toggleGrant(both, "users.read", deps)).toEqual(["works.like"]);
+  expect(original).toEqual(["works.like"]);
+});

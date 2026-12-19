@@ -17,5 +17,5 @@ export interface AuthSession {
   fullName: string;
   permissions: string[];
   userId: string;
-  role: "viewer" | "user" | "supervisor" | "admin" | "system_administrator";
+  role: "viewer" | "user" | "supervisor" | "admin" | "system_administrator" | `custom_${string}`;
 }

@@ -20,13 +20,14 @@ interface Props {
   onNotifications: () => void;
   onAccounts: () => void;
   administration: boolean;
+  adminPath?: string;
   reports: boolean;
   exhibitionCount?: number;
   reportCount?: number;
   onNavigateCapture?: (event: MouseEvent<HTMLElement>) => void;
 }
 
-export function MobileNavigation({ unreadCount, notificationsOpen, onNotifications, onAccounts, administration, reports, exhibitionCount = 0, reportCount = 0, onNavigateCapture }: Props) {
+export function MobileNavigation({ unreadCount, notificationsOpen, onNotifications, onAccounts, administration, adminPath, reports, exhibitionCount = 0, reportCount = 0, onNavigateCapture }: Props) {
   const { language, t, setLanguage } = useI18n();
   const { session, signOut } = useAuth();
   const location = useLocation();
@@ -120,7 +121,7 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
           <button type="button" aria-label={t("nav.exhibition")} onClick={() => go("exhibition")}><Trophy aria-hidden="true" /><span>{t("nav.exhibition")}</span>{exhibitionCount>0&&<span className="exhibition-count">{exhibitionCount>99?"99+":exhibitionCount}</span>}</button>
           {session && <button type="button" aria-label={t("accounts.findUsers")} onClick={() => close(onAccounts)}><span className="mobile-find-users-icon" aria-hidden="true"/><span>{t("accounts.findUsers")}</span></button>}
           <button type="button" aria-label={t("nav.saved")} onClick={() => session ? go("profile?section=saved") : close(()=>askGuest("saved"))}><Bookmark aria-hidden="true" /><span>{t("nav.saved")}</span></button>
-          {administration && <button type="button" aria-label={t("nav.administration")} onClick={() => go("admin/users")}><ShieldCheck aria-hidden="true" /><span>{t("nav.administration")}</span></button>}
+          {administration && <button type="button" aria-label={t("nav.administration")} onClick={() => go("admin/" + (adminPath ?? "users"))}><ShieldCheck aria-hidden="true" /><span>{t("nav.administration")}</span></button>}
           {reports && <button type="button" aria-label={t("nav.reports")} onClick={() => go("admin/reports")}><Flag aria-hidden="true" /><span>{t("nav.reports")}</span>{reportCount>0&&<span className="exhibition-count">{reportCount>99?"99+":reportCount}</span>}</button>}
           <button type="button" aria-label={t("nav.settings")} onClick={() => session ? go("settings") : close(()=>askGuest("settings"))}><Settings aria-hidden="true" /><span>{t("nav.settings")}</span></button>
           {session && <button type="button" aria-label={t("nav.logout")} onClick={() => close(signOut)}><LogOut aria-hidden="true" /><span>{t("nav.logout")}</span></button>}

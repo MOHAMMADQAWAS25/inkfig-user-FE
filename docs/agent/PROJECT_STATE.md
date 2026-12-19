@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-19 - [INKFIG-ROLE-EDITOR-1219](../collaboration/tasks/INKFIG-ROLE-EDITOR-1219.md). Add bilingual role management and live permission refresh.
+
 2026-12-19 - [INKFIG-PROFILE-GRID-1219](../collaboration/tasks/INKFIG-PROFILE-GRID-1219.md). Profile cards fill the shortest column in newest-first order across screen sizes.
 
 2026-12-19 - [INKFIG-SINGLE-HALL-1219](../collaboration/tasks/INKFIG-SINGLE-HALL-1219.md). Each exhibition tour now spans all public works in a single hall with nearby previews.

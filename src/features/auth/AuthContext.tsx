@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nProvider";
 
 import type { AuthSession } from "../../shared/types";
+import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 import { logoutUser } from "./authenticationApi";
 
 interface AuthContextValue {
@@ -68,6 +69,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("inkfig:auth-expired", expire);
     };
   }, [queryClient]);
+  useLayoutEffect(() => {
+    if (!session) return;
+    const userId = session.userId;
+    let request: AbortController | undefined;
+    function refreshAccess() {
+      request?.abort();
+      const { signal } = request = new AbortController();
+      void requestJson<{user_id:string;role:AuthSession["role"];permissions:string[]}>(
+        userApiBaseUrl, "GET", "/admin/roles/access", {signal},
+      ).then(({data}) => {
+        if (signal.aborted || data.user_id !== userId || !session || !Array.isArray(data.permissions)) return;
+        if (session.role === data.role && session.permissions.length === data.permissions.length &&
+            data.permissions.every(code => session.permissions.includes(code))) return;
+        const next = sessionWithCurrentAccess({...session, role:data.role, permissions:data.permissions});
+        queryClient.clear();
+        localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+        setSessionState(next);
+      }).catch(() => { /* Current grants are enforced on every API call. Retry on reconnect. */ });
+    }
+    // A role without profile access cannot open the notification socket.
+    const fallback = !session.permissions.includes("profile.read_own");
+    if (fallback) refreshAccess();
+    const timer = fallback ? window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshAccess();
+    }, 60000) : undefined;
+    window.addEventListener("inkfig:access-changed", refreshAccess);
+    return () => {
+      request?.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("inkfig:access-changed", refreshAccess);
+    };
+  }, [queryClient, session]);
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -110,13 +143,7 @@ function loadSession(): AuthSession | null {
   try {
     const stored = JSON.parse(value) as AuthSession;
     if (!stored.email || !stored.fullName || !stored.userId || !stored.role || !Array.isArray(stored.permissions)) throw new Error("Invalid session");
-    // Upgrade only the cached display permissions from before migration 060.
-    // The API always checks the current database grants for each operation.
-    const permissions = [...stored.permissions];
-    if (permissions.includes("works.upload") && !permissions.includes("works.edit_own") &&
-        !permissions.includes("works.delete_own") && stored.role !== "viewer") {
-      permissions.push("works.edit_own", "works.delete_own");
-    }
+    const permissions = stored.permissions;
     const session = sessionWithCurrentAccess({
       email: stored.email, accountType: stored.accountType, fullName: stored.fullName, permissions,
       role: stored.role, userId: stored.userId,

@@ -71,10 +71,11 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   const openArtwork = artworkPopup.open;
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
-  const canAdminister = Boolean(session && ["admin", "system_administrator"].includes(session.role));
+  const canAdminister = Boolean(session?.permissions.includes("exhibitions.organize"));
+  const canDelete = Boolean(session?.permissions.includes("exhibitions.delete"));
   const manage = Boolean(
     session &&
-    ["supervisor", "admin", "system_administrator"].includes(session.role),
+    session.permissions.includes("exhibitions.manage"),
   );
   const [items, setItems] = useState<Record<ExhibitionPeriod,Exhibition[]>>({current:[],upcoming:[],past:[]});
   const gallery = useExhibitionGallery(exhibitionId, session?.userId ?? "guest");
@@ -353,8 +354,8 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
             </Link>
           )}
         </header>}
-        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar mobileHeading={mobile ? galleryHeading : undefined} pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} showSubmissions={hasParticipationAccess} registrationOpen={selected?.participation_open} available={admission === "eligible"} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
-        {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
+        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar mobileHeading={mobile ? galleryHeading : undefined} pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} showSubmissions={hasParticipationAccess} registrationOpen={selected?.participation_open} available={admission === "eligible"} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canDelete ? () => setDeleting(true) : undefined}/>}
+        {deleting && selected && canDelete && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
         {eligibilityFailed && <LoadError message={t("exhibitions.eligibilityFailed")} retry={() => setEligibilityRetry(n => n + 1)}/>}
         {!exhibitionId && error && <LoadError message={error} busy={loading || busy} retry={() => setListRetry(n => n + 1)}/>}
         {exhibitionId && !gallery.selected && gallery.error && <LoadError

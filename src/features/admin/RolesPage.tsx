@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Navigate } from "react-router-dom";
+import { ChevronRight, Crown, Eye, Flag, History, Image, LockKeyhole, Plus, Search, Shapes, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
+import { ApiError, requestJson, userApiBaseUrl } from "../../api/httpClient";
+import { useI18n } from "../../i18n/I18nProvider";
+import { useAuth } from "../auth/AuthContext";
+import { AppSidebar } from "../navigation/AppSidebar";
+import { showActionSuccess } from "../layout/ActionSuccessFeedback";
+import { AdministrationTabs } from "./AdministrationTabs";
+import { groups, toggleGrant, type Catalog, type HistoryPage, type RoleRow } from "./roleCatalog";
+import "./roleEditor.css";
+
+const base = "/admin/roles";
+const glyphs = { Trophy, Image, Flag, Shapes, Users, ShieldCheck };
+const filters = [["All","الكل"],["Granted","ممنوحة"],["Off","غير ممنوحة"]];
+const builtins:Record<string, string[]> = { user:["User","مستخدم"], viewer:["Viewer","مشاهد"], supervisor:["Supervisor","مشرف"], admin:["Admin","مسؤول"], system_administrator:["System administrator","مسؤول النظام"] };
+const roleIcons:Record<string,typeof Eye> = {viewer:Eye,user:UserRound,supervisor:ShieldCheck,admin:Users,system_administrator:Crown};
+
+export default function RolesPage() {
+  const {session}=useAuth();
+  const {language}=useI18n();
+  if (!session) return <Navigate replace to={"/"+language+"/login"}/>;
+  if (session.role!=="system_administrator" || !session.permissions.includes("system.manage"))
+    return <Navigate replace to={"/"+language}/>;
+  return <RoleEditor key={session.userId} actor={session.userId}/>;
+}
+
+function RoleEditor({actor}:{actor:string}) {
+  const {language}=useI18n();
+  const lang=language==="ar"?1:0;
+  const say=(en:string,ar:string)=>lang?ar:en;
+  const client=useQueryClient();
+  const catalog=useQuery({queryKey:["role-catalog",actor],retry:false,gcTime:0,
+    queryFn:async({signal})=>(await requestJson<Catalog>(userApiBaseUrl,"GET",base,{signal})).data});
+  const [selected,select]=useState("supervisor");
+  const [draft,change]=useState<{original:RoleRow;grants:string[]}|null>(null);
+  const [query,setQuery]=useState("");
+  const [filter,setFilter]=useState(0);
+  const [history,showHistory]=useState(false);
+  const [modal,open]=useState<"create"|"save"|"discard"|null>(null);
+  const [nextRole,queueRole]=useState("");
+  const [name,setName]=useState("");
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const log=useInfiniteQuery({queryKey:["role-history",actor],initialPageParam:0,enabled:history,retry:false,gcTime:0,
+    queryFn:async({pageParam,signal})=>(await requestJson<HistoryPage>(userApiBaseUrl,"GET",base+"/history"+(pageParam?"?before="+pageParam:""),{signal})).data,
+    getNextPageParam:last=>last.next_cursor??undefined});
+  useEffect(()=>{ if(modal)dialog.current?.showModal();else dialog.current?.close(); },[modal]);
+  useEffect(()=>{
+    if(!draft)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=true;};
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[draft]);
+  const data=catalog.data;
+  const role=draft?.original??data?.roles.find(r=>r.code===selected);
+  const shell=(node:React.ReactNode)=><main className="admin-page users-admin-page app-page-with-sidebar roles-preview"><AppSidebar/><section className="admin-shell"><AdministrationTabs/>{node}</section></main>;
+  const retry=say("Reload","إعادة التحميل");
+  if(!data||!role)return shell(catalog.isPending?<p role="status">{say("Loading roles…","جارٍ تحميل الأدوار…")}</p>:
+    <button onClick={()=>void catalog.refetch()}>{say("Could not load roles.","تعذر تحميل الأدوار.")} {retry}</button>);
+  const title=(code:string)=>builtins[code]?.[lang]??data.roles.find(r=>r.code===code)?.name??code;
+  const labels=new Map<string,string>();
+  for(const group of groups)for(const row of group.items)labels.set(row[0],row[lang+1]);
+  const label=(code:string)=>labels.get(code)??code;
+  const grants=draft?.grants??role.grants;
+  const added=grants.filter(c=>!role.grants.includes(c)), removed=role.grants.filter(c=>!grants.includes(c));
+  const delta=added.length+removed.length;
+  const protectedRole=role.locked.length===data.permissions.length;
+  const members=(n:number)=>say(n===1?"1 account":n+" accounts",n+" حساب");
+  const needle=query.toLowerCase().trim();
+  const permissions=groups.map(group=>({...group,rows:group.items.filter(([code,en,ar])=>
+    data.permissions.includes(code) && (!filter||grants.includes(code)===(filter===1)) &&
+    [code,en,ar,...group.title].some(text=>text.toLowerCase().includes(needle)))})).filter(group=>group.rows.length);
+  const choose=(code:string)=>{
+    change(null);select(code);setFilter(0);setQuery("");showHistory(false);setError("");open(null);
+  };
+  function toggle(code:string) {
+    if(!role||!data||role.locked.includes(code))return;
+    const next=toggleGrant(grants,code,data.dependencies);
+    const same=next.length===role.grants.length&&next.every(c=>role.grants.includes(c));
+    change(same?null:{original:role,grants:next});
+  }
+  async function save(){
+    if(busy||!role||(!draft&&modal!=="create"))return;
+    setBusy(true);setError("");
+    try{
+      let code=role.code;
+      if(modal==="create"){
+        code=(await requestJson<{code:string}>(userApiBaseUrl,"POST",base,{body:{name:name.trim()}})).data.code;
+      }else{
+        await requestJson(userApiBaseUrl,"PUT",base+"/"+code+"/permissions",{body:{permissions:grants,expected:role.grants,affected:role.members}});
+      }
+      await Promise.all([catalog.refetch(),client.invalidateQueries({queryKey:["role-history"]}),client.invalidateQueries({queryKey:["admin-role-options"]})]);
+      showActionSuccess(modal==="create"?say("Role created with no permissions.","تم إنشاء الدور دون صلاحيات."):say("Role permissions updated.","تم تحديث صلاحيات الدور."));
+      choose(code);
+    }catch(err){
+      const status=err instanceof ApiError?err.status:0;
+      setError(status===409?(modal==="create"?say("This role name is in use or the custom role limit was reached.","الاسم مستخدم أو تم بلوغ الحد الأقصى للأدوار."):say("Permissions or membership changed. Reload and review the role.","تغيرت الصلاحيات أو العضوية. أعد تحميل الدور وراجعه.")):
+        status===422?say("Choose a unique name using 2–40 letters, numbers, spaces, hyphens or underscores.","اختر اسماً فريداً من حرفين إلى 40 حرفاً باستخدام الأحرف والأرقام والمسافات والشرطات."):
+        status===403?say("This change is not permitted.","هذا التغيير غير مسموح."):say("Could not confirm the change. Reload to check the current role.","تعذر تأكيد التغيير. أعد التحميل للتحقق من الدور."));
+    }finally{setBusy(false);}
+  }
+  const historyTitle=say("History","السجل");
+  const create=say("Create role","إنشاء دور");
+  const review=say("Review changes","مراجعة التغييرات");
+  const discard=say("Discard","تجاهل");
+  return shell(<div className="workbench">
+    <aside className="rolelist">
+      <div className="rower rolehead"><h2>{say("Roles","الأدوار")}</h2>
+        <button className="solid tiny" disabled={!!draft} onClick={()=>{setError("");setName("");open("create");}}><Plus/>{create}</button></div>
+      <div className="options">{data.roles.map(r=>{
+        const Icon=roleIcons[r.code]??ShieldCheck;
+        return <button className="option" key={r.code} aria-pressed={r.code===selected} onClick={()=>{
+          if(r.code===selected){showHistory(false);return;}
+          if(draft){queueRole(r.code);open("discard");}else choose(r.code);
+        }}><span className="roleicon"><Icon/></span><span><strong dir="auto">{title(r.code)}</strong><small>{members(r.members)}</small></span>
+          {r.locked.length===data.permissions.length?<LockKeyhole/>:<ChevronRight className="flip"/>}</button>;
+      })}</div>
+      <p className="rolefoot minor">{say("Assign roles in User Management.","عيّن الأدوار من إدارة المستخدمين.")}</p>
+    </aside>
+    <section className="roleeditor">
+      <div className="summary rower"><div><div className="cluster"><h2 dir="auto">{title(selected)}</h2>
+        <span className="counter"><bdi dir="ltr">{grants.length} / {data.permissions.length}</bdi> {say("granted","ممنوحة")}</span></div>
+        <p className="minor">{protectedRole?say("This role is protected.","هذا الدور محمي."):say("Changes apply to everyone with this role.","تسري التغييرات على كل من يحمل هذا الدور.")}</p></div>
+        <div className="cluster actions"><button className="tiny" aria-pressed={history} onClick={()=>showHistory(!history)}><History/>{history?say("Permissions","الصلاحيات"):historyTitle}</button>
+        {!protectedRole&&<button className="solid" disabled={!delta} onClick={()=>{setError("");open("save");}}>{review}{delta?" ("+delta+")":""}</button>}</div>
+      </div>
+      {history?<section className="rolepanel rolehistory"><h3>{say("All role changes","سجل تغييرات الأدوار")}</h3>
+        {log.isPending&&<article>{say("Loading…","جارٍ التحميل…")}</article>}
+        {log.isError&&<button onClick={()=>void log.refetch()}>{retry}</button>}
+        {log.data?.pages[0].items.length===0&&<article>{say("No changes recorded yet.","لا توجد تغييرات مسجلة بعد.")}</article>}
+        {log.data?.pages.flatMap(p=>p.items).map(row=><article key={row.id}>
+          <div className="rower"><strong><bdi>{row.actor??"—"}</bdi> · {row.action==="created"?say("Created","أنشأ"):row.action==="assigned"?say("Assigned","عيّن"):say("Updated","عدّل")} <bdi>{title(row.role_code)}</bdi></strong>
+          <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString(language)}</time></div>
+          {row.action==="assigned"?<div><bdi>{row.target}</bdi> · {row.previous_role&&title(row.previous_role)} → {title(row.role_code)}</div>:<div className="minor">{members(row.affected_users)}</div>}
+          {row.added.map(c=><div key={c} className="add">+ {label(c)}</div>)}
+          {row.removed.map(c=><div key={c} className="removed">− {label(c)}</div>)}
+        </article>)}
+        {log.hasNextPage&&<button disabled={log.isFetchingNextPage} onClick={()=>void log.fetchNextPage()}>{say("Load more","عرض المزيد")}</button>}
+      </section>:<>
+        <div className="rower tools"><label className="searchbar"><Search/><input type="search" aria-label={say("Search permissions","بحث في الصلاحيات")} placeholder={say("Search permissions…","ابحث في الصلاحيات…")} value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        <div className="filters">{filters.map((pair,i)=><button key={i} className={filter===i?"sel":""} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{pair[lang]}</button>)}</div></div>
+        <div className="rolepanels">{permissions.map(group=>{
+          const Icon=glyphs[group.icon];
+          return <section key={group.icon} className="rolepanel"><h3><Icon/>{group.title[lang]}<small dir="ltr">{group.items.filter(r=>grants.includes(r[0])).length} / {group.items.length}</small></h3>
+            {group.rows.map(([code])=>{
+              const locked=role.locked.includes(code);
+              return <label className="perm" key={code} title={locked?say("Protected for this role","محمية لهذا الدور"):code}>
+                <span>{label(code)}{grants.includes(code)!==role.grants.includes(code)&&<i className="changed"/>}</span>
+                {locked&&<span className="lock"><LockKeyhole/></span>}
+                <input type="checkbox" role="switch" checked={grants.includes(code)} disabled={locked} onChange={()=>toggle(code)}/><span className="switch" />
+              </label>;
+            })}
+          </section>;
+        })}{!permissions.length&&<p className="empty">{say("No matching permissions.","لا توجد صلاحيات مطابقة.")}</p>}</div>
+      </>}
+      {draft&&<div className="savebar rower"><strong>{say("Unsaved changes","تغييرات غير محفوظة")} · {delta}</strong><div className="cluster">
+        <button onClick={()=>change(null)}>{discard}</button><button className="solid" onClick={()=>{setError("");open("save");}}>{review}</button></div></div>}
+    </section>
+    <dialog ref={dialog} className="role-dialog" aria-labelledby="role-action" onCancel={event=>{event.preventDefault();if(!busy)open(null);}}>
+      <form onSubmit={e=>{e.preventDefault();if(modal==="discard")choose(nextRole);else void save();}}>
+        <div className="rower"><h2 id="role-action">{modal==="create"?create:modal==="discard"?say("Discard changes?","تجاهل التغييرات؟"):review}</h2>
+          <button type="button" className="dismiss" disabled={busy} aria-label={say("Close","إغلاق")} onClick={()=>open(null)}><X/></button></div>
+        {modal==="create"?<>
+          <label>{say("Role name","اسم الدور")}<input autoFocus required minLength={2} maxLength={40} placeholder={say("Exhibition reviewer","مراجع المعرض")} dir="auto" value={name} onChange={e=>setName(e.target.value)}/></label>
+          <p className="minor">{say("The role starts with no permissions. Select what it can do after you create it.","سيبدأ الدور دون صلاحيات. حدد صلاحياته بعد إنشائه.")}</p>
+        </>:modal==="discard"?<p>{say("Your edits to this role will be lost.","ستفقد التعديلات على هذا الدور.")}</p>:<>
+          <p className="minor"><bdi>{title(selected)}</bdi> · {members(role.members)}</p>
+          <div className="group">{added.map(c=><div className="good" key={c}>+ {label(c)}</div>)}{removed.map(c=><div className="bad" key={c}>− {label(c)}</div>)}</div>
+          <p className="minor">{say("This includes any required permission changes. Access updates immediately.","تشمل القائمة الصلاحيات المرتبطة. يتغير الوصول فور الحفظ.")}</p>
+        </>}
+        {error&&<p className="role-error" role="alert">{error} {modal==="save"&&<button type="button" onClick={()=>{choose(selected);void catalog.refetch();}}>{retry}</button>}</p>}
+        <div className="cluster end"><button type="button" disabled={busy} onClick={()=>open(null)}>{say("Cancel","إلغاء")}</button>
+          <button className="solid" disabled={busy||!!(modal==="create"&&name.trim().length<2)}>{busy?"…":modal==="create"?create:modal==="discard"?discard:say("Save changes","حفظ التغييرات")}</button></div>
+      </form>
+    </dialog>
+  </div>);
+}

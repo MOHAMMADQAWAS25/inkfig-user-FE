@@ -32,6 +32,7 @@ export function LiveNotifications() {
         socket.onopen = () => {
           if (!active) return;
           attempts = 0;
+          window.dispatchEvent(new Event("inkfig:access-changed"));
           if (!hasOpened) {
             hasOpened = true;
             return;
@@ -44,6 +45,10 @@ export function LiveNotifications() {
           if (!active) return;
           try {
             const data = JSON.parse(String(event.data));
+            if (data.type === "access.changed") {
+              window.dispatchEvent(new Event("inkfig:access-changed"));
+              return;
+            }
             if (data.type === "session.revoked") {
               active = false;
               window.clearTimeout(retry);

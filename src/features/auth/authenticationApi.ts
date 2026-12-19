@@ -9,7 +9,7 @@ export interface AuthenticationResponse {
   email: string;
   full_name: string;
   permissions: string[];
-  role: "viewer" | "user" | "supervisor" | "admin" | "system_administrator";
+  role: "viewer" | "user" | "supervisor" | "admin" | "system_administrator" | `custom_${string}`;
 }
 
 export async function loginUser(email: string, password: string): Promise<AuthenticationResponse> {

@@ -11,7 +11,9 @@ it.each(["admin", "system_administrator"])("clears stale report creation access 
     userId: "me", role, fullName: "Test", email: "test@example.com",
     permissions: ["reports.create", "works.upload", ...retained],
   }));
-  retained.push("works.edit_own", "works.delete_own");
+  // Previously the client silently restored both of these grants on reload.
+  expect(loadStartupSession()?.permissions).not.toContain("works.edit_own");
+  expect(loadStartupSession()?.permissions).not.toContain("works.delete_own");
   expect(loadStartupSession()?.permissions).toEqual(retained);
   expect(JSON.parse(localStorage.getItem(key)!).permissions).toEqual(retained);
 });

@@ -22,11 +22,12 @@ import { getManagedUsersPage, setManagedUserRole, setManagedUserStatus } from ".
 import type { ManagedUser, ManagedUserPage } from "./administrationApi";
 import { RestrictionsDialog } from "./RestrictionsDialog";
 import { ManagedProfileDialog } from "./ManagedProfileDialog";
+import { requestJson, userApiBaseUrl } from "../../api/httpClient";
 import { AdministrationTabs } from "./AdministrationTabs";
 
 const PAGE_SIZE=10;
 const lowerRoles: readonly AuthSession["role"][] = ["viewer", "user", "supervisor"];
-const roles: readonly AuthSession["role"][] = [...lowerRoles, "admin", "system_administrator"];
+const builtins: readonly AuthSession["role"][] = [...lowerRoles, "admin", "system_administrator"];
 type StatusFilter="all"|"active"|"suspended";
 type PendingAction={kind:"role";user:ManagedUser;role:AuthSession["role"]}|{kind:"status";user:ManagedUser;isActive:boolean};
 
@@ -48,10 +49,17 @@ export function AdminUsersPage(){
  const canEdit=Boolean(session&&hasPermission(session.permissions,"users.profile.edit"));
  const canRead=Boolean(session&&hasPermission(session.permissions,"users.read"));
  const canChangeRoles=Boolean(session&&hasPermission(session.permissions,"users.role.manage"));const canChangeStatus=Boolean(session&&hasPermission(session.permissions,"users.status.manage"));
+ const options=useQuery({queryKey:["admin-role-options",session?.userId],enabled:canRead,retry:false,
+   queryFn:async ({signal})=>(await requestJson<{code:AuthSession["role"];name:string}[]>(userApiBaseUrl,"GET","/admin/roles/options",{signal})).data});
+ const custom = Array.isArray(options.data) ? options.data.filter(item=>item.code.startsWith("custom_")) : [];
+ const roles = [...builtins, ...custom.map(item=>item.code)];
+ const roleLabel = (role:AuthSession["role"]) => role.startsWith("custom_")
+   ? custom.find(item=>item.code===role)?.name ?? (language==="ar"?"\u062f\u0648\u0631 \u0645\u062e\u0635\u0635":"Custom role")
+   : t(("admin.role."+role) as "admin.role.admin");
  const manageableRoles = session?.role === "system_administrator" ? roles : lowerRoles;
  const assignableRoles: readonly AuthSession["role"][] = manageableRoles.filter(role => role !== "viewer");
  const canManageUser = (user: ManagedUser) => Boolean(session && user.user_id !== session.userId &&
-   (session.role === "system_administrator" || (session.role === "admin" && lowerRoles.includes(user.role))));
+   (session.role === "system_administrator" || (session.role === "admin" && lowerRoles.includes(user.role) || session.role.startsWith("custom_") && user.role === "user")));
  const directory=useQuery<ManagedUserPage>({queryKey:["admin-users",scope,page],enabled:canRead,placeholderData:previous=>previous,
    queryFn:({signal})=>getManagedUsersPage((page-1)*PAGE_SIZE,{limit:PAGE_SIZE,query:settledQuery,role:roleFilter==="all"?undefined:roleFilter,isActive:statusFilter==="all"?undefined:statusFilter==="active"},signal),retry:false});
  const users=directory.data?.items??[];const visibleUsers=users;
@@ -67,7 +75,7 @@ export function AdminUsersPage(){
   <AdministrationTabs />
   <section className="admin-stats" aria-label={t("admin.overview")}><article><Users/><div><strong>{summary.total}</strong><span>{t("admin.totalUsers")}</span></div></article><article><UserCheck/><div><strong>{activeCount}</strong><span>{t("admin.activeUsers")}</span></div></article><article><UserX/><div><strong>{summary.total-activeCount}</strong><span>{t("admin.suspendedUsers")}</span></div></article><article><ShieldCheck/><div><strong>{elevatedCount}</strong><span>{t("admin.administrators")}</span></div></article></section>
   <section className="admin-directory admin-user-directory"><header><div><h2>{t("admin.directory")}</h2><p>{t("admin.directoryDescription")}</p></div><span>{language === "ar" ? formatArabicCount("results", total) : t("admin.results").replace("{count}",String(total))}</span></header>
-   <div className="admin-filters"><label className="admin-search"><Search size={18}/><span className="sr-only">{t("admin.search")}</span><input dir="auto" type="search" maxLength={60} value={query} placeholder={t("admin.searchPlaceholder")} onChange={event=>setQuery(event.target.value)}/>{query&&<button type="button" aria-label={t("admin.clearSearch")} onClick={()=>setQuery("")}><X size={16}/></button>}</label><label><span className="sr-only">{t("admin.filterRole")}</span><select value={roleFilter} onChange={event=>setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">{t("admin.allRoles")}</option>{roles.filter(role => role !== "viewer").map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><label><span className="sr-only">{t("admin.filterStatus")}</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)}><option value="all">{t("admin.allStatuses")}</option><option value="active">{t("admin.active")}</option><option value="suspended">{t("admin.inactive")}</option></select></label></div>
+   <div className="admin-filters"><label className="admin-search"><Search size={18}/><span className="sr-only">{t("admin.search")}</span><input dir="auto" type="search" maxLength={60} value={query} placeholder={t("admin.searchPlaceholder")} onChange={event=>setQuery(event.target.value)}/>{query&&<button type="button" aria-label={t("admin.clearSearch")} onClick={()=>setQuery("")}><X size={16}/></button>}</label><label><span className="sr-only">{t("admin.filterRole")}</span><select value={roleFilter} onChange={event=>setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">{t("admin.allRoles")}</option>{roles.filter(role => role !== "viewer").map(role=><option key={role} value={role}>{roleLabel(role)}</option>)}</select></label><label><span className="sr-only">{t("admin.filterStatus")}</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)}><option value="all">{t("admin.allStatuses")}</option><option value="active">{t("admin.active")}</option><option value="suspended">{t("admin.inactive")}</option></select></label></div>
    {((error&&!pending)||directory.error)&&<LoadError message={error||t("admin.loadFailed")} label={t("admin.tryAgain")} retry={()=>void loadUsers()}/>}
    {loading?<div className="admin-loading" aria-label={t("admin.loading")}>{Array.from({length:5},(_,index)=><span key={index}/>)}</div>:directory.error?null:visibleUsers.length===0?<div className="admin-empty"><Users size={34}/><h3>{t("admin.noUsers")}</h3><p>{t("admin.noUsersDescription")}</p></div>:<div className="admin-user-list">{visibleUsers.map(user=>{const ownAccount=user.user_id===session.userId;const canManage=canManageUser(user);
      const ownerOnly = user.account_state === "self_deactivated" || user.account_state === "unverified";
@@ -89,8 +97,8 @@ export function AdminUsersPage(){
        onClick={()=>setRestricting(user)}><Ban size={17} aria-hidden="true"/></button>}
      </div>
     </div><span className={`admin-status ${user.is_active?"active":"suspended"}`} data-status-label={statusLabel}><i/>{t(statusLabel)}</span><label className="admin-role-control"><span>{t("admin.roleLabel")}</span><select aria-label={`${t("admin.roleLabel")}: ${user.full_name}`} value={user.role} disabled={!canManage||!canChangeRoles||changing} onChange={event=>setPending({kind:"role",user,role:event.target.value as AuthSession["role"]})}>
-      {!assignableRoles.includes(user.role) && <option disabled value={user.role}>{t(`admin.role.${user.role}`)}</option>}
-      {assignableRoles.map(role => <option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}
+      {!assignableRoles.includes(user.role) && <option disabled value={user.role}>{roleLabel(user.role)}</option>}
+      {assignableRoles.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}
     </select></label><button type="button" disabled={ownerOnly||!canManage||!canChangeStatus||changing} title={ownerOnly?t(statusLabel):undefined} className={user.is_active?"admin-suspend":"admin-activate"} onClick={()=>{setStatusReason("");setDuration(undefined);setPending({kind:"status",user,isActive:!user.is_active});}}>{user.is_active?<UserX size={17}/>:<UserCheck size={17}/>}<span>{t(user.is_active?"admin.suspend":"admin.activate")}</span></button></article>})}</div>}
    {!loading&&total>PAGE_SIZE&&<nav className="admin-pagination" aria-label={t("admin.pagination")}><button type="button" disabled={page===1} onClick={()=>setPage(current=>current-1)}><ChevronLeft size={18}/><span>{t("admin.previous")}</span></button><span>{t("admin.pageOf").replace("{page}",String(page)).replace("{pages}",String(pageCount))}</span><button type="button" disabled={page===pageCount} onClick={()=>setPage(current=>current+1)}><span>{t("admin.next")}</span><ChevronRight size={18}/></button></nav>}
   </section>
@@ -110,7 +118,7 @@ export function AdminUsersPage(){
  {pending && <ConfirmationDialog alert busy={changing} danger={pending.kind === "status" && !pending.isActive}
    title={t(pending.kind === "role" ? "admin.confirmRoleTitle" : pending.isActive ? "admin.confirmActivateTitle" : "admin.confirmSuspendTitle")}
    description={t(pending.kind === "role" ? "admin.confirmRoleDescription" : pending.isActive ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription")
-     .replace("{name}", isolateText(pending.user.full_name)).replace("{role}", pending.kind === "role" ? t(`admin.role.${pending.role}`) : "")}
+     .replace("{name}", isolateText(pending.user.full_name)).replace("{role}", pending.kind === "role" ? roleLabel(pending.role) : "")}
    confirmLabel={t("admin.confirm")} busyLabel={t("admin.applying")} onConfirm={() => void confirmAction()}
    confirmDisabled={pending.kind === "status" && !pending.isActive && statusReason.trim().length < 3}
    onCancel={() => { setPending(null); setError(""); }} error={error}>

@@ -37,7 +37,7 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, showSu
         const next=event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;
         items[next]?.focus();
       }}>
-        {manage && onEdit && <button type="button" role="menuitem" disabled={busy} onClick={()=>{setOpen(false);trigger.current?.focus();onEdit();}}><Pencil size={17} aria-hidden="true"/>{t('exhibitions.edit')}</button>}
+        {onEdit && <button type="button" role="menuitem" disabled={busy} onClick={()=>{setOpen(false);trigger.current?.focus();onEdit();}}><Pencil size={17} aria-hidden="true"/>{t('exhibitions.edit')}</button>}
         <button type="button" role="menuitem" className="exhibition-options-delete" disabled={busy} onClick={()=>{setOpen(false);trigger.current?.focus();onDelete();}}><Trash2 size={17} aria-hidden="true"/>{t('exhibitions.delete')}</button>
       </div>}
     </div>;
@@ -64,7 +64,7 @@ export function ExhibitionToolbar({ id, manage, signedIn, canParticipate, showSu
           : canParticipate && (available
           ? <Link className="primary-button" to={`/${language}/upload?exhibition=${id}`}>{participateLabel}</Link>
           : <button type="button" disabled>{participateLabel}</button>))}
-    {!onDelete && manage && onEdit && <button className="primary-button" disabled={busy} onClick={onEdit}><Pencil size={17} aria-hidden="true"/>{t("exhibitions.edit")}</button>}
+    {!onDelete && onEdit && <button className="primary-button" disabled={busy} onClick={onEdit}><Pencil size={17} aria-hidden="true"/>{t("exhibitions.edit")}</button>}
     {!mobileHeading && options}
     </>}
   </ExhibitionNavbar>;
