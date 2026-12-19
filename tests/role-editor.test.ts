@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { groups, toggleGrant } from "../src/features/admin/roleCatalog";
+import { groups, isRoleReadOnly, toggleGrant } from "../src/features/admin/roleCatalog";
+
+it("locks Viewer even with an older catalog and leaves other roles editable", () => {
+  expect(isRoleReadOnly({code:"viewer"})).toBe(true);
+  expect(isRoleReadOnly({code:"viewer", read_only:false})).toBe(true);
+  for (const code of ["user","supervisor","admin","system_administrator","custom_"+"a".repeat(32)]) {
+    expect(isRoleReadOnly({code})).toBe(false);
+  }
+});
 
 it("translates each current permission exactly once", () => {
   const codes = new Set<string>();

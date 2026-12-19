@@ -48,6 +48,8 @@
 .rolepanel h3 svg{color:var(--primary)}
 .rolepanel h3 small{margin-inline-start:auto;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
 .roles-preview .perm{display:flex;align-items:center;position:relative;gap:14px;margin:0 17px;min-height:49px;padding-block:9px;font-size:14.5px;color:var(--text);line-height:1.4;cursor:pointer}
+.roles-preview .perm:has(input:disabled){cursor:default}
+.roles-preview .perm input:disabled+.switch{opacity:.55;cursor:default}
 .roles-preview .perm+.perm{border-top:1px solid var(--line)}
 .roles-preview .perm input{position:absolute;opacity:0;pointer-events:none;min-height:1px;width:1px}
 .roles-preview .perm .switch{width:36px;height:21px;display:flex;align-items:center;flex:none;border-radius:40px;background:var(--surface-soft);border:1px solid color-mix(in srgb,var(--muted) 44%,var(--border));margin-inline-start:auto;padding:3px}

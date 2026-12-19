@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
-import { ChevronRight, Crown, Eye, Flag, History, Image, Plus, Search, Shapes, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
+import { ChevronRight, Crown, Eye, Flag, History, Image, LockKeyhole, Plus, Search, Shapes, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
 import { ApiError, requestJson, userApiBaseUrl } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { AdministrationTabs } from "./AdministrationTabs";
-import { groups, toggleGrant, type Catalog, type HistoryPage, type RoleRow } from "./roleCatalog";
+import { groups, isRoleReadOnly, toggleGrant, type Catalog, type HistoryPage, type RoleRow } from "./roleCatalog";
 import "./roleEditor.css";
 
 const base = "/admin/roles";
@@ -64,6 +64,8 @@ function RoleEditor({actor}:{actor:string}) {
   const labels=new Map<string,string>();
   for(const group of groups)for(const row of group.items)labels.set(row[0],row[lang+1]);
   const label=(code:string)=>labels.get(code)??code;
+  const readOnly=isRoleReadOnly(role);
+  const readOnlyLabel=say("Read-only","\u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637");
   const grants=draft?.grants??role.grants;
   const added=grants.filter(c=>!role.grants.includes(c)), removed=role.grants.filter(c=>!grants.includes(c));
   const delta=added.length+removed.length;
@@ -76,13 +78,13 @@ function RoleEditor({actor}:{actor:string}) {
     change(null);select(code);setFilter(0);setQuery("");showHistory(false);setError("");open(null);
   };
   function toggle(code:string) {
-    if(!role||!data)return;
+    if(!role||!data||readOnly)return;
     const next=toggleGrant(grants,code,data.dependencies);
     const same=next.length===role.grants.length&&next.every(c=>role.grants.includes(c));
     change(same?null:{original:role,grants:next});
   }
   async function save(){
-    if(busy||!role||(!draft&&modal!=="create"))return;
+    if(busy||!role||(modal!=="create"&&(!draft||readOnly)))return;
     setBusy(true);setError("");
     try{
       let code=role.code;
@@ -118,16 +120,16 @@ function RoleEditor({actor}:{actor:string}) {
           if(r.code===selected){showHistory(false);return;}
           if(draft){queueRole(r.code);open("discard");}else choose(r.code);
         }}><span className="roleicon"><Icon/></span><span><strong dir="auto">{title(r.code)}</strong><small>{members(r.members)}</small></span>
-          <ChevronRight className="flip"/></button>;
+          {isRoleReadOnly(r)?<LockKeyhole aria-label={readOnlyLabel}/>:<ChevronRight className="flip"/>}</button>;
       })}</div>
       <p className="rolefoot minor">{say("Assign roles in User Management.","عيّن الأدوار من إدارة المستخدمين.")}</p>
     </aside>
     <section className="roleeditor">
       <div className="summary rower"><div><div className="cluster"><h2 dir="auto">{title(selected)}</h2>
         <span className="counter"><bdi dir="ltr">{grants.length} / {data.permissions.length}</bdi> {say("granted","ممنوحة")}</span></div>
-        <p className="minor">{say("Changes apply to everyone with this role.","تسري التغييرات على كل من يحمل هذا الدور.")}</p></div>
+        <p className="minor">{readOnly?readOnlyLabel:say("Changes apply to everyone with this role.","تسري التغييرات على كل من يحمل هذا الدور.")}</p></div>
         <div className="cluster actions"><button className="tiny" aria-pressed={history} onClick={()=>showHistory(!history)}><History/>{history?say("Permissions","الصلاحيات"):historyTitle}</button>
-        <button className="solid" disabled={!delta} onClick={()=>{setError("");open("save");}}>{review}{delta?" ("+delta+")":""}</button></div>
+        {!readOnly&&<button className="solid" disabled={!delta} onClick={()=>{setError("");open("save");}}>{review}{delta?" ("+delta+")":""}</button>}</div>
       </div>
       {history?<section className="rolepanel rolehistory"><h3>{say("All role changes","سجل تغييرات الأدوار")}</h3>
         {log.isPending&&<article>{say("Loading…","جارٍ التحميل…")}</article>}
@@ -150,7 +152,7 @@ function RoleEditor({actor}:{actor:string}) {
             {group.rows.map(([code])=>{
               return <label className="perm" key={code} title={code}>
                 <span>{label(code)}{grants.includes(code)!==role.grants.includes(code)&&<i className="changed"/>}</span>
-                <input type="checkbox" role="switch" checked={grants.includes(code)} onChange={()=>toggle(code)}/><span className="switch" />
+                <input type="checkbox" role="switch" disabled={readOnly} checked={grants.includes(code)} onChange={()=>toggle(code)}/><span className="switch" />
               </label>;
             })}
           </section>;

@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-20 - [INKFIG-VIEWER-LOCK-1220](../collaboration/tasks/INKFIG-VIEWER-LOCK-1220.md). Make Viewer read-only in Roles and Permissions.
+
 2026-12-20 - [INKFIG-ROLE-SYNC-1220](../collaboration/tasks/INKFIG-ROLE-SYNC-1220.md). Refresh active sessions and honor current permissions in navigation and moderation.
 
 2026-12-20 - [INKFIG-ROLE-UNLOCK-1220](../collaboration/tasks/INKFIG-ROLE-UNLOCK-1220.md). Unlock all role switches and display permission dependencies.
