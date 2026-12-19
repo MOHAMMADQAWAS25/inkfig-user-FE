@@ -126,7 +126,7 @@ export function ArtworkPage() {
         <button className="artwork-page-back artwork-page-back-overlay" type="button" aria-label={t("artwork.back")} title={t("artwork.back")} onClick={back}><ArrowLeft size={21} /></button>
         <OpenedArtworkMedia track work={work} t={t} />
         <section className="artwork-page-info" aria-labelledby="artwork-title">
-          <OpenedArtworkDetails work={work} language={language} title={<h1 id="artwork-title">{work.title}</h1>}
+          <OpenedArtworkDetails work={work} language={language} title={<h1 dir="auto" data-user-text="" id="artwork-title">{work.title}</h1>}
             creatorAction={<>
               {!session && <button type="button" onClick={()=>askGuest("follow")}>{t("profile.follow")}</button>}
               {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
@@ -157,7 +157,7 @@ export function ArtworkPage() {
       {moderating && <ConfirmationDialog title={t("works.moderateDelete")} subject={work.title} danger busy={deleting}
         confirmLabel={t("works.confirmModerateDelete")} confirmDisabled={reason.trim().replace(/\s+/g, " ").length < 3}
         onConfirm={() => void removeAsModerator()} onCancel={() => setModerating(false)} error={moderationError}>
-        <label>{t("works.deletionReason")}<textarea data-confirm-focus required minLength={3} maxLength={255}
+        <label>{t("works.deletionReason")}<textarea dir="auto" data-user-text="" data-confirm-focus required minLength={3} maxLength={255}
           value={reason} disabled={deleting} onChange={event => setReason(event.target.value)} />
           <small>{t("works.deletionReasonRecipient")}</small></label>
       </ConfirmationDialog>}

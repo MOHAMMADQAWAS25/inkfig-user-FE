@@ -1,3 +1,4 @@
+import { isolateText } from "../../i18n/isolateText";
 import { VerificationDialog } from "./VerificationDialog";
 import { BlockDuration, type Duration } from "./BlockDuration";
 import { LoadError } from "../layout/LoadError";
@@ -66,7 +67,7 @@ export function AdminUsersPage(){
   <AdministrationTabs />
   <section className="admin-stats" aria-label={t("admin.overview")}><article><Users/><div><strong>{summary.total}</strong><span>{t("admin.totalUsers")}</span></div></article><article><UserCheck/><div><strong>{activeCount}</strong><span>{t("admin.activeUsers")}</span></div></article><article><UserX/><div><strong>{summary.total-activeCount}</strong><span>{t("admin.suspendedUsers")}</span></div></article><article><ShieldCheck/><div><strong>{elevatedCount}</strong><span>{t("admin.administrators")}</span></div></article></section>
   <section className="admin-directory admin-user-directory"><header><div><h2>{t("admin.directory")}</h2><p>{t("admin.directoryDescription")}</p></div><span>{language === "ar" ? formatArabicCount("results", total) : t("admin.results").replace("{count}",String(total))}</span></header>
-   <div className="admin-filters"><label className="admin-search"><Search size={18}/><span className="sr-only">{t("admin.search")}</span><input type="search" maxLength={60} value={query} placeholder={t("admin.searchPlaceholder")} onChange={event=>setQuery(event.target.value)}/>{query&&<button type="button" aria-label={t("admin.clearSearch")} onClick={()=>setQuery("")}><X size={16}/></button>}</label><label><span className="sr-only">{t("admin.filterRole")}</span><select value={roleFilter} onChange={event=>setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">{t("admin.allRoles")}</option>{roles.filter(role => role !== "viewer").map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><label><span className="sr-only">{t("admin.filterStatus")}</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)}><option value="all">{t("admin.allStatuses")}</option><option value="active">{t("admin.active")}</option><option value="suspended">{t("admin.inactive")}</option></select></label></div>
+   <div className="admin-filters"><label className="admin-search"><Search size={18}/><span className="sr-only">{t("admin.search")}</span><input dir="auto" type="search" maxLength={60} value={query} placeholder={t("admin.searchPlaceholder")} onChange={event=>setQuery(event.target.value)}/>{query&&<button type="button" aria-label={t("admin.clearSearch")} onClick={()=>setQuery("")}><X size={16}/></button>}</label><label><span className="sr-only">{t("admin.filterRole")}</span><select value={roleFilter} onChange={event=>setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">{t("admin.allRoles")}</option>{roles.filter(role => role !== "viewer").map(role=><option key={role} value={role}>{t(`admin.role.${role}`)}</option>)}</select></label><label><span className="sr-only">{t("admin.filterStatus")}</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)}><option value="all">{t("admin.allStatuses")}</option><option value="active">{t("admin.active")}</option><option value="suspended">{t("admin.inactive")}</option></select></label></div>
    {((error&&!pending)||directory.error)&&<LoadError message={error||t("admin.loadFailed")} label={t("admin.tryAgain")} retry={()=>void loadUsers()}/>}
    {loading?<div className="admin-loading" aria-label={t("admin.loading")}>{Array.from({length:5},(_,index)=><span key={index}/>)}</div>:directory.error?null:visibleUsers.length===0?<div className="admin-empty"><Users size={34}/><h3>{t("admin.noUsers")}</h3><p>{t("admin.noUsersDescription")}</p></div>:<div className="admin-user-list">{visibleUsers.map(user=>{const ownAccount=user.user_id===session.userId;const canManage=canManageUser(user);
      const ownerOnly = user.account_state === "self_deactivated" || user.account_state === "unverified";
@@ -75,7 +76,7 @@ export function AdminUsersPage(){
      return <article className="admin-user-row" key={user.user_id}><div className="admin-user-identity"><span className="admin-user-avatar"><ProfileAvatar className="admin-user-avatar-content" name={user.full_name} url={user.avatar_url} language={language}/></span><div><strong>{user.full_name.includes("_") ? <>
        <bdi className="admin-user-name-original">{user.full_name}</bdi>
        <bdi className="admin-user-name-mobile">{user.full_name.replace(/_+/g, " ").trim() || user.full_name}</bdi>
-     </> : user.full_name}{ownAccount&&<small>{t("admin.you")}</small>}</strong><span>{user.email}</span></div>
+     </> : <bdi>{user.full_name}</bdi>}{ownAccount&&<small>{t("admin.you")}</small>}</strong><span dir="ltr">{user.email}</span></div>
      <div className="admin-user-tools">
      {canManage && canChangeStatus && <button type="button" className="admin-profile-trigger view-proof" disabled={changing}
        title={t("admin.verification.title")} aria-label={`${t("admin.verification.title")}: ${user.full_name}`}
@@ -109,13 +110,13 @@ export function AdminUsersPage(){
  {pending && <ConfirmationDialog alert busy={changing} danger={pending.kind === "status" && !pending.isActive}
    title={t(pending.kind === "role" ? "admin.confirmRoleTitle" : pending.isActive ? "admin.confirmActivateTitle" : "admin.confirmSuspendTitle")}
    description={t(pending.kind === "role" ? "admin.confirmRoleDescription" : pending.isActive ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription")
-     .replace("{name}", pending.user.full_name).replace("{role}", pending.kind === "role" ? t(`admin.role.${pending.role}`) : "")}
+     .replace("{name}", isolateText(pending.user.full_name)).replace("{role}", pending.kind === "role" ? t(`admin.role.${pending.role}`) : "")}
    confirmLabel={t("admin.confirm")} busyLabel={t("admin.applying")} onConfirm={() => void confirmAction()}
    confirmDisabled={pending.kind === "status" && !pending.isActive && statusReason.trim().length < 3}
    onCancel={() => { setPending(null); setError(""); }} error={error}>
    {pending.kind === "status" && !pending.isActive && <BlockDuration value={duration} onChange={setDuration}/>}
    {pending.kind === "status" && !pending.isActive && <label>{t("exhibitions.reason")}
-     <textarea aria-label={t("exhibitions.reason")} required minLength={3} maxLength={255} value={statusReason} onChange={event=>setStatusReason(event.target.value)}/>
+     <textarea dir="auto" data-user-text="" aria-label={t("exhibitions.reason")} required minLength={3} maxLength={255} value={statusReason} onChange={event=>setStatusReason(event.target.value)}/>
      <small>{t("blocks.shared")}</small></label>}
  </ConfirmationDialog>}
 </main>;

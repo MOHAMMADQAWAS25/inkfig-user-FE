@@ -341,7 +341,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         </span>
         <div className="video-upload-toast-content">
           <div role={toast.phase === "error" ? "alert" : "status"}>
-            <strong>{title}</strong>
+            <strong dir="auto">{title}</strong>
             {toast.phase === "publishing" && !localReview ? <p>{t(toast.photo ? "media.checking" : "contentReview.checkingVideo")}</p> : null}
             {toast.phase === "success" && !toast.exhibition && <p>{t(toast.photo ? "works.photoLive" : "works.backgroundLive")}</p>}
             {toast.phase === "error" && toast.error && <p>{toast.error}</p>}

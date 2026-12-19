@@ -24125,3 +24125,29 @@ Direct Cloudflare release from the tested production build. Repeat the profile c
 Independent checkout based on f4ad917. Push to main with duplicate CI deployment skipped.
 ### Notes
 Desktop CSS multi-column balancing previously populated only five of six columns on the example profile.
+
+## INKFIG-BIDI-1219 - 2026-12-19
+### Request
+Audit and fix mixed Arabic/English text across InkFig and push to main.
+### Changes
+Resolve user-content direction per paragraph and isolate inline values from translated UI. Correct first-letter direction for canvas/XR labels.
+### Repositories
+inkfig-user-FE. Codex owns this focused integration.
+### Files
+Shared i18n helpers/CSS, selectors, user-content views and authoring forms, tour labels, regression tests, browser fixtures and task handoff.
+### API
+No API changes. Render-only isolation is never submitted as user data.
+### Database
+No migration required.
+### Permissions and scope
+No permission, authorization or persistence changes.
+### Frontend
+Artwork descriptions/titles, profiles, searches, notifications, banners, exhibitions, submissions, moderation, settings and text entry use appropriate automatic direction. Interface layout and explicit LTR email/URL values remain intact.
+### Verification
+132 Node tests and 844 Vitest tests passed. Production build passed. Chrome checked actual components in English/Arabic, both themes and 390/1440px, including opposite-direction newline paragraphs, inputs and unchanged select geometry after animation. Physical phones/VR untested.
+### Deployment
+Publish source to main for the existing automatic deployment. Deployment and live verification are reported separately.
+### Git
+Independent fix/mixed-language-text checkout based on f64945d. Fetch before direct-main push. No history rewriting.
+### Notes
+Browser fixtures are under tests/browser. Task handoff is docs/collaboration/tasks/INKFIG-BIDI-1219.md. Rollback by reverting the focused source commit.

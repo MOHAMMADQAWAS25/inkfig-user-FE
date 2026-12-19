@@ -149,7 +149,7 @@ export function ArtworkDetailModal({ language, work, canLike, canSave, canReport
           : media}
         <div className="artwork-modal-content">
           <OpenedArtworkDetails work={work} language={language} creatorAction={creatorAction} showExhibitionTags={false} linkCreator={!readOnly} onCreatorClick={openCreator}
-            title={<h2 id="artwork-modal-title" className="opened-artwork-title">{work.title}</h2>} />
+            title={<h2 dir="auto" data-user-text="" id="artwork-modal-title" className="opened-artwork-title">{work.title}</h2>} />
           {extraDetails}
           {!readOnly && showReactions && <div className="artwork-modal-actions"><button className={`artwork-modal-like ${work.liked_by_me ? "liked" : ""}`} disabled={!canLike||interactionBusy} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} type="button" onClick={() => onToggleLike(work)}><Heart size={20} fill={work.liked_by_me ? "currentColor" : "none"} /><span>{work.like_count}</span></button>{canSave&&<button className={`artwork-modal-save artwork-save-icon ${work.saved_by_me?"saved":""}`} type="button" aria-label={t(work.saved_by_me?"home.unsaveWork":"home.saveWork")} aria-pressed={work.saved_by_me} disabled={interactionBusy} onClick={()=>onToggleSave(work)}><Bookmark aria-hidden="true" size={20} fill={work.saved_by_me?"currentColor":"none"}/></button>}</div>}
           {footerInDetails && mediaFooter && <div className="artwork-modal-details-footer">{mediaFooter}</div>}

@@ -1,4 +1,5 @@
 import { label } from "./language";
+import { textDirection } from "./textDirection";
 import * as T from "three";
 import { createMobileViewer } from "./mobile-vr";
 import logo from "../../../assets/inkfig-logo.svg";
@@ -289,14 +290,14 @@ function totals(w) {
 }
 function lettering(ctx, txt, x, y, space) {
   let s = String(txt || "");
-  const rtl = /[\u0590-\u08ff]/.test(s);
+  const rtl = textDirection(s) === "rtl";
   ctx.direction = rtl ? "rtl" : "ltr";
-  ctx.textAlign = "left";
+  ctx.textAlign = rtl ? "right" : "left";
   if (ctx.measureText(s).width > space) {
     while (s.length && ctx.measureText(s + "…").width > space) s = s.slice(0, -1);
     s += "…";
   }
-  ctx.fillText(s, x, y);
+  ctx.fillText(s, rtl ? x + space : x, y);
   ctx.direction = "ltr";
   ctx.textAlign = "left";
 }
@@ -1437,10 +1438,10 @@ function drawXR() {
   c.fillStyle = "#fffae5";
   c.font = "48px Georgia";
   c.textAlign = "left";
-  c.fillText(w.title, 32, 55, 780);
+  lettering(c, w.title, 32, 55, 780);
   c.fillStyle = "#cdda88";
   c.font = "34px Segoe UI";
-  c.fillText(w.artist, 32, 98, 460);
+  lettering(c, w.artist, 32, 98, 460);
   const stats = totals(w);
   c.fillText("★ " + stats.score + " · " + stats.label, 520, 98, 290);
   c.fillText("Back", 1058, 133);

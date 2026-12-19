@@ -128,17 +128,17 @@ export function WorkEditDialog({ editing, exhibition, pendingSubmissionId, onEdi
       <ArtworkThumbnail src={editing.image_url} mediaRef={editing.mediaRef ?? { workId: editing.work_id }}
         variants={editing.media?.sizes} sizes="(max-width: 620px) 92vw, 574px" title={editing.title} failureLabel={t("feed.imageFailed")}/>
       <p className="work-edit-image-note">{t("works.imageCannotChange")}</p>
-      <label>{t("works.title")}<input required disabled={busy} minLength={3} maxLength={60} value={title}
+      <label>{t("works.title")}<input dir="auto" required disabled={busy} minLength={3} maxLength={60} value={title}
         onChange={event => setTitle(event.target.value)}/></label>
       <WorkTypePicker types={categories} value={ids} onChange={setIds} disabled={busy}/>
-      <label>{t("works.description")}<textarea disabled={busy} maxLength={1000} value={description}
+      <label>{t("works.description")}<textarea dir="auto" data-user-text="" disabled={busy} maxLength={1000} value={description}
         onChange={event => setDescription(event.target.value)}/></label>
       <fieldset disabled={busy} onChange={() => setLinkError("")}><legend>{t("works.links")}</legend>
         {linkError && <p className="error-message" role="alert">{linkError}</p>}
         {links.map((link,index) => <div className="work-edit-link" key={index}>
-          <input type="text" maxLength={20} placeholder={t("works.linkLabel")} value={link.label ?? ""}
+          <input dir="auto" type="text" maxLength={20} placeholder={t("works.linkLabel")} value={link.label ?? ""}
             onChange={event => setLinks(items => items.map((item,i) => i === index ? {...item,label:event.target.value} : item))}/>
-          <input type="url" placeholder={t("works.linkUrl")} value={link.url}
+          <input dir="ltr" type="url" placeholder={t("works.linkUrl")} value={link.url}
             onChange={event => setLinks(items => items.map((item,i) => i === index ? {...item,url:event.target.value} : item))}/>
           <button type="button" aria-label={t("works.removeLink")}
             onClick={() => { setLinkError(""); setLinks(items => items.filter((_,i) => i !== index)); }}><X size={17}/></button>

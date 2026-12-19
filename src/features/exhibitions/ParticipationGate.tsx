@@ -114,7 +114,7 @@ export function ParticipationGate({ exhibition, source, children }: {
       aria-describedby="participation-description" onCancel={event => { event.preventDefault(); cancel(); }}>
       <button className="participation-close" onClick={cancel} aria-label={t("participation.cancel")}><X size={19}/></button>
       <div className="participation-symbol"><MailCheck size={28}/></div>
-      <p className="participation-event" dir="auto">{status.exhibition_name}</p>
+      <p data-user-text="" className="participation-event" dir="auto">{status.exhibition_name}</p>
       <h1 id="participation-title" tabIndex={-1}>{t(remaining ? "participation.enter" : "participation.title")}</h1>
       <p id="participation-description">{t(remaining ? "participation.sent" : "participation.intro")}</p>
       <strong dir="ltr">{status.masked_email}</strong>

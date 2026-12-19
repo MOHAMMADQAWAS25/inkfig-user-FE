@@ -145,7 +145,7 @@ export function SignupPage() {
               <div className="signup-section-fields signup-personal-fields">
                 <label className="signup-wide-field">
                   <span>{t("auth.fullName")}</span>
-                  <input required autoComplete="name" name="full_name" type="text" minLength={3} maxLength={60} value={form.full_name} onChange={(event) => updateField("full_name", event.target.value)} />
+                  <input dir="auto" required autoComplete="name" name="full_name" type="text" minLength={3} maxLength={60} value={form.full_name} onChange={(event) => updateField("full_name", event.target.value)} />
                   {hint("full_name")}
                 </label>
                 <label className="signup-wide-field signup-phone-field">

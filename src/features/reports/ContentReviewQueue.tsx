@@ -22,7 +22,7 @@ function ContentReviewUploader({ item, language }: { item: ContentReviewItem; la
   const identity = <>
     <ProfileAvatar name={item.artist_name} url={item.artist_avatar_url} language={language}
       className="content-review-uploader-avatar"/>
-    <strong>{item.artist_name}</strong>
+    <strong dir="auto">{item.artist_name}</strong>
   </>;
   const className = "moderation-reporter content-review-uploader";
   return item.owner_user_id ? <Link className={className}
@@ -148,7 +148,7 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
             <span className="moderation-target-icon work">{item.image_url ?
               <ArtworkThumbnail src={reviewThumbnailUrl(item) ?? ""} title="" failureLabel={t("feed.imageFailed")}
                 variants={item.status === "approved" ? item.preview_sizes : undefined} sizes="60px"/> : <FileImage size={25}/>}</span>
-            <span><strong>{item.title}</strong></span>
+            <span><strong dir="auto">{item.title}</strong></span>
           </button></td>
           <td><span className="moderation-type work">{item.is_video ? <Video size={18}/> : <FileImage size={18}/>}<small>{t(item.is_video ? "contentReview.video" : "contentReview.photo")}</small></span></td>
           <td>{item.status === "pending" ? <ContentReviewHint/> : t("reports.status.reviewed")}</td>
@@ -176,7 +176,7 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
           <img {...artworkImageProtection} className="moderation-preview" src={selected.image_url} alt={selected.title}
             onError={renewPreview}/>: <FileImage size={30}/>}</div>
         <div className="moderation-detail-content" dir={language === "ar" ? "rtl" : "ltr"}>
-          <h2 dir="auto">{selected.title}</h2>
+          <h2 data-user-text="" dir="auto">{selected.title}</h2>
           <ContentReviewUploader item={selected} language={language}/>
           <section className="moderation-detail-box content-review-summary">
             <div className="content-review-row-status">
@@ -191,7 +191,7 @@ export function ContentReviewQueue({ reviewerId, counts, canManagePublishing }: 
                 <dt>{t("contentReview.uploadedAt")}</dt><dd><ReportDate value={selected.created_at} language={language} /></dd>
               </div>
               {selected.status !== "pending" && <>
-                <div><dt>{t("exhibitions.decidedBy")}</dt><dd><bdi>{selected.reviewer_name ?? t("contentReview.decisionUnavailable")}</bdi></dd></div>
+                <div><dt>{t("exhibitions.decidedBy")}</dt><dd dir="auto" data-user-text=""><bdi>{selected.reviewer_name ?? t("contentReview.decisionUnavailable")}</bdi></dd></div>
                 <div><dt>{t("reports.decisionDate")}</dt><dd>{selected.reviewed_at
                   ? <ReportDate value={selected.reviewed_at} language={language} />
                   : t("contentReview.decisionUnavailable")}</dd></div>

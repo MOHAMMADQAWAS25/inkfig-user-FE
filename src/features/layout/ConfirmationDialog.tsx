@@ -63,9 +63,9 @@ export function ConfirmationDialog({
       if (!busy && !confirmDisabled) onConfirm();
     }}>
       <span className="confirmation-icon"><Icon aria-hidden="true" size={23} /></span>
-      <h2 id={id}>{title}</h2>
+      <h2 dir="auto" data-user-text="" id={id}>{title}</h2>
       {subject && <p className="confirmation-subject" dir="auto">{subject}</p>}
-      {description && <p id={`${id}-description`} className="confirmation-description">{description}</p>}
+      {description && <p dir="auto" data-user-text="" id={`${id}-description`} className="confirmation-description">{description}</p>}
       {children}
       {error && !busy && (inlineError ? <p className="confirmation-error" role="alert">{error}</p> : <DialogActionError message={error}/>)}
       <div className="confirmation-actions" data-inline={keepActionsInline || undefined}>

@@ -329,7 +329,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
       <span className={participationHeading ? "exhibition-status open" : "exhibition-status"}>
         {t(participationHeading ? "exhibitions.open" : exhibitionPeriod(selected, now) === "current" ? "exhibitions.currentBadge" : "exhibitions.past")}
       </span>
-      <h1>{selected.name}</h1>
+      <h1 dir="auto" data-user-text="">{selected.name}</h1>
     </header>
   ) : undefined;
 
@@ -494,7 +494,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
                   </label>
                 </div>
                 <div className="exhibition-editor-banner-hint"><small>{t("exhibitions.banner")}</small>
-                {banner && <small className="exhibition-editor-file-name">{banner.name}</small>}</div>
+                {banner && <small dir="auto" className="exhibition-editor-file-name">{banner.name}</small>}</div>
                 <div className="exhibition-editor-logo">
                   <span>{t("exhibitions.logoLabel")}{!selected && !createdId && <span className="exhibition-editor-required" aria-hidden="true"> *</span>}</span>
                   <div className="exhibition-editor-logo-preview">
@@ -514,13 +514,13 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
                     </label>
                   </div>
                   <small id="exhibition-editor-logo-hint">{t("exhibitions.logoHint")}</small>
-                  {logo && <small className="exhibition-editor-file-name">{logo.name}</small>}
+                  {logo && <small dir="auto" className="exhibition-editor-file-name">{logo.name}</small>}
                 </div>
               </div>
               <div className="exhibition-editor-fields">
               <label>
                 <span>{t("exhibitions.name")} <span className="exhibition-editor-required" aria-hidden="true">*</span></span>
-                <input
+                <input dir="auto"
                   required
                   minLength={3}
                   maxLength={80}
@@ -532,7 +532,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
               </label>
               <label>
                 {t("exhibitions.description")}
-                <textarea
+                <textarea dir="auto" data-user-text=""
                   aria-label={t("exhibitions.description")}
                   required
                   minLength={3}

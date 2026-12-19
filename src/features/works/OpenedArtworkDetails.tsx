@@ -27,7 +27,7 @@ export function OpenedArtworkDetails({
   const identity = <>
     <ProfileAvatar name={work.artist_name} url={work.artist_avatar_url} language={language} className="artwork-creator-initial" />
     <span className="artwork-creator-identity">
-      <strong>{work.artist_name}</strong>
+      <strong dir="auto">{work.artist_name}</strong>
       <time className="artwork-relative-date" dateTime={work.created_at} title={new Date(work.created_at).toLocaleString(numberLocale(language))}>
         {relativeTime(work.created_at, language)}
       </time>
@@ -51,7 +51,7 @@ export function OpenedArtworkDetails({
     </ArtworkDisclosure>
     {work.description?.trim() &&
       <ArtworkDisclosure key={`description:${work.work_id}`} kind="description" className="artwork-page-description">
-        <p>{work.description}</p>
+        <p dir="auto" data-user-text="">{work.description}</p>
       </ArtworkDisclosure>}
     {work.links.length > 0 && <OpenedArtworkLinks links={work.links} className="artwork-page-links" />}
   </>;

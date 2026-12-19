@@ -26,14 +26,14 @@ export function SubmissionArtist({ name, avatar, language, userId }: { name: str
   const [failed, setFailed] = useState<string | null>(null);
   const identity = <>
     {avatar && failed !== avatar ? <img src={avatar} alt="" loading="lazy" onError={() => setFailed(avatar)}/> : <span className="submission-artist-initial" aria-hidden="true">{name.trim().charAt(0).toLocaleUpperCase(language) || "I"}</span>}
-    <span className="submission-artist-name">{name}</span>
+    <span dir="auto" className="submission-artist-name">{name}</span>
   </>;
   if (!userId) return <span className="exhibition-record-artist">{identity}</span>;
   return <span className="submission-artist-profile">
     <Link className="exhibition-record-artist" to={`/${language}/profile/${userId}`}>{identity}</Link>
     <span className="submission-profile-preview" aria-hidden="true">
       {avatar && failed !== avatar ? <img src={avatar} alt="" loading="lazy" onError={() => setFailed(avatar)}/> : <span className="submission-artist-initial">{name.trim().charAt(0).toLocaleUpperCase(language) || "I"}</span>}
-      <strong>{name}</strong>
+      <strong dir="auto">{name}</strong>
     </span>
   </span>;
 }

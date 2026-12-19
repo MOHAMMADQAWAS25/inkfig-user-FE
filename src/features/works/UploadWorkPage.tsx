@@ -434,7 +434,7 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
  }
  const relatedLinks = (<fieldset className="work-links-field" onChange={()=>setLinkError("")}><legend><Link2 size={18} aria-hidden="true"/>{t("works.links")}</legend><small>{t("works.linksOptional")}</small>
          {linkError && <p className="error-message" role="alert">{linkError}</p>}
-         {links.map((link,index)=><div className="work-link-row" key={index}><input aria-label={t("works.linkLabel")} maxLength={20} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>{setLinkError("");setLinks(current=>current.filter((_,i)=>i!==index));}}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
+         {links.map((link,index)=><div className="work-link-row" key={index}><input dir="auto" aria-label={t("works.linkLabel")} maxLength={20} placeholder={t("works.linkLabel")} value={link.label} onChange={event=>updateLink(index,"label",event.target.value)}/><input aria-label={t("works.linkUrl")} dir="ltr" maxLength={2083} placeholder="https://example.com" type="url" value={link.url} onChange={event=>updateLink(index,"url",event.target.value)}/>{links.length>1&&<button aria-label={t("works.removeLink")} className="icon-button" type="button" onClick={()=>{setLinkError("");setLinks(current=>current.filter((_,i)=>i!==index));}}><Trash2 size={17} aria-hidden="true"/></button>}</div>)}
          {links.length >= MAX_WEB_WORK_LINKS && <small role="status">{t("works.linkLimit")}</small>}
          {links.length<MAX_WEB_WORK_LINKS&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
        </fieldset>);
@@ -449,13 +449,13 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
          <p>{t("exhibitions.rejectionReason")} · <bdi>{previous.attempt.rejection_reason}</bdi></p>
          <small>{t(needsReplacement ? "attempts.newFile" : "attempts.retryChange")}</small>
        </section>}
-       <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input required minLength={3} maxLength={60} value={title} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/60</small></label>
+       <label className="upload-field"><span><Type size={18} aria-hidden="true"/>{t("works.title")} <span aria-hidden="true">*</span></span><input dir="auto" required minLength={3} maxLength={60} value={title} onChange={event=>setTitle(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{title.length}/60</small></label>
        {typesStatus==="ready" && types.length > 0 && typeIds.length < selectedIds.length &&
          <p className="form-message" role="status">{t("works.retiredSelection")}</p>}
        {typesStatus==="ready"&&(types.length ? <WorkTypePicker grouped types={types} value={typeIds} onChange={setTypeIds} disabled={false}/> : <p className="form-message error-message" role="status">{t("works.noTypes")}</p>)}
        {typesStatus==="loading"&&<WorkTypePickerSkeleton/>}
        {typesStatus==="error"&&<LoadError message={t("works.loadFailed")} retry={()=>{setTypesStatus("loading");setTypesRequest(value=>value+1);}}/>}
-       <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea maxLength={1000} value={description} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/1000</small></label>
+       <label className="upload-field"><span><FileText size={18} aria-hidden="true"/>{t("works.description")}</span><textarea dir="auto" data-user-text="" maxLength={1000} value={description} onChange={event=>setDescription(event.target.value)}/><small className="upload-character-count" aria-hidden="true">{description.length}/1000</small></label>
        {mobile&&relatedLinks}
        {videoUpload?.locked&&<p role="status">{t("works.backgroundBusy")}</p>}
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
@@ -494,7 +494,7 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
          </ul>
          {convertingAvi&&<small role="status">{t("works.aviPreparing")}</small>}
          {isVideo&&preparing&&<small role="status">{t("works.backgroundPreparing")}</small>}
-         {previewFile&&<small className="work-file-name">{previewFile.name} · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
+         {previewFile&&<small className="work-file-name"><bdi>{previewFile.name}</bdi> · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
        </div>
        {isVideo&&trimRange&&previewUrl&&<VideoTrimEditor key={previewUrl} frames={frames} nativeFilmstripUrl={nativeFallback ? previewUrl : undefined} video={videoRef} duration={videoDuration} range={trimRange} coverTime={coverTime} poster={poster} language={language} disabled={false} onChange={changeTrim} onScrub={time=>{
          if(nativeFallback){if(videoRef.current)videoRef.current.currentTime=time;}

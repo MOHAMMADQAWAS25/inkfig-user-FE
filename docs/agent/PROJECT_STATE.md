@@ -302,3 +302,5 @@ Do not run manual migrations/deployments or production fixtures without explicit
 2026-12-18 · [INKFIG-SHORT-SEARCH-1218](../collaboration/tasks/INKFIG-SHORT-SEARCH-1218.md) Artwork and User Management searches now accept one or two characters in addition to longer queries.
 
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Exhibition submissions and resubmissions require a verified student address and existing participation grants.
+
+2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Mixed-language rendering is audited across user-content surfaces. Text follows its own paragraph direction while the interface follows its locale. Verified with full tests, build and Chrome fixtures.

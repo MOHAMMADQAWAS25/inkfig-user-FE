@@ -108,11 +108,11 @@ export function VerificationDialog({ user, actorId, onClose, onSaved }: Props) {
       </>}
     </div>
     {data?.reason && <div className="proof-note"><strong>{t("admin.verification.reason")}</strong>
-      <blockquote dir="auto">{data.reason}</blockquote></div>}
+      <blockquote data-user-text="" dir="auto">{data.reason}</blockquote></div>}
     {pending && <button type="button" className="restriction-change-button" disabled={busy || !!retryAt}
       onClick={resend}>{sent ? t("admin.verification.sent") : t("admin.verification.resend")}</button>}
     {manual && <>
-      <label>{t("admin.verification.explain")}<textarea maxLength={255} disabled={busy}
+      <label>{t("admin.verification.explain")}<textarea dir="auto" data-user-text="" maxLength={255} disabled={busy}
         placeholder={t("admin.verification.placeholder")} value={reason} onChange={e => setReason(e.target.value)}/></label>
       <label className="proof-checkbox"><input type="checkbox" disabled={busy} checked={confirmed}
         onChange={e => setConfirmed(e.target.checked)}/>{t("admin.verification.confirm")}</label>

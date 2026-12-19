@@ -143,7 +143,7 @@ export function HomePage() {
             <div className="gallery-profile-popover">
               {session ? <Link className="gallery-profile-identity" to={`/${language}/profile`}>
                 <ProfileAvatar name={session.fullName} url={profileAvatar} language={language} className=""/>
-                <div><strong>{session.fullName}</strong><small><bdi dir="ltr">{session.email}</bdi></small></div>
+                <div><strong dir="auto">{session.fullName}</strong><small dir="auto"><bdi dir="ltr">{session.email}</bdi></small></div>
               </Link> : <Link to={`/${language}/login`}><LogIn aria-hidden="true" size={18}/>{t("auth.signIn")}</Link>}
               <div className="gallery-profile-preferences"><span>{t("home.preferences")}</span><div><LanguageToggle/><ThemeToggle/></div></div>
               {session && <button type="button" onClick={signOut}><LogOut aria-hidden="true" size={18}/>{t("nav.logout")}</button>}

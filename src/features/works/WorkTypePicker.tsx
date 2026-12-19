@@ -11,7 +11,7 @@ export function WorkTypePickerSkeleton() {
     <legend><LayoutGrid size={18} aria-hidden="true"/>{t("works.type")}</legend>
     <span className="sr-only" role="status">{t("works.loadingTypes")}</span>
     <div className="work-type-options" aria-hidden="true">{workCategories.map(category =>
-      <span className="work-type-option work-type-skeleton" key={category.code}><WorkTypeIcon code={category.code}/><span>{t(category.label)}</span><span className="work-type-indicator"/></span>
+      <span className="work-type-option work-type-skeleton" key={category.code}><WorkTypeIcon code={category.code}/><span dir="auto">{t(category.label)}</span><span className="work-type-indicator"/></span>
     )}</div>
   </fieldset>;
 }
@@ -33,7 +33,7 @@ export function WorkTypePicker({ types, value, onChange, disabled, grouped = fal
         <input type="checkbox" name="work_type" value={type.type_id} checked={selected}
           disabled={!selected && value.length >= 2}
           onChange={() => onChange(selected ? value.filter(id => id !== type.type_id) : [...value, type.type_id])}/>
-        <WorkTypeIcon code={type.code} nameEn={type.name_en}/><span>{language === "ar" ? type.name_ar : type.name_en}</span><span className="work-type-indicator" aria-hidden="true"/>
+        <WorkTypeIcon code={type.code} nameEn={type.name_en}/><span dir="auto">{language === "ar" ? type.name_ar : type.name_en}</span><span className="work-type-indicator" aria-hidden="true"/>
     </label>;
   }
 

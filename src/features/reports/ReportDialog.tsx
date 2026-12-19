@@ -45,7 +45,7 @@ export function ReportDialog({targetType,targetUserId,targetWorkId,onClose,t}:{t
      <input type="radio" name="report-reason" checked={reason===item} onChange={()=>{setReason(item);setError("");}}/><span>{reasonLabel(item)}</span>
     </label>)}</fieldset>
     <label>{t(detailsRequired?"reports.detailsRequired":"reports.details")}
-     <textarea required={detailsRequired} minLength={detailsRequired ? 3 : undefined} maxLength={255} disabled={busy} value={details}
+     <textarea dir="auto" data-user-text="" required={detailsRequired} minLength={detailsRequired ? 3 : undefined} maxLength={255} disabled={busy} value={details}
       aria-describedby="report-details-hint" placeholder={t("reports.detailsPlaceholder")}
       onChange={event=>{setDetails(event.target.value);setError("");}}/>
      <small id="report-details-hint">{t("reports.detailsHint")}</small>

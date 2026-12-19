@@ -61,7 +61,7 @@ export function useConfirmAction() {
     {action.requireBlockReason && <BlockDuration value={duration} onChange={setDuration}/>}
     {(action.requireDeletionReason || action.requireBlockReason) && <label>
       {t(action.requireBlockReason ? "exhibitions.reason" : "works.deletionReason")}
-      <textarea data-confirm-focus required minLength={3} maxLength={255}
+      <textarea dir="auto" data-user-text="" data-confirm-focus required minLength={3} maxLength={255}
         value={reason} disabled={busy} onChange={event => setReason(event.target.value)} />
       <small>{action.requireBlockReason ? t("blocks.shared") : t("works.deletionReasonHint")+" "+t("works.deletionReasonRecipient")}</small>
     </label>}

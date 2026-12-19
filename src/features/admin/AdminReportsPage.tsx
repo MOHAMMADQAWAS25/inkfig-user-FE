@@ -1,4 +1,5 @@
 import { useReportSummary } from "../reports/useReportCount";
+import { isolateText } from "../../i18n/isolateText";
 import "./reportHistory.css";
 import { useContentReviewCount } from "../reports/useContentReviewCount";
 import { ApiError } from "../../api/httpClient";
@@ -186,7 +187,7 @@ export function AdminReportsPage(){
  function suspendUser(item: ReportItem) {
 
   confirmation.request({
-   title: t("reports.suspendUser"), description: t("reports.confirmSuspendUser").replace("{name}", item.target_user_name),
+   title: t("reports.suspendUser"), description: t("reports.confirmSuspendUser").replace("{name}", isolateText(item.target_user_name)),
    confirmLabel: t("reports.suspendUser"), danger: true, failure: reportActionError, success: t("reports.userSuspended"),
    requireBlockReason: true,
    run: async (reason, duration) => {
@@ -200,7 +201,7 @@ export function AdminReportsPage(){
   const label = t(blocked ? "reports.blockReporter" : "reports.unblockReporter");
   confirmation.request({
    title: label, confirmLabel: label, danger: blocked, failure: t("reports.actionFailed"), success: t(blocked ? "blocks.reportingBlocked" : "blocks.reportingRestored"),
-   description: t(blocked ? "reports.confirmBlockReporter" : "reports.confirmUnblockReporter").replace("{name}", item.reporter_name),
+   description: t(blocked ? "reports.confirmBlockReporter" : "reports.confirmUnblockReporter").replace("{name}", isolateText(item.reporter_name)),
    requireBlockReason: blocked,
    keepActionsInline: blocked,
    run: async (reason, duration) => {
@@ -266,7 +267,7 @@ export function AdminReportsPage(){
       <CalendarDays size={17} aria-hidden="true" />
       <ReportDate value={decisionDate} language={language} dateOnly />
     </th></tr>}
-    <tr className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong>{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small>{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p className="moderation-excerpt">{item.details}</p>}</td><td data-label={t("reports.reporter")}><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><ProfileAvatar className="moderation-reporter-avatar" name={item.reporter_name} url={item.reporter_avatar_url} language={language} />{item.reporter_name}</Link></td><td><span className="report-date-full"><ReportDate value={queue === "history" ? decisionDate : item.created_at} language={language} /></span>
+    <tr className={selectedId===item.report_id?"selected":""} onClick={event=>{event.currentTarget.querySelector<HTMLButtonElement>(".moderation-target")?.focus({preventScroll:true});setSelectedId(item.report_id);}}><td><button type="button" className="moderation-target" aria-haspopup="dialog" aria-pressed={selectedId===item.report_id} onClick={()=>setSelectedId(item.report_id)}><span className={`moderation-target-icon ${item.target_type}`}><ReportThumbnail item={item}/></span><span><strong dir="auto">{item.target_type==="work"?item.target_work_title??t("reports.unavailable"):item.target_user_name}</strong><small dir="auto">{item.target_type==="work"?item.target_user_name:t("reports.reportedUser")}</small></span></button></td><td><span className={`moderation-type ${item.target_type}`}>{item.target_type==="work"?<FileImage size={18}/>:<UserRound size={18}/>}<small>{t(`reports.typeLabel.${item.target_type}`)}</small></span></td><td><span className={`moderation-reason ${item.reason_code}`}>{t(`reports.reason.${item.reason_code}` as TranslationKey)}</span>{item.details&&<p dir="auto" data-user-text="" className="moderation-excerpt">{item.details}</p>}</td><td data-label={t("reports.reporter")}><Link onClick={event=>event.stopPropagation()} className="moderation-reporter" to={`/${language}/profile/${item.reporter_user_id}`}><ProfileAvatar className="moderation-reporter-avatar" name={item.reporter_name} url={item.reporter_avatar_url} language={language} /><bdi>{item.reporter_name}</bdi></Link></td><td><span className="report-date-full"><ReportDate value={queue === "history" ? decisionDate : item.created_at} language={language} /></span>
       {queue === "history" && <span className="report-history-time"><ReportDate value={decisionDate} language={language} timeOnly /></span>}
     </td><td><ReportBadges item={item}/></td></tr>
   </Fragment>;
@@ -282,32 +283,32 @@ export function AdminReportsPage(){
  </div><div className="moderation-detail-content" dir={language==="ar"?"rtl":"ltr"}>
  {error&&!busy&&<DialogActionError message={error}/>}
  {workPreview
-   ? <OpenedArtworkDetails work={workPreview} language={language} title={<h2 className="opened-artwork-title">{workPreview.title}</h2>} />
-   : <><h2>{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}>{selected.target_user_name}<ExternalLink size={14}/></Link></>}
- <section className="moderation-detail-box"><h3>{t("reports.detailsTitle")}</h3><dl><div><dt>{t("reports.reason")}</dt><dd><span className={`moderation-reason ${selected.reason_code}`}>{t(`reports.reason.${selected.reason_code}` as TranslationKey)}</span></dd></div><div><dt>{t("reports.reporter")}</dt><dd>{selected.reporter_name}</dd></div><div><dt>{t("reports.date")}</dt><dd><ReportDate value={selected.created_at} language={language} /></dd></div><div><dt>{t("reports.statusLabel")}</dt><dd><ReportBadges item={selected}/></dd></div></dl><h4>{t("reports.message")}</h4><p className="moderation-message">{selected.details??t("reports.noMessage")}</p>{events.length===0&&selected.reviewer_notes&&<p>{selected.reviewer_notes}</p>}</section>
+   ? <OpenedArtworkDetails work={workPreview} language={language} title={<h2 dir="auto" data-user-text="" className="opened-artwork-title">{workPreview.title}</h2>} />
+   : <><h2 dir="auto" data-user-text="">{selected.target_type==="work"?selected.target_work_title??t("reports.unavailable"):selected.target_user_name}</h2><Link className="moderation-owner" to={`/${language}/profile/${selected.target_user_id}`}><bdi>{selected.target_user_name}</bdi><ExternalLink size={14}/></Link></>}
+ <section className="moderation-detail-box"><h3>{t("reports.detailsTitle")}</h3><dl><div><dt>{t("reports.reason")}</dt><dd><span className={`moderation-reason ${selected.reason_code}`}>{t(`reports.reason.${selected.reason_code}` as TranslationKey)}</span></dd></div><div><dt>{t("reports.reporter")}</dt><dd dir="auto" data-user-text="">{selected.reporter_name}</dd></div><div><dt>{t("reports.date")}</dt><dd><ReportDate value={selected.created_at} language={language} /></dd></div><div><dt>{t("reports.statusLabel")}</dt><dd><ReportBadges item={selected}/></dd></div></dl><h4>{t("reports.message")}</h4><p dir="auto" data-user-text="" className="moderation-message">{selected.details??t("reports.noMessage")}</p>{events.length===0&&selected.reviewer_notes&&<p dir="auto" data-user-text="">{selected.reviewer_notes}</p>}</section>
  {events.length>0&&<section className="moderation-detail-box">
   <h3>{t("reports.timeline")}</h3>
   <ol className="report-timeline">{events.map(event=><li key={event.action}>
-   <strong>{t(`reports.event.${event.action}`)}{event.exhibition_name&&" · "+event.exhibition_name}</strong>
+   <strong>{t(`reports.event.${event.action}`)}<bdi>{event.exhibition_name&&" · "+event.exhibition_name}</bdi></strong>
    <span className="report-timeline-meta">
     <bdi>{event.actor_name??t(event.action==="related"||event.action==="unavailable"?"reports.system":"reports.unknownActor")}</bdi>
     {" · "}
     <ReportDate value={event.occurred_at} language={language} />
    </span>
    {event.action==="suspended"&&<span>{event.duration_hours?t(`blocks.hours.${event.duration_hours}` as TranslationKey):t("reports.permanent")}</span>}
-   {event.reason&&<p dir="auto">{event.reason}</p>}
+   {event.reason&&<p data-user-text="" dir="auto">{event.reason}</p>}
    {event.source_report_id&&<small>{t("reports.source")} <bdi>{event.source_report_id}</bdi></small>}
   </li>)}</ol>
  </section>}
  <div className="moderation-view-links">{selectedWorkId&&<Link to={`/${language}?work=${selectedWorkId}`}><ExternalLink size={15}/>{t("reports.viewPost")}</Link>}<Link to={`/${language}/profile/${selected.target_user_id}`}><UserRound size={15}/>{t("reports.viewProfile")}</Link></div>
- {selected.reporter_can_be_restricted&&selected.reporter_user_id!==session.userId&&<section className="moderation-detail-box"><h3>{t("reports.reporter")}: {selected.reporter_name}</h3><div className="moderation-actions"><button type="button" className={selected.reporter_reporting_blocked?undefined:"danger"} disabled={!!busy} onClick={()=>void restrictReporter(selected)}><ShieldBan size={16}/>{t(selected.reporter_reporting_blocked?"reports.unblockReporter":"reports.blockReporter")}</button></div></section>}
+ {selected.reporter_can_be_restricted&&selected.reporter_user_id!==session.userId&&<section className="moderation-detail-box"><h3>{t("reports.reporter")}: <bdi>{selected.reporter_name}</bdi></h3><div className="moderation-actions"><button type="button" className={selected.reporter_reporting_blocked?undefined:"danger"} disabled={!!busy} onClick={()=>void restrictReporter(selected)}><ShieldBan size={16}/>{t(selected.reporter_reporting_blocked?"reports.unblockReporter":"reports.blockReporter")}</button></div></section>}
  {!locked&&(selected.status==="pending"||canDelete||canSuspend||entries.length>0)&&<section className="moderation-detail-box">
   <h3>{t("reports.actions")}</h3>
   <div className="moderation-actions">
    {selected.status==="pending"&&<button type="button" disabled={!!busy} onClick={()=>void dismiss(selected)}><X size={16}/>{t("reports.dismiss")}</button>}
    {canDelete&&<button type="button" className="danger" disabled={!!busy} onClick={()=>removeWork(selected)}><Trash2 size={16}/>{t("reports.deleteWork")}</button>}
    {entries.map(entry=><button key={entry.exhibition_id} type="button" className="danger" disabled={!!busy} onClick={()=>removeWork(selected,entry.exhibition_id)}>
-    <Trash2 size={16}/>{t("reports.removeExhibition")} · {entry.name}
+    <Trash2 size={16}/>{t("reports.removeExhibition")} · <bdi>{entry.name}</bdi>
    </button>)}
    {canSuspend&&<button type="button" className="danger" disabled={!!busy} onClick={()=>suspendUser(selected)}><ShieldBan size={16}/>{t("reports.suspendUser")}</button>}
   </div>

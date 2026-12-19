@@ -288,14 +288,14 @@ export function HomeTypographyHero() {
                   {t(period === "current" ? "exhibitions.currentBadge" : period === "upcoming" ? "home.hero.upcoming" : "exhibitions.pastBadge")}
                 </span>
               </div>
-              <h2><bdi>{event.name}</bdi></h2>
+              <h2 dir="auto" data-user-text=""><bdi>{event.name}</bdi></h2>
               <p><CalendarDays aria-hidden="true" size={17}/><time dateTime={event.event_at}>{date.format(new Date(event.event_at))}</time></p>
               {period === "current" && <ExhibitionCountdown key="end" eventAt={exhibitionEnd(event)} kind="end" active={active && !paused}/>}
               {period === "upcoming" && <ExhibitionCountdown key={registrationOpen ? "participation" : "start"}
                 eventAt={registrationOpen ? event.participation_closes_at : event.event_at}
                 kind={registrationOpen ? "participation" : "start"} active={active && !paused}/>}
               {action && <Link className="home-typography-cta" to={action.path} onClick={!session && period === "upcoming" ? guestLink("participate") : undefined}>
-                {action.label}<ArrowRight aria-hidden="true" size={17}/>
+                <bdi>{action.label}</bdi><ArrowRight aria-hidden="true" size={17}/>
               </Link>}
             </div>
             <ExhibitionTicket event={event} active={active}/>

@@ -52,6 +52,6 @@ export function WorkTypeLabel({ label, code, nameEn }: {
   if (!label) return null;
   return <span className="work-type-label">
     <WorkTypeIcon code={code} nameEn={nameEn} />
-    <span>{label}</span>
+    <span dir="auto">{label}</span>
   </span>;
 }

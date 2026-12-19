@@ -93,10 +93,10 @@ export function ExhibitionCard({
                       : "exhibitions.closed",
               )}
             </span>
-            <Heading>{exhibition.name}</Heading>
+            <Heading><bdi>{exhibition.name}</bdi></Heading>
           </>
         )}
-        <p className="exhibition-card-description">{exhibition.description}</p>
+        <p dir="auto" data-user-text="" className="exhibition-card-description">{exhibition.description}</p>
         {!detail && (
           <dl className="exhibition-card-date-range">
             <div>

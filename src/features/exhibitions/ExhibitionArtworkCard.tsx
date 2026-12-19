@@ -22,8 +22,8 @@ export const ExhibitionArtworkCard = memo(function ExhibitionArtworkCard({ item,
     <div className="exhibition-artwork-details">
       <ExhibitionWorkMenu exhibitionId={exhibitionId} item={item}/>
       {(item.type_name_en || item.type_name_ar) && <span className="exhibition-artwork-type"><WorkTypeLabel nameEn={item.type_name_en} label={language === "ar" ? item.type_name_ar : item.type_name_en} /></span>}
-      <h3><button type="button" className="exhibition-artwork-title" aria-haspopup="dialog" onClick={open}>{item.title}</button></h3>
-      <Link className="exhibition-artwork-artist" to={`/${language}/profile/${item.user_id}`}><ProfileAvatar name={item.artist_name} url={item.artist_avatar_url} language={language}/><span>{item.artist_name}</span></Link>
+      <h3><button dir="auto" type="button" className="exhibition-artwork-title" aria-haspopup="dialog" onClick={open}>{item.title}</button></h3>
+      <Link className="exhibition-artwork-artist" to={`/${language}/profile/${item.user_id}`}><ProfileAvatar name={item.artist_name} url={item.artist_avatar_url} language={language}/><span dir="auto">{item.artist_name}</span></Link>
       {details}
       {showRating && <ExhibitionRatingControls key={`${exhibitionId}:${item.work_id}`} exhibitionId={exhibitionId} workId={item.work_id} rating={item.rating} votingOpen={votingOpen} showPersonalScore={false}/>}
     </div>

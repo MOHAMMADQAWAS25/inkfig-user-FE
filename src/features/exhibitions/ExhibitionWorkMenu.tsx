@@ -185,7 +185,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
       description={t("exhibitions.removeDescription")} confirmLabel={t("exhibitions.removeWork")}
       danger busy={busy} error={error} confirmDisabled={reason.trim().length < 3}
       onConfirm={() => void remove()} onCancel={() => setConfirm(false)}>
-      <label>{t("exhibitions.reason")}<textarea data-confirm-focus value={reason} minLength={3} maxLength={255}
+      <label>{t("exhibitions.reason")}<textarea dir="auto" data-user-text="" data-confirm-focus value={reason} minLength={3} maxLength={255}
         required disabled={busy} onChange={event => setReason(event.target.value)}/></label>
     </ConfirmationDialog>}
   </div>;

@@ -1,3 +1,4 @@
+import { isolateText } from "../../i18n/isolateText";
 import { WorkTypeIcon, WorkTypeLabel } from "../works/WorkTypeLabel";
 import { LoadError } from "../layout/LoadError";
 import { showActionError, showActionSuccess } from "../layout/ActionSuccessFeedback";
@@ -234,7 +235,7 @@ export function AdminWorkTypesPage() {
               {canEdit && canManageGroups && <button type="button" disabled={!groups.data?.length}
                 onClick={() => { closeMenu(); openForm(type, null, true); }}><ArrowRightLeft size={15} aria-hidden="true" />{t("admin.moveCategory")}</button>}
               {canDelete && <button type="button" className="admin-row-delete"
-                aria-label={t("admin.deleteCategoryNamed").replace("{name}", language === "ar" ? type.name_ar : type.name_en)}
+                aria-label={t("admin.deleteCategoryNamed").replace("{name}", isolateText(language === "ar" ? type.name_ar : type.name_en))}
                 onClick={() => { closeMenu(); setError(""); setDeleting(type); }}><Trash2 size={15} aria-hidden="true" />{t("admin.deleteCategory")}</button>}
               </div>
               </details>
@@ -261,12 +262,12 @@ export function AdminWorkTypesPage() {
             defaultValue={field === "ar" ? (groupForm?.group ?? editing)?.name_ar : (groupForm?.group ?? editing)?.name_en} />
         </label>)}
         {groupForm ? <label>{t("admin.categoryGroupOrder")}
-          <input name="position" type="number" min={0} max={10000} required disabled={pending}
+          <input dir="ltr" name="position" type="number" min={0} max={10000} required disabled={pending}
             defaultValue={groupForm.group?.position ?? Math.min(10000, Math.max(-1, ...(groups.data ?? []).map(group => group.position)) + 1)} />
         </label> : <label>{t("admin.categoryGroup")}
           <select name="group" defaultValue={editing?.group?.group_id ?? ""} required disabled={pending || Boolean(editing && !canManageGroups)}>
             <option value="" disabled>{t("admin.categoryGroupRequired")}</option>
-            {groups.data?.map(group => <option key={group.group_id} value={group.group_id}>{language === "ar" ? group.name_ar : group.name_en}</option>)}
+            {groups.data?.map(group => <option dir="auto" key={group.group_id} value={group.group_id}>{language === "ar" ? group.name_ar : group.name_en}</option>)}
           </select>
         </label>}
         {error && !deletingGroup && !deleting && <p role="alert" className="form-message error-message">{error}</p>}

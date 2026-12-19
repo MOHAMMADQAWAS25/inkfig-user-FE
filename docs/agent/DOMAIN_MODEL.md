@@ -91,3 +91,5 @@ Updated: 2026-11-15. Backend DTOs/schema own persistence/invariants;
 2026-12-18 · [INKFIG-SHORT-SEARCH-1218](../collaboration/tasks/INKFIG-SHORT-SEARCH-1218.md) A nonempty artwork search remains distinct from the default feed even for one letter. Artist and category stay in the query key.
 
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Primary email determines student (eight ASCII digits at students.hebron.edu), teacher (valid hebron.edu address) or no affiliation (legacy external account). Roles remain independent.
+
+2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Mixed-language user strings retain original text. Presentation direction is inferred at rendering time. No migration required.

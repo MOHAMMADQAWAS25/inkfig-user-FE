@@ -196,7 +196,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     }
     const tone = item.status === "deleted" ? "deleted" : item.withdrawal_status === "pending" ? "deletion-pending" : item.status;
     const text = tone === "deleted" ? t("exhibitions.status.deleted") : tone === "deletion-pending" ? t("exhibitions.status.deletionPending") : label(item.status);
-    return <span className={`exhibition-status ${tone}`}>{text}</span>;
+    return <span dir="auto" className={`exhibition-status ${tone}`}>{text}</span>;
   };
   const submissionDate = new Intl.DateTimeFormat(numberLocale(language), { dateStyle: "medium", timeStyle: "short" });
   const submittedAt = (item: Submission) => <time className="submission-record-date" dateTime={item.created_at}>{submissionDate.format(new Date(item.created_at))}</time>;
@@ -364,7 +364,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         ? <Link className="primary-button" to={`/${language}/upload?exhibition=${exhibitionId}`}><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</Link>
         : <button type="button" disabled><Upload size={17} aria-hidden="true"/>{t("exhibitions.participateAction")}</button>)}
     </ExhibitionNavbar>
-    <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p>{exhibition.name}</p>}</div>
+    <header className="exhibition-records-heading"><div><h1>{t(manage ? "exhibitions.reviewQueue" : "exhibitions.mySubmissions")}</h1>{exhibition && <p dir="auto" data-user-text="">{exhibition.name}</p>}</div>
       {(!manage || history) && <ThemedSelect label={t(history ? "exhibitions.allActions" : "exhibitions.filterStatus")}
         value={filter} disabled={busy} onChange={value => { setSelection({queue,value:value as Status}); artworkPopup.close(); }}
         options={history ? [{value:"all",label:t("exhibitions.allActions")}, ...reviewActions.map(action => ({value:action,label:t(`exhibitions.${action}`)}))]
@@ -411,7 +411,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               : <SubmissionThumbnail mediaRef={{ workId: item.work_id, exhibitionId, submissionId: item.submission_id, scope }} url={item.image_url} variants={item.preview_sizes} videoUrl={item.video_url} durationMs={item.video_duration_ms}/>}
           </button>
           {manage ? <div className="exhibition-record-info">
-            <strong title={item.title}>{item.title}</strong>
+            <strong dir="auto" title={item.title}>{item.title}</strong>
             <div className="review-identity">
               <SubmissionArtist name={item.artist_name} avatar={item.artist_avatar_url} language={language} userId={item.user_id}/>
               <RestrictionBadge item={item}/>
@@ -433,7 +433,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               </div>
             </div>
           </div> : <>
-            <strong className="submission-row-title" title={item.title}>{item.title}</strong>
+            <strong dir="auto" className="submission-row-title" title={item.title}>{item.title}</strong>
             <div className="submission-row-timestamp">{submittedAt(item)}</div>
             <div className="submission-row-status">{personalStatus(item)}{attemptBadge(item)}</div>
           </>}
@@ -508,10 +508,10 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
         <div className="artwork-page-creator">
           <div className="artwork-creator-static">
             <ProfileAvatar name={selected.artist_name} url={selected.artist_avatar_url} language={language} className="artwork-creator-initial"/>
-            <span className="artwork-creator-identity"><strong>{selected.artist_name}</strong></span>
+            <span className="artwork-creator-identity"><strong dir="auto">{selected.artist_name}</strong></span>
           </div>
         </div>
-        <h2 className="opened-artwork-title" dir="auto">{selected.title}</h2>
+        <h2 data-user-text="" className="opened-artwork-title" dir="auto">{selected.title}</h2>
         {selected.type_name_en && <div className="artwork-page-tags artwork-opened-tags">
           <span className="artwork-page-category"><WorkTypeLabel nameEn={selected.type_name_en}
             label={language === "ar" ? selected.type_name_ar ?? selected.type_name_en : selected.type_name_en}/></span>
@@ -519,16 +519,16 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       <section className="exhibition-submission-context">
         <span className={`exhibition-status ${selected.status}`}>{decisionLabel(selected)}</span>
         <div className="submission-popup-date">
-          <strong>{t(selected.actor_name ? "exhibitions.decidedBy" : "exhibitions.decisionDate")}</strong>
+          <strong dir="auto">{t(selected.actor_name ? "exhibitions.decidedBy" : "exhibitions.decisionDate")}</strong>
           {selected.actor_name && <bdi>{selected.actor_name}</bdi>}
           {submittedAt(selected)}
         </div>
         {selected.withdrawal_reason && <div className="submission-decision-reason">
-          <h3>{t("exhibitions.deletionReason")}</h3><p dir="auto">{selected.withdrawal_reason}</p>
+          <h3>{t("exhibitions.deletionReason")}</h3><p data-user-text="" dir="auto">{selected.withdrawal_reason}</p>
         </div>}
         {(selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason) && <div className="submission-decision-reason">
-          <h3>{t(selected.removal_reason ? "exhibitions.removalReason" : selected.rejection_reason ? "exhibitions.rejectionReason" : "exhibitions.withdrawalDecisionReason")}</h3>
-          <p dir="auto">{selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}</p>
+          <h3 dir="auto" data-user-text="">{t(selected.removal_reason ? "exhibitions.removalReason" : selected.rejection_reason ? "exhibitions.rejectionReason" : "exhibitions.withdrawalDecisionReason")}</h3>
+          <p data-user-text="" dir="auto">{selected.removal_reason || selected.rejection_reason || selected.withdrawal_review_reason}</p>
         </div>}
         {reviewerDecision(selected)}
         {selected.media_removed && retryAction(selected, true)}
@@ -570,12 +570,12 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
               <strong>{t("exhibitions.decidedBy")}</strong> <bdi>{selected.actor_name ?? "—"}</bdi>{submittedAt(selected)}
             </div>}
             {selected.removal_reason && <div className="submission-decision-reason">
-              <h3>{t("exhibitions.removalReason")}</h3><ArtworkDisclosure kind="description"><p>{selected.removal_reason}</p></ArtworkDisclosure>
+              <h3>{t("exhibitions.removalReason")}</h3><ArtworkDisclosure kind="description"><p dir="auto" data-user-text="">{selected.removal_reason}</p></ArtworkDisclosure>
             </div>}
             {!manage && <div className="submission-popup-date"><strong>{t(personalHistory ? "exhibitions.decisionDate" : selected.status === "deleted" && !selected.archived_preview ? "exhibitions.deletedAt" : "exhibitions.submittedAt")}</strong>{submittedAt(selected)}</div>}
             {selected.rejection_reason && <div className="submission-decision-reason">
               <h3>{t("exhibitions.rejectionReason")}</h3>
-              {manage ? <p>{selected.rejection_reason}</p> : <ArtworkDisclosure kind="description"><p>{selected.rejection_reason}</p></ArtworkDisclosure>}
+              {manage ? <p dir="auto" data-user-text="">{selected.rejection_reason}</p> : <ArtworkDisclosure kind="description"><p dir="auto" data-user-text="">{selected.rejection_reason}</p></ArtworkDisclosure>}
             </div>}
             {hasWithdrawal && (
               <section className="submission-withdrawal-record">
@@ -591,11 +591,11 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
                 <dl>
                   {selected.withdrawal_reason && <div>
                     <dt>{t("exhibitions.deletionReason")}</dt>
-                    <dd><ArtworkDisclosure kind="description"><p><bdi>{selected.withdrawal_reason}</bdi></p></ArtworkDisclosure></dd>
+                    <dd><ArtworkDisclosure kind="description"><p dir="auto" data-user-text=""><bdi>{selected.withdrawal_reason}</bdi></p></ArtworkDisclosure></dd>
                   </div>}
                   {selected.withdrawal_review_reason && <div>
                     <dt>{t("exhibitions.withdrawalDecisionReason")}</dt>
-                    <dd><ArtworkDisclosure kind="description"><p><bdi>{selected.withdrawal_review_reason}</bdi></p></ArtworkDisclosure></dd>
+                    <dd><ArtworkDisclosure kind="description"><p dir="auto" data-user-text=""><bdi>{selected.withdrawal_review_reason}</bdi></p></ArtworkDisclosure></dd>
                   </div>}
                 </dl>
                 {manage && !selected.suspended && selected.history_id == null && selected.withdrawal_status === "pending" && (
@@ -625,7 +625,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       <Deadline until={changingBlock.expires_at}/>
       {level !== "none" && <>
         <BlockDuration value={duration} onChange={setDuration}/>
-        <label>{t("exhibitions.reason")}<textarea required minLength={3} maxLength={255} value={reason}
+        <label>{t("exhibitions.reason")}<textarea dir="auto" data-user-text="" required minLength={3} maxLength={255} value={reason}
           disabled={busy} onChange={event => setReason(event.target.value)}/></label>
         <small>{t("blocks.shared")}</small>
       </>}
@@ -646,8 +646,8 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
       {restricting && action.item.blocked_in_exhibition &&
         <Deadline until={action.item.restrictions?.find(item => item.scope === "single")?.expires_at}/>}
       {restricting && level !== "none" && <BlockDuration value={duration} onChange={setDuration}/>}
-      {action.kind === "approveWithdrawal" && <blockquote>{action.item.withdrawal_reason}</blockquote>}
-      {requiredReason && <label>{t("exhibitions.reason")}<textarea data-confirm-focus required minLength={3} maxLength={255} value={reason}
+      {action.kind === "approveWithdrawal" && <blockquote dir="auto" data-user-text="">{action.item.withdrawal_reason}</blockquote>}
+      {requiredReason && <label>{t("exhibitions.reason")}<textarea dir="auto" data-user-text="" data-confirm-focus required minLength={3} maxLength={255} value={reason}
         disabled={busy} onChange={event => setReason(event.target.value)} /></label>}
       {restricting && requiredReason && <small>{t("blocks.shared")}</small>}
       {action.kind === "reject" && <fieldset className="retry-choice" aria-describedby="retry-hint" disabled={busy}>

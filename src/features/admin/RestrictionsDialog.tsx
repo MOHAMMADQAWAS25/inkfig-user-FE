@@ -1,4 +1,5 @@
 import { BlockDuration, Deadline, type Duration } from "./BlockDuration";
+import { isolateText } from "../../i18n/isolateText";
 import { BlockLevelPicker, type BlockChoice } from "../exhibitions/ExhibitionRestriction";
 import { LoadError } from "../layout/LoadError";
 import { useState } from "react";
@@ -134,7 +135,7 @@ export function RestrictionsDialog({userId, name, participationOnly, publishingO
           setSelected(e.target.value); setChoice(undefined); setEditDuration(false); setDuration(undefined); setReason(""); setError("");
         }}>
           <option value="">{t(exhibitions.isPending ? "admin.loading" : "blocks.choose")}</option>
-          {choices.map(item => <option key={item.exhibition_id} value={item.exhibition_id}>
+          {choices.map(item => <option dir="auto" key={item.exhibition_id} value={item.exhibition_id}>
             {item.name} · {new Date(item.event_at).toLocaleDateString(language)}{item.reason ? " · " + t("blocks.blocked") : ""}
           </option>)}
         </select>
@@ -142,9 +143,9 @@ export function RestrictionsDialog({userId, name, participationOnly, publishingO
           busy={exhibitions.isFetching} retry={() => exhibitions.isFetchNextPageError ? void exhibitions.fetchNextPage() : void exhibitions.refetch()}/>
           : exhibitions.hasNextPage && <button type="button" className="restriction-more"
             disabled={exhibitions.isFetching} onClick={() => void exhibitions.fetchNextPage()}>{t("exhibitions.more")}</button>}
-        {exhibition?.reason && <blockquote dir="auto">{exhibition.reason}</blockquote>}
+        {exhibition?.reason && <blockquote data-user-text="" dir="auto">{exhibition.reason}</blockquote>}
       </>}
-      {scope === "participation" && state.participation_reason && <blockquote dir="auto">{state.participation_reason}</blockquote>}
+      {scope === "participation" && state.participation_reason && <blockquote data-user-text="" dir="auto">{state.participation_reason}</blockquote>}
       {canBlockExhibitions && isExhibition && typeof blocked === "boolean" && <BlockLevelPicker current={current} value={level}
         onChange={next => { setChoice(next); setReason(""); }}/>}
       {blocked && <Deadline until={deadline}/>}
@@ -155,10 +156,10 @@ export function RestrictionsDialog({userId, name, participationOnly, publishingO
       </button>}
       {scope && typeof blocked === "boolean" && !lifting && <BlockDuration value={duration} onChange={setDuration}/>}
       {scope && typeof blocked === "boolean" && !lifting && <label>{t("exhibitions.reason")}
-        <textarea aria-label={t("exhibitions.reason")} required minLength={3} maxLength={255} value={reason} onChange={event => setReason(event.target.value)}/>
+        <textarea dir="auto" data-user-text="" aria-label={t("exhibitions.reason")} required minLength={3} maxLength={255} value={reason} onChange={event => setReason(event.target.value)}/>
         <small>{t("blocks.shared")}</small></label>}
-      {scope && !isExhibition && <p className="confirmation-description">{scope === "account"
-        ? t(lifting ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription").replace("{name}", name)
+      {scope && !isExhibition && <p dir="auto" data-user-text="" className="confirmation-description">{scope === "account"
+        ? t(lifting ? "admin.confirmActivateDescription" : "admin.confirmSuspendDescription").replace("{name}", isolateText(name))
         : t(`blocks.${scope}Hint`)}</p>}
     </fieldset>}
   </ConfirmationDialog>;

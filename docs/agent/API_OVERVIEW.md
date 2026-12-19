@@ -120,3 +120,5 @@ Health/build/push success does not prove contracts are deployed or user flows wo
 2026-12-18 · [INKFIG-SHORT-SEARCH-1218](../collaboration/tasks/INKFIG-SHORT-SEARCH-1218.md) GET /works/search accepts 1–60 characters. Short literal results have null similarity and no search receipt. GET /admin/users accepts one-character queries for authorized readers.
 
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Signup, session, settings and managed user responses expose read-only account_type. Non-students get no eligible exhibitions and admission fails with 403.
+
+2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Display-only bidi changes require no API contract changes. Isolation characters are applied to rendered confirmation messages, never saved to user records.

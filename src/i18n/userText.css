@@ -1,0 +1,16 @@
+/* User-authored paragraphs determine direction independently of the interface.
+   Plaintext also resolves each newline-delimited paragraph on its own. */
+[data-user-text], p[dir="auto"], blockquote[dir="auto"], textarea[dir="auto"] {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
+/* An isolated value can appear inside a translated sentence without changing
+   that sentence's direction, surrounding controls, or the page layout. */
+[data-user-text] > bdi {
+  unicode-bidi: plaintext;
+}
+
+input[dir="auto"] {
+  text-align: start;
+}

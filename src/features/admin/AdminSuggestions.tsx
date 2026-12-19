@@ -64,7 +64,7 @@ export default function AdminSuggestions() {
           <select value={tag} aria-label={t("suggest.source")} onChange={e => setTag(e.target.value)}>
             <option value="">{t("suggest.source")}</option>
             {rows.filter(row => row.tag_key).map(row =>
-              <option key={row.phrase} value={row.tag_key!}>{row.phrase}</option>)}
+              <option dir="auto" key={row.phrase} value={row.tag_key!}>{row.phrase}</option>)}
           </select>
           <button className="primary-button" disabled={busy || !valid || !tag}>{t("suggest.seed")}</button>
           <button type="button" className="secondary-button" disabled={busy || !valid}

@@ -109,8 +109,8 @@ export function LiveNotificationToasts() {
             scheduleDismissal(id);
           }
         }}>{item.event_type === "restriction" ? <RestrictionNotice item={item}/> : item.event_type === "work_deleted" ? <ModeratedArtworkNotification item={item}/> : <Link className="notification-message" to={notificationTarget(item, language)} onClick={() => dismiss(item.notification_id)}>
-          <strong>{item.actor_name}</strong> {t(`notifications.${item.event_type}`)}
-          {item.event_type === "withdrawal_rejected" ? <ExhibitionDeleteNotificationDetails item={item}/> : (item.work_title || item.exhibition_name) && <b>{item.work_title || item.exhibition_name}</b>}
+          <strong dir="auto">{item.actor_name}</strong> {t(`notifications.${item.event_type}`)}
+          {item.event_type === "withdrawal_rejected" ? <ExhibitionDeleteNotificationDetails item={item}/> : (item.work_title || item.exhibition_name) && <b dir="auto">{item.work_title || item.exhibition_name}</b>}
         </Link>}</ArtworkDisclosure>
         <button type="button" aria-label={t("notifications.close")} onClick={() => dismiss(item.notification_id)}><X aria-hidden="true" size={16}/></button>
       </article>)}

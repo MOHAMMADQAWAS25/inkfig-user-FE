@@ -1,3 +1,4 @@
+@import "./i18n/userText.css";
 :root { --gallery-background: url("./assets/gallery-ivory-background-1672.webp"); }
 @media (max-width: 768px) {
   :root { --gallery-background: url("./assets/gallery-ivory-background-1080.webp"); }

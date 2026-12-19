@@ -243,10 +243,10 @@ export function SettingsPage() {
         <label><span>{t("auth.email")}</span><input disabled dir="ltr" value={profile.email}/><small>{t("settings.emailLocked")}</small>
           {accountType && <small>{t(accountType === "student" ? "auth.studentAccount" : "auth.teacherAccount")}</small>}</label>
         <label><span>{t("auth.college")}</span>
-          <input readOnly value={collegeOptions(language).find(option => option.value === profile.college)?.label ?? "—"}/>
+          <input dir="auto" readOnly value={collegeOptions(language).find(option => option.value === profile.college)?.label ?? "—"}/>
           <small>{t("settings.collegeLocked")}</small>
         </label>
-        <label><span>{t("auth.fullName")}</span><input required minLength={3} maxLength={60} value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label>
+        <label><span>{t("auth.fullName")}</span><input dir="auto" required minLength={3} maxLength={60} value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label>
         <label><span>{t("auth.phoneNumber")}</span><input required dir="ltr" inputMode="numeric" maxLength={10} minLength={10} pattern="[0-9]{10}" value={profile.phone_number} onChange={e=>setProfile({...profile,phone_number:e.target.value.replace(/\D/g,"")})}/></label>
         <label><span>{t("auth.gender")}</span><select value={profile.gender} onChange={e=>setProfile({...profile,gender:e.target.value as ProfileSettings["gender"]})}><option value="female">{t("auth.genderFemale")}</option><option value="male">{t("auth.genderMale")}</option></select></label>
         <DateOfBirthField label={t("auth.dateOfBirth")} value={profile.date_of_birth} onChange={date_of_birth=>setProfile({...profile,date_of_birth})}/>

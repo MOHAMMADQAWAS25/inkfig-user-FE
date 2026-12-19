@@ -69,19 +69,19 @@ export function ThemedSelect({ label, value, options, onChange, name, required, 
     <span id={`${id}-label`} className="themed-select-label">{label}</span>
     <select className="sr-only themed-select-native" aria-hidden="true" tabIndex={-1} name={name} required={required} disabled={disabled} value={value}
       onChange={event => onChange(event.target.value)} onInvalid={event => { event.preventDefault(); trigger.current?.focus(); }}>
-      {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      {options.map(option => <option dir="auto" key={option.value} value={option.value}>{option.label}</option>)}
     </select>
     <button ref={trigger} className="themed-select-trigger" type="button" role="combobox" aria-labelledby={`${id}-label`}
       aria-expanded={open} aria-controls={`${id}-list`} aria-haspopup="listbox" aria-required={required}
       aria-activedescendant={open ? `${id}-option-${active}` : undefined} disabled={disabled} onKeyDown={keydown}
       onClick={() => { if (open) setOpen(false); else show(selected); }}>
-      <span>{options[selected]?.display ?? options[selected]?.label}</span><ChevronDown size={18} aria-hidden="true"/>
+      <span>{options[selected]?.display ?? <bdi>{options[selected]?.label}</bdi>}</span><ChevronDown size={18} aria-hidden="true"/>
     </button>
     <div className="themed-select-options" style={{ maxHeight: placement.height }} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} aria-hidden={!open} inert={!open}>
       {options.map((option, index) => <div key={option.value} id={`${id}-option-${index}`} role="option" aria-selected={option.value === value}
         className={index === active ? "is-active" : ""} onPointerMove={event => { if (event.pointerType !== "touch") setActive(index); }}
         onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>
-        <span>{option.display ?? option.label}</span>{option.value === value && <Check size={16} aria-hidden="true"/>}
+        <span>{option.display ?? <bdi>{option.label}</bdi>}</span>{option.value === value && <Check size={16} aria-hidden="true"/>}
       </div>)}
     </div>
   </div>;

@@ -67,7 +67,7 @@ export function SubmissionColleges({ colleges, mismatch }: {
     </div>
     <div className="college-tags">
       {colleges ? collegeOptions(language).filter(option => colleges.includes(option.value))
-        .map(option => <span key={option.value}>{option.label}</span>)
+        .map(option => <span dir="auto" key={option.value}>{option.label}</span>)
         : <span>{t("exhibitions.allColleges")}</span>}
     </div>
     {mismatch && <p role="status"><Info size={17} aria-hidden="true"/>{t("exhibitions.collegeMismatch")}</p>}
