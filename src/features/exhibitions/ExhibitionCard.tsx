@@ -1,6 +1,6 @@
 import { usePreviewImage } from "../works/usePreviewImage";
 import { numberLocale } from "../../i18n/numberLocale";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import { Box, ArrowRight, ArrowUpRight, Trophy } from "lucide-react";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -26,6 +26,7 @@ export function ExhibitionCard({
   children?: ReactNode;
 }) {
   const { language, t } = useI18n();
+  const navigate = useNavigate();
   const [failedBanner, setFailedBanner] = useState<string>();
   const banner = exhibition.banner_url;
   const preview = usePreviewImage(
@@ -155,6 +156,11 @@ export function ExhibitionCard({
       {content}
     </section>
   ) : (
-    <article className={className}>{content}</article>
+    <article className={className} onClick={event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if ((event.target as Element).closest("a, button, input, select, textarea, summary, [role=button]")) return;
+      if (window.getSelection()?.toString()) return;
+      navigate(`/${language}/exhibition/${exhibition.exhibition_id}`);
+    }}>{content}</article>
   );
 }

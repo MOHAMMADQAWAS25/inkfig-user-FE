@@ -23982,3 +23982,16 @@ Base college flow verified live on both locales after migration 066 and AWS rele
 Independent checkout based on 9f4fd2d. Skip duplicate CI deployment for the owner-requested direct release.
 ### Notes
 Sample roles only in the previews. No test uploads to live storage.
+
+## Open exhibitions from the full card
+Request: Open an exhibition by clicking anywhere on its list card.
+Changes: Navigate from noninteractive card content and remove the stretched pseudo-link overlay. Preserve the view link, virtual tour, other controls and text selection.
+Repositories: inkfig-user-FE.
+Files: ExhibitionCard.tsx and src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Exhibition list navigation.
+Frontend: Existing view link supports keyboard navigation.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Approved main release.
+Notes: Detail cards are unaffected.
