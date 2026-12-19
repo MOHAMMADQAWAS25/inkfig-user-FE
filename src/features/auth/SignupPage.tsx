@@ -1,3 +1,4 @@
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { describeFormError } from "../../api/describeActionError";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -29,6 +30,7 @@ const initialForm: RegistrationRequest = {
 };
 
 export function SignupPage() {
+  const mobile = useMobileViewport();
   const { session } = useAuth();
   const navigate = useNavigate();
   const { language, t } = useI18n();
@@ -105,9 +107,10 @@ export function SignupPage() {
 
   return (
     <main className="auth-layout auth-layout-scroll auth-photo-background auth-signup">
-      <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>
+      {!mobile && <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>}
       <div className="auth-form-column signup-form-column auth-enter-from-end">
         <section className="auth-card signup-card" aria-labelledby="signup-title">
+        {mobile && <div className="login-inline-controls"><ThemeToggle /><LanguageToggle /></div>}
           <header className="signup-heading">
             <AuthLogo />
             <div>

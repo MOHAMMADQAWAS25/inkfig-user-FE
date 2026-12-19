@@ -3345,3 +3345,18 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .auth-signin .auth-switch { margin-top: 7px; }
   .login-inline-controls { margin-bottom: 3px; }
 }
+
+/* Keep phone authentication content inside its card border. */
+@media (max-width: 720px) {
+  .auth-signin .login-card { min-block-size: 0; block-size: 100%; justify-content: flex-start; }
+  .auth-signin .login-card > * { flex-shrink: 0; }
+  .auth-signin .login-form-column { block-size: 100%; }
+  .auth-photo-background.auth-recovery { min-height: 100svh; padding: max(10px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .auth-recovery .login-card { box-sizing: border-box; margin: 0; padding: 18px; }
+  .auth-recovery .auth-logo { width: min(110px, 35%); margin-bottom: 6px; }
+  .auth-recovery .auth-card h1 { font-size: 1.5rem; margin-block: 6px; }
+  .auth-recovery .auth-card h1 + .muted-text { margin-bottom: 10px; }
+  .auth-recovery .form-stack { margin-top: 10px; gap: 10px; }
+  .auth-recovery .auth-switch { margin-top: 12px; }
+  .auth-recovery .login-inline-controls, .auth-signup .login-inline-controls { flex-shrink: 0; }
+}

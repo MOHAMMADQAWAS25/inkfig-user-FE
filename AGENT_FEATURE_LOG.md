@@ -23804,3 +23804,16 @@ Independent checkout based on 3405315. Direct release and main push with CI skip
 
 ### Notes
 Check that current feed order stays stable and the next fresh feed reflects signals. Validate physical devices separately. Signed-in browser tests used mock responses. No claim of higher user satisfaction or production throughput.
+
+## Phone authentication card containment
+Request: Fix sign-in card overflow and place theme and language controls inside all phone authentication forms.
+Changes: Prevent sign-in children from shrinking outside the card; compact verification and recovery layouts and integrate inline controls in registration, verification and password recovery.
+Repositories: inkfig-user-FE.
+Files: SignupPage.tsx, VerifyEmailPage.tsx, PasswordResetPage.tsx and src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Phone authentication presentation.
+Frontend: Existing controls and form submission logic retained.
+Verification: Full tests and production build.
+Deployment: Existing main workflow.
+Git: Approved main release.
+Notes: Extremely short viewports retain access to content through scrolling.

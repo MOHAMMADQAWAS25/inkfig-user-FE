@@ -1,3 +1,4 @@
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { VerificationAddress } from "./VerificationAddress";
 import { describeFormError } from "../../api/describeActionError";
 import { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ import type { ResetDestination } from "./passwordResetApi";
 type Stage = "email" | "destination" | "code" | "password" | "complete";
 
 export function PasswordResetPage() {
+  const mobile = useMobileViewport();
   const { session } = useAuth();
   const { language, t } = useI18n();
   const [stage, setStage] = useState<Stage>("email");
@@ -131,9 +133,10 @@ export function PasswordResetPage() {
   }
 
   return (
-    <main className="auth-layout auth-photo-background">
-      <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>
+    <main className="auth-layout auth-photo-background auth-recovery">
+      {!mobile && <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>}
       <section className="auth-card login-card auth-enter-from-end" aria-labelledby="reset-title">
+        {mobile && <div className="login-inline-controls"><ThemeToggle /><LanguageToggle /></div>}
         <AuthLogo />
         <h1 id="reset-title">{t("auth.resetPassword")}</h1>
         {stage === "complete" ? (

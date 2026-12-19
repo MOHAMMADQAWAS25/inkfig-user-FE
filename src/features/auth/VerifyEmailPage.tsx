@@ -1,3 +1,4 @@
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { universityAccountType } from "./universityEmail";
 import { VerificationAddress } from "./VerificationAddress";
 import { describeFormError } from "../../api/describeActionError";
@@ -23,6 +24,7 @@ interface VerificationLocationState {
 }
 
 export function VerifyEmailPage() {
+  const mobile = useMobileViewport();
   const { session } = useAuth();
   const { language, t } = useI18n();
   const location = useLocation();
@@ -114,9 +116,10 @@ export function VerifyEmailPage() {
   }
 
   return (
-    <main className="auth-layout auth-photo-background">
-      <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>
+    <main className="auth-layout auth-photo-background auth-recovery">
+      {!mobile && <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>}
       <section className="auth-card login-card auth-enter-from-end" aria-labelledby="verify-title">
+        {mobile && <div className="login-inline-controls"><ThemeToggle /><LanguageToggle /></div>}
         <AuthLogo />
         <h1 id="verify-title">{t("auth.verifyEmail")}</h1>
         {success ? (
