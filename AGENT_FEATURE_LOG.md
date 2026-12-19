@@ -23944,3 +23944,15 @@ Independent checkout from ea9201c. Direct deployment with CI skipped to avoid a 
 
 ### Notes
 Existing profiles were initialized to Information Technology by user migration 035. Administrators should check individual affiliations before restricting a real event. Keep the API and constraint aligned if the college catalog changes.
+## Desktop college and phone registration row
+Request: Publish the approved aligned registration layout.
+Changes: Place College and Phone number in equal desktop columns and restore personal-detail row alignment with account-security fields.
+Repositories: inkfig-user-FE.
+Files: SignupPage.tsx and src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Desktop registration presentation.
+Frontend: Existing mobile field layout retained.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Approved main release.
+Notes: Both languages use the shared grid.

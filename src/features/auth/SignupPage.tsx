@@ -148,13 +148,13 @@ export function SignupPage() {
                   <input required autoComplete="name" name="full_name" type="text" minLength={3} maxLength={60} value={form.full_name} onChange={(event) => updateField("full_name", event.target.value)} />
                   {hint("full_name")}
                 </label>
-                <label className="signup-wide-field">
+                <label className="signup-wide-field signup-phone-field">
                   <span>{t("auth.phoneNumber")}</span>
                   <input required autoComplete="tel" aria-invalid={!!error && invalidField === "phone_number"} aria-describedby="signup-phone-hint" aria-errormessage={error && invalidField === "phone_number" ? "signup-field-error" : undefined} dir="ltr" inputMode="numeric" maxLength={10} minLength={10} name="phone_number" pattern="[0-9]{10}" placeholder="05xxxxxxxx" type="tel" value={form.phone_number} onChange={(event) => updateField("phone_number", event.target.value)} />
                   <small id="signup-phone-hint">{t("auth.phoneHint")}</small>
                   {hint("phone_number")}
                 </label>
-                <div className="signup-wide-field" onInvalid={() => fieldError("college", t("auth.selectCollege"))}>
+                <div className="signup-wide-field signup-college-field" onInvalid={() => fieldError("college", t("auth.selectCollege"))}>
                   <ThemedSelect label={t("auth.college")} name="college" required disabled={isSubmitting}
                     value={form.college} onChange={value => updateField("college", value)}
                     options={[{ value: "", label: t("auth.selectCollege") }, ...collegeOptions(language)]}/>

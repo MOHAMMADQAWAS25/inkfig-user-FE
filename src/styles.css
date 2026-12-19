@@ -3388,3 +3388,17 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   body:has(.auth-photo-background), .auth-photo-background.auth-signup, .auth-photo-background.auth-signin, .auth-photo-background.auth-recovery { background: transparent; }
   .auth-photo-background::before, .auth-photo-background::after { content: none; }
 }
+
+/* Share one desktop row between phone number and college. */
+@media (min-width: 761px) {
+  .signup-personal-fields > :is(.signup-phone-field, .signup-college-field) { grid-column: auto; min-width: 0; align-self: start; }
+}
+
+
+/* Keep personal details aligned with the account-security rows. */
+@media (min-width: 761px) {
+  .signup-card .signup-personal-fields { grid-template-rows: repeat(2, minmax(116px, auto)) auto; }
+  .signup-card .signup-personal-fields :is(.themed-select-label, label > span:first-child) { font-size: .86rem; line-height: 1.5; }
+  .signup-card .signup-personal-fields .themed-select { gap: 7px; }
+  .signup-card .signup-personal-fields .themed-select-trigger { min-height: 48px; }
+}
