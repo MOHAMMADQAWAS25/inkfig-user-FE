@@ -23868,3 +23868,15 @@ Independent checkout from df2ade2 rebased on f5ffb83, preserving both partner mo
 
 ### Notes
 The existing-user assignment is an owner-selected initial value. It does not verify affiliation. Professions and Applied Sciences uses the supplied Arabic label برامج الدبلوم المتوسط.
+## Native phone page scrolling and refresh
+Request: Allow scrolling to the top and browser pull-to-refresh across phone pages and authentication forms.
+Changes: Enable root vertical overscroll and move authentication scrolling from inner cards to the document.
+Repositories: inkfig-user-FE.
+Files: src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Phone scrolling.
+Frontend: Existing form controls retained; browser controls refresh support.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Approved main release.
+Notes: Native refresh availability depends on the mobile browser.
