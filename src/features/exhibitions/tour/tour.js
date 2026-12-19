@@ -94,14 +94,14 @@ const defaults = () => ({
   follow: !battery && matchMedia("(pointer:fine)").matches && !motion.matches,
 });
 let cfg = defaults(),
-  all = [],
+  layout = [],
   works = [],
   selected = "",
   rows = [],
   stands = [],
   markers = [],
   looks = [],
-  assets = new Map(),
+  mounted = new Set(),
   scene,
   camera,
   rig,
@@ -124,8 +124,6 @@ let progress = 0,
 let ready = false,
   manualCols = false,
   dirty = true,
-  glasses = [],
-  mirrors = [],
   captions = [],
   onLook = null;
 const V = T.Vector3,
@@ -356,7 +354,7 @@ function drawLabel(ctx, w) {
   ctx.textAlign = "left";
 }
 function refreshLabel(w) {
-  const a = stands.find((a) => a.w === w);
+  const a = [...mounted].find((a) => a.w === w);
   if (!a) return;
   const map = a.cap.material.map;
   drawLabel(map.image.getContext("2d"), w);
@@ -376,17 +374,39 @@ async function fetchCount(w) {
   if (works[focused] === w) drawState();
   else refreshLabel(w);
 }
-function loadCounts() {
-  const queue = works.slice();
-  for (let i = 0; i < (battery ? 1 : 2); i++)
-    (async () => {
-      while (queue.length) await fetchCount(queue.shift());
-    })();
+// Only queue requests for nearby rows. Fast jumps replace pending work.
+let previews = [], likeQueue = [], loading = 0, counting = 0;
+function pump() {
+  while (counting < (battery ? 1 : 2) && likeQueue.length) {
+    const w = likeQueue.shift();
+    counting++;
+    fetchCount(w).finally(() => { counting--; pump(); });
+  }
+  while (loading < (battery && ready ? 2 : 4) && previews.length) {
+    const pane = previews.shift();
+    if (!mounted.has(pane) || pane.loading || pane.preview !== galleryLogo) continue;
+    pane.loading = true;
+    loading++;
+    pane.ready = texLoader.loadAsync(pane.w.image).then((tex) => {
+      if (!mounted.has(pane)) return tex.dispose();
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.anisotropy = 4;
+      pane.setPreview(tex);
+      dirty = true;
+    }).catch(() => {
+      // Retain the labelled stand on a transient error. Renewed URLs can retry it.
+    }).finally(() => {
+      pane.loading = false;
+      loading--;
+      pump();
+    });
+  }
 }
+
 const height = 4.65,
   span = 13.7,
   dist = () => (5.5 * cfg.spacing) / 100;
-let world, front, limit;
+let world, front, limit, corridor, currentRow = -1;
 function hall() {
   const floorMat = mat(0xffffff, { map: floorTex, depthWrite: false }),
     roofMat = mat(0xffffff, { map: roofTex }),
@@ -400,23 +420,26 @@ function hall() {
   });
   const light = mat(0xfde8b3),
     metal = 0x8e7b4c;
-  const count = rows.length + 4;
+  // Move a repeating section of the hall with the viewer, behind the fog.
+  corridor = new T.Group();
+  world.add(corridor);
+  const count = Math.min(rows.length, 19) + 4;
   for (let r = -2; r < count - 2; r++) {
     let z = -r * dist();
-    ground(world, floorMat, 0, 0, z, span, dist() + 0.008).renderOrder = -5;
-    ground(world, roofMat, 0, height, z, span, dist() + 0.008).rotation.x = PI / 2;
-    box(world, 0x11130c, 0, height - 0.03, z, span * 0.78, 0.065, 0.44);
-    box(world, light, 0, height - 0.068, z, span * 0.745, 0.026, 0.15);
-    ground(world, shine, 0, height - 0.09, z, span, 0.94).rotation.x = PI / 2;
+    ground(corridor, floorMat, 0, 0, z, span, dist() + 0.008).renderOrder = -5;
+    ground(corridor, roofMat, 0, height, z, span, dist() + 0.008).rotation.x = PI / 2;
+    box(corridor, 0x11130c, 0, height - 0.03, z, span * 0.78, 0.065, 0.44);
+    box(corridor, light, 0, height - 0.068, z, span * 0.745, 0.026, 0.15);
+    ground(corridor, shine, 0, height - 0.09, z, span, 0.94).rotation.x = PI / 2;
     for (let side of [-1, 1]) {
-      flat(world, siding, (side * span) / 2, height / 2, z, dist() + 0.01, height, (-side * PI) / 2);
-      box(world, 0x21251a, side * (span / 2 - 0.1), height / 2, z + dist() * 0.48, 0.24, height, 0.22);
-      box(world, metal, side * (span / 2 - 0.23), height / 2, z + dist() * 0.48, 0.015, height, 0.06);
-      box(world, 0xdbc380, side * (span / 2 - 0.16), 0.095, z, 0.026, 0.029, dist());
-      box(world, 0x8c845b, side * 5.66, 0.004, z, 0.018, 0.005, dist());
-      box(world, 0x171a11, side * 5.25, height - 0.08, z, 0.09, 0.16, dist());
-      box(world, 0xe6ce91, side * 5.24, height - 0.17, z, 0.035, 0.02, dist());
-      ground(world, shine, side * 6.64, 0.01, z, 0.8, dist());
+      flat(corridor, siding, (side * span) / 2, height / 2, z, dist() + 0.01, height, (-side * PI) / 2);
+      box(corridor, 0x21251a, side * (span / 2 - 0.1), height / 2, z + dist() * 0.48, 0.24, height, 0.22);
+      box(corridor, metal, side * (span / 2 - 0.23), height / 2, z + dist() * 0.48, 0.015, height, 0.06);
+      box(corridor, 0xdbc380, side * (span / 2 - 0.16), 0.095, z, 0.026, 0.029, dist());
+      box(corridor, 0x8c845b, side * 5.66, 0.004, z, 0.018, 0.005, dist());
+      box(corridor, 0x171a11, side * 5.25, height - 0.08, z, 0.09, 0.16, dist());
+      box(corridor, 0xe6ce91, side * 5.24, height - 0.17, z, 0.035, 0.02, dist());
+      ground(corridor, shine, side * 6.64, 0.01, z, 0.8, dist());
     }
   }
   for (const s of [-1, 1]) {
@@ -440,11 +463,9 @@ function addStand(w, x, z, i) {
   const group = new T.Group();
   group.position.set(x, 0, z);
   world.add(group);
-  const tex = assets.get(w.id),
-    ratio = tex.image.width / tex.image.height;
+  const tex = galleryLogo,
+    ratio = w.ratio ?? 1;
   const mult = cfg.size / 100;
-  const high = Math.min(1.85, 1.58 / ratio) * mult,
-    wide = high * ratio;
   const small = innerWidth / cfg.columns < 300;
   const gw = 1.84,
     labelWidth = 1.64,
@@ -453,10 +474,13 @@ function addStand(w, x, z, i) {
   // Soften aspect differences while keeping panoramas and tall portraits within the stand.
   const glassBase = 0.135,
     labelTop = labelBottom + labelHeight;
-  const heightRatio = clamp(1.06 - 0.2 * Math.log2(ratio), 0.77, 1.23);
-  const displayHeight = Math.max(high + 0.3, gw * heightRatio);
-  const artY = labelTop + displayHeight / 2,
-    gh = labelTop - glassBase + displayHeight;
+  const measure = (aspect) => {
+    const high = Math.min(1.85, 1.58 / aspect) * mult;
+    const heightRatio = clamp(1.06 - 0.2 * Math.log2(aspect), 0.77, 1.23);
+    const display = Math.max(high + 0.3, gw * heightRatio);
+    return { high, wide: high * aspect, artY: labelTop + display / 2, gh: labelTop - glassBase + display };
+  };
+  const { high, wide, artY, gh } = measure(ratio);
   const glassY = glassBase + gh / 2;
   const glass = mat(0xffffff, {
     transparent: true,
@@ -466,10 +490,8 @@ function addStand(w, x, z, i) {
     opacity: cfg.glass / 100,
   });
   const sheet = flat(group, glass, 0, glassY, 0, gw, gh);
-  glasses.push(glass);
   const edge = mat(0xd8efd6, { transparent: true, opacity: cfg.glass / 125, depthWrite: false });
-  for (const dir of [-1, 1]) box(group, edge, (dir * gw) / 2, glassY, 0, 0.012, gh, 0.035);
-  glasses.push(edge);
+  const edges = [-1, 1].map((dir) => box(group, edge, (dir * gw) / 2, glassY, 0, 0.012, gh, 0.035));
   const baseMat = mat(0xffffff, { map: stone });
   box(
     group,
@@ -504,7 +526,6 @@ function addStand(w, x, z, i) {
   frostPane(cap);
   cap.visible = cfg.labels;
   cap.userData.fixture = true;
-  captions.push(cap);
   const scrim = flat(
     group,
     mat(0x081006, { transparent: true, opacity: 0.52, depthWrite: false }),
@@ -525,16 +546,16 @@ function addStand(w, x, z, i) {
       0.28,
       0.28,
     );
-    captions.push(tag);
     tag.userData.video = true;
     group.userData.badge = tag;
   }
-  const pane = { i, w, art, artY, group, wide, high, sheet, cap, scrim, lift: 0 };
-  stands.push(pane);
+  const pane = { i, row: layout[i].row, w, art, artY, group, wide, high, sheet, cap, scrim, lift: 0 };
+  stands[i] = pane;
+  mounted.add(pane);
+  group.userData.slot = x;
   art.userData.pane = pane;
   sheet.userData.pane = pane;
   cap.userData.pane = pane;
-  looks.push(art, sheet, cap);
   const reflected = mat(0xffffff, {
     map: tex,
     transparent: true,
@@ -564,8 +585,30 @@ function addStand(w, x, z, i) {
   `,
       );
   };
-  mirrors.push(reflected);
+  reflected.visible = !battery;
   pane.reflection = flat(group, reflected, 0, -artY, mediaDepth, wide, high);
+  pane.preview = tex;
+  pane.setPreview = (map) => {
+    const ratio = map.image.width / map.image.height;
+    w.ratio = ratio;
+    const size = measure(ratio);
+    const height = size.gh;
+    pane.high = size.high;
+    pane.wide = size.wide;
+    for (const surface of [sheet, ...edges]) {
+      surface.scale.y = height;
+      surface.position.y = glassBase + height / 2;
+    }
+    pane.artY = size.artY;
+    art.position.y = scrim.position.y = pane.artY;
+    if (group.userData.badge) group.userData.badge.position.y = pane.artY;
+    pane.reflection.position.y = -pane.artY;
+    for (const surface of [art, pane.reflection]) {
+      surface.scale.set(pane.wide, pane.high, 1);
+      if (surface.material.map === pane.preview) surface.material.map = map;
+    }
+    pane.preview = map;
+  };
   flat(
     group,
     mat(0xb5b295, { transparent: true, opacity: 0.23, depthWrite: false }),
@@ -577,30 +620,75 @@ function addStand(w, x, z, i) {
   );
 }
 
-function clearRoom() {
-  if (!world) return;
-  const free = new Set();
-  world.traverse((m) => {
-    if (m.isMesh) for (const mat of [m.material].flat()) free.add(mat);
+function disposeMeshes(root, shared) {
+  const materials = new Set(), maps = new Set();
+  root.traverse((mesh) => {
+    if (mesh.isMesh) for (const m of [mesh.material].flat()) materials.add(m);
   });
-  for (const m of free) {
-    if (m.map && !textures.has(m.map) && ![...assets.values()].includes(m.map)) m.map.dispose();
+  for (const m of materials) {
+    if (shared.has(m)) continue;
+    if (m.map && !textures.has(m.map)) maps.add(m.map);
     m.dispose();
   }
-  solid.clear();
-  scene.remove(world);
+  for (const map of maps) map.dispose();
+  root.removeFromParent();
 }
+
+function nearby(row) {
+  row = clamp(Math.round(row), 0, limit);
+  if (currentRow === row) return;
+  currentRow = row;
+  corridor.position.z = -dist() * clamp(row - 9, 0, Math.max(0, rows.length - 19));
+  const first = Math.max(0, row - (battery ? 1 : 2));
+  const last = Math.min(limit, row + (battery ? 2 : 3));
+  const shared = new Set(solid.values());
+  for (const a of mounted) {
+    if (a.row >= first && a.row <= last) continue;
+    if (onLook?.userData.pane === a) gaze(null);
+    disposeMeshes(a.group, shared);
+    mounted.delete(a);
+    delete stands[a.i];
+  }
+  captions = [];
+  looks = [];
+  for (let n = first; n <= last; n++) {
+    const end = rows[n + 1] ?? works.length;
+    for (let i = rows[n]; i < end; i++) {
+      if (!stands[i]) addStand(works[i], layout[i].x, -n * dist(), i);
+      const a = stands[i];
+      looks.push(a.art, a.sheet, a.cap);
+      captions.push(a.cap);
+      if (a.group.userData.badge) captions.push(a.group.userData.badge);
+    }
+  }
+  markers.forEach((m, i) => {
+    const n = clamp(row - 2, 0, limit + 1 - markers.length) + i;
+    m.userData.row = n;
+    m.position.z = m.userData.arrow.position.z = -n * dist() + Math.min(2.65, dist() * 0.56);
+    looks.push(m);
+  });
+  const ordered = [...mounted].sort((a, b) =>
+    Math.abs(a.row - row) - Math.abs(b.row - row) || b.row - a.row,
+  );
+  previews = ordered.filter(a => !a.loading && a.preview === galleryLogo);
+  likeQueue = ordered.filter(a => Math.abs(a.row - row) <= 1).map(a => a.w);
+  pump();
+  dirty = true;
+}
+
 function renderRoom() {
   gaze(null);
-  clearRoom();
+  if (world) disposeMeshes(world, new Set());
+  solid.clear();
+  mounted.clear();
+  currentRow = -1;
+  layout = [];
   world = new T.Group();
   scene.add(world);
   rows = [];
-  stands = [];
+  stands = new Array(works.length);
   markers = [];
   looks = [];
-  glasses = [];
-  mirrors = [];
   captions = [];
   let index = 0;
   while (index < works.length) {
@@ -624,15 +712,14 @@ function renderRoom() {
             : slots;
     rows.push(index);
     for (const x of coords) {
-      addStand(works[index], x, -dist() * n, index);
+      layout.push({ x, row: n });
       index++;
     }
   }
-  for (const a of stands) a.group.userData.slot = a.group.position.x;
   hall();
   fit();
 
-  for (let i = 0; i < rows.length; i++) {
+  for (let i = 0; i < Math.min(6, rows.length); i++) {
     const m = ground(
       world,
       mat(0xf2ffa6, { map: pool, transparent: true, opacity: 0.35, depthWrite: false }),
@@ -652,9 +739,8 @@ function renderRoom() {
       0.53,
     );
     arrow.rotation.x = -PI / 2;
-    m.userData.row = i;
+    m.userData.arrow = arrow;
     markers.push(m);
-    looks.push(m);
   }
   limit = rows.length - 1;
   $("auto").hidden = !limit;
@@ -664,6 +750,7 @@ function renderRoom() {
   $("track").disabled = limit < 1;
   $("last").textContent = pad(rows.length);
   progress = target = clamp(target, 0, limit);
+  nearby(progress);
   updateBar();
   lights();
   dirty = true;
@@ -696,11 +783,6 @@ function lights() {
     if (o.isMesh && o.material.map && [roofTex, wallTex, floorTex].includes(o.material.map))
       o.material.color.setScalar(cfg.light / 100);
   });
-  for (const m of mirrors) {
-    m.opacity = cfg.reflection / 100;
-    m.visible = !battery;
-  }
-  for (const m of glasses) m.opacity = cfg.glass / 100;
   for (const a of captions) a.visible = (a.userData.video || cfg.labels) && focused < 0;
   dirty = true;
 }
@@ -745,8 +827,9 @@ function focus(i) {
   $("plaque").style.bottom = "";
   play(false);
   focused = i;
+  nearby(layout[i].row);
   captions.forEach((c) => (c.visible = c.userData.fixture && c.parent !== stands[i].group));
-  for (const s of stands) s.scrim.visible = s.i === i;
+  for (const s of mounted) s.scrim.visible = s.i === i;
   const a = stands[i];
   a.group.position.x = a.group.userData.slot;
   $("hud").hidden = true;
@@ -759,19 +842,22 @@ function focus(i) {
   $("after").disabled = i === works.length - 1;
   const row = Math.round(-a.group.position.z / dist());
   progress = target = row;
-  if (!a.full && !a.w.video && a.w.large !== a.w.image) {
+  if (!a.full && !a.w.video && (a.w.large !== a.w.image || (!a.loading && a.preview === galleryLogo))) {
     a.full = true;
     texLoader.load(
       a.w.large,
       (map) => {
-        if (!stands.includes(a) || focused !== a.i) {
+        if (!mounted.has(a) || focused !== a.i) {
           map.dispose();
           a.full = false;
           return;
         }
         map.colorSpace = T.SRGBColorSpace;
         map.anisotropy = 4;
-        a.art.material.map = map;
+        if (a.preview === galleryLogo && !a.loading) {
+          a.setPreview(map);
+          a.full = false;
+        } else a.art.material.map = map;
         dirty = true;
       },
       undefined,
@@ -784,9 +870,9 @@ function focus(i) {
 }
 function releaseDetail() {
   const a = stands[focused];
-  if (a?.full && a.art.material.map !== assets.get(a.w.id)) {
+  if (a?.full && a.art.material.map !== a.preview) {
     a.art.material.map.dispose();
-    a.art.material.map = assets.get(a.w.id);
+    a.art.material.map = a.preview;
     a.full = false;
   }
 }
@@ -794,7 +880,7 @@ function back() {
   if (focused < 0) return;
   releaseDetail();
   const item = works[focused];
-  for (const s of stands) s.scrim.visible = false;
+  for (const s of mounted) s.scrim.visible = false;
   stopFilm();
   focused = -1;
   captions.forEach((c) => (c.visible = c.userData.video || cfg.labels));
@@ -802,6 +888,8 @@ function back() {
   $("focus").hidden = true;
   center();
   if (reflow) {
+    const i = works.indexOf(item);
+    target = cfg.columns === 2 ? Math.floor(i / 2) : 2 * Math.floor(i / 6) + Number(i % 6 >= 4);
     renderRoom();
     reflow = false;
   }
@@ -830,6 +918,7 @@ function tick(t) {
   }
   progress += (target - progress) * k;
   if (Math.abs(target - progress) < 0.0002) progress = target;
+  if (focused < 0) nearby(progress);
   if (focused >= 0) {
     const a = stands[focused],
       tan = Math.tan((camera.fov * PI) / 360);
@@ -869,7 +958,7 @@ function tick(t) {
       ),
     );
   }
-  for (const a of stands) {
+  for (const a of mounted) {
     const shift = clamp((progress + a.group.position.z / dist() - 0.08) * 1.72, 0, 1);
     const slot = a.group.userData.slot;
     if (a.group.userData.badge) a.group.userData.badge.visible = focused < 0;
@@ -1111,6 +1200,7 @@ async function xr() {
         showPlaque(a);
       } else if (hit?.userData.row !== undefined) {
         rig.position.set(0, 0, hit.position.z);
+        nearby(hit.userData.row);
       }
     });
   }
@@ -1127,6 +1217,7 @@ async function xr() {
   renderer.xr.addEventListener("sessionend", () => {
     if (xrFocus) leaveXRWork();
     activeXR = false;
+    nearby(progress);
     xrFocus = null;
     camera.position.set(0, 0, 0);
     camera.quaternion.identity();
@@ -1154,7 +1245,7 @@ async function xr() {
       renderRoom();
       $("hud").hidden = true;
       const arrows = world.children.filter((obj) => obj.material?.map === arrowMap);
-      return { stands, rows, row: target, spacing: dist(), markers, arrows };
+      return { stands, mounted, nearby, rows, row: target, spacing: dist(), markers, arrows };
     },
     leave(i) {
       stopFilm();
@@ -1230,31 +1321,7 @@ async function start() {
   scene.add(rig);
   rig.add(camera);
   const query = params;
-  const { works: list, earlier, later } = await loadRoom();
-  for (const [id, href] of Object.entries({ earlier, later }))
-    if (href) {
-      $("rooms").hidden = false;
-      $(id).hidden = false;
-      $(id).href = href;
-    }
-  let done = 0;
-  const bar = $("loading").querySelector("progress");
-  bar.max = list.length;
-  await Promise.all(
-    list.map(async (w) => {
-      try {
-        const tex = await texLoader.loadAsync(w.image);
-        tex.colorSpace = T.SRGBColorSpace;
-        tex.anisotropy = 4;
-        assets.set(w.id, tex);
-      } catch {
-      } finally {
-        bar.value = ++done;
-      }
-    }),
-  );
-  all = list.filter((w) => assets.has(w.id));
-  works = all;
+  ({ works } = await loadRoom());
   if (!works.length) {
     fail(
       tr(
@@ -1269,9 +1336,15 @@ async function start() {
   scheduleRenewal();
   $("scrollText").textContent = compact() ? label("Swipe to walk") : label("Scroll to walk");
   renderRoom();
+  // First paint only waits for the entrance row, never for the entire hall.
+  const bar = $("loading").querySelector("progress");
+  bar.max = rows[1] ?? works.length;
+  await Promise.all(stands.slice(0, bar.max).map(async (pane) => {
+    await pane.ready;
+    bar.value++;
+  }));
   controls();
   xr();
-  loadCounts();
   rig.position.set(0, 1.57, front);
   camera.rotation.x = -0.038;
   renderer.setAnimationLoop(tick);
@@ -1307,6 +1380,8 @@ function scheduleRenewal() {
     renewal = renew(works);
     try {
       await renewal;
+      previews = [...mounted].filter(a => !a.loading && a.preview === galleryLogo);
+      pump();
       if (focused >= 0) drawState();
     } catch {
       location.replace(gallery);
@@ -1547,7 +1622,7 @@ function stopFilm() {
   $("bar").hidden = true;
   if (owner) {
     film.pause();
-    owner.art.material.map = assets.get(owner.w.id);
+    owner.art.material.map = owner.preview;
     owner.art.material.needsUpdate = true;
     owner = null;
     videoMap?.dispose();
@@ -1767,7 +1842,7 @@ function updateHover(dt) {
   const enabled = !activeXR && focused < 0 && !motion.matches;
   const selected = enabled && !auto && !drag?.moved ? onLook?.userData.pane : null;
   let moving = false;
-  for (const a of stands) {
+  for (const a of mounted) {
     const goal = a === selected ? 1 : 0;
     if (!a.lift && !goal) continue;
     a.lift = enabled ? a.lift + (goal - a.lift) * (1 - Math.exp(-dt * 15)) : 0;

@@ -8,8 +8,6 @@ const labels = {
   "Back to exhibitions": "العودة إلى المعارض",
   Fullscreen: "ملء الشاشة",
   "Battery saver": "توفير الطاقة",
-  "Previous room": "القاعة السابقة",
-  "Next room": "القاعة التالية",
   "Scroll to walk": "مرّر للتنقل",
   "Swipe to walk": "اسحب للتنقل",
   "Drag to look": "اسحب للاستكشاف",

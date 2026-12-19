@@ -8,7 +8,7 @@ import { constrained } from "../../../lib/mediaPreference";
 
 const user = loadStartupSession();
 export const signedIn = Boolean(user);
-export const roomLimit = 6;
+const pageSize = 50;
 const pageUrl = new URL(location.href);
 export const ar = pageUrl.searchParams.get("lang") === "ar";
 export const tr = (en: string, arabic: string) => (ar ? arabic : en);
@@ -16,18 +16,6 @@ export const battery = pageUrl.searchParams.get("power") === "low";
 const eventId = pageUrl.searchParams.get("event") ?? "";
 export const galleryLink = "/" + (ar ? "ar" : "en") + "/exhibition";
 const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-const integer = (key: string) => {
-  const n = Number(pageUrl.searchParams.get(key));
-  return n >= 0 && Number.isSafeInteger(n) ? n : 0;
-};
-const cursor = Math.min(100000, integer("cursor"));
-function roomLink(start: number) {
-  const url = new URL(pageUrl);
-  url.searchParams.set("cursor", String(start));
-  url.searchParams.delete("viewer");
-  return url.href;
-}
-
 export function publicItems(items: Submission[]) {
   return items.filter(
     (item) =>
@@ -50,21 +38,29 @@ function media(item: Submission) {
   };
 }
 
-async function page() {
+async function exhibitionItems() {
   if (!validId.test(eventId)) throw Error("Invalid exhibition");
   const event = await getExhibition(eventId);
   if (!(Date.parse(event.event_at) <= Date.now())) throw Error("Not open");
-  const result = await getSubmissions(eventId, "public", cursor, undefined, roomLimit);
-  return { event, items: publicItems(result.items), next: result.next_cursor };
+  // API pages are transport batches. Rows and focused navigation span the whole exhibition.
+  const items = new Map<string, Submission>();
+  let cursor = 0;
+  for (;;) {
+    const result = await getSubmissions(eventId, "public", cursor, undefined, pageSize);
+    for (const item of publicItems(result.items)) items.set(item.submission_id, item);
+    const next = result.next_cursor;
+    if (next == null) break;
+    if (!Number.isSafeInteger(next) || next <= cursor || next > 100000) throw Error("Invalid tour cursor");
+    cursor = next;
+  }
+  return { event, items };
 }
 
 export async function loadRoom() {
-  const { event, items, next } = await page();
+  const { event, items } = await exhibitionItems();
   const end = Date.parse(exhibitionEnd(event));
   return {
-    earlier: cursor > 0 ? roomLink(Math.max(0, cursor - roomLimit)) : null,
-    later: next != null && next > cursor && next <= 100000 ? roomLink(next) : null,
-    works: items.slice(0, roomLimit).map((item) => ({
+    works: Array.from(items.values(), (item) => ({
       id: item.submission_id,
       work: item.work_id,
       show: event.name,
@@ -88,10 +84,10 @@ export type TourWork = Awaited<ReturnType<typeof loadRoom>>["works"][number];
 
 // Renew through the same public, exhibition-scoped endpoint as the initial room.
 export async function renew(works: TourWork[]) {
-  const { items } = await page();
+  const { items } = await exhibitionItems();
   for (const w of works) {
-    const item = items.find((s) => s.submission_id === w.id && s.work_id === w.work);
-    if (!item) throw Error("Artwork no longer available");
+    const item = items.get(w.id);
+    if (!item || item.work_id !== w.work) throw Error("Artwork no longer available");
     Object.assign(w, media(item));
     if (!w.busy) w.canRate = !!item.rating?.can_rate;
   }

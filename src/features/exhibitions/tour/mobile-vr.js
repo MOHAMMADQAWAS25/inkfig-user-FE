@@ -431,11 +431,12 @@ export function createMobileViewer(app) {
     }, 2200);
   }
   function reposition() {
-    const { row, stands, spacing } = room;
+    const { row, mounted, spacing } = room;
+    room.nearby(row);
     // Reuse the gallery's floor markers as forward and backward steps.
     room.markers.forEach((marker, i) => {
       const arrow = room.arrows[i],
-        step = i - row;
+        step = marker.userData.row - row;
       arrow.visible = marker.visible = !work && Math.abs(step) === 1;
       if (!marker.visible) return;
       const x = step * (row > 0 && row < room.rows.length - 1 ? 0.55 : 0);
@@ -443,7 +444,7 @@ export function createMobileViewer(app) {
       arrow.position.set(x, 0.023, marker.position.z);
       arrow.rotation.z = step === 1 ? 0 : Math.PI;
     });
-    for (const a of stands) {
+    for (const a of mounted) {
       const dist = -a.group.position.z / spacing - row;
       a.group.visible = work ? work === a : dist >= 0 && dist <= 1;
       a.cap.visible = !work && dist === 0;

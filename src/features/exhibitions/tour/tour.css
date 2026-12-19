@@ -1310,16 +1310,6 @@ dialog {
   background: var(--key);
   color: #10160e;
 }
-#rooms {
-  position: absolute;
-  inset-inline: 0;
-  top: 105px;
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  pointer-events: none;
-}
-#rooms a,
 dialog a.solid,
 #feedback {
   display: flex;
@@ -1330,7 +1320,6 @@ dialog a.solid,
   border-radius: 36px;
   pointer-events: auto;
 }
-#rooms a,
 #feedback {
   color: var(--ink);
   background: var(--pane);
@@ -1352,12 +1341,6 @@ dialog a.solid,
   margin-top: 8px;
 }
 @media (max-width: 760px) {
-  #rooms {
-    top: 73px;
-  }
-  #rooms a {
-    font-size: 13px;
-  }
   #brand {
     overflow: hidden;
   }
@@ -1366,14 +1349,5 @@ dialog a.solid,
   }
   .tools {
     flex-shrink: 0;
-  }
-}
-@media (max-height: 550px) {
-  #rooms {
-    top: 57px;
-  }
-  #rooms a {
-    min-height: 32px;
-    padding: 6px 12px;
   }
 }

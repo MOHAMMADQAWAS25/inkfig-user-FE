@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 import { createMonitor } from "../src/features/exhibitions/tour/performance";
-import { publicItems, roomLimit, change, type TourWork } from "../src/features/exhibitions/tour/gallery";
-import type { Submission } from "../src/features/exhibitions/exhibitionApi";
+import { publicItems, loadRoom, renew, change, type TourWork } from "../src/features/exhibitions/tour/gallery";
+import { getSubmissions, type Submission } from "../src/features/exhibitions/exhibitionApi";
 import { changeExhibitionRating } from "../src/features/exhibitions/exhibitionRatingsApi";
 import { setWorkLike } from "../src/features/works/worksApi";
 
-vi.mock("../src/features/auth/AuthContext", () => ({ loadStartupSession: () => ({ userId: "test" }) }));
+vi.hoisted(() => history.replaceState(null, "", "/tour.html?event=12345678-abcd-1234-abcd-123456789012&cursor=6"));
+vi.mock("../src/features/exhibitions/exhibitionApi", () => ({
+  getExhibition: async () => ({ name: "Show", event_at: "2020-01-01T00:00:00Z" }),
+  getSubmissions: vi.fn(),
+}));
+vi.mock("../src/features/auth/AuthContext", () => ({ loadStartupSession: () => ({ userId: "test", permissions: [] }) }));
 vi.mock("../src/features/exhibitions/exhibitionRatingsApi", () => ({ changeExhibitionRating: vi.fn() }));
 vi.mock("../src/features/works/worksApi", () => ({ setWorkLike: vi.fn() }));
 
-it("uses only public approved media and limits one room to six artworks", () => {
+it("uses only public approved media", () => {
   const ok = {
     work_id: "12345678-abcd-1234-abcd-123456789012",
     status: "approved",
@@ -26,7 +31,32 @@ it("uses only public approved media and limits one room to six artworks", () => 
       { ...ok, image_url: "" },
     ]),
   ).toEqual([ok]);
-  expect(roomLimit).toBe(6);
+});
+
+it("joins all public pages in order and renews later signed URLs even from a legacy room link", async () => {
+  const entries = Array.from({ length: 54 }, (_, i) => ({
+    work_id: "12345678-abcd-1234-abcd-" + String(i).padStart(12, "0"),
+    submission_id: String(i), status: "approved", image_url: "preview-" + i,
+  } as Submission));
+  let generation = 0;
+  vi.mocked(getSubmissions).mockImplementation(async (_id, scope, cursor, _, limit) => {
+    expect(scope).toBe("public");
+    expect(limit).toBe(50);
+    const items = cursor === 0 ? entries.slice(0, 50) : entries.slice(49);
+    return { items: items.map(w => ({...w, image_url: w.image_url + "-" + generation})),
+      next_cursor: cursor === 0 ? 50 : null };
+  });
+  const { works } = await loadRoom();
+  expect(works.map(w => w.id)).toEqual(entries.map(e => e.submission_id));
+  generation++;
+  await renew(works);
+  expect(works[53].image).toBe("preview-53-1");
+  expect(vi.mocked(getSubmissions).mock.calls.map(args => args[2])).toEqual([0, 50, 0, 50]);
+});
+
+it("stops a non-advancing cursor instead of looping or showing a partial gallery", async () => {
+  vi.mocked(getSubmissions).mockResolvedValueOnce({ items: [], next_cursor: 0 });
+  await expect(loadRoom()).rejects.toThrow("Invalid tour cursor");
 });
 it("offers a lighter view once for sustained slow rendering and ignores idle gaps", () => {
   const offer = vi.fn(() => true),
