@@ -4,6 +4,7 @@ import { useState } from "react";
 import { describeActionError } from "../../api/describeActionError";
 import { ApiError } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
+import { collegeOptions } from "../auth/colleges";
 import { DateOfBirthField, latestBirthDate } from "../auth/DateOfBirthField";
 import { ConfirmationDialog } from "../layout/ConfirmationDialog";
 import { getManagedProfile, updateManagedProfile, type ManagedProfile, type ManagedUser } from "./administrationApi";
@@ -16,7 +17,7 @@ interface Props {
 }
 
 export function ManagedProfileDialog({ user, onClose, onSaved }: Props) {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const [draft, setDraft] = useState<ManagedProfile>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -29,6 +30,7 @@ export function ManagedProfileDialog({ user, onClose, onSaved }: Props) {
   const original = profile.data;
   const changed = fields && original && (
     fields.full_name.trim().replace(/\s+/g, " ") !== original.full_name ||
+    fields.college !== original.college ||
     fields.phone_number !== original.phone_number ||
     fields.gender !== original.gender ||
     fields.date_of_birth !== original.date_of_birth
@@ -47,6 +49,10 @@ export function ManagedProfileDialog({ user, onClose, onSaved }: Props) {
   async function save() {
     if (!fields || !changed || saving) return;
     const full_name = fields.full_name.trim().replace(/\s+/g, " ");
+    if (!fields.college) {
+      setError(t("auth.selectCollege"));
+      return;
+    }
     if (full_name.length < 3 || !/^[0-9]{10}$/.test(fields.phone_number) ||
         !fields.date_of_birth || fields.date_of_birth > latestBirthDate()) {
       setError(t("admin.profileInvalid"));
@@ -79,6 +85,11 @@ export function ManagedProfileDialog({ user, onClose, onSaved }: Props) {
         <input required dir="ltr" type="tel" inputMode="numeric" autoComplete="off" minLength={10}
           maxLength={10} pattern="[0-9]{10}" title={t("auth.invalidPhoneNumber")} value={fields.phone_number}
           onChange={e => setDraft({ ...fields, phone_number: e.target.value })}/>
+      </label>
+      <label><span>{t("auth.college")}</span>
+        <select required value={fields.college} onChange={e => setDraft({ ...fields, college: e.target.value })}>
+          {collegeOptions(language).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select>
       </label>
       <label><span>{t("auth.gender")}</span>
         <select required value={fields.gender}

@@ -27,6 +27,7 @@
   margin: 0;
   padding: 0;
 }
+.admin-profile-fields label { min-width: 0; }
 .admin-profile-fields label > span:first-child { font-weight: 600; font-size: .875rem; }
 .admin-profile-fields select {
   box-sizing: border-box;

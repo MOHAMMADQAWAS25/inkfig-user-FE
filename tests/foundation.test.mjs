@@ -158,7 +158,7 @@ test("shows backend-enforced hourly code limits in both email flows", () => {
 
 test("provides localized signup with every required field", () => {
   assert.match(router, /\/:language\/signup/);
-  for (const field of ["email", "full_name", "phone_number", "gender", "date_of_birth", "password", "password_confirmation"]) {
+  for (const field of ["email", "full_name", "phone_number", "college", "gender", "date_of_birth", "password", "password_confirmation"]) {
     assert.match(`${signup}\n${passwordField}\n${dateOfBirthField}`, new RegExp(`name=["']?${field}["']?`));
   }
   assert.match(signup, /universityAccountType\(form\.email\)/);

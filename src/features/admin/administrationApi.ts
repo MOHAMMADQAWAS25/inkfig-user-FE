@@ -23,7 +23,7 @@ export async function setRestriction(id: string, scope: "publishing" | "particip
   await requestJson(userApiBaseUrl, "PUT", `/admin/users/${id}/restrictions`, { body: { scope, blocked, reason, level, duration_hours: duration_hours ?? null } });
 }
 
-export type ManagedProfile = Pick<ProfileSettings, "full_name" | "phone_number" | "gender" | "date_of_birth">;
+export type ManagedProfile = Pick<ProfileSettings, "college" | "full_name" | "phone_number" | "gender" | "date_of_birth">;
 
 export async function getManagedProfile(id: string, signal: AbortSignal) {
   return (await requestJson<ManagedProfile>(userApiBaseUrl, "GET", `/admin/users/${id}/profile`, { signal })).data;

@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-19 - [INKFIG-COLLEGE-1219](../collaboration/tasks/INKFIG-COLLEGE-1219.md). Select a college during registration. For corrections, an authorized administrator edits another eligible user in System Administration. Users cannot change their own college.
+
 2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Observe loaded cards in public browsing surfaces. Count intentional detail views and unique video playback only in focus. Skip previews, own work, guests and review surfaces. Batch telemetry without interrupting browsing.
 
 2026-12-19 - [INKFIG-TOUR-1219](../collaboration/tasks/INKFIG-TOUR-1219.md). Open a started exhibition, enter Virtual tour, choose a work and use the existing like and rating actions. Phone gaze actions require confirmation.

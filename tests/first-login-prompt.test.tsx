@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({ session: { userId: "student" } as { userId: str
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../src/features/settings/settingsApi", () => ({ loadProfileSettings: vi.fn() }));
 vi.mock("../src/features/auth/authenticationApi", () => ({ loginUser: vi.fn() }));
-const profile = { email: "12345678@students.hebron.edu", full_name: "Student", phone_number: "0591234567", gender: "female" as const, date_of_birth: "2000-01-01", is_active: true, backup_email: null };
+const profile = { college: "medicine", email: "12345678@students.hebron.edu", full_name: "Student", phone_number: "0591234567", gender: "female" as const, date_of_birth: "2000-01-01", is_active: true, backup_email: null };
 function Probe() { const location = useLocation(); return <output data-testid="route">{location.pathname}{location.search}|{JSON.stringify(location.state)}</output>; }
 function App({ ready = true, requested = true, language = "en" }) {
   return <MemoryRouter initialEntries={[{ pathname: `/${language}`, state: requested ? { firstLoginBackupPrompt: true } : null }]}><I18nProvider><FirstLoginBackupPrompt ready={ready} /><Probe /></I18nProvider></MemoryRouter>;

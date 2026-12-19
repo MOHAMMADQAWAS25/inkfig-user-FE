@@ -87,7 +87,15 @@ it("submits the existing required registration data without preparing or uploadi
     fireEvent.change(container.querySelector(`[name="${name}"]`)!,{target:{value}});
   }
   fireEvent.submit(container.querySelector("form")!);
-  await waitFor(()=>expect(registerUser).toHaveBeenCalledWith({full_name:"Student Artist",phone_number:"0591234567",gender:"female",date_of_birth:"2000-01-01",email:"12345678@students.hebron.edu",password:"SecurePass123",password_confirmation:"SecurePass123"}));
+  expect(screen.getByRole("alert").textContent).toBe("Select your college");
+  expect(registerUser).not.toHaveBeenCalled();
+  const college = container.querySelector<HTMLSelectElement>('select[name="college"]')!;
+  expect(college.value).toBe("");
+  expect(college.options.length).toBe(14);
+  fireEvent.click(screen.getByRole("combobox", {name: "College"}));
+  fireEvent.click(screen.getByRole("option", {name: "Nursing"}));
+  fireEvent.submit(container.querySelector("form")!);
+  await waitFor(()=>expect(registerUser).toHaveBeenCalledWith({college:"nursing",full_name:"Student Artist",phone_number:"0591234567",gender:"female",date_of_birth:"2000-01-01",email:"12345678@students.hebron.edu",password:"SecurePass123",password_confirmation:"SecurePass123"}));
   await waitFor(()=>expect(screen.getByTestId("signup-route").textContent).toContain("/en/verify-email"));
   expect(screen.getByTestId("signup-route").textContent).not.toContain("avatarObjectPath");
 });
@@ -176,7 +184,7 @@ it.each([true,false])("preserves video read-only controls=%s without duplicating
 it.each([
   ["login", { 'input[type="email"]': "student@hebron.edu", 'input[name="password"]': "Draft123!" }],
   ["signup", {
-    'input[name="full_name"]': "Student Artist", 'input[name="phone_number"]': "0591234567",
+    'select[name="college"]': "graduate-studies", 'input[name="full_name"]': "Student Artist", 'input[name="phone_number"]': "0591234567",
     'input[name="date_of_birth"]': "2000-01-01", 'input[name="email"]': "student@hebron.edu",
     'input[name="password"]': "Draft123!", 'input[name="password_confirmation"]': "Draft123!",
   }],

@@ -3306,6 +3306,7 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 /* Align corresponding registration fields while retaining both sections. */
 @media (min-width: 761px) {
   .signup-section-fields { grid-template-rows: repeat(2, minmax(116px, auto)) auto; }
+  .signup-personal-fields { grid-template-rows: auto; }
   .signup-section-fields > label { align-self: start; }
 }
 

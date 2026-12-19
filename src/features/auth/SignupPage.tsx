@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
+import { collegeOptions } from "./colleges";
 import { AuthLogo } from "./AuthLogo";
 import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
@@ -23,6 +24,7 @@ const initialForm: RegistrationRequest = {
   email: "",
   full_name: "",
   phone_number: "",
+  college: "",
   gender: "female",
   date_of_birth: "",
   password: "",
@@ -79,6 +81,10 @@ export function SignupPage() {
     }
     if (!form.date_of_birth || form.date_of_birth > latestBirthDate()) {
       fieldError("date_of_birth", t("feedback.birth"));
+      return;
+    }
+    if (!form.college) {
+      fieldError("college", t("auth.selectCollege"));
       return;
     }
     setIsSubmitting(true);
@@ -148,6 +154,12 @@ export function SignupPage() {
                   <small id="signup-phone-hint">{t("auth.phoneHint")}</small>
                   {hint("phone_number")}
                 </label>
+                <div className="signup-wide-field" onInvalid={() => fieldError("college", t("auth.selectCollege"))}>
+                  <ThemedSelect label={t("auth.college")} name="college" required disabled={isSubmitting}
+                    value={form.college} onChange={value => updateField("college", value)}
+                    options={[{ value: "", label: t("auth.selectCollege") }, ...collegeOptions(language)]}/>
+                  {hint("college")}
+                </div>
                 <ThemedSelect label={t("auth.gender")} required name="gender" value={form.gender} disabled={isSubmitting}
                   options={[{ value: "female", label: t("auth.genderFemale") }, { value: "male", label: t("auth.genderMale") }]}
                   onChange={value => updateField("gender", value as Gender)}/>

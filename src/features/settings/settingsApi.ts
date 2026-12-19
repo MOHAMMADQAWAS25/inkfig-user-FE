@@ -9,6 +9,7 @@ export interface ProfileSettings {
   backup_email?: string | null;
   full_name: string;
   phone_number: string;
+  college: string;
   gender: Gender;
   date_of_birth: string;
   is_active: boolean;
@@ -18,7 +19,7 @@ export async function loadProfileSettings(): Promise<ProfileSettings> {
   return (await requestJson<ProfileSettings>(userApiBaseUrl, "GET", "/settings/profile")).data;
 }
 
-export async function saveProfileSettings(profile: Omit<ProfileSettings, "account_type" | "email" | "is_active" | "backup_email">): Promise<ProfileSettings> {
+export async function saveProfileSettings(profile: Omit<ProfileSettings, "college" | "account_type" | "email" | "is_active" | "backup_email">): Promise<ProfileSettings> {
   return (await requestJson<ProfileSettings>(userApiBaseUrl, "PUT", "/settings/profile", { body: profile })).data;
 }
 

@@ -16,7 +16,7 @@ vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => <nav
 vi.mock("../src/features/settings/settingsApi", () => ({ loadProfileSettings: vi.fn(), saveBackupEmail: vi.fn(), saveProfileSettings: vi.fn(), changePassword: vi.fn(), deactivateAccount: vi.fn() }));
 vi.mock("../src/features/auth/passwordResetApi", () => ({ requestPasswordReset: vi.fn(), verifyPasswordResetCode: vi.fn(), confirmPasswordReset: vi.fn() }));
 
-const profile = { email: "12345678@students.hebron.edu", full_name: "Student", phone_number: "0591234567", gender: "female" as const, date_of_birth: "2000-01-01", is_active: true, backup_email: null as string | null };
+const profile = { college: "medicine", email: "12345678@students.hebron.edu", full_name: "Student", phone_number: "0591234567", gender: "female" as const, date_of_birth: "2000-01-01", is_active: true, backup_email: null as string | null };
 const sent = { message: "sent", expires_in_seconds: 600, resend_after_seconds: 0, hourly_limit_reached: false, destination_required: false };
 function wrap(node: React.ReactNode, language = "en") { return render(<MemoryRouter initialEntries={[`/${language}`]}><I18nProvider><ThemeProvider>{node}</ThemeProvider></I18nProvider></MemoryRouter>); }
 beforeEach(() => { vi.resetAllMocks(); auth.session = null; });

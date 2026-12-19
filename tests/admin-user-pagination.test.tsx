@@ -107,12 +107,12 @@ it.each([null, "Previous reason"])("preserves a global block when managing a sin
   expect(setRestriction).not.toHaveBeenCalled();
 });
 
-const details = { full_name: user.full_name, phone_number: "0500000000", gender: "female" as const, date_of_birth: "2001-03-04" };
+const details = { college: "medicine", full_name: user.full_name, phone_number: "0500000000", gender: "female" as const, date_of_birth: "2001-03-04" };
 it.each(["admin", "system_administrator"])("loads a profile only on edit and refreshes after save as %s", async role => {
   auth.role = role;
   auth.permissions.push("users.profile.edit");
   vi.mocked(getManagedProfile).mockResolvedValue(details);
-  vi.mocked(updateManagedProfile).mockResolvedValue({ ...details, full_name: "New Name" });
+  vi.mocked(updateManagedProfile).mockResolvedValue({ ...details, college: "nursing", full_name: "New Name" });
   mount();
   const edit = await screen.findByRole("button", { name: "Edit user profile: Remote match" });
   expect(getManagedProfile).not.toHaveBeenCalled();
@@ -122,9 +122,13 @@ it.each(["admin", "system_administrator"])("loads a profile only on edit and ref
   expect((screen.getByLabelText("Phone number") as HTMLInputElement).value).toBe(details.phone_number);
   const save = screen.getByRole("button", { name: translations.en["settings.save"] });
   expect(save.hasAttribute("disabled")).toBe(true);
+  const college = screen.getByLabelText("College") as HTMLSelectElement;
+  expect(college.value).toBe("medicine");
+  fireEvent.change(college, { target: { value: "nursing" } });
+  expect(save.hasAttribute("disabled")).toBe(false);
   fireEvent.change(name, { target: { value: "New Name" } });
   fireEvent.click(save);
-  await waitFor(() => expect(updateManagedProfile).toHaveBeenCalledWith("artist", { ...details, full_name: "New Name" }));
+  await waitFor(() => expect(updateManagedProfile).toHaveBeenCalledWith("artist", { ...details, college: "nursing", full_name: "New Name" }));
   await waitFor(() => expect(getManagedUsersPage).toHaveBeenCalledTimes(2));
   expect(screen.queryByRole("dialog")).toBeNull();
 });

@@ -9,6 +9,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/httpClient";
+import { collegeOptions } from "../auth/colleges";
 import { useI18n } from "../../i18n/I18nProvider";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
 import { DataSaverSettings } from "./DataSaverSettings";
@@ -28,7 +29,7 @@ import {
 import { changePassword, deactivateAccount, loadProfileSettings, saveProfileSettings, type ProfileSettings } from "./settingsApi";
 
 type Section = "profile" | "password" | "account" | "security";
-const blankProfile: ProfileSettings = { email: "", full_name: "", phone_number: "", gender: "female", date_of_birth: "", is_active: true };
+const blankProfile: ProfileSettings = { email: "", college: "", full_name: "", phone_number: "", gender: "female", date_of_birth: "", is_active: true };
 
 export function SettingsPage() {
   const [searchParams] = useSearchParams();
@@ -241,6 +242,10 @@ export function SettingsPage() {
       {section==="profile"&&profileLoaded&&<form onSubmit={submitProfile}><h2>{t("settings.editProfile")}</h2><p>{t("settings.profileDescription")}</p>
         <label><span>{t("auth.email")}</span><input disabled dir="ltr" value={profile.email}/><small>{t("settings.emailLocked")}</small>
           {accountType && <small>{t(accountType === "student" ? "auth.studentAccount" : "auth.teacherAccount")}</small>}</label>
+        <label><span>{t("auth.college")}</span>
+          <input readOnly value={collegeOptions(language).find(option => option.value === profile.college)?.label ?? "—"}/>
+          <small>{t("settings.collegeLocked")}</small>
+        </label>
         <label><span>{t("auth.fullName")}</span><input required minLength={3} maxLength={60} value={profile.full_name} onChange={e=>setProfile({...profile,full_name:e.target.value})}/></label>
         <label><span>{t("auth.phoneNumber")}</span><input required dir="ltr" inputMode="numeric" maxLength={10} minLength={10} pattern="[0-9]{10}" value={profile.phone_number} onChange={e=>setProfile({...profile,phone_number:e.target.value.replace(/\D/g,"")})}/></label>
         <label><span>{t("auth.gender")}</span><select value={profile.gender} onChange={e=>setProfile({...profile,gender:e.target.value as ProfileSettings["gender"]})}><option value="female">{t("auth.genderFemale")}</option><option value="male">{t("auth.genderMale")}</option></select></label>
