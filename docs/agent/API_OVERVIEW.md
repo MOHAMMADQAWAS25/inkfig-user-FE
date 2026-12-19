@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-19 - [INKFIG-EXHIBITION-COLLEGES-1219](../collaboration/tasks/INKFIG-EXHIBITION-COLLEGES-1219.md). POST and PUT /exhibitions accept allowed_colleges as null or a nonempty list of distinct college codes. A targeted GET /exhibitions/eligible can explain an empty result with college_mismatch.
+
 2026-12-19 - [INKFIG-COLLEGE-1219](../collaboration/tasks/INKFIG-COLLEGE-1219.md). POST /auth/signup and PUT /admin/users/{id}/profile require college. Both private profile GETs return it. PUT /settings/profile rejects college.
 
 2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). POST /api/v1/feed/engagement accepts viewer_id and 1-40 events. POST /api/v1/feed/feedback/{work_id} accepts viewer_id and hidden. Both require the current session to match. Success is 204. GET /feed retains its response shape.

@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-19 - [INKFIG-EXHIBITION-COLLEGES-1219](../collaboration/tasks/INKFIG-EXHIBITION-COLLEGES-1219.md). Create and Edit share a bilingual college picker. Upcoming exhibition details display eligible colleges. My submissions and upload pages explain college mismatch.
+
 2026-12-19 - [INKFIG-COLLEGE-1219](../collaboration/tasks/INKFIG-COLLEGE-1219.md). Signup has a bilingual college picker with no default. Settings displays a read-only label. The managed profile dialog edits college.
 
 2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Signed-in users can hide works by other artists via the home feed or detail menu and undo from the feedback message. Search results, profiles and exhibition listings retain the work.

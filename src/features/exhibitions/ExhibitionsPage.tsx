@@ -24,6 +24,7 @@ import { ApiError } from "../../api/httpClient";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { AppSidebar } from "../navigation/AppSidebar";
+import { CollegeSelector, SubmissionColleges } from "./ExhibitionColleges";
 import { ExhibitionSchedule } from "./ExhibitionSchedule";
 import { ExhibitionCard } from "./ExhibitionCard";
 import { useExhibitionCounts } from "./useExhibitionCounts";
@@ -88,7 +89,8 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   const [currentCursor, setCurrentCursor] = useState<number | null>(null);
   const hasParticipationAccess = Boolean(session?.permissions.includes("exhibitions.participate"));
   const canParticipate = hasParticipationAccess && isStudent(session);
-  const [available, setAvailable] = useState(false);
+  const [admission, setAdmission] = useState<"eligible" | "college" | "unavailable">("unavailable");
+  const collegeScope = selected?.allowed_colleges?.join(",");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -175,15 +177,15 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
     };
   }, [exhibitionId, creating, listRetry]);
   useEffect(() => {
-    setAvailable(false);
+    setAdmission("unavailable");
     setEligibilityFailed(false);
     if (!canParticipate || !exhibitionId || !selected) return;
     let active = true;
     getEligibleExhibitions(0, exhibitionId).then(page => {
-      if (active) setAvailable(page.items.length > 0);
+      if (active) setAdmission(page.items.length ? "eligible" : page.college_mismatch ? "college" : "unavailable");
     }).catch(() => { if (active) setEligibilityFailed(true); });
     return () => { active = false; };
-  }, [session?.userId, canParticipate, exhibitionId, selected?.participation_open, eligibilityRetry, restrictionRevision]);
+  }, [session?.userId, canParticipate, exhibitionId, selected?.participation_open, collegeScope, eligibilityRetry, restrictionRevision]);
   async function run(task: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -206,6 +208,10 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
     const descriptionLength = form.description.trim().length;
     if (nameLength < 3 || nameLength > 80 || descriptionLength < 3 || descriptionLength > 1000) {
       setEditorError(t("validation.exhibitionText"));
+      return;
+    }
+    if (form.allowed_colleges?.length === 0) {
+      setEditorError(t("exhibitions.chooseColleges"));
       return;
     }
     const starts = new Date(form.event_at);
@@ -239,6 +245,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
       const logoPath = !existingId && preparedLogo ? await prepareExhibitionLogo(preparedLogo) : undefined;
       const data = {
         ...form,
+        allowed_colleges: form.allowed_colleges ?? null,
         event_at: starts.toISOString(),
         event_ends_at: ends.toISOString(),
         participation_opens_at: opens.toISOString(),
@@ -289,6 +296,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
     setForm(
       selected
         ? {
+            allowed_colleges: selected.allowed_colleges ?? null,
             name: selected.name,
             description: selected.description,
             event_at: localDate(selected.event_at),
@@ -345,7 +353,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
             </Link>
           )}
         </header>}
-        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar mobileHeading={mobile ? galleryHeading : undefined} pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} showSubmissions={hasParticipationAccess} registrationOpen={selected?.participation_open} available={available} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
+        {exhibitionId && (selected || gallery.loading) && <ExhibitionToolbar mobileHeading={mobile ? galleryHeading : undefined} pendingDetails={!selected} id={exhibitionId} manage={manage} signedIn={Boolean(session)} canParticipate={canParticipate} showSubmissions={hasParticipationAccess} registrationOpen={selected?.participation_open} available={admission === "eligible"} started={started} busy={busy} onEdit={canAdminister ? edit : undefined} onDelete={canAdminister ? () => setDeleting(true) : undefined}/>}
         {deleting && selected && canAdminister && <DeleteExhibitionDialog id={selected.exhibition_id} name={selected.name} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); navigate(`/${language}/exhibition`, { replace: true }); }}/>}
         {eligibilityFailed && <LoadError message={t("exhibitions.eligibilityFailed")} retry={() => setEligibilityRetry(n => n + 1)}/>}
         {!exhibitionId && error && <LoadError message={error} busy={loading || busy} retry={() => setListRetry(n => n + 1)}/>}
@@ -424,6 +432,8 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
         ) : (
           selected && (
             <>
+              {!started && <SubmissionColleges colleges={selected.allowed_colleges}
+                mismatch={selected.participation_open && canParticipate && admission === "college"}/>}
               {started ? (!mobile && galleryHeading) : <ExhibitionCard exhibition={selected} past={false} detail showHeading={!participationHeading}>
               <section className="exhibition-summary">
                 <div className="exhibition-date-rows">
@@ -536,6 +546,11 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
               </label>
               <ExhibitionSchedule values={form} language={language} hint={t("exhibitions.dateHint")}
                 onChange={(field, value) => setForm(current => ({ ...current, [field]: value }))}/>
+              <CollegeSelector value={form.allowed_colleges ?? null} disabled={busy}
+                onChange={allowed_colleges => {
+                  setEditorError("");
+                  setForm(current => ({ ...current, allowed_colleges }));
+                }}/>
               </div>
               <div className="exhibition-actions exhibition-editor-actions">
                 {editorError && <p className="form-message error-message exhibition-editor-alert" role="alert">{editorError}</p>}

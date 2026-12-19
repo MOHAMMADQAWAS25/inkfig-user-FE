@@ -108,7 +108,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
       signal.throwIfAborted();
       if (videoInput?.exhibitionId && !job.draftId && !job.videoEligibilityChecked) {
         const eligible = await getEligibleExhibitions(0, job.input.exhibitionId, signal);
-        if (!eligible.items.length) throw new Error(t("exhibitions.notAvailable"));
+        if (!eligible.items.length) throw new Error(t(eligible.college_mismatch ? "exhibitions.collegeMismatch" : "exhibitions.notAvailable"));
         job.videoEligibilityChecked = true;
       }
       if (!job.prepared) {

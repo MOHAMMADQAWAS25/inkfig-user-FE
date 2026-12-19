@@ -327,7 +327,8 @@ function UploadForm() {
  },[typesRequest,sourceId]);
  const [exhibitionName,setExhibitionName]=useState("");
  const [exhibitionReady,setExhibitionReady]=useState(false);
- useEffect(()=>{setAccessError("");setExhibitionName("");setExhibitionReady(false);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setAccessError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language,accessRetry]);
+ const [excludedFrom,setExcludedFrom]=useState<string | null>(null);
+ useEffect(()=>{setAccessError("");setExhibitionName("");setExhibitionReady(false);setExcludedFrom(null);if(!exhibitionId||!session)return;let active=true;getEligibleExhibitions(0,exhibitionId).then(page=>{if(!active)return;const item=page.items[0];setExhibitionReady(Boolean(item));if(item)setExhibitionName(item.name);else if(page.college_mismatch)setExcludedFrom(exhibitionId);else setError(t("exhibitions.notAvailable"));}).catch(cause=>{if(active)setAccessError(describeActionError(cause,t,t("exhibitions.failed")));});return()=>{active=false;};},[exhibitionId,session?.userId,language,accessRetry]);
  if(!session) return <Navigate replace to={`/${language}/login`} />;
  if(!hasPermission(session.permissions,"works.upload")) return <Navigate replace to={`/${language}`} />;
  function fileErrorMessage(selectedFile:File){const issue=validateWorkFile(selectedFile);if(issue==="empty")return t("works.emptyFile");if(issue==="too-large")return t("works.fileTooLarge");if(issue==="unsupported")return t("works.unsupportedFile");return null;}
@@ -434,6 +435,10 @@ function UploadForm() {
          {links.length >= MAX_WEB_WORK_LINKS && <small role="status">{t("works.linkLimit")}</small>}
          {links.length<MAX_WEB_WORK_LINKS&&<button className="text-button add-link-button" type="button" onClick={()=>setLinks(current=>[...current,{label:"",url:""}])}><Plus size={16} aria-hidden="true"/>{t("works.addLink")}</button>}
        </fieldset>);
+ if(exhibitionId && excludedFrom===exhibitionId)return <main className="upload-page app-page-with-sidebar"><AppSidebar/>
+   <section className="upload-card"><p role="status">{t("exhibitions.collegeMismatch")}</p>
+     <Link to={`/${language}/exhibition/${exhibitionId}`}>{t("exhibitions.backToExhibition")}</Link></section>
+ </main>;
  if(sourceId && !exhibitionId)return <Navigate replace to={`/${language}/exhibition`}/>;
  if(sourceId && !previous)return <main className="upload-page app-page-with-sidebar"><AppSidebar/>{error ? <LoadError message={error} retry={()=>setSourceRetry(value=>value+1)}/> : <p role="status">{t("exhibitions.loading")}</p>}</main>;
  return <main className="upload-page app-page-with-sidebar"><AppSidebar/>

@@ -959,6 +959,54 @@ it("keeps the backend period and ordering even when the browser clock disagrees"
   expect(within(upcoming).getAllByRole("heading").map(node=>node.textContent)).toEqual(["Backend first","Backend second"]);
   expect(screen.queryByRole("region",{name:"Past Exhibitions"})).toBeNull();
 });
+it("limits uploads only and explains a college mismatch without hiding the exhibition or history", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
+  vi.mocked(api.getExhibition).mockResolvedValue({ ...exhibition, allowed_colleges: ["medicine", "nursing"] });
+  vi.mocked(api.getEligibleExhibitions).mockResolvedValue({ items: [], next_cursor: null, college_mismatch: true });
+  view();
+  expect(await screen.findByText(translations.en["exhibitions.collegeMismatch"])).toBeTruthy();
+  expect(screen.getByText("Medicine")).toBeTruthy();
+  expect(screen.getByText("Nursing")).toBeTruthy();
+  expect(screen.getByText("Spring collection")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Participate" }).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("link", { name: "My submissions" })).toBeTruthy();
+});
+
+it("loads saved colleges, prevents an empty restriction and saves an explicit all-colleges edit", async () => {
+  state.role = "admin";
+  vi.spyOn(Date, "now").mockReturnValue(duringParticipation);
+  vi.mocked(api.getExhibition).mockResolvedValue({ ...exhibition, allowed_colleges: ["medicine"] });
+  vi.mocked(api.saveExhibition).mockResolvedValue(exhibition);
+  const {container} = view();
+  fireEvent.click(await screen.findByRole("button", {name:"Exhibition options"}));
+  fireEvent.click(screen.getByRole("menuitem", {name:"Edit exhibition"}));
+  expect((screen.getByRole("radio",{name:"Specific colleges"}) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("button",{name:"Remove Medicine"}));
+  fireEvent.submit(container.querySelector(".exhibition-editor form")!);
+  expect(api.saveExhibition).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toBe(translations.en["exhibitions.chooseColleges"]);
+  fireEvent.click(screen.getByRole("radio",{name:"All colleges"}));
+  fireEvent.submit(container.querySelector(".exhibition-editor form")!);
+  await waitFor(() => expect(api.saveExhibition).toHaveBeenCalledWith(expect.objectContaining({allowed_colleges:null}),"event"));
+});
+
+it("allows administrators to pick multiple colleges using localized names", async () => {
+  state.role = "admin";
+  vi.mocked(api.saveExhibition).mockResolvedValue(exhibition);
+  const {container} = view();
+  fireEvent.click(await screen.findByRole("button", {name:"Exhibition options"}));
+  fireEvent.click(screen.getByRole("menuitem", {name:"Edit exhibition"}));
+  expect((screen.getByRole("radio",{name:"All colleges"}) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("radio",{name:"Specific colleges"}));
+  fireEvent.click(container.querySelector(".college-picker summary")!);
+  fireEvent.click(screen.getByLabelText("Information Technology"));
+  fireEvent.click(screen.getByLabelText("Medicine"));
+  fireEvent.submit(container.querySelector(".exhibition-editor form")!);
+  await waitFor(() => expect(api.saveExhibition).toHaveBeenCalledWith(expect.objectContaining({
+    allowed_colleges:["information-technology","medicine"]
+  }),"event"));
+});
+
 it("opens a single-work exhibition upload and links to my submissions from the toolbar", async () => {
   view();
   const participate = await screen.findByRole("link", { name: "Participate" });

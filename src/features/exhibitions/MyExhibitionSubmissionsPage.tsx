@@ -117,7 +117,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
   const [blockCursor, setBlockCursor] = useState<number | null>(null);
   const generation = useRef(0);
   const canManage = Boolean(session && ["supervisor", "admin", "system_administrator"].includes(session.role));
-  const [eligibility, setEligibility] = useState<"eligible" | "unavailable" | "failed">("unavailable");
+  const [eligibility, setEligibility] = useState<"eligible" | "college" | "unavailable" | "failed">("unavailable");
   const [eligibilityRetry, setEligibilityRetry] = useState(0);
   const authorized = Boolean(session && (manage ? canManage : hasPermission(session.permissions, "exhibitions.participate")));
   const submissionsSurface = useRef<HTMLElement>(null);
@@ -150,7 +150,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
     getEligibleExhibitions(0, exhibitionId, controller.signal).then(page => {
       if (controller.signal.aborted) return;
       const available = page.items.some(item => item.exhibition_id === exhibitionId);
-      setEligibility(available ? "eligible" : "unavailable");
+      setEligibility(available ? "eligible" : page.college_mismatch ? "college" : "unavailable");
     }).catch(() => {
       if (!controller.signal.aborted) setEligibility("failed");
     });
@@ -388,6 +388,7 @@ function SubmissionRecordsPage({ manage = false }: { manage?: boolean }) {
           {counts?.[tab] != null && <span>{counts[tab]}</span>}
         </button>)}
     </nav>}
+    {checkParticipation && eligibility === "college" && <p role="status">{t("exhibitions.collegeMismatch")}</p>}
     {checkParticipation && eligibility === "failed" && (
       <LoadError message={t("exhibitions.eligibilityFailed")} retry={() => setEligibilityRetry(value => value + 1)} />
     )}

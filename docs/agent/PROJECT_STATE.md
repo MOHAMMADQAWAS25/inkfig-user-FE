@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-19 - [INKFIG-EXHIBITION-COLLEGES-1219](../collaboration/tasks/INKFIG-EXHIBITION-COLLEGES-1219.md). Exhibitions accept uploads from all eligible students by default. Admins can restrict submissions to one or more of the 13 colleges.
+
 2026-12-19 - [INKFIG-COLLEGE-1219](../collaboration/tasks/INKFIG-COLLEGE-1219.md). College is required at signup. Existing profiles start in Information Technology. Administrators can correct it within their existing target scope.
 
 2026-12-19 - [INKFIG-FEED-1219](../collaboration/tasks/INKFIG-FEED-1219.md). Personalized home and type feeds combine visual neighbours, weighted tags, freshness, artist affinity, history and explicit dismissals. The identity backend is unchanged.

@@ -4,6 +4,7 @@ import type { FeedWork } from "../works/worksApi";
 import type { RatingState } from "./exhibitionRatingTypes";
 
 export type ExhibitionInput = {
+  allowed_colleges?: string[] | null;
   name: string;
   description: string;
   event_at: string;
@@ -148,12 +149,13 @@ export async function saveExhibition(data: ExhibitionInput & { logo_object_path?
   window.dispatchEvent(new Event(exhibitionScheduleChanged));
   return exhibition;
 }
+type EligiblePage = Page<Exhibition> & { college_mismatch?: boolean };
 export async function getEligibleExhibitions(cursor = 0, exhibitionId?: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ cursor: String(cursor) });
   if (exhibitionId) query.set("exhibition_id", exhibitionId);
   const path = `/exhibitions/eligible?${query}`;
-  return (await (signal ? requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path, { signal })
-    : requestJson<Page<Exhibition>>(mainApiBaseUrl, "GET", path))).data;
+  return (await (signal ? requestJson<EligiblePage>(mainApiBaseUrl, "GET", path, { signal })
+    : requestJson<EligiblePage>(mainApiBaseUrl, "GET", path))).data;
 }
 export const reviewActions = ["submission_approved","submission_rejected","withdrawal_approved","withdrawal_rejected","work_removed","expired","withdrawn"] as const;
 export type ReviewAction = typeof reviewActions[number];
