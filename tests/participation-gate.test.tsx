@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal"); vi.restoreAllMocks(); vi.unstubAllGlobals(); fetchMock.mockReset(); });
 
-it.each(["college","closed","blocked","capacity","resubmission"])("never offers a code when denied for %s", async detail => {
+it.each(["college","closed","blocked","resubmission"])("never offers a code when denied for %s", async detail => {
   fetchMock.mockResolvedValueOnce(Response.json({ detail }, { status: 403 }));
   mount();
   await screen.findByRole("link");

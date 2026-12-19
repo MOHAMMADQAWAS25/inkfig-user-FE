@@ -10,7 +10,7 @@ import "./participationGate.css";
 const reasons: Record<string, TranslationKey> = {
   closed: "participation.closed", blocked: "participation.blocked",
   not_eligible: "participation.denied", college: "exhibitions.collegeMismatch",
-  capacity: "participation.capacity", resubmission: "participation.resubmission",
+  resubmission: "participation.resubmission",
   invalid: "participation.invalid", expired: "participation.expired",
   attempts: "participation.attempts", limited: "participation.limited",
   changed: "participation.changed", delivery: "participation.delivery",

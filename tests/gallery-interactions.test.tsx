@@ -724,6 +724,7 @@ describe("upload preview and card reset",()=>{
     const {container}=renderBackgroundUpload("/en/upload?exhibition=event");
     await screen.findByText("Spring exhibition");
     const context = container.querySelector(".exhibition-upload-context")!;
+    expect(context.textContent).toContain("You can submit as many works as you like.");
     expect(context.parentElement?.classList.contains("upload-details-column")).toBe(true);
     expect(context.previousElementSibling?.classList.contains("upload-details")).toBe(true);
     expect(container.querySelector(".upload-media-panel")?.contains(context)).toBe(false);

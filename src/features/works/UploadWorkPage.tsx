@@ -461,7 +461,7 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
        {error&&<p className="form-message error-message" role="alert">{error}</p>}
        <footer className="upload-actions"><button className="upload-cancel" type="button" onClick={()=>navigate(exhibitionId?`/${language}/exhibition/${exhibitionId}`:`/${language}`)}><X size={17} aria-hidden="true"/>{t("works.cancelUpload")}</button><button className="primary-button" disabled={convertingAvi||convertingImage||videoUpload?.locked||typesStatus!=="ready"||sending||(!file&&(!previous||needsReplacement))||(isVideo&&!validVideoSelection)||!typeIds.length||Boolean(exhibitionId&&!exhibitionName)} type="submit"><CloudUpload size={18} aria-hidden="true"/>{t(sourceId?"attempts.resubmit":exhibitionId?"exhibitions.submit":"works.publish")}</button></footer>
      </section>
-       {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.limitHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
+       {exhibitionId&&<section className="upload-card exhibition-upload-context"><strong>{exhibitionName||t("exhibitions.loading")}</strong><p>{t("exhibitions.submissionHint")}</p><p>{t("exhibitions.pendingHint")}</p></section>}
      </div>
      <aside className="upload-media-panel">
        <div className="work-file-field" data-dragging={dragging} onDragOver={event=>{event.preventDefault();setDragging(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);const selected=event.dataTransfer.files[0];if(selected)void chooseFile(selected);}}>
