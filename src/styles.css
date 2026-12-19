@@ -3302,3 +3302,21 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
  .visit-actions a.visit-tour{flex:1}
  .visit-tour:hover{background:color-mix(in srgb,var(--primary) 18%,transparent)}
  @media(max-width:480px){.visit-actions a{padding:10px 9px;font-size:.8rem;gap:5px}}
+
+/* Align corresponding registration fields while retaining both sections. */
+@media (min-width: 761px) {
+  .signup-section-fields { grid-template-rows: repeat(2, minmax(116px, auto)) auto; }
+  .signup-section-fields > label { align-self: start; }
+}
+
+
+/* Compact the aligned registration preview without clipping content. */
+.signup-card .signup-section-fields { gap: 10px 18px; }
+.signup-card .signup-form-grid { margin-top: 18px; row-gap: 16px; }
+.signup-card .signup-submit-row { padding-top: 14px; gap: 10px; }
+@media (min-width: 761px) {
+  .auth-photo-background:has(.signup-card) { padding-block: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-bottom)); }
+  .auth-photo-background .signup-card { padding-block: 24px; }
+  .signup-heading { padding-bottom: 14px; }
+  .signup-section legend { margin-bottom: 12px; }
+}

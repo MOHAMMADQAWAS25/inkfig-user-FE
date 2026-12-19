@@ -23738,3 +23738,16 @@ Owner integration via Codex in the dedicated account-type checkout.
 
 ### Notes
 The earlier signup screenshots predate this change.
+
+## Compact aligned registration layout
+Request: Publish the approved local registration layout.
+Changes: Align desktop field rows and reduce field gaps and surrounding padding.
+Repositories: inkfig-user-FE.
+Files: src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Registration presentation.
+Frontend: Existing fields and responsive sections retained.
+Verification: Full tests and build on latest main.
+Deployment: Existing main workflow.
+Git: Routine approved main release.
+Notes: Content can scroll on short viewports.
