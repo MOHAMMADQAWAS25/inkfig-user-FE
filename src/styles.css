@@ -3380,3 +3380,12 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .auth-photo-background:is(.auth-signin, .auth-signup, .auth-recovery) .auth-form-column { height: auto; block-size: auto; max-height: none; overflow: visible; }
   .auth-photo-background:is(.auth-signin, .auth-signup, .auth-recovery) .auth-card { height: auto; block-size: auto; max-height: none; overflow: visible; overscroll-behavior-y: auto; }
 }
+
+/* Paint the mobile browser canvas with the page background during overscroll. */
+@media (max-width: 720px) {
+  html { background-color: var(--bg); background-image: linear-gradient(color-mix(in srgb, var(--bg) 90%, transparent), color-mix(in srgb, var(--bg) 90%, transparent)), var(--gallery-background); background-position: center top; background-size: auto 100lvh; background-attachment: fixed; }
+  html:has(.auth-photo-background) { --phone-auth-background: url('./assets/auth-watercolor-light.jpg'); background-image: var(--phone-auth-background); background-position: center; background-size: auto 100lvh; }
+  html[data-theme='dark']:has(.auth-photo-background) { --phone-auth-background: url('./assets/auth-watercolor-dark.jpg'); }
+  body:has(.auth-photo-background), .auth-photo-background.auth-signup, .auth-photo-background.auth-signin, .auth-photo-background.auth-recovery { background: transparent; }
+  .auth-photo-background::before, .auth-photo-background::after { content: none; }
+}

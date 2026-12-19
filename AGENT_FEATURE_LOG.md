@@ -23880,3 +23880,16 @@ Verification: Full tests and build before push.
 Deployment: Existing main workflow.
 Git: Approved main release.
 Notes: Native refresh availability depends on the mobile browser.
+
+## Phone scrolling background canvas
+Request: Stabilize authentication backgrounds and fill overscroll with the page background.
+Changes: Paint phone authentication backgrounds on the browser canvas and supply a themed canvas background for other routes.
+Repositories: inkfig-user-FE.
+Files: src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Phone backgrounds only.
+Frontend: Uses existing watercolor and gallery assets with stable viewport sizing.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Routine main fix.
+Notes: Native browser overscroll rendering varies by browser.
