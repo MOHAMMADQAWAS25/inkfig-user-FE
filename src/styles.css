@@ -3320,3 +3320,28 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
   .signup-heading { padding-bottom: 14px; }
   .signup-section legend { margin-bottom: 12px; }
 }
+
+@media (max-width: 720px) {
+  .auth-photo-background.auth-signin { padding-block: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-bottom)); }
+  .auth-signin .login-card { min-block-size: calc(100svh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+  .login-inline-controls { display: flex; justify-content: flex-end; gap: 8px; margin-block-end: 8px; }
+  .login-card > .forgot-password-link { display: block; text-align: center; margin-block: 8px 0; }
+}
+
+
+/* Phone sign-in preview: compact spacing and no visible scrollbars. */
+@media (max-width: 720px) {
+  html:has(.auth-signin), body:has(.auth-signin), .auth-signin, .auth-signin .auth-form-column, .auth-signin .login-card { scrollbar-width: none; }
+  html:has(.auth-signin)::-webkit-scrollbar, body:has(.auth-signin)::-webkit-scrollbar, .auth-signin::-webkit-scrollbar, .auth-signin .auth-form-column::-webkit-scrollbar, .auth-signin .login-card::-webkit-scrollbar { display: none; }
+  .auth-signin .auth-guest-link:hover { background: transparent; color: var(--text); box-shadow: none; transform: none; }
+  .auth-signin .auth-guest-link { transition: none; }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .auth-signin .login-card { padding: 12px 18px; }
+  .auth-signin .auth-logo { width: 90px; margin-bottom: 2px; }
+  .auth-signin .auth-card h1 { margin-block: 4px; font-size: 1.4rem; }
+  .auth-signin .auth-card h1 + .muted-text { margin-bottom: 5px; }
+  .auth-signin .form-stack { margin-top: 6px; gap: 7px; }
+  .auth-signin .auth-switch { margin-top: 7px; }
+  .login-inline-controls { margin-bottom: 3px; }
+}

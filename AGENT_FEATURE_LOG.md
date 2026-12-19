@@ -23751,3 +23751,16 @@ Verification: Full tests and build on latest main.
 Deployment: Existing main workflow.
 Git: Routine approved main release.
 Notes: Content can scroll on short viewports.
+
+## Phone sign-in layout
+Request: Publish the approved phone sign-in preview.
+Changes: Move language and theme controls into the phone form, increase card height, compact short-screen spacing, hide visible scrollbars and remove the guest hover effect on phones. Forgot password retains its original position.
+Repositories: inkfig-user-FE.
+Files: LoginPage.tsx and src/styles.css.
+API/Database: No migration required.
+Permissions and scope: Phone sign-in presentation.
+Frontend: Desktop keeps its existing control placement; touch scrolling remains available on very small screens.
+Verification: Full tests and build before push.
+Deployment: Existing main workflow.
+Git: Approved main release.
+Notes: No changes to sign-in submission logic.

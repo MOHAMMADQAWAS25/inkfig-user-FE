@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { VerificationLink } from "./VerificationLink";
 import { Link, Navigate, useLocation } from "react-router-dom";
 
+import { useMobileViewport } from "../../lib/useMobileViewport";
 import { AuthLogo } from "./AuthLogo";
 import { useAuth } from "./AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -14,6 +15,7 @@ import { loginUser } from "./authenticationApi";
 import { PasswordField } from "./PasswordField";
 
 export function LoginPage() {
+  const mobile = useMobileViewport();
   const { session, setSession } = useAuth();
   const { language, t } = useI18n();
   const { state } = useLocation();
@@ -57,9 +59,10 @@ export function LoginPage() {
 
   return (
     <main className="auth-layout auth-photo-background auth-signin">
-      <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>
+      {!mobile && <div className="auth-theme-control auth-page-controls"><ThemeToggle /><LanguageToggle /></div>}
       <div className="auth-form-column login-form-column auth-enter-from-start">
         <section className="auth-card login-card" aria-labelledby="login-title">
+        {mobile && <div className="login-inline-controls"><ThemeToggle /><LanguageToggle /></div>}
         <AuthLogo />
         <h1 id="login-title">{t("auth.welcome")}</h1>
         <p className="muted-text">{t("app.tagline")}</p>
@@ -79,6 +82,7 @@ export function LoginPage() {
           <Link className="auth-guest-link" to={`/${language}`}>{t("auth.continueAsGuest")}</Link>
         </form>
         {!needsVerification && <VerificationLink email={email} from="login" />}
+
         <p className="auth-switch">{t("auth.noAccount")} <Link to={`/${language}/signup`}>{t("auth.signUp")}</Link></p>
         </section>
       </div>
