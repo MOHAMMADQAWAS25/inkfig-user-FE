@@ -23700,3 +23700,41 @@ Independent feature/account-kind-1219 checkout based on ac207d8. Owner integrati
 
 ### Notes
 Derive account type from the existing primary address to avoid drift and classify current accounts without rewriting records. Teacher is a domain label, not a verified job title.
+
+## INKFIG-ACCOUNT-TYPE-1219 · Signup follow-up
+
+### Request
+Remove both account type messages from signup.
+
+### Changes
+Keep the general university email example for both address formats. Validate the address on submit.
+
+### Repositories
+inkfig-user-FE.
+
+### Files
+SignupPage.tsx, resources.ts, auth-media-design.test.tsx and screen notes.
+
+### API
+Unchanged.
+
+### Database
+No migration required.
+
+### Permissions and scope
+Exhibition rules and read-only account classification are unchanged.
+
+### Frontend
+English and Arabic signup. Settings retains the type label.
+
+### Verification
+Regression test covers both university formats. Run the full suite and production build before release.
+
+### Deployment
+Direct Cloudflare frontend release under owner policy.
+
+### Git
+Owner integration via Codex in the dedicated account-type checkout.
+
+### Notes
+The earlier signup screenshots predate this change.

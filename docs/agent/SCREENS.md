@@ -169,4 +169,4 @@ label styling/translations and phone navigation visibility remain unchanged.
 
 2026-12-18 · [INKFIG-SHORT-SEARCH-1218](../collaboration/tasks/INKFIG-SHORT-SEARCH-1218.md) Gallery search on Home and artwork details accepts one or two characters. Short queries use the search empty state. User Management retains its filters.
 
-2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Signup and Settings show account type. Exhibition entry and retry controls are limited to students. Keep historical submission access.
+2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Signup keeps the general university email hint. Settings shows the read-only account type. Exhibition entry and retry controls are limited to students. Keep historical submission access.

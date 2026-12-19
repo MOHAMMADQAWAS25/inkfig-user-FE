@@ -67,6 +67,18 @@ it("retains sign-in field semantics and required registration fields",()=>{
   expect(screen.getAllByRole("group")).toHaveLength(2);
   expect(screen.getAllByRole("group")[0].querySelector("legend")?.textContent).toBe("Account security");
 });
+it("keeps the general email hint for both university address formats", () => {
+  const { container } = render(<MemoryRouter><I18nProvider><ThemeProvider><SignupPage/></ThemeProvider></I18nProvider></MemoryRouter>);
+  const input = container.querySelector('input[name="email"]')!;
+  const hint = container.querySelector("#signup-email-hint")!;
+  const initial = hint.textContent;
+  expect(initial).toContain("Use your university email");
+  for (const email of ["12345678@students.hebron.edu", "teacher.name@hebron.edu"]) {
+    fireEvent.change(input, {target: {value: email}});
+    expect(hint.textContent).toBe(initial);
+    expect(screen.queryByText(/Student account|Teacher account/i)).toBeNull();
+  }
+});
 function SignupRouteProbe(){const location=useLocation();return <output data-testid="signup-route">{location.pathname}|{JSON.stringify(location.state)}</output>;}
 it("submits the existing required registration data without preparing or uploading an avatar",async()=>{
   vi.mocked(registerUser).mockResolvedValue({email:"12345678@students.hebron.edu",verification_required:true,expires_in_seconds:600,resend_after_seconds:60,hourly_limit_reached:false,avatar_upload:null});

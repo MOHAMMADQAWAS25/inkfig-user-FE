@@ -52,14 +52,12 @@ export function SignupPage() {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
-  const accountType = universityAccountType(form.email);
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setInvalidField(null);
     const email = form.email.trim().toLowerCase();
-    if (!accountType) {
+    if (!universityAccountType(form.email)) {
       fieldError("email", t("auth.invalidHebronEmail"));
       return;
     }
@@ -125,7 +123,7 @@ export function SignupPage() {
                 <label className="signup-email-field">
                   <span>{t("auth.email")}</span>
                   <input required autoComplete="email" aria-invalid={!!error && invalidField === "email"} aria-describedby="signup-email-hint" aria-errormessage={error && invalidField === "email" ? "signup-field-error" : undefined} dir="ltr" name="email" type="email" maxLength={254} value={form.email} onChange={(event) => updateField("email", event.target.value)} />
-                  <small id="signup-email-hint">{accountType ? t(accountType === "student" ? "auth.studentAccount" : "auth.teacherSignup") : t("auth.emailHint")}</small>
+                  <small id="signup-email-hint">{t("auth.emailHint")}</small>
                   {hint("email")}
                 </label>
                 <PasswordField autoComplete="new-password" label={t("auth.password")} name="password" value={form.password} onChange={(value) => updateField("password", value)} />
