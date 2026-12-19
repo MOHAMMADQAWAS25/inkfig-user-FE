@@ -26,7 +26,7 @@ function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:fa
 beforeEach(()=>{vi.resetAllMocks();auth.role="system_administrator";auth.permissions=["users.read","users.status.manage"];vi.mocked(getManagedUsersPage).mockResolvedValue(page);});
 afterEach(()=>{cleanup();clients.forEach(client=>client.clear());clients.length=0;});
 
-const restrictions = {role: "user" as const, is_active: true, publishing_blocked: false, participation_blocked: true, reporting_blocked: false};
+const restrictions = {can_report:true, can_participate:true, role: "user" as const, is_active: true, publishing_blocked: false, participation_blocked: true, reporting_blocked: false};
 it.each(["unverified","self_deactivated"] as const)("keeps %s separate from an admin suspension", async account_state => {
   vi.mocked(getManagedUsersPage).mockResolvedValue({...page, items:[{...user,is_active:false,account_state}]});
   vi.mocked(getRestrictions).mockResolvedValue({...restrictions, is_active:false,account_state});
@@ -49,7 +49,7 @@ async function openRestrictions() {
   await screen.findByText("Public publishing");
 }
 it.each(["supervisor","admin","system_administrator"] as const)("hides both exhibition restrictions for a %s target", async role => {
-  vi.mocked(getRestrictions).mockResolvedValueOnce({...restrictions, role, participation_blocked:false});
+  vi.mocked(getRestrictions).mockResolvedValueOnce({...restrictions, role, can_report:role==="supervisor", can_participate:false, participation_blocked:false});
   await openRestrictions();
   expect(screen.queryByText(translations.en["blocks.single"])).toBeNull();
   expect(screen.queryByText(translations.en["blocks.participation"])).toBeNull();
@@ -60,7 +60,7 @@ it.each(["supervisor","admin","system_administrator"] as const)("hides both exhi
 });
 
 it("only offers to lift a pre-existing all-exhibitions block after promotion", async () => {
-  vi.mocked(getRestrictions).mockResolvedValueOnce({...restrictions, role:"supervisor", participation_full:true});
+  vi.mocked(getRestrictions).mockResolvedValueOnce({...restrictions, role:"supervisor", can_participate:false, participation_full:true});
   await openRestrictions();
   fireEvent.click(screen.getByText(translations.en["blocks.unblockAll"]));
   expect(screen.queryByText(translations.en["blocks.single"])).toBeNull();

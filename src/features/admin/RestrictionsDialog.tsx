@@ -40,8 +40,8 @@ export function RestrictionsDialog({userId, name, participationOnly, publishingO
   });
   // Confirm the exact action selected in the reviewer menu, even if another admin acts.
   const state = participationOnly ?? access.data;
-  const canReport = state && ["user", "supervisor"].includes(state.role) && hasPermission(grants, "reports.manage");
-  const canBlockExhibitions = state?.role === "user";
+  const canReport = (state?.can_report || state?.reporting_blocked) && hasPermission(grants, "reports.manage");
+  const canBlockExhibitions = state?.can_participate;
   const canBlockOne = canBlockExhibitions && hasPermission(grants, "exhibitions.manage");
   const scopes: Scope[] = participationOnly ? [] : ["publishing"];
   // Promotions must not strand an existing restriction or allow it to be extended.

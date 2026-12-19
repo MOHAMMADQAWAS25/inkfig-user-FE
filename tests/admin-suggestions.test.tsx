@@ -13,7 +13,8 @@ vi.mock("../src/api/httpClient", () => ({mainApiBaseUrl: "api", requestJson: vi.
 vi.mock("../src/features/navigation/AppSidebar", () => ({AppSidebar: () => null}));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
-function mount(role: string) {
+function mount(role: string, granted = false) {
+  session.permissions = granted ? ["suggestions.manage"] : ["work_types.edit"];
   session.role = role;
   const client = new QueryClient();
   render(<MemoryRouter initialEntries={["/en/admin/suggestions"]}>
@@ -21,8 +22,8 @@ function mount(role: string) {
   </MemoryRouter>);
 }
 
-it("does not fetch private management statistics for a supervisor", () => {
-  mount("supervisor");
+it.each(["supervisor", "admin", "system_administrator"])("does not fetch private management statistics for %s without the grant", role => {
+  mount(role);
   expect(requestJson).not.toHaveBeenCalled();
 });
 
@@ -32,7 +33,7 @@ it("shows suggestions, sends a moderation action and links seeds to a tag", asyn
     {phrase:"Moon",tag_key:"moon",state:"tag",searches:5,engagements:2},
     {phrase:"Moon with a black cat",tag_key:null,state:"active",searches:1,engagements:0}
   ]});
-  mount("admin");
+  mount("custom_" + "a".repeat(32), true);
   await screen.findByText("Moon with a black cat");
   fireEvent.change(screen.getByRole("searchbox"), {target:{value:"black"}});
   fireEvent.click(screen.getByRole("button",{name:"Hide"}));

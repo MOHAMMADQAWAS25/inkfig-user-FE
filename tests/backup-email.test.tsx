@@ -10,7 +10,7 @@ import { BackupEmailSettings } from "../src/features/settings/BackupEmailSetting
 import { loadProfileSettings, saveBackupEmail } from "../src/features/settings/settingsApi";
 import { requestPasswordReset } from "../src/features/auth/passwordResetApi";
 
-const auth = vi.hoisted(() => ({ session: null as null | { email: string }, setSession: vi.fn(), signOut: vi.fn() }));
+const auth = vi.hoisted(() => ({ session: null as null | { email: string; permissions: string[] }, setSession: vi.fn(), signOut: vi.fn() }));
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => <nav /> }));
 vi.mock("../src/features/settings/settingsApi", () => ({ loadProfileSettings: vi.fn(), saveBackupEmail: vi.fn(), saveProfileSettings: vi.fn(), changePassword: vi.fn(), deactivateAccount: vi.fn() }));
@@ -65,7 +65,7 @@ it("validates matching Gmail entries and saves without any email verification st
 });
 
 it("shows no warning while loading, hides it after saving and restores it after removal", async () => {
-  auth.session = { email: profile.email };
+  auth.session = { email: profile.email, permissions:["profile.read_own"] };
   let resolveProfile!: (value: typeof profile) => void;
   vi.mocked(loadProfileSettings).mockReturnValue(new Promise(resolve => { resolveProfile = resolve; }));
   vi.mocked(saveBackupEmail).mockResolvedValueOnce({ ...profile, backup_email: "student@gmail.com" }).mockResolvedValueOnce(profile);
@@ -87,7 +87,7 @@ it("shows no warning while loading, hides it after saving and restores it after 
 });
 
 it("requires a fresh explicit destination choice each time Settings recovery opens", async () => {
-  auth.session = { email: profile.email };
+  auth.session = { email: profile.email, permissions:["profile.read_own"] };
   vi.mocked(loadProfileSettings).mockResolvedValue({ ...profile, backup_email: "student@gmail.com" });
   vi.mocked(requestPasswordReset).mockResolvedValueOnce({ ...sent, destination_required: true }).mockResolvedValueOnce(sent).mockResolvedValueOnce({ ...sent, destination_required: true });
   wrap(<SettingsPage />);
@@ -112,14 +112,14 @@ it("localizes the optional security section in Arabic", () => {
 });
 
 it("opens Security directly through the first-login reminder deep link", async () => {
-  auth.session = { email: profile.email };
+  auth.session = { email: profile.email, permissions:["profile.read_own"] };
   vi.mocked(loadProfileSettings).mockResolvedValue(profile);
   render(<MemoryRouter initialEntries={["/en/settings?section=security"]}><I18nProvider><ThemeProvider><SettingsPage /></ThemeProvider></I18nProvider></MemoryRouter>);
   expect(await screen.findByRole("heading", { name: "Backup email" })).toBeTruthy();
 });
 
 it("offers theme and language controls in Settings and keeps the selected section", async () => {
-  auth.session = { email: profile.email };
+  auth.session = { email: profile.email, permissions:["profile.read_own"] };
   vi.mocked(loadProfileSettings).mockResolvedValue(profile);
   const previousTheme = localStorage.getItem("inkfig.theme");
   localStorage.setItem("inkfig.theme", "light");

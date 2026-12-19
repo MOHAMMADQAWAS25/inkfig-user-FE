@@ -37,7 +37,7 @@ function AdminBlockActions({ actorId, userId, onSelect, onBlockOne }: {
     return <button type="button" onClick={() => void access.refetch()}>
       <RefreshCw size={17}/>{t("blocks.retryAll")}</button>;
   }
-  const participant = access.data.role === "user";
+  const participant = access.data.can_participate;
   if (!participant && !access.data.participation_blocked) return null;
   return <>
     {participant && onBlockOne && <button type="button" onClick={onBlockOne}>
@@ -81,7 +81,7 @@ export function ExhibitionWorkMenu({exhibitionId, item, approved = true, reviewS
   const [confirm, setConfirm] = useState(false);
   const [restrict, setRestrict] = useState<Restrictions>();
   const manageAll = block && item.user_id && session && session.userId !== item.user_id &&
-    ["admin", "system_administrator"].includes(session.role) && hasPermission(session.permissions, "users.status.manage");
+    hasPermission(session.permissions, "exhibitions.manage") && hasPermission(session.permissions, "users.status.manage");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

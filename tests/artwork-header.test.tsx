@@ -7,7 +7,7 @@ import { I18nProvider } from "../src/i18n/I18nProvider";
 import { ArtworkHeader } from "../src/features/works/ArtworkHeader";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 const signOut=vi.hoisted(()=>vi.fn());
-vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",fullName:"Viewer",email:"viewer@example.com"},signOut})}));
+vi.mock("../src/features/auth/AuthContext",()=>({useAuth:()=>({session:{userId:"viewer",permissions:["profile.read_own"],fullName:"Viewer",email:"viewer@example.com"},signOut})}));
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:async()=>({avatar_url:"/viewer.png"}),searchProfiles:async()=>[{user_id:"artist",full_name:"Artist Name",avatar_url:null}]}));
 // Search history must not make real requests that outlive this test's DOM.
 vi.mock("../src/api/httpClient", () => ({

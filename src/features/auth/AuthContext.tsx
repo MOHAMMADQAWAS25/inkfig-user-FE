@@ -32,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { language } = useI18n();
+  const [accessRevision, setAccessRevision] = useState(0);
   const [session, setSessionState] = useState<AuthSession | null>(loadSession);
   useLayoutEffect(() => {
     function clearSession() {
@@ -67,31 +68,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     const userId = session.userId;
     let request: AbortController | undefined;
+    let queued = false;
+    let lastCheck = 0;
     function refreshAccess() {
-      request?.abort();
+      if (request) {
+        queued = true;
+        return;
+      }
       const { signal } = request = new AbortController();
       void requestJson<{user_id:string;role:AuthSession["role"];permissions:string[]}>(
         userApiBaseUrl, "GET", "/admin/roles/access", {signal},
       ).then(({data}) => {
         if (signal.aborted || data.user_id !== userId || !session || !Array.isArray(data.permissions)) return;
+        lastCheck = Date.now();
         if (session.role === data.role && session.permissions.length === data.permissions.length &&
             data.permissions.every(code => session.permissions.includes(code))) return;
         const next = {...session, role:data.role, permissions:data.permissions};
         queryClient.clear();
         localStorage.setItem(SESSION_KEY, JSON.stringify(next));
         setSessionState(next);
-      }).catch(() => { /* Current grants are enforced on every API call. Retry on reconnect. */ });
+        // Reset page-local authorization flags (including server-provided rating eligibility).
+        setAccessRevision(revision => revision + 1);
+      }).catch(() => { /* The API checks live grants even if this refresh fails. */ }).finally(() => {
+        if (signal.aborted) return;
+        request = undefined;
+        if (queued) {
+          queued = false;
+          refreshAccess();
+        }
+      });
     }
-    // A role without profile access cannot open the notification socket.
-    const fallback = !session.permissions.includes("profile.read_own");
-    if (fallback) refreshAccess();
-    const timer = fallback ? window.setInterval(() => {
-      if (document.visibilityState === "visible") refreshAccess();
-    }, 60000) : undefined;
+    // A tab can miss a socket event or lack permission to open the socket.
+    if (!session.permissions.includes("profile.read_own")) refreshAccess();
+    function checkVisible() {
+      if (document.visibilityState === "visible" && !request && Date.now() - lastCheck >= 55000) refreshAccess();
+    }
+    const timer = window.setInterval(checkVisible, 60000);
+    document.addEventListener("visibilitychange", checkVisible);
     window.addEventListener("inkfig:access-changed", refreshAccess);
     return () => {
       request?.abort();
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", checkVisible);
       window.removeEventListener("inkfig:access-changed", refreshAccess);
     };
   }, [queryClient, session]);
@@ -115,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>
-    <EngagementProvider viewer={session?.userId}>
+    <EngagementProvider key={accessRevision} viewer={session?.userId}>
       <FeedbackProvider viewer={session?.userId}>{children}</FeedbackProvider>
     </EngagementProvider>
   </AuthContext.Provider>;

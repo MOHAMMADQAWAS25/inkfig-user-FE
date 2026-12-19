@@ -28,7 +28,7 @@ export default function AdminSuggestions() {
   const [tag, setTag] = useState("");
   const [filter, setFilter] = useState("");
   const [limit, setLimit] = useState(20);
-  const allowed = session?.role === "admin" || session?.role === "system_administrator";
+  const allowed = session?.permissions.includes("suggestions.manage");
   const queryKey = ["admin-suggestions", session?.userId];
   const catalog = useQuery({
     queryKey, enabled: allowed, retry: false, gcTime: 0,

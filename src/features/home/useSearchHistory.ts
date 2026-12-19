@@ -10,12 +10,12 @@ export function visibleSearchHistory(items:SearchEntry[],query:string){const nor
 function guestHistory():SearchEntry[]{try{const data:unknown=JSON.parse(localStorage.getItem(guestKey)??"[]");return Array.isArray(data)?data.filter((item):item is SearchEntry=>typeof item?.query==="string"&&typeof item?.search_history_id==="string"&&item.query.trim().length>0&&item.query.length<=500).map(item=>({...item,normalized_query:normalizeSearch(item.query)})).slice(0,20):[];}catch{return [];}}
 function saveGuest(items:SearchEntry[]){try{localStorage.setItem(guestKey,JSON.stringify(items));}catch{return false;}return true;}
 
-export function useSearchHistory(userId:string|undefined, t?: (key: TranslationKey) => string){
+export function useSearchHistory(userId:string|null|undefined, t?: (key: TranslationKey) => string){
  const [items,setItems]=useState<SearchEntry[]>([]);const [loading,setLoading]=useState(false);const [error,setError]=useState(false);
  const owner=useRef(userId);owner.current=userId;const revision=useRef(0);const queue=useRef<Promise<unknown>>(Promise.resolve());
  useEffect(()=>{revision.current+=1;setItems([]);setError(false);setLoading(false);},[userId]);
- async function refresh(){const currentOwner=userId;const version=++revision.current;setLoading(true);setError(false);try{await queue.current;const next=currentOwner?(await requestJson<SearchEntry[]>(userApiBaseUrl,"GET","/search-history")).data:guestHistory();if(owner.current===currentOwner&&revision.current===version)setItems(next);}catch{if(owner.current===currentOwner&&revision.current===version)setError(true);}finally{if(owner.current===currentOwner&&revision.current===version)setLoading(false);}}
- function mutate(action:"record"|"remove"|"clear",value?:string,artist?:{user_id:string;full_name:string}|null){const currentOwner=userId;const version=++revision.current;setLoading(false);setError(false);
+ async function refresh(){if(userId===null)return;const currentOwner=userId;const version=++revision.current;setLoading(true);setError(false);try{await queue.current;const next=currentOwner?(await requestJson<SearchEntry[]>(userApiBaseUrl,"GET","/search-history")).data:guestHistory();if(owner.current===currentOwner&&revision.current===version)setItems(next);}catch{if(owner.current===currentOwner&&revision.current===version)setError(true);}finally{if(owner.current===currentOwner&&revision.current===version)setLoading(false);}}
+ function mutate(action:"record"|"remove"|"clear",value?:string,artist?:{user_id:string;full_name:string}|null){if(userId===null)return;const currentOwner=userId;const version=++revision.current;setLoading(false);setError(false);
   // Hide deleted rows immediately; refresh restores canonical state on failure.
   if(action==="clear")setItems([]);else if(action==="remove")setItems(current=>current.filter(item=>item.search_history_id!==value));
   const operation=queue.current.catch(()=>undefined).then(async()=>{

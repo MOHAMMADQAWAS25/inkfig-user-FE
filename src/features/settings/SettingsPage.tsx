@@ -60,7 +60,7 @@ export function SettingsPage() {
   const [deactivationError, setDeactivationError] = useState("");
 
   useEffect(() => {
-    if (!session) return;
+    if (!session?.permissions.includes("profile.read_own")) return;
     let cancelled = false;
     setProfileLoaded(false); setLoadFailed(false);
     loadProfileSettings().then(value => { if (!cancelled) { setProfile(value); setProfileLoaded(true); } }).catch(() => { if (!cancelled) setLoadFailed(true); });
@@ -77,13 +77,14 @@ export function SettingsPage() {
   }, [cooldown > 0]);
 
   // A browser preference can outlast sign-out. Guests only get the device control.
-  if (!session && hash === "#data-saver") return <main className="app-page-with-sidebar settings-page">
+  if (!session?.permissions.includes("profile.read_own") && hash === "#data-saver") return <main className="app-page-with-sidebar settings-page">
     <AppSidebar />
     <section className="settings-panel device-preferences">
       <h1>{t("nav.settings")}</h1>
       <DataSaverSettings />
     </section>
   </main>;
+  if (session && !session.permissions.includes("profile.read_own")) return <Navigate replace to={"/"+language} />;
   if (!session) return <Navigate replace to={`/${language}/login`} />;
   const notify = (nextMessage: string) => { showActionSuccess(nextMessage); setError(""); };
   const fail = (nextError: string) => setError(nextError);

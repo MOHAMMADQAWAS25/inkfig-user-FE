@@ -613,7 +613,7 @@ it("hides both new block actions for a submission by a promoted supervisor", asy
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist"}],next_cursor:null});
   vi.mocked(getRestrictions).mockResolvedValue({
-    role:"supervisor", is_active:true, publishing_blocked:false, reporting_blocked:false, participation_blocked:false,
+    role:"supervisor", can_participate:false, can_report:true, is_active:true, publishing_blocked:false, reporting_blocked:false, participation_blocked:false,
   });
   view("/en/exhibition/event/review");
   fireEvent.click(await screen.findByRole("button",{name:/Artwork actions/}));
@@ -627,7 +627,7 @@ it("keeps the all-exhibition unblock independent of the single-event block", asy
   state.role = "admin";
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist",blocked_in_exhibition:true}],next_cursor:null});
   vi.mocked(getRestrictions).mockResolvedValue({
-    role:"user", is_active:true, publishing_blocked:false, reporting_blocked:false, participation_blocked:true,
+    role:"user", is_active:true, can_participate:true, can_report:true, publishing_blocked:false, reporting_blocked:false, participation_blocked:true,
   });
   view("/en/exhibition/event/review");
   fireEvent.click(await screen.findByRole("button",{name:/Artwork actions/}));
@@ -646,7 +646,7 @@ it.each(["en", "ar"] as const)("uses the current global restriction only on menu
   state.role = "system_administrator";
   state.language = language;
   const t = translations[language];
-  const allowed = {role:"user" as const,is_active:true,publishing_blocked:false,reporting_blocked:false,participation_blocked:false};
+  const allowed = {role:"user" as const,is_active:true,can_participate:true,can_report:true,publishing_blocked:false,reporting_blocked:false,participation_blocked:false};
   vi.mocked(getRestrictions).mockResolvedValueOnce(allowed).mockResolvedValueOnce({...allowed,participation_blocked:true});
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[
     {...record,user_id:"artist",blocked_in_exhibition:true},
@@ -690,7 +690,7 @@ it("allows retry without guessing block status or exposing actions on a denied t
 
 it("renders a horizontal review identity with avatar and distinct action color hooks",async()=>{
   state.role="admin";
-  vi.mocked(getRestrictions).mockResolvedValue({role:"user",is_active:true,publishing_blocked:false,reporting_blocked:false,participation_blocked:false});
+  vi.mocked(getRestrictions).mockResolvedValue({role:"user",is_active:true,can_participate:true,can_report:true,publishing_blocked:false,reporting_blocked:false,participation_blocked:false});
   vi.mocked(api.getSubmissions).mockResolvedValue({items:[{...record,user_id:"artist",status:"pending",artist_avatar_url:"/artist.png"}],next_cursor:null});
   const {container}=view("/en/exhibition/event/review");
   await screen.findByRole("button",{name:"Approve"});

@@ -70,7 +70,8 @@ function previewableWorkId(item: ReportItem | null): string | null {
 function ReportThumbnail({item}:{item:ReportItem}){
  const [media,setMedia]=useState<{imageUrl:string|null;videoUrl?:string;durationMs?:number|null;variants?:PreviewSizes}|null>(null);
  const workId=previewableWorkId(item);
- const userId=item.target_type==="user"?item.target_user_id:null;
+ const {session}=useAuth();
+ const userId=session?.permissions.includes("profile.read_own") && item.target_type==="user"?item.target_user_id:null;
  useEffect(()=>{
   setMedia(null);
   if(!workId&&!userId)return;
@@ -117,7 +118,7 @@ export function AdminReportsPage(){
  const [previewFailed,setPreviewFailed]=useState(false);
  const [previewRetry,setPreviewRetry]=useState(0);
  const selectedWorkId=previewableWorkId(selected);
- const selectedProfileId=selected?.target_type==="user"?selected.target_user_id:null;
+ const selectedProfileId=session?.permissions.includes("profile.read_own") && selected?.target_type==="user"?selected.target_user_id:null;
  useEffect(()=>{
   setPreview(null);setPreviewFailed(false);
   if(!selectedWorkId&&!selectedProfileId){setPreviewLoading(false);return;}

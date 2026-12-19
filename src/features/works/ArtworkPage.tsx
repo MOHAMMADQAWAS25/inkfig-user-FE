@@ -43,7 +43,7 @@ export function ArtworkPage() {
   const source = profileArtworkSource(location.state, viewer);
   const related = useRelatedArtworks(workId, viewer, Boolean(work), source);
   const relatedLabel = t(source?.section === "posts" ? "artwork.profilePosts" : source?.section === "likes" ? "profile.likes" : source?.section === "saved" ? "profile.saved" : "artwork.related");
-  const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session && work && session.userId !== work.owner_user_id),
+  const creator = useQuery({ queryKey: ["artwork-creator", viewer, work?.owner_user_id], enabled: Boolean(session?.permissions.includes("profile.read_own") && work && session.userId !== work.owner_user_id),
     queryFn: () => getPublicProfile(work!.owner_user_id), retry: false });
 
   const [editingId, setEditingId] = useState<string>();
@@ -129,9 +129,9 @@ export function ArtworkPage() {
           <OpenedArtworkDetails work={work} language={language} title={<h1 dir="auto" data-user-text="" id="artwork-title">{work.title}</h1>}
             creatorAction={<>
               {!session && <button type="button" onClick={()=>askGuest("follow")}>{t("profile.follow")}</button>}
-              {!own && session && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
+              {!own && can("profile.read_own") && creator.data && <button disabled={followBusy} type="button" onClick={() => void follow()}>{t(creator.data.is_following ? "profile.unfollow" : "profile.follow")}</button>}
               <OpenedArtworkOwnerMenu onHide={session && !own && hide ? () => hide(work.work_id) : undefined} t={t} busy={deleting || deleteConfirmation.busy}
-              onEdit={canEditWork(work, session) ? () => own ? navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : setEditingId(work.work_id) : undefined}
+              onEdit={canEditWork(work, session) ? () => own && can("profile.read_own") ? navigate(`/${language}/profile?edit=${encodeURIComponent(work.work_id)}`) : setEditingId(work.work_id) : undefined}
               onDelete={own && can("works.delete_own") ? requestDelete : undefined}
               onModerate={!own && work.regular_work === true && can("works.delete_any") ? () => { setReason(""); setModerationError(""); setModerating(true); } : undefined} />
             </>} />

@@ -13,7 +13,7 @@ import { getPublicProfile, setProfileFollow } from "../src/features/profile/prof
 import { safeArtworkReturn } from "../src/features/works/artworkNavigation";
 import { updateArtworkCache } from "../src/features/works/updateArtworkCache";
 
-const auth = vi.hoisted(() => ({ session: { userId: "viewer", permissions: ["works.like", "works.save", "reports.create"] } as null | { userId: string; permissions: string[] } }));
+const auth = vi.hoisted(() => ({ session: { userId: "viewer", permissions: ["profile.read_own", "works.like", "works.save", "reports.create"] } as null | { userId: string; permissions: string[] } }));
 vi.mock("../src/features/auth/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../src/features/navigation/AppSidebar", () => ({ AppSidebar: () => <nav /> }));
 vi.mock("../src/features/works/worksApi", () => ({ getWork: vi.fn(), getWorkTypes: vi.fn(), updateWork: vi.fn(), isValidWorkUrl: () => true, setWorkLike: vi.fn(), setWorkSave: vi.fn(), deleteWork: vi.fn(), deleteWorkAsModerator: vi.fn() }));
@@ -59,7 +59,7 @@ function mount(language = "en", state: object | null = null) {
   return client;
 }
 beforeEach(() => {
-  vi.resetAllMocks(); auth.session = { userId: "viewer", permissions: ["works.like", "works.save", "reports.create"] };
+  vi.resetAllMocks(); auth.session = { userId: "viewer", permissions: ["profile.read_own", "works.like", "works.save", "reports.create"] };
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
   vi.mocked(getWork).mockImplementation(async id => ({ ...sample, work_id: id, title: id === "one" ? sample.title : "Related artwork" }));
   vi.mocked(getRelatedArtworks).mockImplementation(async (_id, cursor) => ({ items: [{ ...sample, work_id: cursor ? "three" : "two", title: cursor ? "Third artwork" : "Second artwork" }], next_cursor: cursor ? null : "next" }));
@@ -137,8 +137,15 @@ it("handles unavailable artwork without requesting recommendations", async () =>
   expect(getRelatedArtworks).not.toHaveBeenCalled();
 });
 
+it("does not fetch private profiles when the owner has only artwork permissions", async () => {
+  auth.session = {userId:"artist", permissions:["works.edit_own"]};
+  mount("en");
+  await screen.findByRole("heading", {level:1,name:sample.title});
+  expect(getPublicProfile).not.toHaveBeenCalled();
+});
+
 it("offers owner edit navigation and localizes Arabic", async () => {
-  auth.session = { userId: "artist", permissions: ["works.edit_own", "works.delete_own"] };
+  auth.session = { userId: "artist", permissions: ["profile.read_own", "works.edit_own", "works.delete_own"] };
   mount("ar"); await screen.findByRole("heading", { level: 1, name: sample.title });
   expect(getPublicProfile).toHaveBeenCalledExactlyOnceWith("artist", "artist");
   expect(screen.getByRole("heading", { name: "أعمال فنية ذات صلة" })).toBeTruthy();

@@ -47,7 +47,9 @@ const recordKey = (item: Submission) => item.history_id == null ? item.submissio
 type Action = { item: Submission; kind: "withdraw" | "pendingWithdraw" | "reject" | "block" | "unblock" | "approveWithdrawal" | "rejectWithdrawal" };
 
 function BlockedParticipantIdentity({ item, language }: { item: Block; language: string }) {
+  const {session} = useAuth();
   const { data } = useQuery({
+    enabled: Boolean(session?.permissions.includes("profile.read_own")),
     queryKey: ["blocked-participant-profile", item.user_id],
     queryFn: () => getPublicProfile(item.user_id),
     staleTime: 60_000,

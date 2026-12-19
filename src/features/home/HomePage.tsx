@@ -91,7 +91,7 @@ export function HomePage() {
     setSearchParams(next, { state: { scrollToFeed: true } });
   }
   useEffect(()=>{function closeProfileMenu(event:PointerEvent){const menu=profileMenuRef.current;if(menu?.open&&event.target instanceof Node&&!menu.contains(event.target))menu.removeAttribute("open");}document.addEventListener("pointerdown",closeProfileMenu);return()=>document.removeEventListener("pointerdown",closeProfileMenu);},[]);
-  useEffect(()=>{let active=true;if(!session){setProfileAvatar(null);return;}getPublicProfile(session.userId, session.userId).then(profile=>{if(active)setProfileAvatar(profile.avatar_url)}).catch(()=>{if(active)setProfileAvatar(null)});return()=>{active=false};},[session]);
+  useEffect(()=>{let active=true;if(!session?.permissions.includes("profile.read_own")){setProfileAvatar(null);return;}getPublicProfile(session.userId, session.userId).then(profile=>{if(active)setProfileAvatar(profile.avatar_url)}).catch(()=>{if(active)setProfileAvatar(null)});return()=>{active=false};},[session]);
   useEffect(() => {
     const legacy = searchParams.get("work");
     if (!legacy) return;
@@ -141,7 +141,7 @@ export function HomePage() {
               {session ? <ProfileAvatar name={session.fullName} url={profileAvatar} language={language} className=""/> : <UserRound aria-hidden="true" size={20}/>}
             </summary>
             <div className="gallery-profile-popover">
-              {session ? <Link className="gallery-profile-identity" to={`/${language}/profile`}>
+              {session && !session.permissions.includes("profile.read_own") ? <span className="gallery-profile-identity" dir="auto">{session.fullName}</span> : session ? <Link className="gallery-profile-identity" to={`/${language}/profile`}>
                 <ProfileAvatar name={session.fullName} url={profileAvatar} language={language} className=""/>
                 <div><strong dir="auto">{session.fullName}</strong><small dir="auto"><bdi dir="ltr">{session.email}</bdi></small></div>
               </Link> : <Link to={`/${language}/login`}><LogIn aria-hidden="true" size={18}/>{t("auth.signIn")}</Link>}

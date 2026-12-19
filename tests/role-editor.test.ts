@@ -9,7 +9,7 @@ it("translates each current permission exactly once", () => {
     expect(en.trim()).toBeTruthy();
     expect(ar).toMatch(/[\u0600-\u06ff]/);
   }
-  expect(codes.size).toBe(28);
+  expect(codes.size).toBe(29);
 });
 
 it("adds required grants and drops dependents without mutating the original list", () => {

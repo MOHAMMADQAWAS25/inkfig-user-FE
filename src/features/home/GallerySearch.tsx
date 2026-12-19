@@ -52,7 +52,7 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   const inputId = useId();
   const recentId = `${inputId}-recent`;
   const suggestionsId = `${inputId}-artists`;
-  const history = useSearchHistory(session?.userId, t);
+  const history = useSearchHistory(session && !session.permissions.includes("profile.read_own") ? null : session?.userId, t);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [recentIndex, setRecentIndex] = useState(-1);
   const [highlightedPhrase, setHighlightedPhrase] = useState("");
@@ -108,11 +108,11 @@ export function GallerySearch({ inFeed = false }: { inFeed?: boolean }) {
   }, [initialQuery, initialArtist, initialArtistName, location.key]);
 
   useEffect(()=>{
-    if(!session || !selectedAccount || selectedAccount.avatar_url)return;
+    if(!session?.permissions.includes("profile.read_own") || !selectedAccount || selectedAccount.avatar_url)return;
     let active=true;const userId=selectedAccount.user_id;
     getPublicProfile(userId).then(profile=>{if(active)setSelectedAccount(current=>current?.user_id===userId?{...current,avatar_url:current.avatar_url??profile.avatar_url}:current);}).catch(()=>undefined);
     return()=>{active=false;};
-  },[session?.userId,selectedAccount?.user_id,selectedAccount?.avatar_url]);
+  },[session,selectedAccount?.user_id,selectedAccount?.avatar_url]);
   function resetSearch(query = "") {
     setSearchQuery(query);
     setSelectedAccount(null);

@@ -4,6 +4,8 @@ import type { ProfileSettings } from "../settings/settingsApi";
 
 export type AccountState = "active" | "admin_suspended" | "self_deactivated" | "unverified";
 export type Restrictions = {
+  can_report: boolean;
+  can_participate: boolean;
   account_state?: AccountState;
   role: AuthSession["role"];
   is_active: boolean;

@@ -37,7 +37,8 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
   const [slots, setSlots] = useState<{ menu: HTMLElement; notifications: HTMLElement } | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [closing, setClosing] = useState(false);
-  const userId = session?.userId;
+  const canReadProfile = session?.permissions.includes("profile.read_own");
+  const userId = canReadProfile ? session?.userId : undefined;
   const { data: avatar } = useQuery({
     queryKey: mobileAvatarKey(userId),
     queryFn: async () => userId ? (await getPublicProfile(userId, userId)).avatar_url : null,
@@ -107,11 +108,11 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
   }
   const showUpload = !session || session.permissions.includes("works.upload");
   return <>
-    {slots && <>{createPortal(menu, slots.menu)}{session && createPortal(notifications, slots.notifications)}</>}
+    {slots && <>{createPortal(menu, slots.menu)}{canReadProfile && createPortal(notifications, slots.notifications)}</>}
     <nav className="mobile-bottom-nav" data-upload={showUpload} dir={language === "ar" ? "rtl" : "ltr"} aria-label={t("nav.primary")} onClickCapture={onNavigateCapture}>
       <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={homePath} end aria-label={t("nav.home")}><House aria-hidden="true" /></NavLink>
       {showUpload && <NavLink onClick={session ? scrollActiveTabToTop : guestLink("upload")} state={{ resetScroll: true }} to={`/${language}/upload`} aria-label={t("nav.upload")}><Plus aria-hidden="true" /></NavLink>}
-      <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar && avatar !== failedAvatar ? <img src={avatar} alt="" onError={() => setFailedAvatar(avatar)}/> : <span dir="auto" aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>
+      {(!session || canReadProfile) && <NavLink onClick={scrollActiveTabToTop} state={{ resetScroll: true }} to={`/${language}/${session ? "profile" : "login"}`} aria-label={profileLabel}>{session ? <span className="mobile-nav-avatar">{avatar && avatar !== failedAvatar ? <img src={avatar} alt="" onError={() => setFailedAvatar(avatar)}/> : <span dir="auto" aria-hidden="true">{session.fullName?.trim().charAt(0).toLocaleUpperCase(language) || "?"}</span>}</span> : <UserRound aria-hidden="true" />}</NavLink>}
     </nav>
     {drawer && createPortal(<div className={`mobile-drawer-layer${closing ? " is-closing" : ""}`}>
       <button className="mobile-drawer-backdrop" type="button" aria-label={closeLabel} onClick={() => close()} tabIndex={-1} />
@@ -120,10 +121,10 @@ export function MobileNavigation({ unreadCount, notificationsOpen, onNotificatio
         <div className="mobile-drawer-grid">
           <button type="button" aria-label={t("nav.exhibition")} onClick={() => go("exhibition")}><Trophy aria-hidden="true" /><span>{t("nav.exhibition")}</span>{exhibitionCount>0&&<span className="exhibition-count">{exhibitionCount>99?"99+":exhibitionCount}</span>}</button>
           {session && <button type="button" aria-label={t("accounts.findUsers")} onClick={() => close(onAccounts)}><span className="mobile-find-users-icon" aria-hidden="true"/><span>{t("accounts.findUsers")}</span></button>}
-          <button type="button" aria-label={t("nav.saved")} onClick={() => session ? go("profile?section=saved") : close(()=>askGuest("saved"))}><Bookmark aria-hidden="true" /><span>{t("nav.saved")}</span></button>
+          {(!session || canReadProfile) && <button type="button" aria-label={t("nav.saved")} onClick={() => session ? go("profile?section=saved") : close(()=>askGuest("saved"))}><Bookmark aria-hidden="true" /><span>{t("nav.saved")}</span></button>}
           {administration && <button type="button" aria-label={t("nav.administration")} onClick={() => go("admin/" + (adminPath ?? "users"))}><ShieldCheck aria-hidden="true" /><span>{t("nav.administration")}</span></button>}
           {reports && <button type="button" aria-label={t("nav.reports")} onClick={() => go("admin/reports")}><Flag aria-hidden="true" /><span>{t("nav.reports")}</span>{reportCount>0&&<span className="exhibition-count">{reportCount>99?"99+":reportCount}</span>}</button>}
-          <button type="button" aria-label={t("nav.settings")} onClick={() => session ? go("settings") : close(()=>askGuest("settings"))}><Settings aria-hidden="true" /><span>{t("nav.settings")}</span></button>
+          {(!session || canReadProfile) && <button type="button" aria-label={t("nav.settings")} onClick={() => session ? go("settings") : close(()=>askGuest("settings"))}><Settings aria-hidden="true" /><span>{t("nav.settings")}</span></button>}
           {session && <button type="button" aria-label={t("nav.logout")} onClick={() => close(signOut)}><LogOut aria-hidden="true" /><span>{t("nav.logout")}</span></button>}
         </div>
         <div className="mobile-drawer-preferences" dir="ltr" onClickCapture={handlePreferences}><ThemeToggle/><LanguageToggle/></div>

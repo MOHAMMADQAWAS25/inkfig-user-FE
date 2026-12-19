@@ -188,6 +188,11 @@ export const groups = [
     "icon": "ShieldCheck",
     "items": [
       [
+        "suggestions.manage",
+        "Manage shared search suggestions",
+        "إدارة اقتراحات البحث المشتركة"
+      ],
+      [
         "system.manage",
         "All administrative permissions (bundle)",
         "جميع الصلاحيات الإدارية"
