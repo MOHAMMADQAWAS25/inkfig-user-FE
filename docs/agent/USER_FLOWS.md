@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-20 - [INKFIG-PAGE-RECOVERY-1220](../collaboration/tasks/INKFIG-PAGE-RECOVERY-1220.md). A stale page import reloads the same URL once. With pending uploads, drafts, forms, offline status or blocked storage, recovery is manual.
+
 2026-12-20 - [INKFIG-CARD-MENU-1220](../collaboration/tasks/INKFIG-CARD-MENU-1220.md). Open another artist's work, open the options menu and choose Not interested. Undo restores the work.
 
 2026-12-19 - [INKFIG-UNLIMITED-ENTRIES-1219](../collaboration/tasks/INKFIG-UNLIMITED-ENTRIES-1219.md). An 11th or later work follows the same student, permission, college, block, deadline, email and review checks as the first. Resubmissions still require an eligible source.

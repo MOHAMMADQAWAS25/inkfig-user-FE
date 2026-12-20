@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-20 - [INKFIG-PAGE-RECOVERY-1220](../collaboration/tasks/INKFIG-PAGE-RECOVERY-1220.md). Page errors show localized reload and Home controls. Active uploads keep running outside the page boundary.
+
 2026-12-20 - [INKFIG-CARD-MENU-1220](../collaboration/tasks/INKFIG-CARD-MENU-1220.md). The home card footer contains the artist and like button. Save stays over the artwork.
 
 2026-12-19 - [INKFIG-UNLIMITED-ENTRIES-1219](../collaboration/tasks/INKFIG-UNLIMITED-ENTRIES-1219.md). Exhibition upload explains one work per request and no total cap in English and Arabic.

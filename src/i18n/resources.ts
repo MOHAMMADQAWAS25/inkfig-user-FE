@@ -1,6 +1,11 @@
 export type Language = "ar" | "en";
 
 const en = {
+  "pageFailure.title": "This page couldn’t load",
+  "pageFailure.retry": "Check your connection and reload the page. If it still won’t open, try again later.",
+  "pageFailure.upload": "Your upload is still open. Finish or dismiss it before reloading.",
+  "pageFailure.draft": "Reloading will discard your unsaved upload. You can go home instead.",
+  "pageFailure.reload": "Reload page",
   "participation.title": "Verify your participation",
   "participation.intro": "Confirm you still have access to your university email. You only need to do this once for this exhibition.",
   "participation.send": "Send verification code",
@@ -1110,6 +1115,11 @@ const en = {
 export type TranslationKey = keyof typeof en;
 
 const ar: Record<TranslationKey, string> = {
+  "pageFailure.title": "تعذّر تحميل الصفحة",
+  "pageFailure.retry": "تحقّق من اتصالك بالإنترنت وأعد تحميل الصفحة. إذا استمرت المشكلة، حاول لاحقًا.",
+  "pageFailure.upload": "لديك عملية رفع لم تكتمل. انتظر حتى تنتهي أو أغلقها قبل إعادة تحميل الصفحة.",
+  "pageFailure.draft": "ستفقد مسودة الرفع إذا أعدت تحميل الصفحة. يمكنك العودة إلى الرئيسية بدلًا من ذلك.",
+  "pageFailure.reload": "إعادة تحميل الصفحة",
   "participation.title": "تأكيد المشاركة",
   "participation.intro": "أكّد أن بإمكانك الوصول إلى بريدك الجامعي. يُطلب هذا الإجراء مرة واحدة لهذا المعرض.",
   "participation.send": "إرسال رمز التحقق",

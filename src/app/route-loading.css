@@ -16,3 +16,24 @@
 @media (prefers-reduced-motion: reduce) {
   .route-loading { animation: none; }
 }
+
+.page-failure {
+  display: grid;
+  place-items: center;
+  min-height: 70svh;
+  padding: 1rem;
+}
+.page-failure section {
+  max-width: 28rem;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  text-align: center;
+}
+.page-failure h1 { margin: 0; font-size: 1.5rem; }
+.page-failure p { margin: .75rem 0 1.5rem; line-height: 1.6; }
+.page-failure section > div { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+.page-failure .primary-button { padding: .5rem 1.25rem; }
+.page-failure a { display: inline-flex; align-items: center; padding: .5rem 1rem; min-height: 44px; color: var(--primary); }

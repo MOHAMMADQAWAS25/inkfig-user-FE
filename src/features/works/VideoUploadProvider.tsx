@@ -55,7 +55,12 @@ type Job = {
 };
 
 const localReview = import.meta.env.DEV && import.meta.env.MODE === "video-review";
-const VideoUploadContext = createContext<{ locked: boolean; start: (input: ArtworkUploadInput) => boolean; takePhotoDraft: (exhibitionId?: string, sourceId?: string) => PhotoDraft | undefined } | null>(null);
+const VideoUploadContext = createContext<{
+  locked: boolean;
+  hasPendingWork: () => boolean;
+  start: (input: ArtworkUploadInput) => boolean;
+  takePhotoDraft: (exhibitionId?: string, sourceId?: string) => PhotoDraft | undefined;
+} | null>(null);
 
 export function useVideoUpload() {
   return useContext(VideoUploadContext);
@@ -324,7 +329,10 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const locked = Boolean(toast && (toast.phase === "error" ? toast.recovery === "retry" : toast.phase !== "success"));
-  const context = useMemo(() => ({ locked, start, takePhotoDraft }), [locked, ownerId, t]);
+  const context = useMemo(() => ({
+    locked, start, takePhotoDraft,
+    hasPendingWork: () => Boolean(current.current || photoDraft.current || recoveryDraft.current),
+  }), [locked, ownerId, t]);
   const recovery = toast?.recovery;
   const recoveryLabel = { retry: "feed.retry", photo: "works.chooseAnotherFile", exhibition: "exhibitions.backToExhibition", login: "auth.signIn" } as const;
   const labels = toast?.photo ? photoLabels : phaseLabel;

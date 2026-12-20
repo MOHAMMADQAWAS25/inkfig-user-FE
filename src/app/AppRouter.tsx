@@ -1,5 +1,6 @@
 import "./route-loading.css";
 import { lazy, Suspense } from "react";
+import { PageBoundary } from "./PageBoundary";
 import { usePageScroll } from "./usePageScroll";
 import { useMobileViewport } from "../lib/useMobileViewport";
 import { mobileArtworkBackground } from "../features/works/artworkNavigation";
@@ -43,7 +44,8 @@ export function AppRouter() {
   const pageKey = authForm ? `auth-form:${authForm}` : pagePath;
   usePageScroll(background);
   return (
-    <><PageMetadata />{/^\/(?:en|ar)(?:\/?$|\/(?:profile|artwork|exhibition)(?:\/|$))/.test(location.pathname) && <ArtworkVisibilityRefresh />}<RouteActivity.Provider value={!background}><div key={pageKey} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}><Suspense fallback={<RouteLoading />}><Routes location={background?.location ?? location}>
+    <><PageMetadata />{/^\/(?:en|ar)(?:\/?$|\/(?:profile|artwork|exhibition)(?:\/|$))/.test(location.pathname) && <ArtworkVisibilityRefresh />}<RouteActivity.Provider value={!background}><div key={pageKey} className={`site-content${background ? " mobile-route-background" : ""}`} inert={background ? true : undefined} aria-hidden={background ? true : undefined}>
+    <PageBoundary><Suspense fallback={<RouteLoading />}><Routes location={background?.location ?? location}>
       <Route path="/:language" element={<HomePage />} />
       <Route path="/:language/artwork/:workId" element={<ArtworkPage />} />
       <Route path="/:language/login" element={<LoginPage />} />
@@ -67,6 +69,11 @@ export function AppRouter() {
       <Route path="/:language/admin/artwork-categories" element={<AdminWorkTypesPage />} />
       <Route path="/:language/admin/reports" element={<AdminReportsPage />} />
       <Route path="*" element={<Navigate replace to="/en" />} />
-    </Routes></Suspense></div></RouteActivity.Provider>{background && <div className="site-content mobile-artwork-foreground"><Suspense fallback={<RouteLoading />}><Routes><Route path="/:language/artwork/:workId" element={<ArtworkPage />} /></Routes></Suspense></div>}<SiteFooter/></>
+    </Routes></Suspense></PageBoundary></div></RouteActivity.Provider>
+    {background && <div className="site-content mobile-artwork-foreground">
+      <PageBoundary key={location.pathname}><Suspense fallback={<RouteLoading />}>
+        <Routes><Route path="/:language/artwork/:workId" element={<ArtworkPage />} /></Routes>
+      </Suspense></PageBoundary>
+    </div>}<SiteFooter/></>
   );
 }
