@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). Roles & Permissions shows Delete role for custom roles only. Confirmation names the role and account count. History displays deleted names.
+
 2026-12-20 - [INKFIG-PAGE-RECOVERY-1220](../collaboration/tasks/INKFIG-PAGE-RECOVERY-1220.md). Page errors show localized reload and Home controls. Active uploads keep running outside the page boundary.
 
 2026-12-20 - [INKFIG-CARD-MENU-1220](../collaboration/tasks/INKFIG-CARD-MENU-1220.md). The home card footer contains the artist and like button. Save stays over the artwork.

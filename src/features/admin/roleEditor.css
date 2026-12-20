@@ -96,3 +96,16 @@
 .rolehistory .removed{color:var(--danger)}
 .roles-preview .role-error,.role-dialog .role-error{color:var(--danger);margin-block:10px}
 @media(max-width:720px){.roles-preview .administration-tabs{flex-wrap:wrap}.roles-preview .administration-tabs a{font-size:13px}.roles-preview .administration-header h1{margin-bottom:12px}.roles-preview .rolelist .rolehead{padding:0 2px 10px}.roles-preview .tools .searchbar{min-width:110px}.roles-preview .tools .filters{order:3}.roles-preview .tools .tiny{font-size:0;gap:0;padding-inline:12px}}
+
+.roles-preview button.role-delete {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+}
+.roles-preview button.role-delete:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  border-color: var(--danger);
+}
+dialog.role-dialog .delete-impact {display:grid;gap:10px;overflow-wrap:anywhere;line-height:1.55}
+dialog.role-dialog button.confirm-role-delete {background:#a33530;border-color:#a33530;color:white;font-weight:700}
+dialog.role-dialog button.confirm-role-delete:hover:not(:disabled) {background:#882723;border-color:#882723}
+dialog.role-dialog button:disabled {opacity:.55;cursor:default}

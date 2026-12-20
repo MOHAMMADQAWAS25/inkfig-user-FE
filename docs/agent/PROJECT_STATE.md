@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). System Administrator may delete generated custom roles, automatically returning affected accounts to User.
+
 2026-12-20 - [INKFIG-PAGE-RECOVERY-1220](../collaboration/tasks/INKFIG-PAGE-RECOVERY-1220.md). Recover missing route scripts once per tab in five minutes and offer bilingual fallback navigation.
 
 2026-12-20 - [INKFIG-CARD-MENU-1220](../collaboration/tasks/INKFIG-CARD-MENU-1220.md). Keep Not interested in work details only.

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
-import { ChevronRight, Crown, Eye, Flag, History, Image, LockKeyhole, Plus, Search, Shapes, ShieldCheck, Trophy, UserRound, Users, X } from "lucide-react";
+import { ChevronRight, Crown, Eye, Flag, History, Image, LockKeyhole, Plus, Search, Shapes, ShieldCheck, Trash2, Trophy, UserRound, Users, X } from "lucide-react";
 import { ApiError, requestJson, userApiBaseUrl } from "../../api/httpClient";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useAuth } from "../auth/AuthContext";
 import { AppSidebar } from "../navigation/AppSidebar";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
 import { AdministrationTabs } from "./AdministrationTabs";
-import { groups, isRoleReadOnly, toggleGrant, type Catalog, type HistoryPage, type RoleRow } from "./roleCatalog";
+import { canDeleteRole, groups, isRoleReadOnly, toggleGrant, type Catalog, type HistoryPage, type RoleRow } from "./roleCatalog";
 import "./roleEditor.css";
 
 const base = "/admin/roles";
@@ -33,12 +33,12 @@ function RoleEditor({actor}:{actor:string}) {
   const client=useQueryClient();
   const catalog=useQuery({queryKey:["role-catalog",actor],retry:false,gcTime:0,
     queryFn:async({signal})=>(await requestJson<Catalog>(userApiBaseUrl,"GET",base,{signal})).data});
-  const [selected,select]=useState("supervisor");
+  const [selection,select]=useState("supervisor");
   const [draft,change]=useState<{original:RoleRow;grants:string[]}|null>(null);
   const [query,setQuery]=useState("");
   const [filter,setFilter]=useState(0);
   const [history,showHistory]=useState(false);
-  const [modal,open]=useState<"create"|"save"|"discard"|null>(null);
+  const [modal,open]=useState<"create"|"save"|"discard"|{deleting:RoleRow}|null>(null);
   const [nextRole,queueRole]=useState("");
   const [name,setName]=useState("");
   const [error,setError]=useState("");
@@ -55,7 +55,10 @@ function RoleEditor({actor}:{actor:string}) {
     return ()=>window.removeEventListener("beforeunload",warn);
   },[draft]);
   const data=catalog.data;
-  const role=draft?.original??data?.roles.find(r=>r.code===selected);
+  // Keep the role and member count shown at confirmation, even if the catalog refreshes.
+  const deleting=modal && typeof modal==="object"?modal.deleting:null;
+  const role=deleting??draft?.original??data?.roles.find(r=>r.code===selection)??data?.roles.find(r=>r.code==="user");
+  const selected=role?.code??selection;
   const shell=(node:React.ReactNode)=><main className="admin-page users-admin-page app-page-with-sidebar roles-preview"><AppSidebar/><section className="admin-shell"><AdministrationTabs/>{node}</section></main>;
   const retry=say("Reload","إعادة التحميل");
   if(!data||!role)return shell(catalog.isPending?<p role="status">{say("Loading roles…","جارٍ تحميل الأدوار…")}</p>:
@@ -84,11 +87,20 @@ function RoleEditor({actor}:{actor:string}) {
     change(same?null:{original:role,grants:next});
   }
   async function save(){
-    if(busy||!role||(modal!=="create"&&(!draft||readOnly)))return;
+    if(busy||!role||!modal)return;
+    if(deleting && (!canDeleteRole(deleting)||draft||error))return;
+    if(!deleting && modal!=="create" && (!draft||readOnly))return;
     setBusy(true);setError("");
     try{
       let code=role.code;
-      if(modal==="create"){
+      if(deleting){
+        await requestJson(userApiBaseUrl,"DELETE",base+"/"+deleting.code+"?affected="+deleting.members);
+        code="user";
+        client.setQueryData<Catalog>(["role-catalog",actor], old=>old && {
+          ...old, roles:old.roles.filter(r=>r.code!==deleting.code),
+        });
+        await client.invalidateQueries({queryKey:["admin-users"]});
+      }else if(modal==="create"){
         code=(await requestJson<{code:string}>(userApiBaseUrl,"POST",base,{body:{name:name.trim()}})).data.code;
       }else{
         await requestJson(userApiBaseUrl,"PUT",base+"/"+code+"/permissions",{body:{permissions:grants,expected:role.grants,affected:role.members}});
@@ -97,10 +109,14 @@ function RoleEditor({actor}:{actor:string}) {
         window.dispatchEvent(new Event("inkfig:access-changed"));
       }
       await Promise.all([catalog.refetch(),client.invalidateQueries({queryKey:["role-history"]}),client.invalidateQueries({queryKey:["admin-role-options"]})]);
-      showActionSuccess(modal==="create"?say("Role created with no permissions.","تم إنشاء الدور دون صلاحيات."):say("Role permissions updated.","تم تحديث صلاحيات الدور."));
+      showActionSuccess(deleting?say("Role deleted.","تم حذف الدور."):modal==="create"?say("Role created with no permissions.","تم إنشاء الدور دون صلاحيات."):say("Role permissions updated.","تم تحديث صلاحيات الدور."));
       choose(code);
     }catch(err){
       const status=err instanceof ApiError?err.status:0;
+      if(deleting && status===404){
+        setError(say("Role unavailable. Reload the list to check its current status.","الدور غير متاح. أعد تحميل القائمة للتحقق من حالته."));
+        return;
+      }
       setError(status===409?(modal==="create"?say("This role name is in use or the custom role limit was reached.","الاسم مستخدم أو تم بلوغ الحد الأقصى للأدوار."):say("Permissions or membership changed. Reload and review the role.","تغيرت الصلاحيات أو العضوية. أعد تحميل الدور وراجعه.")):
         status===422?say("Choose a unique name using 2–40 letters, numbers, spaces, hyphens or underscores.","اختر اسماً فريداً من حرفين إلى 40 حرفاً باستخدام الأحرف والأرقام والمسافات والشرطات."):
         status===403?say("This change is not permitted.","هذا التغيير غير مسموح."):say("Could not confirm the change. Reload to check the current role.","تعذر تأكيد التغيير. أعد التحميل للتحقق من الدور."));
@@ -108,6 +124,7 @@ function RoleEditor({actor}:{actor:string}) {
   }
   const historyTitle=say("History","السجل");
   const create=say("Create role","إنشاء دور");
+  const deleteLabel=say("Delete role","حذف الدور");
   const review=say("Review changes","مراجعة التغييرات");
   const discard=say("Discard","تجاهل");
   return shell(<div className="workbench">
@@ -129,6 +146,8 @@ function RoleEditor({actor}:{actor:string}) {
         <span className="counter"><bdi dir="ltr">{grants.length} / {data.permissions.length}</bdi> {say("granted","ممنوحة")}</span></div>
         <p className="minor">{readOnly?readOnlyLabel:say("Changes apply to everyone with this role.","تسري التغييرات على كل من يحمل هذا الدور.")}</p></div>
         <div className="cluster actions"><button className="tiny" aria-pressed={history} onClick={()=>showHistory(!history)}><History/>{history?say("Permissions","الصلاحيات"):historyTitle}</button>
+        {canDeleteRole(role)&&<button className="tiny role-delete" disabled={!!draft||busy}
+          onClick={()=>{setError("");open({deleting:role});}}><Trash2 aria-hidden="true"/>{deleteLabel}</button>}
         {!readOnly&&<button className="solid" disabled={!delta} onClick={()=>{setError("");open("save");}}>{review}{delta?" ("+delta+")":""}</button>}</div>
       </div>
       {history?<section className="rolepanel rolehistory"><h3>{say("All role changes","سجل تغييرات الأدوار")}</h3>
@@ -136,9 +155,9 @@ function RoleEditor({actor}:{actor:string}) {
         {log.isError&&<button onClick={()=>void log.refetch()}>{retry}</button>}
         {log.data?.pages[0].items.length===0&&<article>{say("No changes recorded yet.","لا توجد تغييرات مسجلة بعد.")}</article>}
         {log.data?.pages.flatMap(p=>p.items).map(row=><article key={row.id}>
-          <div className="rower"><strong><bdi>{row.actor??"—"}</bdi> · {row.action==="created"?say("Created","أنشأ"):row.action==="assigned"?say("Assigned","عيّن"):say("Updated","عدّل")} <bdi>{title(row.role_code)}</bdi></strong>
+          <div className="rower"><strong><bdi>{row.actor??"—"}</bdi> · {row.action==="deleted"?say("Deleted","حذف"):row.action==="created"?say("Created","أنشأ"):row.action==="assigned"?say("Assigned","عيّن"):say("Updated","عدّل")} <bdi>{row.role_name??title(row.role_code)}</bdi></strong>
           <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString(language)}</time></div>
-          {row.action==="assigned"?<div><bdi>{row.target}</bdi> · {row.previous_role&&title(row.previous_role)} → {title(row.role_code)}</div>:<div className="minor">{members(row.affected_users)}</div>}
+          {row.action==="assigned"?<div><bdi>{row.target}</bdi> · <bdi>{row.previous_role_name??(row.previous_role&&title(row.previous_role))}</bdi> → <bdi>{row.role_name??title(row.role_code)}</bdi></div>:<div className="minor">{members(row.affected_users)}{row.action==="deleted"&&row.affected_users>0&&" → "+title("user")}</div>}
           {row.added.map(c=><div key={c} className="add">+ {label(c)}</div>)}
           {row.removed.map(c=><div key={c} className="removed">− {label(c)}</div>)}
         </article>)}
@@ -163,9 +182,15 @@ function RoleEditor({actor}:{actor:string}) {
     </section>
     <dialog ref={dialog} className="role-dialog" aria-labelledby="role-action" onCancel={event=>{event.preventDefault();if(!busy)open(null);}}>
       <form onSubmit={e=>{e.preventDefault();if(modal==="discard")choose(nextRole);else void save();}}>
-        <div className="rower"><h2 id="role-action">{modal==="create"?create:modal==="discard"?say("Discard changes?","تجاهل التغييرات؟"):review}</h2>
+        <div className="rower"><h2 id="role-action">{deleting?say("Delete this role?","حذف هذا الدور؟"):modal==="create"?create:modal==="discard"?say("Discard changes?","تجاهل التغييرات؟"):review}</h2>
           <button type="button" className="dismiss" disabled={busy} aria-label={say("Close","إغلاق")} onClick={()=>open(null)}><X/></button></div>
-        {modal==="create"?<>
+        {deleting?<div className="delete-impact">
+          <strong><bdi dir="auto">{deleting.name}</bdi></strong>
+          <p>{deleting.members===0?say("No accounts have this role.","لا توجد حسابات بهذا الدور."):
+            say(`${members(deleting.members)} will move to the User role immediately. Their permissions will change. No accounts will be deleted.`,
+              `سيتم نقل الحسابات المرتبطة بهذا الدور (عددها ${deleting.members}) إلى دور مستخدم فوراً، وستتغير صلاحياتها. لن يُحذف أي حساب.`)}</p>
+          <p className="minor">{say("Deleting the role cannot be undone.","لا يمكن التراجع عن حذف الدور.")}</p>
+        </div>:modal==="create"?<>
           <label>{say("Role name","اسم الدور")}<input autoFocus required minLength={2} maxLength={40} placeholder={say("Exhibition reviewer","مراجع المعرض")} dir="auto" value={name} onChange={e=>setName(e.target.value)}/></label>
           <p className="minor">{say("The role starts with no permissions. Select what it can do after you create it.","سيبدأ الدور دون صلاحيات. حدد صلاحياته بعد إنشائه.")}</p>
         </>:modal==="discard"?<p>{say("Your edits to this role will be lost.","ستفقد التعديلات على هذا الدور.")}</p>:<>
@@ -174,9 +199,9 @@ function RoleEditor({actor}:{actor:string}) {
           <div className="group">{added.map(c=><div className="good" key={c}>+ {label(c)}</div>)}{removed.map(c=><div className="bad" key={c}>− {label(c)}</div>)}</div>
           <p className="minor">{say("This includes any required permission changes. Access updates immediately.","تشمل القائمة الصلاحيات المرتبطة. يتغير الوصول فور الحفظ.")}</p>
         </>}
-        {error&&<p className="role-error" role="alert">{error} {modal==="save"&&<button type="button" onClick={()=>{choose(selected);void catalog.refetch();}}>{retry}</button>}</p>}
+        {error&&<p className="role-error" role="alert">{error} {(deleting||modal==="save")&&<button type="button" onClick={()=>{choose(selected);void catalog.refetch();}}>{retry}</button>}</p>}
         <div className="cluster end"><button type="button" disabled={busy} onClick={()=>open(null)}>{say("Cancel","إلغاء")}</button>
-          <button className="solid" disabled={busy||!!(modal==="create"&&name.trim().length<2)}>{busy?"…":modal==="create"?create:modal==="discard"?discard:say("Save changes","حفظ التغييرات")}</button></div>
+          <button className={deleting?"confirm-role-delete":"solid"} disabled={busy||!!(deleting&&error)||!!(modal==="create"&&name.trim().length<2)}>{busy?"…":deleting?deleteLabel:modal==="create"?create:modal==="discard"?discard:say("Save changes","حفظ التغييرات")}</button></div>
       </form>
     </dialog>
   </div>);

@@ -200,14 +200,18 @@ export const groups = [
     ]
   }
 ] as const;
-export type RoleRow = {code:string;name:string;grants:string[];members:number;read_only?:boolean};
+export type RoleRow = {code:string;name:string;grants:string[];members:number;read_only?:boolean;deletable?:boolean};
+
+export function canDeleteRole(role: RoleRow) {
+  return role.deletable === true && /^custom_[0-9a-f]{32}$/.test(role.code) && !isRoleReadOnly(role);
+}
 
 export function isRoleReadOnly(role: Pick<RoleRow, "code" | "read_only">) {
   return role.code === "viewer" || role.read_only === true;
 }
 
 export type Catalog = {permissions:string[];dependencies:Record<string,string[]>;roles:RoleRow[]};
-export type Change = {id:number;role_code:string;actor:string|null;target:string|null;previous_role:string|null;action:string;added:string[];removed:string[];affected_users:number;created_at:string};
+export type Change = {id:number;role_name?:string|null;previous_role_name?:string|null;role_code:string;actor:string|null;target:string|null;previous_role:string|null;action:string;added:string[];removed:string[];affected_users:number;created_at:string};
 export type HistoryPage = {items:Change[];next_cursor:number|null};
 
 export function toggleGrant(current:string[],code:string,deps:Catalog["dependencies"]) {

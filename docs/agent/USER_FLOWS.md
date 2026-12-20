@@ -1,5 +1,7 @@
 # Frontend user flows
 
+2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). Deleting a custom role moves its members to User in one transaction. Cancel leaves the role intact. Review the count again after a conflict.
+
 2026-12-20 - [INKFIG-PAGE-RECOVERY-1220](../collaboration/tasks/INKFIG-PAGE-RECOVERY-1220.md). A stale page import reloads the same URL once. With pending uploads, drafts, forms, offline status or blocked storage, recovery is manual.
 
 2026-12-20 - [INKFIG-CARD-MENU-1220](../collaboration/tasks/INKFIG-CARD-MENU-1220.md). Open another artist's work, open the options menu and choose Not interested. Undo restores the work.
