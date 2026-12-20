@@ -1,3 +1,6 @@
+import { administrationPath } from "../features/admin/administrationAccess";
+import { useAuth } from "../features/auth/AuthContext";
+import { useI18n } from "../i18n/I18nProvider";
 import "./route-loading.css";
 import { lazy, Suspense } from "react";
 import { PageBoundary } from "./PageBoundary";
@@ -33,7 +36,13 @@ const ExhibitionsPage = lazy(() => import("../features/exhibitions/ExhibitionsPa
 const ExhibitionLeaderboardPage = lazy(() => import("../features/exhibitions/ExhibitionLeaderboardPage").then(module => ({ default: module.ExhibitionLeaderboardPage })));
 const MyExhibitionSubmissionsPage = lazy(() => import("../features/exhibitions/MyExhibitionSubmissionsPage").then(module => ({ default: module.MyExhibitionSubmissionsPage })));
 const ReviewExhibitionSubmissionsPage = lazy(() => import("../features/exhibitions/MyExhibitionSubmissionsPage").then(module => ({ default: module.ReviewExhibitionSubmissionsPage })));
-const AdminSuggestions = lazy(() => import("../features/admin/AdminSuggestions"));
+
+function AdministrationRedirect() {
+  const { session } = useAuth();
+  const { language } = useI18n();
+  const page = administrationPath(session);
+  return <Navigate replace to={page ? `/${language}/admin/${page}` : `/${language}`} />;
+}
 
 export function AppRouter() {
   const location = useLocation();
@@ -63,7 +72,7 @@ export function AppRouter() {
       <Route path="/:language/exhibition/:exhibitionId/review" element={<ReviewExhibitionSubmissionsPage />} />
       <Route path="/:language/notifications" element={<FeaturePlaceholderPage feature="notifications" />} />
       <Route path="/:language/settings" element={<SettingsPage />} />
-      <Route path="/:language/admin/suggestions" element={<AdminSuggestions />} />
+      <Route path="/:language/admin/suggestions" element={<AdministrationRedirect />} />
       <Route path="/:language/admin/roles" element={<RolesPage />} />
       <Route path="/:language/admin/users" element={<AdminUsersPage />} />
       <Route path="/:language/admin/artwork-categories" element={<AdminWorkTypesPage />} />

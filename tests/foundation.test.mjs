@@ -86,7 +86,11 @@ test("provides a permission-gated paginated administration report queue", () => 
 
 test("provides a permission-driven user management workspace", () => {
   assert.match(router, /\/:language\/admin\/users/);
-  assert.match(appSidebar, /hasPermission\(session\.permissions,\s*"users\.read"\)/);
+  const access = readFileSync(new URL("../src/features/admin/administrationAccess.ts", import.meta.url), "utf8");
+  assert.match(appSidebar, /administrationPath\(session\)/);
+  assert.match(access, /hasPermission\(session\.permissions,\s*"users\.read"\)/);
+  assert.match(router, /admin\/suggestions" element=\{<AdministrationRedirect/);
+  assert.doesNotMatch(router, /AdminSuggestions/);
   assert.match(appSidebar, /nav\.administration/);
   assert.match(adminUsersPage, /users\.role\.manage/);
   assert.match(adminUsersPage, /users\.status\.manage/);

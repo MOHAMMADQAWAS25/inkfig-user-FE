@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-20 - [INKFIG-ADMIN-NAV-1220](../collaboration/tasks/INKFIG-ADMIN-NAV-1220.md). Web navigation change only. API access and ordinary search stay unchanged.
+
 2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). DELETE /api/v1/admin/roles/{code}?affected=N uses the System Administrator gate. Catalog returns deletable and history resolves deleted role names.
 
 2026-12-19 - [INKFIG-UNLIMITED-ENTRIES-1219](../collaboration/tasks/INKFIG-UNLIMITED-ENTRIES-1219.md). Existing eligible listing, identity status, send and verify calls and upload endpoints no longer exclude students based on entry count. Pagination is unchanged.

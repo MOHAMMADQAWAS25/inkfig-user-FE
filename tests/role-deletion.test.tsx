@@ -68,3 +68,18 @@ it("requires a fresh review on a concurrent change",async()=>{
   expect(dialog.getByRole("button",{name:"Delete role"}).hasAttribute("disabled")).toBe(true);
   expect(success).not.toHaveBeenCalled();
 });
+
+it("excludes the hidden grant from switches and counters but preserves it on save",async()=>{
+  const grants=["suggestions.manage"];
+  request.mockResolvedValue({data:{roles:[{...roles[0],grants}],permissions:[...grants,"works.upload"],dependencies:{}}});
+  render(<QueryClientProvider client={new QueryClient()}><RolesPage/></QueryClientProvider>);
+  const toggle=await screen.findByRole("switch");
+  expect(screen.queryByText("Manage shared search suggestions")).toBeNull();
+  expect(screen.getAllByText("0 / 1")).toHaveLength(2);
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button",{name:"Review changes"}));
+  fireEvent.click(screen.getByRole("button",{name:"Save changes"}));
+  expect(request.mock.calls.find(([,method])=>method==="PUT")?.[3].body).toEqual({
+    expected:grants,permissions:[...grants,"works.upload"],affected:2,
+  });
+});

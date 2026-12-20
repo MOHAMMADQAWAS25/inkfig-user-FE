@@ -1,5 +1,7 @@
 # Frontend domain vocabulary
 
+2026-12-20 - [INKFIG-ADMIN-NAV-1220](../collaboration/tasks/INKFIG-ADMIN-NAV-1220.md). Preserve the complete role grant set on save. Count visible switches separately.
+
 2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). User migration 20261220_038_custom_role_deletion.sql adds a named deletion event. Retain per-account assignment history. Built-in roles are protected.
 
 2026-12-19 - [INKFIG-UNLIMITED-ENTRIES-1219](../collaboration/tasks/INKFIG-UNLIMITED-ENTRIES-1219.md). Main migration 068 replaces inkfig_internal.submission_denial and preserves access restrictions. Existing works and proofs are unchanged.

@@ -1,3 +1,5 @@
+import { AdministrationTabs } from "../src/features/admin/AdministrationTabs";
+import { administrationPath } from "../src/features/admin/administrationAccess";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -46,4 +48,23 @@ it("shows suggestions, sends a moderation action and links seeds to a tag", asyn
   fireEvent.click(add);
   await waitFor(() => expect(api).toHaveBeenCalledWith("api","POST","/works/suggestions/manage",
     {body:{phrase:"Night sky",action:"seed",tag_key:"moon"}}));
+});
+
+it.each(["en","ar"])("keeps management out of the %s administration tabs even with the grant",language=>{
+  session.role="system_administrator";
+  session.permissions=["users.read","work_types.edit","suggestions.manage"];
+  render(<MemoryRouter initialEntries={["/"+language+"/admin/users"]}>
+    <I18nProvider><AdministrationTabs /></I18nProvider>
+  </MemoryRouter>);
+  expect(screen.getAllByRole("link").map(link=>link.getAttribute("href"))).toEqual(
+    ["users","artwork-categories","roles"].map(page=>"/"+language+"/admin/"+page));
+  expect(requestJson).not.toHaveBeenCalled();
+});
+it("only navigates to an available administration section",()=>{
+  const permissions=["suggestions.manage"];
+  expect(administrationPath(null)).toBeNull();
+  expect(administrationPath({role:"admin",permissions})).toBeNull();
+  expect(administrationPath({role:"system_administrator",permissions})).toBe("roles");
+  expect(administrationPath({role:"admin",permissions:[...permissions,"work_types.edit"]})).toBe("artwork-categories");
+  expect(administrationPath({role:"admin",permissions:[...permissions,"users.read"]})).toBe("users");
 });

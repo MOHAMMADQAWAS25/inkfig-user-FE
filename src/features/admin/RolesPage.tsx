@@ -74,9 +74,14 @@ function RoleEditor({actor}:{actor:string}) {
   const delta=added.length+removed.length;
   const members=(n:number)=>say(n===1?"1 account":n+" accounts",n+" حساب");
   const needle=query.toLowerCase().trim();
-  const permissions=groups.map(group=>({...group,rows:group.items.filter(([code,en,ar])=>
-    data.permissions.includes(code) && (!filter||grants.includes(code)===(filter===1)) &&
-    [code,en,ar,...group.title].some(text=>text.toLowerCase().includes(needle)))})).filter(group=>group.rows.length);
+  // Preserve the full grants in updates, dependency confirmations and audit history.
+  const visibleCodes=data.permissions.filter(code=>code!=="suggestions.manage");
+  const permissions=groups.map(group=>{
+    const items=group.items.filter(([code])=>visibleCodes.includes(code));
+    return {...group,items,rows:items.filter(([code,en,ar])=>
+    (!filter||grants.includes(code)===(filter===1)) &&
+    [code,en,ar,...group.title].some(text=>text.toLowerCase().includes(needle)))};
+  }).filter(group=>group.rows.length);
   const choose=(code:string)=>{
     change(null);select(code);setFilter(0);setQuery("");showHistory(false);setError("");open(null);
   };
@@ -143,7 +148,7 @@ function RoleEditor({actor}:{actor:string}) {
     </aside>
     <section className="roleeditor">
       <div className="summary rower"><div><div className="cluster"><h2 dir="auto">{title(selected)}</h2>
-        <span className="counter"><bdi dir="ltr">{grants.length} / {data.permissions.length}</bdi> {say("granted","ممنوحة")}</span></div>
+        <span className="counter"><bdi dir="ltr">{visibleCodes.filter(c=>grants.includes(c)).length} / {visibleCodes.length}</bdi> {say("granted","ممنوحة")}</span></div>
         <p className="minor">{readOnly?readOnlyLabel:say("Changes apply to everyone with this role.","تسري التغييرات على كل من يحمل هذا الدور.")}</p></div>
         <div className="cluster actions"><button className="tiny" aria-pressed={history} onClick={()=>showHistory(!history)}><History/>{history?say("Permissions","الصلاحيات"):historyTitle}</button>
         {canDeleteRole(role)&&<button className="tiny role-delete" disabled={!!draft||busy}

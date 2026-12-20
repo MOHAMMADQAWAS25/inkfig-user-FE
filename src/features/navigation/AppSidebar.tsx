@@ -10,6 +10,7 @@ import { usePageScrollLock } from "../layout/usePageScrollLock";
 import inkfigLogo from "../../assets/inkfig-logo.svg";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hasPermission } from "../../lib/permissions";
+import { administrationPath } from "../admin/administrationAccess";
 import { useAuth } from "../auth/AuthContext";
 import { notificationTarget } from "../notifications/notificationApi";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
@@ -72,10 +73,7 @@ export const AppSidebar = memo(function AppSidebar() {
       { to: `/${language}/upload`, label: t("nav.upload"), icon: Plus, className: "mobile-nav-upload", onClick: session ? undefined : guestLink("upload") },
     ] : []),
   ];
-  const adminPath = session && (hasPermission(session.permissions, "users.read") ? "users"
-    : session.permissions.some(code => code.startsWith("work_types.") || code === "work_type_groups.manage") ? "artwork-categories"
-    : session.permissions.includes("suggestions.manage") ? "suggestions"
-    : session.role === "system_administrator" ? "roles" : null);
+  const adminPath = administrationPath(session);
   const showUserManagement = Boolean(adminPath);
   const showReportAdministration=Boolean(session&&hasPermission(session.permissions,"reports.manage"));
   const normalizedQuery=accountQuery.trim();

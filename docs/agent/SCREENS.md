@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-20 - [INKFIG-ADMIN-NAV-1220](../collaboration/tasks/INKFIG-ADMIN-NAV-1220.md). Administration tabs and editable permission counters reflect the available web tools.
+
 2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). Roles & Permissions shows Delete role for custom roles only. Confirmation names the role and account count. History displays deleted names.
 
 2026-12-20 - [INKFIG-PAGE-RECOVERY-1220](../collaboration/tasks/INKFIG-PAGE-RECOVERY-1220.md). Page errors show localized reload and Home controls. Active uploads keep running outside the page boundary.
