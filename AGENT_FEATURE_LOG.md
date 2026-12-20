@@ -24360,3 +24360,29 @@ Direct API and worker release, EC2 refresh, then Cloudflare frontend. No new inf
 Isolated checkout from main. Skip duplicate deployment on push.
 ### Notes
 Only the prepared source is submitted from the web form. Normal derived previews and watermarks remain. Previously failed uploads need a new selection.
+
+## INKFIG-MOBILE-AUTH-BG-1220 follow-up
+### Request
+Keep the password-reset background still and remove signup tiling in both themes.
+### Changes
+Use a fixed cover layer with stable viewport height.
+### Repositories
+inkfig-user-FE.
+### Files
+src/styles.css and task handoff.
+### API
+No changes.
+### Database
+No migration required.
+### Permissions and scope
+Mobile authentication background only.
+### Frontend
+Reuse both watercolor assets. Existing document scrolling and scrollbar rules remain intact.
+### Verification
+Chrome checked the fixed, no-repeat cover layer before and after scrolling on four routes in both themes.
+### Deployment
+Standard main workflow.
+### Git
+Direct main push.
+### Notes
+Physical phone scrolling is not covered by the desktop Chrome viewport check.
