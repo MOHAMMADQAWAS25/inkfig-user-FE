@@ -3379,7 +3379,8 @@ html:has(.auth-signup), body:has(.auth-signup) { overflow: hidden; overscroll-be
 @media (max-width: 720px) {
   html:has(.auth-photo-background) { --phone-auth-background: url('./assets/auth-watercolor-light.jpg'); background-image: var(--phone-auth-background); background-position: center; background-size: auto 100lvh; background-attachment: fixed; }
   html[data-theme='dark']:has(.auth-photo-background) { --phone-auth-background: url('./assets/auth-watercolor-dark.jpg'); }
-  body:has(.auth-photo-background), .auth-photo-background.auth-signup, .auth-photo-background.auth-signin, .auth-photo-background.auth-recovery { background: transparent; }
+  body:has(.auth-photo-background),
+  :root .auth-photo-background:is(.auth-signup, .auth-signin, .auth-recovery) { background: transparent; }
   .auth-photo-background::before, .auth-photo-background::after { content: none; }
 }
 

@@ -24308,3 +24308,29 @@ Cloudflare cc345dd8-2b0a-43e5-8e45-9d62bd0fc5f7, index-CHmG5b-W.js. For this dep
 Independent checkout from 1f3ed54. Skip the duplicate CI deployment after direct release.
 ### Notes
 A tab that already crashed before this release needs a refresh. No change to API 409 handling. The page reload guard stores a timestamp in sessionStorage, with a five-minute cooldown. Reloads never run for ordinary API errors.
+
+## INKFIG-MOBILE-AUTH-BG-1220
+### Request
+Restore the fixed dark watercolor on phone authentication pages and push to main.
+### Changes
+Make the mobile transparency rule win over the opaque dark fallback.
+### Repositories
+inkfig-user-FE.
+### Files
+src/styles.css and task handoff.
+### API
+No changes.
+### Database
+No migration required.
+### Permissions and scope
+Mobile authentication backgrounds only.
+### Frontend
+Existing images, scrollbars and overscroll rules are preserved.
+### Verification
+Chrome checked all four auth routes at phone width in both themes and the desktop dark image layer.
+### Deployment
+Normal main workflow.
+### Git
+Focused direct-main push.
+### Notes
+Physical phone verification is separate from Chrome viewport checks.
