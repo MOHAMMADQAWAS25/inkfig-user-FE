@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-20 - [INKFIG-CARD-MENU-1220](../collaboration/tasks/INKFIG-CARD-MENU-1220.md). The home card footer contains the artist and like button. Save stays over the artwork.
+
 2026-12-19 - [INKFIG-UNLIMITED-ENTRIES-1219](../collaboration/tasks/INKFIG-UNLIMITED-ENTRIES-1219.md). Exhibition upload explains one work per request and no total cap in English and Arabic.
 
 2026-12-19 - [INKFIG-PARTICIPATION-OTP-1219](../collaboration/tasks/INKFIG-PARTICIPATION-OTP-1219.md). On exhibition upload URLs, wait for the private status response before rendering the form. Show eligible students a masked email and code prompt, or show the reason for denial without the prompt.

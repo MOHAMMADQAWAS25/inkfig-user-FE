@@ -17,6 +17,7 @@ import { UploadWorkPage } from "../src/features/works/UploadWorkPage";
 import { WorkImageDimensionsError } from "../src/features/works/workImageDimensions";
 import { HomePage } from "../src/features/home/HomePage";
 import { usePageScroll } from "../src/app/usePageScroll";
+import { FeedbackProvider } from "../src/features/feed/FeedFeedback";
 import { PostCard } from "../src/features/feed/PostCard";
 import { ArtworkDetailModal } from "../src/features/home/ArtworkDetailModal";
 import type { Work } from "../src/features/works/worksApi";
@@ -40,7 +41,7 @@ vi.mock("../src/features/notifications/notificationApi",()=>({getNotifications:v
 vi.mock("../src/features/profile/profileApi",()=>({getPublicProfile:vi.fn().mockResolvedValue({avatar_url:null}),searchProfiles:vi.fn().mockResolvedValue([]),searchProfilesPage:vi.fn().mockResolvedValue({items:[],next_cursor:null})}));
 vi.mock("../src/features/works/worksApi",async importOriginal=>({...await importOriginal<typeof import("../src/features/works/worksApi")>(),getWorkTypes:vi.fn(),getFeedWorkTypes:vi.fn(),getWork:vi.fn(),uploadWork:vi.fn(),publishUploadedWork:vi.fn(),setWorkLike:vi.fn(),setWorkSave:vi.fn(),deleteWorkAsModerator:vi.fn(),isValidWorkUrl:()=>true,validateWorkFile:(file:File)=>file.type.startsWith("image/")?null:"unsupported"}));
 vi.mock(import("../src/features/feed/useInfiniteFeed"), async original => ({...await original(), useInfiniteFeed: vi.fn()}));
-vi.mock("../src/features/feed/Feed",()=>({Feed:()=>null}));
+vi.mock("../src/features/feed/Feed",()=>({Feed:({items,renderItem}:React.ComponentProps<typeof import("../src/features/feed/Feed").Feed>)=>items.length ? renderItem(items[0],200,false,false) : null}));
 vi.mock("../src/features/exhibitions/exhibitionApi",()=>({listExhibitions:vi.fn().mockResolvedValue({items:[],next_cursor:null}),getEligibleExhibitions:vi.fn().mockResolvedValue({items:[{name:"Spring exhibition"}],next_cursor:null})}));
 vi.mock("../src/features/feed/LazyImage",()=>({LazyImage:()=> <img alt="Artwork"/>}));
 vi.mock("../src/i18n/LanguageToggle",()=>({LanguageToggle:()=>null}));
@@ -365,6 +366,20 @@ describe("home and panel interactions",()=>{
     expect(creator.textContent).toBe("Ahmad");
     fireEvent.error(creator.querySelector("img")!);
     expect(creator.querySelector(".feed-creator-initial")?.textContent).toBe("A");
+  });
+  it("shows just the artist and like control in a signed-in home feed footer", async () => {
+    const work = {work_id:"work", title:"Art", artist_name:"Ahmad", owner_user_id:"ahmad", type_name_en:"Digital art", mime_type:"image/png", image_url:"/art.png", like_count:2} as FeedWork;
+    vi.mocked(useInfiniteFeed).mockReturnValue({ items:[work], setItems:vi.fn(), cacheKey:"home", loading:false, loadingMore:false, error:null, hasNextPage:false, loadMore:vi.fn(), retry:vi.fn() } as ReturnType<typeof useInfiniteFeed>);
+    const { container } = render(
+      <MemoryRouter initialEntries={["/en"]}>
+        <FeedbackProvider viewer="viewer"><HomePage /></FeedbackProvider>
+      </MemoryRouter>, {wrapper: GalleryQueryProvider},
+    );
+    const like = await screen.findByRole("button", {name:"2 likes"});
+    const footer = like.closest(".feed-card-footer")!;
+    expect(footer.querySelector(".feed-creator")?.textContent).toContain("Ahmad");
+    expect(footer.querySelectorAll("button")).toHaveLength(1);
+    expect(container.querySelector(".artwork-pin-save")).toBeTruthy();
   });
   it.each([0,1,2])("uses the correct visible like count (%s) and never opens the artwork on a footer like",count=>{
     const onOpen=vi.fn(),onLike=vi.fn();

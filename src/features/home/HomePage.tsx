@@ -124,7 +124,7 @@ export function HomePage() {
       setWorks(current=>current.map(item=>item.work_id===work.work_id?{...item,saved_by_me:work.saved_by_me}:item));
     }finally{interactionRequests.current.delete(key);}
   }, [session, setWorks, t, recordEngagement]);
-  const renderCard = useCallback((work:FeedWork,width:number,priority:boolean,deferMedia:boolean)=><PostCard feedback={!search && !artistId} deferMedia={deferMedia} work={work} width={width} priority={priority} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave, search, artistId]);
+  const renderCard = useCallback((work:FeedWork,width:number,priority:boolean,deferMedia:boolean)=><PostCard deferMedia={deferMedia} work={work} width={width} priority={priority} onOpen={openWork} onLike={toggleLike} onSave={toggleSave}/>, [openWork, toggleLike, toggleSave]);
 
   return (
     <main className="gallery-home">

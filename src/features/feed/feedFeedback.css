@@ -1,29 +1,12 @@
-.feed-card-footer:has(.feed-options) { gap: 2px; }
-.feed-card-footer:has(.feed-options) .feed-card-like { margin-inline-start: auto; padding-inline: 4px; }
-.feed-card-footer .feed-options {
-  display: grid; place-items: center; background: transparent; color: var(--text);
-  border: none; border-radius: 50%; padding: 0; flex: 0 0 32px; min-height: 38px; cursor: pointer;
-}
-.feed-card-footer .feed-options:is(:hover,:focus-visible,[aria-expanded=true]) {
-  background: var(--surface); color: var(--primary);
-}
-.feed-hide-action, .feed-undo {
+.feed-undo {
   position: fixed; z-index: 10010; background: var(--surface); border: 1px solid var(--border);
   border-radius: 14px; color: var(--text); box-shadow: 0 6px 25px #0003;
   display: flex; align-items: center; justify-content: center; gap: 10px;
   font: inherit; font-size: .9rem; padding: 8px 14px;
-}
-.feed-hide-action { width: min(184px, calc(100vw - 16px)); min-height: 48px; cursor: pointer; }
-.feed-hide-action:is(:hover,:focus-visible) { border-color: var(--primary); color: var(--primary); }
-.feed-undo {
   left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom));
   width: max-content; max-width: calc(100% - 24px);
 }
 .feed-undo button {
   font: inherit; font-weight: bold; background: transparent; border: none; color: var(--primary);
   cursor: pointer; padding: 8px; text-decoration: underline;
-}
-@media (max-width: 420px) {
-  .feed-card-footer:has(.feed-options) .feed-card-like { gap: 2px; padding-inline: 1px; max-width: 34%; }
-  .feed-card-footer:has(.feed-options) .feed-creator { gap: 4px; }
 }

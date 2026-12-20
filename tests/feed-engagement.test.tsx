@@ -2,7 +2,9 @@ import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { EngagementTracker, PlayedRanges } from "../src/features/feed/engagement";
-import { FeedbackMenu, FeedbackProvider, useHiddenWorks } from "../src/features/feed/FeedFeedback";
+import { FeedbackProvider, useFeedFeedback, useHiddenWorks } from "../src/features/feed/FeedFeedback";
+
+import { OpenedArtworkOwnerMenu } from "../src/features/works/OpenedArtworkOwnerActions";
 
 vi.mock("../src/i18n/I18nProvider", () => ({ useI18n: () => ({ t: (k: string) => k }) }));
 let notify: (entries: unknown[]) => void;
@@ -90,18 +92,21 @@ it("only measures active photo time and discards a pending queue on sign out", (
   expect(send).toHaveBeenCalledTimes(1);
 });
 
-it("hides only on successful feedback and allows undo", async () => {
-  function Card() {
+it("hides a work from the details menu after successful feedback and allows undo", async () => {
+  function Details() {
+    const hide = useFeedFeedback();
     const hidden = useHiddenWorks();
-    return hidden.has("work") ? null : <FeedbackMenu id="work"/>;
+    return hidden.has("work") ? null : (
+      <OpenedArtworkOwnerMenu t={key => key} onHide={hide ? () => hide("work") : undefined} />
+    );
   }
-  render(<FeedbackProvider viewer="me"><Card/></FeedbackProvider>);
-  fireEvent.click(screen.getByRole("button", { name: "feed.feedbackMenu" }));
+  render(<FeedbackProvider viewer="me"><Details/></FeedbackProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "works.managePost" }));
   fireEvent.click(screen.getByRole("button", { name: "feed.notInterested" }));
   const undo = await screen.findByRole("button", { name: "feed.undoHide" });
-  expect(screen.queryByRole("button", { name: "feed.feedbackMenu" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "works.managePost" })).toBeNull();
   fireEvent.click(undo);
-  await waitFor(() => expect(screen.getByRole("button", { name: "feed.feedbackMenu" })).toBeTruthy());
+  await waitFor(() => expect(screen.getByRole("button", { name: "works.managePost" })).toBeTruthy());
   expect(send.mock.calls.map(([, req]) => JSON.parse(req.body).hidden)).toEqual([true,false]);
 });
 

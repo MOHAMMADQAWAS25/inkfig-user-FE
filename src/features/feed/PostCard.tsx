@@ -1,5 +1,4 @@
 import { useCardView } from "./EngagementProvider";
-import { FeedbackMenu } from "./FeedFeedback";
 import { askGuest } from "../auth/GuestSignInDialog";
 import { WorkTypeLabel } from "../works/WorkTypeLabel";
 import { Bookmark, Heart } from "lucide-react";
@@ -15,8 +14,8 @@ import { memo, useState } from "react";
 import { artworkPath } from "../works/artworkNavigation";
 import { likeCountLabel } from "../../lib/likeCount";
 
-export const PostCard = memo(function PostCard({ feedback, work, width, priority, deferMedia = false, onOpen, onLike, onSave }: {
-  feedback?: boolean; work: FeedWork; width: number; priority: boolean; deferMedia?: boolean;
+export const PostCard = memo(function PostCard({ work, width, priority, deferMedia = false, onOpen, onLike, onSave }: {
+  work: FeedWork; width: number; priority: boolean; deferMedia?: boolean;
   onOpen: (work: FeedWork) => void; onLike: (work: FeedWork) => void; onSave: (work: FeedWork) => void;
 }) {
   const { session } = useAuth();
@@ -38,6 +37,5 @@ export const PostCard = memo(function PostCard({ feedback, work, width, priority
     {!deferMedia&&work.artist_avatar_url&&failedAvatar!==work.artist_avatar_url?<img src={work.artist_avatar_url} alt="" width={28} height={28} loading="lazy" decoding="async" onError={()=>setFailedAvatar(work.artist_avatar_url??null)}/>:<span dir="auto" className="feed-creator-initial" aria-hidden="true">{work.artist_name.trim().charAt(0).toLocaleUpperCase(language)||"I"}</span>}
     <span className="feed-creator-name" dir="auto">{work.artist_name}</span>
   </Link><button className={`feed-card-like${work.liked_by_me ? " liked" : ""}`} disabled={!!session && !hasPermission(session.permissions, "works.like")} aria-label={likeCountLabel(work.like_count,t)} aria-pressed={work.liked_by_me} type="button" onClick={() => session ? onLike(work) : askGuest("like")}><Heart aria-hidden="true" size={20} fill={work.liked_by_me ? "currentColor" : "none"}/><span>{work.like_count}</span></button>
-    {feedback && session && session.userId !== work.owner_user_id && <FeedbackMenu id={work.work_id} />}
   </div></div>;
 });

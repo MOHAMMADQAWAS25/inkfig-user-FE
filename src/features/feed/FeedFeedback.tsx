@@ -1,4 +1,3 @@
-import { EyeOff, MoreHorizontal } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { mainApiBaseUrl, requestJson } from "../../api/httpClient";
@@ -52,49 +51,4 @@ export function FeedbackProvider({ viewer, children }: { viewer?: string; childr
       <button type="button" onClick={() => void change(undo.id, false)}>{t("feed.undoHide")}</button>
     </div>, document.body)}
   </Hide.Provider>;
-}
-
-export function FeedbackMenu({ id }: { id: string }) {
-  const { t } = useI18n();
-  const hide = useFeedFeedback();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const action = useRef<HTMLButtonElement>(null);
-  const [position, setPosition] = useState<{ top: number; left: number }>();
-  useEffect(() => {
-    if (!position) return;
-    action.current?.focus({ preventScroll: true });
-    function close() { setPosition(undefined); }
-    function outside(e: Event) {
-      if (e.target instanceof Node && !action.current?.contains(e.target) && !trigger.current?.contains(e.target)) close();
-    }
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") { close(); trigger.current?.focus({ preventScroll: true }); }
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", escape);
-    window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", escape);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [position]);
-  if (!hide) return null;
-  return <>
-    <button ref={trigger} type="button" className="feed-options" aria-label={t("feed.feedbackMenu")}
-      title={t("feed.feedbackMenu")} aria-expanded={!!position} onClick={event => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        setPosition(position ? undefined : {
-          top: rect.bottom + 60 < window.innerHeight ? rect.bottom + 4 : rect.top - 54,
-          left: Math.max(8, Math.min(window.innerWidth - 192, rect.left + rect.width / 2 - 92)),
-        });
-      }}><MoreHorizontal size={18} aria-hidden="true"/></button>
-    {position && createPortal(<button type="button" ref={action} className="feed-hide-action" style={position}
-      onClick={() => { setPosition(undefined); hide(id); }}><EyeOff size={17} aria-hidden="true"/>
-      {t("feed.notInterested")}</button>, document.body)}
-  </>;
 }
