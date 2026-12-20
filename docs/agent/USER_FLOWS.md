@@ -143,3 +143,5 @@ explicit in PROJECT_STATE; never claim universal deployment correctness from a b
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) New and reused uploads check student eligibility again at admission. Backup addresses do not confer eligibility.
 
 2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Enter Arabic, English or mixed paragraphs in existing forms. Newline-separated paragraphs align independently. Canvas tour labels use their first letter to choose the base direction.
+
+2026-12-20 - [INKFIG-ARTWORK-SIZE-1220](../collaboration/tasks/INKFIG-ARTWORK-SIZE-1220.md) Ordinary posts, exhibition entries and replacements use the prepared image. Existing media reuse bypasses file selection.

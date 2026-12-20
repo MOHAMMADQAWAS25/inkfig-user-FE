@@ -112,3 +112,5 @@ Updated: 2026-11-15. Read current source before relying on historical UI descrip
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Derive account type from the existing primary address to avoid drift and classify current accounts without rewriting records. Teacher is a domain label, not a verified job title.
 
 2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Use dir="auto" on user-text leaves, unicode-bidi: plaintext for paragraphs, and bdi/FSI-PDI inside translated messages. Keep layout containers in interface direction and stored strings unchanged.
+
+2026-12-20 - [INKFIG-ARTWORK-SIZE-1220](../collaboration/tasks/INKFIG-ARTWORK-SIZE-1220.md) Resize before upload to avoid transmitting the oversized source. Enforce the pixel limit independently on the server.

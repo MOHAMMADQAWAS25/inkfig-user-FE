@@ -210,7 +210,7 @@ export function VideoUploadProvider({ children }: { children: ReactNode }) {
         if (!videoInput) {
           if (error instanceof WorkImageDimensionsError) {
             recovery = "photo";
-            message = t(error.issue === "too-small" ? "works.imageTooSmall" : "works.invalidImage");
+            message = t(error.issue === "too-small" ? "works.imageTooSmall" : error.issue === "too-large" ? "works.resizeFailed" : "works.invalidImage");
           } else if (error instanceof ApiError) {
             if (error.status === 401) recovery = "login";
             else if (job.input.exhibitionId && (error.status === 403 ||

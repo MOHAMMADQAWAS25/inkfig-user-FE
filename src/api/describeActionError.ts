@@ -15,6 +15,7 @@ export function isExhibitionDeletionBlocked(error: unknown): boolean {
 export function describeActionError(error: unknown, t: Translate, fallback: string): string {
   if (isExhibitionDeletionBlocked(error)) return t("errors.exhibitionDeletionBlocked");
   if (!(error instanceof ApiError)) return fallback;
+  if (error.message.startsWith("Artwork images must not exceed 25 megapixels")) return t("works.resizeFailed");
   if (error.message === "Verify your university email to participate in this exhibition.") return t("participation.changed");
   if (error.message === "Your college is not eligible to submit work to this exhibition.") return t("exhibitions.collegeMismatch");
   if (error.message === "Only student accounts can participate in exhibitions.") return t("exhibitions.studentsOnly");

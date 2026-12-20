@@ -316,3 +316,5 @@ Do not run manual migrations/deployments or production fixtures without explicit
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Exhibition submissions and resubmissions require a verified student address and existing participation grants.
 
 2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Mixed-language rendering is audited across user-content surfaces. Text follows its own paragraph direction while the interface follows its locale. Verified with full tests, build and Chrome fixtures.
+
+2026-12-20 - [INKFIG-ARTWORK-SIZE-1220](../collaboration/tasks/INKFIG-ARTWORK-SIZE-1220.md) Check image headers on file selection. Prepare oversized static images in a cancellable worker before preview and upload. Animate pending loaders unless reduced motion is requested.

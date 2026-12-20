@@ -39,12 +39,6 @@
 .video-upload-toast-progress { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
 .video-upload-toast-progress progress { min-width: 0; width: 100%; height: 7px; accent-color: var(--primary); }
 .video-upload-toast-progress span { font-size: .75rem; font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: no-preference) {
-  .video-upload-toast:is([data-phase="preparing"],[data-phase="compressing"],[data-phase="publishing"]) .video-upload-toast-icon svg {
-    animation: video-upload-spin 1s linear infinite;
-  }
-}
-@keyframes video-upload-spin { to { transform: rotate(360deg); } }
 @media (max-width: 720px) {
   .video-upload-toast-layer { inset-block-end: calc(76px + env(safe-area-inset-bottom)); }
 }

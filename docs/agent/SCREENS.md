@@ -186,3 +186,5 @@ label styling/translations and phone navigation visibility remain unchanged.
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Signup keeps the general university email hint. Settings shows the read-only account type. Exhibition entry and retry controls are limited to students. Keep historical submission access.
 
 2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Artwork, profile, search, notification, exhibition, submission, moderation and authoring text resolves Arabic/English direction independently. Shared selectors keep icons in their original UI positions.
+
+2026-12-20 - [INKFIG-ARTWORK-SIZE-1220](../collaboration/tasks/INKFIG-ARTWORK-SIZE-1220.md) The browser tries to fit static artwork to 25 MP and 10 MiB. Oversized animations require manual resizing. No video conversion change.

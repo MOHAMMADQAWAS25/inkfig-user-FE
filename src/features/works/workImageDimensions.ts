@@ -1,8 +1,10 @@
+import { MAX_ARTWORK_PIXELS } from "./artworkSize";
+
 export const MIN_WORK_IMAGE_WIDTH = 200;
 export const MIN_WORK_IMAGE_HEIGHT = 300;
 
 export class WorkImageDimensionsError extends Error {
-  constructor(public readonly issue: "too-small" | "invalid") {
+  constructor(public readonly issue: "too-small" | "invalid" | "too-large") {
     super(issue === "too-small"
       ? "Artwork images must be at least 200 pixels wide and 300 pixels tall."
       : "The image could not be read. Choose a valid image.");
@@ -32,6 +34,7 @@ export function validateWorkImageDimensions(file: File, signal?: AbortSignal): P
     signal?.addEventListener("abort", abort, { once: true });
     image.onload = () => {
       if (!image.naturalWidth || !image.naturalHeight) invalid();
+      else if (image.naturalWidth * image.naturalHeight > MAX_ARTWORK_PIXELS) finish(new WorkImageDimensionsError("too-large"));
       else finish(image.naturalWidth < MIN_WORK_IMAGE_WIDTH || image.naturalHeight < MIN_WORK_IMAGE_HEIGHT ? new WorkImageDimensionsError("too-small") : undefined);
     };
     image.onerror = invalid;

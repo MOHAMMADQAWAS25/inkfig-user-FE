@@ -122,3 +122,5 @@ Health/build/push success does not prove contracts are deployed or user flows wo
 2026-12-19 · [INKFIG-ACCOUNT-TYPE-1219](../collaboration/tasks/INKFIG-ACCOUNT-TYPE-1219.md) Signup, session, settings and managed user responses expose read-only account_type. Non-students get no eligible exhibitions and admission fails with 403.
 
 2026-12-19 - [INKFIG-BIDI-1219](../collaboration/tasks/INKFIG-BIDI-1219.md) Display-only bidi changes require no API contract changes. Isolation characters are applied to rendered confirmation messages, never saved to user records.
+
+2026-12-20 - [INKFIG-ARTWORK-SIZE-1220](../collaboration/tasks/INKFIG-ARTWORK-SIZE-1220.md) No schema change. Artwork above 25 MP produces a permanent 422 on publication or in job status.

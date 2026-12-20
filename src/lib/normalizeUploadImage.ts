@@ -14,6 +14,7 @@ export async function normalizeUploadImage(
   allowed: readonly string[],
   maxBytes: number,
   maxSide?: number,
+  resizeOversized?: () => Promise<File>,
 ): Promise<File> {
   if (allowed.includes(file.type)) return file;
   if (!file.size || !isConvertibleImage(file)) throw new ImageConversionError();
@@ -24,6 +25,7 @@ export async function normalizeUploadImage(
     image.src = url;
     await image.decode();
     const { naturalWidth: width, naturalHeight: height } = image;
+    if (resizeOversized && (width * height > 25_000_000 || file.size > maxBytes)) return resizeOversized();
     if (!width || !height || width * height > 25_000_000) throw new ImageConversionError();
     const scale = maxSide ? Math.min(1, maxSide / Math.max(width, height)) : 1;
     const canvas = document.createElement("canvas");

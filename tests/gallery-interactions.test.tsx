@@ -718,6 +718,7 @@ describe("upload preview and card reset",()=>{
     const { container } = renderBackgroundUpload("/en/upload");
     await screen.findByRole("checkbox", {name:"Digital art"});
     fireEvent.change(screen.getByLabelText("Artwork file"), {target:{files:[new File(["image"],"photo.png",{type:"image/png"})]}});
+    await waitFor(() => expect(container.querySelector(".work-file-name")).not.toBeNull());
     fireEvent.change(screen.getByRole("textbox", {name:translations.en["works.title"]}), {target:{value:"My photo"}});
     fireEvent.click(screen.getByRole("checkbox", {name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
@@ -744,6 +745,7 @@ describe("upload preview and card reset",()=>{
     expect(context.previousElementSibling?.classList.contains("upload-details")).toBe(true);
     expect(container.querySelector(".upload-media-panel")?.contains(context)).toBe(false);
     fireEvent.change(await screen.findByLabelText("Artwork file"),{target:{files:[new File(["image"],"art.png",{type:"image/png"})]}});
+    await waitFor(() => expect(container.querySelector(".work-file-name")).not.toBeNull());
     fireEvent.change(screen.getByRole("textbox",{name:translations.en["works.title"]}),{target:{value:"My painting"}});
     fireEvent.click(screen.getByRole("checkbox",{name:"Digital art"}));
     fireEvent.submit(container.querySelector("form")!);
@@ -766,6 +768,7 @@ describe("upload preview and card reset",()=>{
     if (route.includes("exhibition")) await screen.findByText("Spring exhibition");
     expect(screen.getByText(translations.en["works.minimumDimensions"])).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Artwork file"), { target:{ files:[new File(["small"], "small.png", { type:"image/png" })] } });
+    await waitFor(() => expect(container.querySelector(".work-file-name")).not.toBeNull());
     fireEvent.change(screen.getByRole("textbox", { name:translations.en["works.title"] }), { target:{ value:"Small artwork" } });
     fireEvent.click(screen.getByRole("checkbox", { name:"Digital art" }));
     fireEvent.submit(container.querySelector("form")!);
@@ -893,6 +896,7 @@ describe("upload preview and card reset",()=>{
     fireEvent.click(screen.getByRole("button",{name:translations.en["works.chooseFile"]}));expect(picker).toHaveBeenCalledTimes(1);
     fireEvent.change(input,{target:{files:[new File(["first"],"first.png",{type:"image/png"})]}});
     const change=await screen.findByRole("button",{name:"Change the file: first.png"});
+    await screen.findByRole("img",{name:"first.png"});
     fireEvent.click(change);expect(picker).toHaveBeenCalledTimes(2);
     fireEvent.change(input,{target:{files:[]}});expect(screen.getByRole("img",{name:"first.png"})).toBeTruthy();
     fireEvent.change(input,{target:{files:[new File(["second"],"second.png",{type:"image/png"})]}});
@@ -983,6 +987,7 @@ it.each(["video", "photo"].flatMap(media =>
     const file = media === "video" ? new File(["video"], "clip.mp4", {type:"video/mp4"}) :
       new File(["photo"], "photo.png", {type:"image/png"});
     fireEvent.change(screen.getByLabelText("Artwork file"), {target:{files:[file]}});
+    if (media === "photo") await waitFor(() => expect(container.querySelector(".work-file-name")).not.toBeNull());
     if(media === "video") {
       await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
       act(() => worker.onmessage?.(new MessageEvent("message", {data:{

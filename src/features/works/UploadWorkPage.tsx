@@ -1,3 +1,5 @@
+import { prepareArtwork, resizeArtwork } from "./prepareArtwork";
+import { OptimizationError } from "./artworkSize";
 import { ParticipationGate } from "../exhibitions/ParticipationGate";
 import { isStudent } from "../auth/universityEmail";
 import { LoadError } from "../layout/LoadError";
@@ -6,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMobileViewport } from "../../lib/useMobileViewport";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CloudUpload, FileText, Image, ImagePlus, Link2, Plus, Trash2, Type, Video, X } from "lucide-react";
+import { LoaderCircle, CloudUpload, FileText, Image, ImagePlus, Link2, Plus, Trash2, Type, Video, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/I18nProvider";
 import { getWorkTypes, refreshWorkTypes, validateWorkFile, MAX_WORK_FILE_SIZE, WORK_IMAGE_TYPES } from "./worksApi";
@@ -144,14 +146,19 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
  const fileInputRef=useRef<HTMLInputElement>(null);
  const imageSelection = useRef(0);
  const [convertingImage, setConvertingImage] = useState(false);
+ const [optimizing, setOptimizing] = useState(false);
+ const imageTask = useRef<AbortController | null>(null);
  const aviPreparation = useRef<AbortController | null>(null);
  const [convertingAvi, setConvertingAvi] = useState(false);
  useEffect(() => () => {
    imageSelection.current++;
+   imageTask.current?.abort();
    aviPreparation.current?.abort();
  }, []);
  async function chooseFile(selected: File) {
    const selection = ++imageSelection.current;
+   imageTask.current?.abort();
+   setOptimizing(false);
    setConvertingImage(false);
    aviPreparation.current?.abort();
    aviPreparation.current = null;
@@ -180,19 +187,33 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
      }
    }
    if (isMovSource(selected) || isMkvSource(selected) || selected.type.startsWith("video/") ||
-       WORK_IMAGE_TYPES.some(type => type === selected.type) || !isConvertibleImage(selected)) {
+       !isConvertibleImage(selected)) {
      return selectFile(selected);
    }
    setError("");
+   const task = new AbortController();
+   imageTask.current = task;
+   const optimizingStarted = () => { if (!task.signal.aborted) setOptimizing(true); };
    setConvertingImage(true);
    try {
-     const image = await normalizeUploadImage(selected, WORK_IMAGE_TYPES, MAX_WORK_FILE_SIZE);
+     const image = WORK_IMAGE_TYPES.some(type => type === selected.type)
+       ? await prepareArtwork(selected, MAX_WORK_FILE_SIZE, task.signal, optimizingStarted)
+       : await normalizeUploadImage(selected, WORK_IMAGE_TYPES, MAX_WORK_FILE_SIZE, undefined,
+           () => resizeArtwork(selected, MAX_WORK_FILE_SIZE, task.signal, optimizingStarted));
      return selection === imageSelection.current && selectFile(image);
-   } catch {
-     if (selection === imageSelection.current) setError(t("uploads.imageConversionFailed"));
+   } catch (cause) {
+     if (selection === imageSelection.current) {
+       setError(t(cause instanceof OptimizationError
+         ? cause.issue === "animated" ? "works.animationTooLarge" : "works.resizeFailed"
+         : "uploads.imageConversionFailed"));
+     }
      return false;
    } finally {
-     if (selection === imageSelection.current) setConvertingImage(false);
+     if (selection === imageSelection.current) {
+       setConvertingImage(false);
+       setOptimizing(false);
+       imageTask.current = null;
+     }
    }
  }
  const [previewFile,setPreviewFile]=useState<File|null>(null);
@@ -486,12 +507,13 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
            {(previewFile||(previous&&!needsReplacement))&&<span className="work-file-change">{t("works.changeFile")}</span>}
          </button>
          <input ref={fileInputRef} className="sr-only" tabIndex={-1} id="artwork-file" accept={IMAGE_PICKER_ACCEPT + ",video/mp4,video/webm,video/quicktime,video/x-matroska,video/matroska,video/x-msvideo,.mov,.mkv,.avi"} type="file" onChange={handleFileChange}/>
-         {file && previous && !needsReplacement && <button type="button" className="upload-cancel" onClick={()=>{setError("");setFile(null);setPreviewFile(null);if(fileInputRef.current)fileInputRef.current.value="";}}>{t("attempts.reuse")}</button>}
+         {file && previous && !needsReplacement && !convertingImage && <button type="button" className="upload-cancel" onClick={()=>{setError("");setFile(null);setPreviewFile(null);if(fileInputRef.current)fileInputRef.current.value="";}}>{t("attempts.reuse")}</button>}
          <ul className="work-file-requirements" id="upload-file-hint">
            <li><Image size={18} aria-hidden="true"/><span>{t("works.imageFormats")}</span></li>
            <li><Video size={18} aria-hidden="true"/><span>{t("works.videoFormats")}</span></li>
            <li><Image size={18} aria-hidden="true"/><span>{t("works.minimumDimensions")}</span></li>
          </ul>
+         {convertingImage && <small role="status"><LoaderCircle size={16} aria-hidden="true"/> {t(optimizing ? "works.optimizing" : "works.photoPreparing")}</small>}
          {convertingAvi&&<small role="status">{t("works.aviPreparing")}</small>}
          {isVideo&&preparing&&<small role="status">{t("works.backgroundPreparing")}</small>}
          {previewFile&&<small className="work-file-name"><bdi>{previewFile.name}</bdi> · {(previewFile.size/1024/1024).toFixed(1)} MB</small>}
