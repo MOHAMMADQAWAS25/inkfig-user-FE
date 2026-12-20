@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "inkfig-user-fe",
+  "build": { "command": "node scripts/check-production-apis.mjs" },
   "compatibility_date": "2025-09-29",
   "assets": {
     "directory": "./dist",

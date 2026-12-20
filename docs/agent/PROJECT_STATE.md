@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-20 - [INKFIG-API-RESTORE-1220](../collaboration/tasks/INKFIG-API-RESTORE-1220.md). Public API connectivity restored. Check production origins in generated JavaScript before upload.
+
 2026-12-20 - [INKFIG-ADMIN-NAV-1220](../collaboration/tasks/INKFIG-ADMIN-NAV-1220.md). The web administration menu now lists only active sections.
 
 2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). System Administrator may delete generated custom roles, automatically returning affected accounts to User.

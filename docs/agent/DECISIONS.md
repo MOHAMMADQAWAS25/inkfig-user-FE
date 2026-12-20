@@ -1,5 +1,7 @@
 # Frontend decisions
 
+2026-12-20 - [INKFIG-API-RESTORE-1220](../collaboration/tasks/INKFIG-API-RESTORE-1220.md). Wrangler checks compiled assets rather than trusting deployment environment variables.
+
 2026-12-20 - [INKFIG-ADMIN-NAV-1220](../collaboration/tasks/INKFIG-ADMIN-NAV-1220.md). Use the same permitted landing page on desktop, mobile and retired deep links.
 
 2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). Serialize with assignment and grant changes. Reject stale counts, retain active sessions and signal access.changed after commit.

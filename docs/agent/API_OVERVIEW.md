@@ -1,5 +1,7 @@
 # Frontend API overview
 
+2026-12-20 - [INKFIG-API-RESTORE-1220](../collaboration/tasks/INKFIG-API-RESTORE-1220.md). Vite production mode defaults to both public API addresses. Local development keeps loopback defaults.
+
 2026-12-20 - [INKFIG-ADMIN-NAV-1220](../collaboration/tasks/INKFIG-ADMIN-NAV-1220.md). Web navigation change only. API access and ordinary search stay unchanged.
 
 2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). DELETE /api/v1/admin/roles/{code}?affected=N uses the System Administrator gate. Catalog returns deletable and history resolves deleted role names.

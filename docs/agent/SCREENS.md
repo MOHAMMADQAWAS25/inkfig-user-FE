@@ -1,5 +1,7 @@
 # Current frontend screen inventory
 
+2026-12-20 - [INKFIG-API-RESTORE-1220](../collaboration/tasks/INKFIG-API-RESTORE-1220.md). Previously open pages need a refresh to pick up the restored API addresses.
+
 2026-12-20 - [INKFIG-ADMIN-NAV-1220](../collaboration/tasks/INKFIG-ADMIN-NAV-1220.md). Administration tabs and editable permission counters reflect the available web tools.
 
 2026-12-20 - [INKFIG-ROLE-DELETE-1220](../collaboration/tasks/INKFIG-ROLE-DELETE-1220.md). Roles & Permissions shows Delete role for custom roles only. Confirmation names the role and account count. History displays deleted names.
