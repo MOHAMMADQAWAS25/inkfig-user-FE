@@ -79,6 +79,19 @@ it("keeps the general email hint for both university address formats", () => {
     expect(screen.queryByText(/Student account|Teacher account/i)).toBeNull();
   }
 });
+it("shows required errors under Password and College using the same inline style",()=>{
+  vi.mocked(registerUser).mockClear();
+  const {container}=render(<MemoryRouter initialEntries={["/en/signup"]}><I18nProvider><ThemeProvider><SignupPage/></ThemeProvider></I18nProvider></MemoryRouter>);
+  const password=container.querySelector<HTMLInputElement>('input[name="password"]')!;
+  fireEvent.click(screen.getByRole("button",{name:"Create account"}));
+  expect(password.closest("label")?.querySelector(".signup-field-message")?.textContent).toBe("Please fill out this field.");
+  expect(container.querySelector(".signup-college-field > .signup-field-message")?.textContent).toBe("Select your college");
+  expect(registerUser).not.toHaveBeenCalled();
+  fireEvent.change(password,{target:{value:"SecurePass123"}});
+  expect(password.closest("label")?.querySelector(".signup-field-message")).toBeNull();
+  expect(container.querySelector(".signup-college-field > .signup-field-message")).not.toBeNull();
+});
+
 function SignupRouteProbe(){const location=useLocation();return <output data-testid="signup-route">{location.pathname}|{JSON.stringify(location.state)}</output>;}
 it("submits the existing required registration data without preparing or uploading an avatar",async()=>{
   vi.mocked(registerUser).mockResolvedValue({email:"12345678@students.hebron.edu",verification_required:true,expires_in_seconds:600,resend_after_seconds:60,hourly_limit_reached:false,avatar_upload:null});
@@ -106,7 +119,7 @@ it.each([
 ])("preserves signup validation before sending a request: $error",({email,phone,confirmation,error})=>{
   vi.mocked(registerUser).mockClear();
   const {container}=render(<MemoryRouter initialEntries={["/en/signup"]}><I18nProvider><ThemeProvider><SignupPage/></ThemeProvider></I18nProvider></MemoryRouter>);
-  for(const [name,value] of Object.entries({email,phone_number:phone,password:"SecurePass123",password_confirmation:confirmation}))fireEvent.change(container.querySelector(`[name="${name}"]`)!,{target:{value}});
+  for(const [name,value] of Object.entries({full_name:"Student Artist",date_of_birth:"2000-01-01",college:"nursing",email,phone_number:phone,password:"SecurePass123",password_confirmation:confirmation}))fireEvent.change(container.querySelector(`[name="${name}"]`)!,{target:{value}});
   fireEvent.submit(container.querySelector("form")!);
   expect(screen.getByRole("alert").textContent).toBe(error);
   expect(registerUser).not.toHaveBeenCalled();

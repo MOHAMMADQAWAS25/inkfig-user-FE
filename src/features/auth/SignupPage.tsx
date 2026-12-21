@@ -37,14 +37,18 @@ export function SignupPage() {
   const navigate = useNavigate();
   const { language, t } = useI18n();
   const [form, setForm] = useState<RegistrationRequest>(initialForm);
+  const [constraintErrors, setConstraintErrors] = useState<Partial<Record<keyof RegistrationRequest, string>>>({});
   const [error, setError] = useState("");
   const [invalidField, setInvalidField] = useState<keyof RegistrationRequest | null>(null);
   function fieldError(field: keyof RegistrationRequest, message: string) {
     setInvalidField(field);
     setError(message);
   }
-  const hint = (field: keyof RegistrationRequest) => invalidField === field && error
-    ? <small id="signup-field-error" className="error-message" role="alert">{error}</small> : null;
+  const hint = (field: keyof RegistrationRequest) => {
+    const message = constraintErrors[field] || (invalidField === field ? error : "");
+    const id = constraintErrors[field] ? "signup-error-" + field : "signup-field-error";
+    return message ? <small id={id} className="signup-field-message error-message" role="alert">{message}</small> : null;
+  };
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (session !== null) {
@@ -53,6 +57,7 @@ export function SignupPage() {
 
   function updateField(field: keyof RegistrationRequest, value: string) {
     if (field === invalidField || (field === "password" && invalidField === "password_confirmation")) setError("");
+    setConstraintErrors((current) => current[field] ? { ...current, [field]: undefined } : current);
     setForm((current) => ({ ...current, [field]: value }));
   }
 
@@ -60,6 +65,22 @@ export function SignupPage() {
     event.preventDefault();
     setError("");
     setInvalidField(null);
+    const invalidControls = Array.from(event.currentTarget.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input:invalid, select:invalid"));
+    const messages: Partial<Record<keyof RegistrationRequest, string>> = {};
+    for (const control of invalidControls) {
+      const field = control.name as keyof RegistrationRequest;
+      messages[field] = field === "college" ? t("auth.selectCollege")
+        : control.validity.valueMissing ? t("auth.requiredField")
+        : field === "phone_number" ? t("auth.invalidPhoneNumber") : control.validationMessage;
+    }
+    setConstraintErrors(messages);
+    const first = invalidControls[0];
+    if (first) {
+      const visibleControl = first.matches(".themed-select-native")
+        ? first.parentElement?.querySelector<HTMLButtonElement>(".themed-select-trigger") : first;
+      visibleControl?.focus();
+      return;
+    }
     const email = form.email.trim().toLowerCase();
     if (!universityAccountType(form.email)) {
       fieldError("email", t("auth.invalidHebronEmail"));
@@ -125,7 +146,7 @@ export function SignupPage() {
             </div>
           </header>
 
-          <form className="form-stack signup-form-grid" onSubmit={submit}>
+          <form className="form-stack signup-form-grid" noValidate onSubmit={submit}>
             <fieldset className="signup-section signup-security-section">
               <legend>{t("auth.accountSecurity")}</legend>
               <div className="signup-section-fields">
@@ -135,9 +156,8 @@ export function SignupPage() {
                   <small id="signup-email-hint">{t("auth.emailHint")}</small>
                   {hint("email")}
                 </label>
-                <PasswordField autoComplete="new-password" label={t("auth.password")} name="password" value={form.password} onChange={(value) => updateField("password", value)} />
-                <PasswordField autoComplete="new-password" label={t("auth.confirmPassword")} name="password_confirmation" value={form.password_confirmation} onChange={(value) => updateField("password_confirmation", value)} />
-                {hint("password_confirmation")}
+                <PasswordField autoComplete="new-password" label={t("auth.password")} name="password" value={form.password} onChange={(value) => updateField("password", value)}>{hint("password")}</PasswordField>
+                <PasswordField autoComplete="new-password" label={t("auth.confirmPassword")} name="password_confirmation" value={form.password_confirmation} onChange={(value) => updateField("password_confirmation", value)}>{hint("password_confirmation")}</PasswordField>
               </div>
             </fieldset>
             <fieldset className="signup-section">
@@ -154,7 +174,7 @@ export function SignupPage() {
                   <small id="signup-phone-hint">{t("auth.phoneHint")}</small>
                   {hint("phone_number")}
                 </label>
-                <div className="signup-wide-field signup-college-field" onInvalid={() => fieldError("college", t("auth.selectCollege"))}>
+                <div className="signup-wide-field signup-college-field">
                   <ThemedSelect label={t("auth.college")} name="college" required disabled={isSubmitting}
                     value={form.college} onChange={value => updateField("college", value)}
                     options={[{ value: "", label: t("auth.selectCollege") }, ...collegeOptions(language)]}/>
@@ -163,8 +183,10 @@ export function SignupPage() {
                 <ThemedSelect label={t("auth.gender")} required name="gender" value={form.gender} disabled={isSubmitting}
                   options={[{ value: "female", label: t("auth.genderFemale") }, { value: "male", label: t("auth.genderMale") }]}
                   onChange={value => updateField("gender", value as Gender)}/>
-                <DateOfBirthField themed label={t("auth.dateOfBirth")} value={form.date_of_birth} onChange={(value) => updateField("date_of_birth", value)} />
-                {hint("date_of_birth")}
+                <div className="signup-date-field">
+                  <DateOfBirthField themed label={t("auth.dateOfBirth")} value={form.date_of_birth} onChange={(value) => updateField("date_of_birth", value)} />
+                  {hint("date_of_birth")}
+                </div>
               </div>
             </fieldset>
             <div className="signup-submit-row">
