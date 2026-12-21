@@ -79,6 +79,28 @@ it("keeps the general email hint for both university address formats", () => {
     expect(screen.queryByText(/Student account|Teacher account/i)).toBeNull();
   }
 });
+it("links signup errors to controls in the selected language", () => {
+  vi.mocked(registerUser).mockClear();
+  const { container } = render(<MemoryRouter initialEntries={["/ar/signup"]}><I18nProvider><ThemeProvider><SignupPage/></ThemeProvider></I18nProvider></MemoryRouter>);
+  const form = container.querySelector("form")!;
+  const email = form.querySelector<HTMLInputElement>('[name="email"]')!;
+  const password = form.querySelector<HTMLInputElement>('[name="password"]')!;
+  fireEvent.change(email, { target: { value: "bad-email" } });
+  fireEvent.change(password, { target: { value: "123" } });
+  fireEvent.submit(form);
+  expect(document.activeElement).toBe(email);
+  expect(screen.getByText("أدخل بريدًا إلكترونيًا صالحًا لجامعة الخليل.").id).toBe(email.getAttribute("aria-errormessage"));
+  expect(screen.getByText("يجب أن تتكون كلمة المرور من 8 إلى 128 حرفًا.").id).toBe(password.getAttribute("aria-errormessage"));
+  for (const selector of ['[name="email"]', '[name="password"]', '[name="password_confirmation"]', '[name="full_name"]', '[name="phone_number"]', '.signup-college-field [role="combobox"]', '[name="date_of_birth"]']) {
+    const control = form.querySelector(selector)!;
+    expect(control.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(control.getAttribute("aria-errormessage")!)?.getAttribute("role")).toBe("alert");
+  }
+  fireEvent.change(password, { target: { value: "LongerPass123" } });
+  expect(password.hasAttribute("aria-errormessage")).toBe(false);
+  expect(email.getAttribute("aria-invalid")).toBe("true");
+  expect(registerUser).not.toHaveBeenCalled();
+});
 it("shows required errors under Password and College using the same inline style",()=>{
   vi.mocked(registerUser).mockClear();
   const {container}=render(<MemoryRouter initialEntries={["/en/signup"]}><I18nProvider><ThemeProvider><SignupPage/></ThemeProvider></I18nProvider></MemoryRouter>);

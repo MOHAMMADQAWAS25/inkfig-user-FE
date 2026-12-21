@@ -8,6 +8,7 @@ import { ApiError } from "../../api/httpClient";
 import { collegeOptions } from "./colleges";
 import { AuthLogo } from "./AuthLogo";
 import { useI18n } from "../../i18n/I18nProvider";
+import type { TranslationKey } from "../../i18n/resources";
 import { LanguageToggle } from "../../i18n/LanguageToggle";
 import { ThemeToggle } from "../../theme/ThemeToggle";
 import { useAuth } from "./AuthContext";
@@ -19,6 +20,8 @@ import { universityAccountType } from "./universityEmail";
 import { ThemedSelect } from "../../components/ThemedSelect";
 
 const PHONE_NUMBER = /^[0-9]{10}$/;
+
+type FieldErrors = Partial<Record<keyof RegistrationRequest, TranslationKey>>;
 
 const initialForm: RegistrationRequest = {
   email: "",
@@ -37,17 +40,12 @@ export function SignupPage() {
   const navigate = useNavigate();
   const { language, t } = useI18n();
   const [form, setForm] = useState<RegistrationRequest>(initialForm);
-  const [constraintErrors, setConstraintErrors] = useState<Partial<Record<keyof RegistrationRequest, string>>>({});
+  const [messages, setMessages] = useState<FieldErrors>({});
   const [error, setError] = useState("");
-  const [invalidField, setInvalidField] = useState<keyof RegistrationRequest | null>(null);
-  function fieldError(field: keyof RegistrationRequest, message: string) {
-    setInvalidField(field);
-    setError(message);
-  }
+  const errorId = (field: keyof RegistrationRequest) => messages[field] ? "signup-error-" + field : undefined;
   const hint = (field: keyof RegistrationRequest) => {
-    const message = constraintErrors[field] || (invalidField === field ? error : "");
-    const id = constraintErrors[field] ? "signup-error-" + field : "signup-field-error";
-    return message ? <small id={id} className="signup-field-message error-message" role="alert">{message}</small> : null;
+    const key = messages[field];
+    return key ? <small id={errorId(field)} className="signup-field-message error-message" role="alert">{t(key)}</small> : null;
   };
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -56,56 +54,51 @@ export function SignupPage() {
   }
 
   function updateField(field: keyof RegistrationRequest, value: string) {
-    if (field === invalidField || (field === "password" && invalidField === "password_confirmation")) setError("");
-    setConstraintErrors((current) => current[field] ? { ...current, [field]: undefined } : current);
+    setMessages((current) => {
+      const clearMismatch = field === "password" && current.password_confirmation === "auth.passwordMismatch";
+      if (!current[field] && !clearMismatch) return current;
+      const next = { ...current };
+      delete next[field];
+      if (clearMismatch) delete next.password_confirmation;
+      return next;
+    });
     setForm((current) => ({ ...current, [field]: value }));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
     setError("");
-    setInvalidField(null);
-    const invalidControls = Array.from(event.currentTarget.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input:invalid, select:invalid"));
-    const messages: Partial<Record<keyof RegistrationRequest, string>> = {};
-    for (const control of invalidControls) {
-      const field = control.name as keyof RegistrationRequest;
-      messages[field] = field === "college" ? t("auth.selectCollege")
-        : control.validity.valueMissing ? t("auth.requiredField")
-        : field === "phone_number" ? t("auth.invalidPhoneNumber") : control.validationMessage;
-    }
-    setConstraintErrors(messages);
-    const first = invalidControls[0];
-    if (first) {
-      const visibleControl = first.matches(".themed-select-native")
-        ? first.parentElement?.querySelector<HTMLButtonElement>(".themed-select-trigger") : first;
-      visibleControl?.focus();
-      return;
-    }
     const email = form.email.trim().toLowerCase();
-    if (!universityAccountType(form.email)) {
-      fieldError("email", t("auth.invalidHebronEmail"));
-      return;
+    const problems: FieldErrors = {};
+    if (!email) problems.email = "auth.requiredField";
+    else if (!universityAccountType(form.email)) problems.email = "auth.invalidHebronEmail";
+    for (const field of ["password", "password_confirmation"] as const) {
+      const length = Array.from(form[field]).length;
+      if (!length) problems[field] = "auth.requiredField";
+      else if (length < 8 || length > 128) problems[field] = "auth.signupPasswordLength";
     }
-    if (!PHONE_NUMBER.test(form.phone_number)) {
-      fieldError("phone_number", t("auth.invalidPhoneNumber"));
-      return;
+    if (!problems.password && !problems.password_confirmation && form.password !== form.password_confirmation) {
+      problems.password_confirmation = "auth.passwordMismatch";
     }
-    if (form.password !== form.password_confirmation) {
-      fieldError("password_confirmation", t("auth.passwordMismatch"));
-      return;
-    }
+    const nameLength = Array.from(form.full_name.trim().replace(/\s+/g, " ")).length;
+    if (!nameLength) problems.full_name = "auth.requiredField";
+    else if (nameLength < 3 || nameLength > 60) problems.full_name = "feedback.name";
+    if (!form.phone_number) problems.phone_number = "auth.requiredField";
+    else if (!PHONE_NUMBER.test(form.phone_number)) problems.phone_number = "auth.invalidPhoneNumber";
+    if (!form.college) problems.college = "auth.selectCollege";
+    if (!form.date_of_birth) problems.date_of_birth = "auth.requiredField";
+    else if (form.date_of_birth > latestBirthDate()) problems.date_of_birth = "feedback.birth";
 
-    const nameLength = form.full_name.trim().replace(/\s+/g, " ").length;
-    if (nameLength < 3 || nameLength > 60) {
-      fieldError("full_name", t("feedback.name"));
-      return;
-    }
-    if (!form.date_of_birth || form.date_of_birth > latestBirthDate()) {
-      fieldError("date_of_birth", t("feedback.birth"));
-      return;
-    }
-    if (!form.college) {
-      fieldError("college", t("auth.selectCollege"));
+    setMessages(problems);
+    const [first] = Object.keys(problems);
+    if (first) {
+      const control = event.currentTarget.elements.namedItem(first);
+      if (control instanceof HTMLSelectElement) {
+        control.parentElement?.querySelector<HTMLButtonElement>(".themed-select-trigger")?.focus();
+      } else if (control instanceof HTMLElement) {
+        control.focus();
+      }
       return;
     }
     setIsSubmitting(true);
@@ -120,8 +113,8 @@ export function SignupPage() {
       });
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 409) {
-        if (requestError.message.toLowerCase().includes("phone")) fieldError("phone_number", t("auth.phoneExists"));
-        else fieldError("email", t("auth.emailExists"));
+        setMessages(requestError.message.toLowerCase().includes("phone")
+          ? { phone_number: "auth.phoneExists" } : { email: "auth.emailExists" });
       } else if (requestError instanceof ApiError && requestError.status === 429) {
         setError(t("auth.hourlyEmailLimit"));
       } else {
@@ -152,12 +145,12 @@ export function SignupPage() {
               <div className="signup-section-fields">
                 <label className="signup-email-field">
                   <span>{t("auth.email")}</span>
-                  <input required autoComplete="email" aria-invalid={!!error && invalidField === "email"} aria-describedby="signup-email-hint" aria-errormessage={error && invalidField === "email" ? "signup-field-error" : undefined} dir="ltr" name="email" type="email" maxLength={254} value={form.email} onChange={(event) => updateField("email", event.target.value)} />
+                  <input required autoComplete="email" aria-describedby="signup-email-hint" dir="ltr" name="email" aria-invalid={!!messages.email} aria-errormessage={errorId("email")} type="email" maxLength={254} value={form.email} onChange={(event) => updateField("email", event.target.value)} />
                   <small id="signup-email-hint">{t("auth.emailHint")}</small>
                   {hint("email")}
                 </label>
-                <PasswordField autoComplete="new-password" label={t("auth.password")} name="password" value={form.password} onChange={(value) => updateField("password", value)}>{hint("password")}</PasswordField>
-                <PasswordField autoComplete="new-password" label={t("auth.confirmPassword")} name="password_confirmation" value={form.password_confirmation} onChange={(value) => updateField("password_confirmation", value)}>{hint("password_confirmation")}</PasswordField>
+                <PasswordField autoComplete="new-password" label={t("auth.password")} name="password" errorId={errorId("password")} value={form.password} onChange={(value) => updateField("password", value)}>{hint("password")}</PasswordField>
+                <PasswordField autoComplete="new-password" label={t("auth.confirmPassword")} name="password_confirmation" errorId={errorId("password_confirmation")} value={form.password_confirmation} onChange={(value) => updateField("password_confirmation", value)}>{hint("password_confirmation")}</PasswordField>
               </div>
             </fieldset>
             <fieldset className="signup-section">
@@ -165,17 +158,17 @@ export function SignupPage() {
               <div className="signup-section-fields signup-personal-fields">
                 <label className="signup-wide-field">
                   <span>{t("auth.fullName")}</span>
-                  <input dir="auto" required autoComplete="name" name="full_name" type="text" minLength={3} maxLength={60} value={form.full_name} onChange={(event) => updateField("full_name", event.target.value)} />
+                  <input dir="auto" required autoComplete="name" name="full_name" aria-invalid={!!messages.full_name} aria-errormessage={errorId("full_name")} type="text" minLength={3} maxLength={60} value={form.full_name} onChange={(event) => updateField("full_name", event.target.value)} />
                   {hint("full_name")}
                 </label>
                 <label className="signup-wide-field signup-phone-field">
                   <span>{t("auth.phoneNumber")}</span>
-                  <input required autoComplete="tel" aria-invalid={!!error && invalidField === "phone_number"} aria-describedby="signup-phone-hint" aria-errormessage={error && invalidField === "phone_number" ? "signup-field-error" : undefined} dir="ltr" inputMode="numeric" maxLength={10} minLength={10} name="phone_number" pattern="[0-9]{10}" placeholder="05xxxxxxxx" type="tel" value={form.phone_number} onChange={(event) => updateField("phone_number", event.target.value)} />
+                  <input required autoComplete="tel" aria-describedby="signup-phone-hint" dir="ltr" inputMode="numeric" maxLength={10} minLength={10} name="phone_number" aria-invalid={!!messages.phone_number} aria-errormessage={errorId("phone_number")} pattern="[0-9]{10}" placeholder="05xxxxxxxx" type="tel" value={form.phone_number} onChange={(event) => updateField("phone_number", event.target.value)} />
                   <small id="signup-phone-hint">{t("auth.phoneHint")}</small>
                   {hint("phone_number")}
                 </label>
                 <div className="signup-wide-field signup-college-field">
-                  <ThemedSelect label={t("auth.college")} name="college" required disabled={isSubmitting}
+                  <ThemedSelect label={t("auth.college")} name="college" errorId={errorId("college")} required disabled={isSubmitting}
                     value={form.college} onChange={value => updateField("college", value)}
                     options={[{ value: "", label: t("auth.selectCollege") }, ...collegeOptions(language)]}/>
                   {hint("college")}
@@ -184,13 +177,13 @@ export function SignupPage() {
                   options={[{ value: "female", label: t("auth.genderFemale") }, { value: "male", label: t("auth.genderMale") }]}
                   onChange={value => updateField("gender", value as Gender)}/>
                 <div className="signup-date-field">
-                  <DateOfBirthField themed label={t("auth.dateOfBirth")} value={form.date_of_birth} onChange={(value) => updateField("date_of_birth", value)} />
+                  <DateOfBirthField errorId={errorId("date_of_birth")} themed label={t("auth.dateOfBirth")} value={form.date_of_birth} onChange={(value) => updateField("date_of_birth", value)} />
                   {hint("date_of_birth")}
                 </div>
               </div>
             </fieldset>
             <div className="signup-submit-row">
-              {!invalidField && error && <p className="form-message error-message" role="alert">{error}</p>}
+              {error && <p className="form-message error-message" role="alert">{error}</p>}
               <button className="primary-button" disabled={isSubmitting} type="submit">
                 {isSubmitting ? t("auth.creatingAccount") : t("auth.createAccount")}
               </button>

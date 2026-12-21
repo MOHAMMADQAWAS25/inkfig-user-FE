@@ -2,9 +2,9 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Check, ChevronDown } from "lucide-react";
 
 type Option = { value: string; label: string; display?: ReactNode };
-export function ThemedSelect({ label, value, options, onChange, name, required, disabled = false }: {
+export function ThemedSelect({ label, value, options, onChange, name, required, disabled = false, errorId }: {
   label: string; value: string; options: Option[]; onChange: (value: string) => void;
-  name?: string; required?: boolean; disabled?: boolean;
+  errorId?: string; name?: string; required?: boolean; disabled?: boolean;
 }) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -71,7 +71,7 @@ export function ThemedSelect({ label, value, options, onChange, name, required, 
       onChange={event => onChange(event.target.value)} onInvalid={event => { event.preventDefault(); trigger.current?.focus(); }}>
       {options.map(option => <option dir="auto" key={option.value} value={option.value}>{option.label}</option>)}
     </select>
-    <button ref={trigger} className="themed-select-trigger" type="button" role="combobox" aria-labelledby={`${id}-label`}
+    <button ref={trigger} aria-invalid={errorId ? true : undefined} aria-errormessage={errorId} className="themed-select-trigger" type="button" role="combobox" aria-labelledby={`${id}-label`}
       aria-expanded={open} aria-controls={`${id}-list`} aria-haspopup="listbox" aria-required={required}
       aria-activedescendant={open ? `${id}-option-${active}` : undefined} disabled={disabled} onKeyDown={keydown}
       onClick={() => { if (open) setOpen(false); else show(selected); }}>

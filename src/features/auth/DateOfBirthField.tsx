@@ -7,7 +7,7 @@ import "../exhibitions/exhibitionSchedule.css";
 
 import { useI18n } from "../../i18n/I18nProvider";
 
-type DateOfBirthFieldProps = { label: string; value: string; onChange: (value: string) => void; themed?: boolean };
+type DateOfBirthFieldProps = { label: string; value: string; onChange: (value: string) => void; errorId?: string; themed?: boolean };
 
 export function latestBirthDate(): string {
   const yesterday = new Date();
@@ -15,7 +15,7 @@ export function latestBirthDate(): string {
   return yesterday.toISOString().slice(0, 10);
 }
 
-export function DateOfBirthField({ label, value, onChange, themed = false }: DateOfBirthFieldProps) {
+export function DateOfBirthField({ label, value, onChange, themed = false, errorId }: DateOfBirthFieldProps) {
   const { language, t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,7 +50,7 @@ export function DateOfBirthField({ label, value, onChange, themed = false }: Dat
     <label>
       <span>{label}</span>
       <span className="date-input-shell">
-        <input ref={inputRef} required dir="ltr" lang={numberLocale(language)} max={maxDate} name="date_of_birth" type="date" onClick={themed ? event => { event.preventDefault(); openPicker(); } : undefined} value={value} onChange={(event) => onChange(event.target.value)} />
+        <input ref={inputRef} aria-invalid={errorId ? true : undefined} aria-errormessage={errorId} required dir="ltr" lang={numberLocale(language)} max={maxDate} name="date_of_birth" type="date" onClick={themed ? event => { event.preventDefault(); openPicker(); } : undefined} value={value} onChange={(event) => onChange(event.target.value)} />
         <button aria-label={t("auth.openCalendar")} className="field-icon-button" aria-haspopup={themed ? "dialog" : undefined} type="button" onClick={openPicker}><CalendarDays aria-hidden="true" size={19} /></button>
       </span>
     </label>
