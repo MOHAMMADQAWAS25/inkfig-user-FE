@@ -1,14 +1,13 @@
 import {
   Blend, Box, Brush, Camera, CircleDot, Clapperboard, Droplet,
   Feather, Film, Grid3X3, Layers, LayoutTemplate, Monitor, PaintBucket,
-  PenLine, Pencil, PencilLine, PencilRuler, PenTool, Play, Shapes, Square,
+  PenLine, Pencil, PencilLine, PencilRuler, Play, Shapes, Square,
   Stamp, SwatchBook, Type, Video, WandSparkles,
   type LucideIcon,
 } from "lucide-react";
 
 const icons: Readonly<Record<string, LucideIcon>> = {
   "flat-art": Square,
-  "digital-line-art": PenTool,
   "blend-art": Blend,
   "mesh-art": Grid3X3,
   typography: Type,
