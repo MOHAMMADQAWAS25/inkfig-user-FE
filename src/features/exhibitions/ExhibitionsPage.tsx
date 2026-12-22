@@ -3,7 +3,7 @@ import { useMobileViewport } from "../../lib/useMobileViewport";
 import { useRestrictionRevision } from "../notifications/restrictionChanges";
 import { LoadError } from "../layout/LoadError";
 import { showActionSuccess } from "../layout/ActionSuccessFeedback";
-import { IMAGE_PICKER_ACCEPT, ImageConversionError, normalizeUploadImage } from "../../lib/normalizeUploadImage";
+import { IMAGE_PICKER_ACCEPT, normalizeUploadImage } from "../../lib/normalizeUploadImage";
 import { describeActionError } from "../../api/describeActionError";
 import { numberLocale } from "../../i18n/numberLocale";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -94,6 +94,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   const collegeScope = selected?.allowed_colleges?.join(",");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [preparingAsset, setPreparingAsset] = useState(false);
   const [error, setError] = useState("");
   const [editorError, setEditorError] = useState("");
   const [listRetry, setListRetry] = useState(0);
@@ -202,8 +203,28 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
   async function refresh() {
     await gallery.refresh();
   }
+  async function chooseAsset(input: HTMLInputElement, kind: "logo" | "banner") {
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = "";
+    setPreparingAsset(true);
+    setEditorError("");
+    try {
+      // Preview and save the same converted file, including on browsers without HEIC support.
+      if (kind === "logo") {
+        setLogo(await normalizeUploadImage(file, ["image/png", "image/webp"], 2 * 1024 * 1024, 2048));
+      } else {
+        setBanner(await normalizeUploadImage(file, ["image/jpeg", "image/png", "image/webp"], 10 * 1024 * 1024));
+      }
+    } catch {
+      setEditorError(t("uploads.imageConversionFailed"));
+    } finally {
+      setPreparingAsset(false);
+    }
+  }
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (preparingAsset || busy) return;
     setEditorError("");
     const nameLength = form.name.trim().length;
     const descriptionLength = form.description.trim().length;
@@ -241,9 +262,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
     setError("");
 
     try {
-      const preparedLogo = logo ? await normalizeUploadImage(logo, ["image/png", "image/webp"], 2 * 1024 * 1024, 2048) : null;
-      const preparedBanner = banner ? await normalizeUploadImage(banner, ["image/jpeg", "image/png", "image/webp"], 10 * 1024 * 1024) : null;
-      const logoPath = !existingId && preparedLogo ? await prepareExhibitionLogo(preparedLogo) : undefined;
+      const logoPath = !existingId && logo ? await prepareExhibitionLogo(logo) : undefined;
       const data = {
         ...form,
         allowed_colleges: form.allowed_colleges ?? null,
@@ -259,8 +278,8 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
       );
       setCreatedId(saved.exhibition_id);
       if (logoPath) setLogo(null);
-      if (preparedBanner) await uploadBanner(saved.exhibition_id, preparedBanner);
-      if (existingId && preparedLogo) await uploadBanner(saved.exhibition_id, preparedLogo, "logo");
+      if (banner) await uploadBanner(saved.exhibition_id, banner);
+      if (existingId && logo) await uploadBanner(saved.exhibition_id, logo, "logo");
 
       setEditing(false);
       setBanner(null); setLogo(null);
@@ -279,9 +298,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
         setCurrentCursor(page.currentCursor);
       }
     } catch (cause) {
-      if (cause instanceof ImageConversionError) {
-        setEditorError(t("uploads.imageConversionFailed"));
-      } else if (cause instanceof ApiError && cause.status === 422) {
+      if (cause instanceof ApiError && cause.status === 422) {
         setEditorError(t("exhibitions.invalidDetails"));
       } else {
         setEditorError(describeActionError(cause, t, t("exhibitions.failed")));
@@ -491,7 +508,7 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
                 <div className="exhibition-editor-preview">
                   {bannerPreview || selected?.banner_url ? <img src={bannerPreview || selected?.banner_url || ""} alt={language === "ar" ? "معاينة صورة المعرض" : "Exhibition banner preview"}/> : <div className="exhibition-editor-image-placeholder"><ImagePlus size={44} aria-hidden="true"/><span>{language === "ar" ? "أضف صورة للمعرض" : "Add an exhibition image"}</span></div>}
                   <label className="exhibition-editor-image-picker"><ImagePlus size={18} aria-hidden="true"/><span>{t(creating ? "exhibitions.selectImage" : "exhibitions.changeImage")}</span>
-                    <input className="sr-only" aria-label={t("exhibitions.banner")} type="file" accept={IMAGE_PICKER_ACCEPT} disabled={busy} onChange={event => setBanner(event.target.files?.[0] ?? null)}/>
+                    <input className="sr-only" aria-label={t("exhibitions.banner")} type="file" accept={IMAGE_PICKER_ACCEPT} disabled={busy || preparingAsset} onChange={event => void chooseAsset(event.currentTarget, "banner")}/>
                   </label>
                 </div>
                 <div className="exhibition-editor-banner-hint"><small>{t("exhibitions.banner")}</small>
@@ -505,10 +522,10 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
                       <ImagePlus size={36} aria-hidden="true" />
                     )}
                     <label className="exhibition-editor-image-picker">
-                      <input type="file" accept={IMAGE_PICKER_ACCEPT} disabled={busy}
+                      <input type="file" accept={IMAGE_PICKER_ACCEPT} disabled={busy || preparingAsset}
                         aria-describedby="exhibition-editor-logo-hint"
                         aria-required={!selected && !createdId}
-                        onChange={event => setLogo(event.target.files?.[0] ?? null)} />
+                        onChange={event => void chooseAsset(event.currentTarget, "logo")} />
                       {displayedLogo
                         ? t("exhibitions.logoReplace")
                         : t("exhibitions.logoChoose")}
@@ -555,13 +572,14 @@ export function ExhibitionsPage({ creating = false }: { creating?: boolean } = {
               </div>
               <div className="exhibition-actions exhibition-editor-actions">
                 {editorError && <p className="form-message error-message exhibition-editor-alert" role="alert">{editorError}</p>}
-                <button disabled={busy} className="primary-button">
+                {preparingAsset && <small role="status">{t("works.photoPreparing")}</small>}
+                <button disabled={busy || preparingAsset} className="primary-button">
                   <Save size={18} aria-hidden="true"/>
                   {t(busy ? "exhibitions.saving" : "exhibitions.save")}
                 </button>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || preparingAsset}
                   onClick={() => { if (creating) navigate(`/${language}/exhibition`); else { setEditing(false); setBanner(null); setLogo(null); } }}
                 >
                   {t("exhibitions.cancel")}

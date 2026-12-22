@@ -199,7 +199,7 @@ function UploadForm({ exhibitionName }: { exhibitionName?: string }) {
      const image = WORK_IMAGE_TYPES.some(type => type === selected.type)
        ? await prepareArtwork(selected, MAX_WORK_FILE_SIZE, task.signal, optimizingStarted)
        : await normalizeUploadImage(selected, WORK_IMAGE_TYPES, MAX_WORK_FILE_SIZE, undefined,
-           () => resizeArtwork(selected, MAX_WORK_FILE_SIZE, task.signal, optimizingStarted));
+           () => resizeArtwork(selected, MAX_WORK_FILE_SIZE, task.signal, optimizingStarted), task.signal);
      return selection === imageSelection.current && selectFile(image);
    } catch (cause) {
      if (selection === imageSelection.current) {

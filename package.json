@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build && node scripts/build-seo.mjs",
+    "postbuild": "node scripts/heif-license.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs && vitest run",
     "test:feed": "vitest run"
@@ -13,6 +14,7 @@
   "dependencies": {
     "@ffmpeg/ffmpeg": "0.12.15",
     "@tanstack/react-query": "^5.104.1",
+    "libheif-js": "1.23.7",
     "lucide-react": "^0.468.0",
     "mediabunny": "^1.66.5",
     "react": "^19.0.0",
