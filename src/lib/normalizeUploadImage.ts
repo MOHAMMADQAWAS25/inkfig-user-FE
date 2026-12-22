@@ -1,3 +1,5 @@
+import { primaryJpeg } from "./primaryJpeg";
+
 const convertibleExtension = /\.(?:heic|heif|avif|bmp|tiff?|jpe?g|png|webp|gif|ico|jxl)$/i;
 
 export const IMAGE_PICKER_ACCEPT = "image/*,.heic,.heif,.avif,.tif,.tiff";
@@ -45,7 +47,7 @@ export async function normalizeUploadImage(
   resizeOversized?: () => Promise<File>,
   signal?: AbortSignal,
 ): Promise<File> {
-  if (allowed.includes(file.type)) return file;
+  if (allowed.includes(file.type)) return primaryJpeg(file, signal);
   if (!file.size || !isConvertibleImage(file)) throw new ImageConversionError();
 
   const url = URL.createObjectURL(file);

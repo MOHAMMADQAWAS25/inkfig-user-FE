@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-22 - [INKFIG-MPO-1222](../collaboration/tasks/INKFIG-MPO-1222.md). Multi-picture JPEG uploads now extract the main still before upload. Live motion is separate.
+
 2026-12-22 - [INKFIG-HEIC-1222](../collaboration/tasks/INKFIG-HEIC-1222.md). HEIC/HEIF uploads use a local fallback decoder on demand. The server still receives supported image formats.
 
 2026-12-21 - [INKFIG-SIGNUP-1221](../collaboration/tasks/INKFIG-SIGNUP-1221.md). Live signup field errors follow the selected language and expose invalid fields to assistive technology. Catalog migration 070 verified.

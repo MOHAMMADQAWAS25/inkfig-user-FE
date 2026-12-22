@@ -1,16 +1,19 @@
+import { primaryJpeg } from "../../lib/primaryJpeg";
 import { fitArtwork, imageHeader, OptimizationError } from "./artworkSize";
 
 export async function prepareArtwork(file: File, maxBytes: number, signal: AbortSignal, optimizing: () => void) {
   if (file.size < 30) return file; // Unreadable files use the existing validation message.
   const header = new DataView(await file.slice(0, 65536).arrayBuffer());
   signal.throwIfAborted();
+  const primary = await primaryJpeg(file, signal, header);
   let size = imageHeader(header);
   if (!size && file.type === "image/jpeg") {
     // JPEG metadata can span several APP segments before the frame header.
-    size = imageHeader(new DataView(await file.slice(0, maxBytes).arrayBuffer()));
+    size = imageHeader(new DataView(await primary.slice(0, maxBytes).arrayBuffer()));
+    signal.throwIfAborted();
   }
-  if (!size || (!fitArtwork(size.width, size.height) && file.size <= maxBytes)) return file;
-  return resizeArtwork(file, maxBytes, signal, optimizing);
+  if (!size || (!fitArtwork(size.width, size.height) && primary.size <= maxBytes)) return primary;
+  return resizeArtwork(primary, maxBytes, signal, optimizing);
 }
 
 export async function resizeArtwork(file: File, maxBytes: number, signal: AbortSignal, optimizing: () => void): Promise<File> {
