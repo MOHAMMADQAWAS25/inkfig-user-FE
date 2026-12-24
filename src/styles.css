@@ -1305,7 +1305,8 @@ img { max-width: 100%; image-rendering: auto; }
 .settings-reset-dialog h2 { margin: 0; font-family: Georgia,"Times New Roman",serif; font-size: 1.55rem; }
 .settings-reset-dialog > header button { display: grid; width: 38px; height: 38px; border: 0; border-radius: 50%; place-items: center; background: rgb(57 67 28 / .09); color: inherit; cursor: pointer; }
 .settings-reset-dialog > form { display: grid; padding: 24px 22px; gap: 17px; }
-.settings-reset-dialog form > p { margin: 0; color: #667044; line-height: 1.6; }
+.settings-reset-dialog form > p { margin: 0; line-height: 1.6; }
+.settings-reset-dialog form > p:not(.settings-alert) { color: #667044; }
 .settings-reset-dialog label { display: grid; font-weight: 750; gap: 7px; }
 .settings-reset-dialog input { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid rgb(57 67 28 / .25); border-radius: 12px; background: #fffdf0; color: #283016; font: inherit; }
 .settings-reset-dialog .verification-code-input { text-align: center; font-size: 1.45rem; font-weight: 900; letter-spacing: .35em; }
@@ -1318,7 +1319,7 @@ img { max-width: 100%; image-rendering: auto; }
 :root[data-theme="dark"] .settings-reset-email span { color: #b7b59a; }
 :root[data-theme="dark"] .settings-reset-dialog { border-color: #3b4828; background: #171d11; color: #f7f2d8; }
 :root[data-theme="dark"] .settings-reset-dialog > header { border-color: #3b4828; }
-:root[data-theme="dark"] .settings-reset-dialog form > p { color: #b7b59a; }
+:root[data-theme="dark"] .settings-reset-dialog form > p:not(.settings-alert) { color: #b7b59a; }
 :root[data-theme="dark"] .settings-reset-dialog input { border-color: #465331; background: #11170e; color: #f1edd7; }
 :root[data-theme="dark"] .settings-reset-resend { color: #cbd88a; }
 :root[data-theme="dark"] .settings-forgot-password { color: #cbd88a; }
