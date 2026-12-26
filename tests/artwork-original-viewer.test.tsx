@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { ArtworkPageMedia } from "../src/features/works/ArtworkPageMedia";
@@ -12,6 +12,68 @@ beforeEach(()=>{
   Object.defineProperty(HTMLDialogElement.prototype,"close",{configurable:true,value:vi.fn(function(this:HTMLDialogElement){this.open=false;})});
 });
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
+
+it("uses the loaded candidate until the requested full image finishes decoding", async () => {
+  mount(<ArtworkPageMedia url="/marked.png" title="Painting" mimeType="image/png"
+    dimensions={{width:1600,height:2000}} failureLabel="Failed" imageLabels={labels}/>);
+  const detail = screen.getByRole("img");
+  Object.defineProperty(detail, "currentSrc", { value: "/marked-640.webp?token=preview" });
+  fireEvent.load(detail);
+  expect(document.querySelector(".artwork-original-image")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: labels.expand }));
+  const dialog = screen.getByRole("dialog");
+  const small = dialog.querySelector<HTMLImageElement>(".artwork-original-preview")!;
+  const full = within(dialog).getByRole("img") as HTMLImageElement;
+  expect(small.getAttribute("src")).toBe("/marked-640.webp?token=preview");
+  expect(small.draggable).toBe(false);
+  expect(full.getAttribute("src")).toBe("/marked.png");
+  let done!: () => void;
+  full.decode = vi.fn(() => new Promise<void>(resolve => { done = resolve; }));
+  fireEvent.load(full);
+  expect(full.decode).toHaveBeenCalledOnce();
+  expect(full.dataset.ready).toBe("false");
+  expect(small.dataset.ready).toBe("false");
+  await act(async () => done());
+  expect(full.dataset.ready).toBe("true");
+  await waitFor(() => expect(small.isConnected).toBe(false));
+});
+
+it("keeps the preview after a decoding failure, allows retry and respects reduced motion", async () => {
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({
+    matches: q.includes("reduced-motion"), addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  })));
+  mount(<ArtworkImageExpand url="/full.png" preview={{src:"/thumb.webp",width:1600,height:900}}
+    title="Painting" labels={{...labels,retry:"Retry"}}/>);
+  fireEvent.click(screen.getByRole("button", { name: labels.expand }));
+  const image = screen.getByRole("img") as HTMLImageElement;
+  image.decode = vi.fn().mockRejectedValue(new Error("decode failed"));
+  await act(async () => { fireEvent.load(image); });
+  expect(screen.getByRole("status").textContent).toContain(labels.failed);
+  const small = document.querySelector(".artwork-original-preview")!;
+  expect(small.isConnected).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  const replacement = screen.getByRole("img") as HTMLImageElement;
+  expect(replacement).not.toBe(image);
+  expect(small.isConnected).toBe(true);
+  await act(async () => { fireEvent.load(replacement); });
+  expect(replacement.dataset.ready).toBe("true");
+  expect(small.isConnected).toBe(false);
+});
+
+it("does not reveal a previous request after closing and reopening the viewer", async () => {
+  mount(<ArtworkImageExpand url="/full.png" title="Painting" labels={labels}/>);
+  const open = screen.getByRole("button", { name: labels.expand });
+  fireEvent.click(open);
+  const image = screen.getByRole("img") as HTMLImageElement;
+  let done!: () => void;
+  image.decode = () => new Promise<void>(resolve => { done = resolve; });
+  fireEvent.load(image);
+  fireEvent.click(screen.getByRole("button", {name:labels.close}));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(open);
+  await act(async () => done());
+  expect(screen.getByRole("img").dataset.ready).toBe("false");
+});
 
 it("opens a screen-fitting original without a toolbar and restores focus/scroll locking after its closing animation",async()=>{
   mount(<ArtworkImageExpand url="/original-8000.png" title="Artwork" labels={labels}/>);

@@ -174,6 +174,7 @@ function ArtworkPageMediaSource({ track, mediaRef, renew = failed => failed(), u
       <span className="artwork-exhibition-watermark" aria-hidden="true" data-video-controls={isVideo}>
         <span style={{ maskImage: `url(${JSON.stringify(inkfigLogo)})` }} />
       </span>}
-    {!failed && ready && !mimeType.startsWith("video/") && imageLabels && <ArtworkImageExpand mediaRef={mediaRef} url={url} title={title} labels={imageLabels}/>}
+    {!failed && ready && !isVideo && imageLabels && <ArtworkImageExpand mediaRef={mediaRef} url={url} title={title} labels={imageLabels}
+      preview={displayed && displayed !== url && natural ? { src: displayed, width: natural.width, height: natural.height } : undefined}/>}
   </div>;
 }

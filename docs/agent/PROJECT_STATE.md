@@ -1,5 +1,7 @@
 # Project state - inkfig-user-FE
 
+2026-12-26 - [INKFIG-EXPAND-1226](../collaboration/tasks/INKFIG-EXPAND-1226.md). Full-screen images retain the loaded preview until decode. Verified slow downloads and retry on production.
+
 2026-12-22 - [INKFIG-MPO-1222](../collaboration/tasks/INKFIG-MPO-1222.md). Multi-picture JPEG uploads now extract the main still before upload. Live motion is separate.
 
 2026-12-22 - [INKFIG-HEIC-1222](../collaboration/tasks/INKFIG-HEIC-1222.md). HEIC/HEIF uploads use a local fallback decoder on demand. The server still receives supported image formats.
